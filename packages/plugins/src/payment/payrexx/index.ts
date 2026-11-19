@@ -197,6 +197,10 @@ const Payrexx: IPaymentAdapter = {
         });
         const { currencyCode, amount } = pricing.total({ useNetPrice: false });
 
+        if (gatewayObject.referenceId !== orderPayment._id) {
+          throw new Error('The order payment is different from the initiating intent');
+        }
+
         if (
           // gatewayObject.status === 'authorized' || // authorized is only used for tokenization!
           gatewayObject.status === 'reserved' ||
@@ -208,9 +212,6 @@ const Payrexx: IPaymentAdapter = {
               gatewayObject.amount !== Math.round(amount)
             ) {
               throw new Error('The price has changed since the intent has been created');
-            }
-            if (gatewayObject.referenceId !== orderPayment?._id) {
-              throw new Error('The order payment is different from the initiating intent');
             }
 
             // confirm will do the transition, to do a checkout those stati above are fine

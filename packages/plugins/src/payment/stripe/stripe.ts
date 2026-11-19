@@ -10,9 +10,11 @@ const { STRIPE_SECRET, STRIPE_WEBHOOK_ENVIRONMENT, EMAIL_WEBSITE_NAME } = proces
 export let stripe: Stripe;
 const environment = STRIPE_WEBHOOK_ENVIRONMENT ?? null;
 
-const renameLegacyPaymentMethodTypes = ({ payment_method_types, ...options }: Record<string, any>) => ({
+const settlementOptions = ['application_fee_amount', 'on_behalf_of', 'transfer_data', 'transfer_group'];
+
+const shopperOptions = ({ payment_method_types, ...options }: Record<string, any>) => ({
   ...(payment_method_types && { allowed_payment_method_types: payment_method_types }),
-  ...options,
+  ...Object.fromEntries(Object.entries(options).filter(([key]) => !settlementOptions.includes(key))),
 });
 
 if (!STRIPE_SECRET) {
@@ -79,20 +81,20 @@ export const createRegistrationIntent = async (
   },
   options: Record<string, any> = {},
 ) => {
-  const customer = options?.customer || (await upsertCustomer({ userId, name, email }));
   const description =
     `${options?.description || descriptorPrefix || EMAIL_WEBSITE_NAME || 'Unchained'}`.trim();
 
   const setupIntent = await stripe.setupIntents.create({
     description,
-    customer,
+    usage: 'off_session',
+    ...shopperOptions(options),
+    customer: await upsertCustomer({ userId, name, email }),
     metadata: {
+      ...options.metadata,
       userId,
       paymentProviderId,
       environment,
     },
-    usage: 'off_session',
-    ...renameLegacyPaymentMethodTypes(options),
   });
   return setupIntent;
 };
@@ -106,6 +108,7 @@ export const createOrderPaymentIntent = async (
     orderPayment,
     pricing,
     descriptorPrefix,
+    customer,
   }: {
     userId: string;
     name: string;
@@ -114,30 +117,31 @@ export const createOrderPaymentIntent = async (
     orderPayment: OrderPayment;
     pricing: IOrderPricingSheet;
     descriptorPrefix?: string;
+    customer?: string;
   },
   options: Record<string, any> = {},
 ) => {
   const description =
     `${options?.description || descriptorPrefix || EMAIL_WEBSITE_NAME || 'Unchained'}`.trim();
-  const customer = options?.customer || (await upsertCustomer({ userId, name, email }));
 
   const { currencyCode, amount } = pricing.total({ useNetPrice: false });
 
   const paymentIntent = await stripe.paymentIntents.create({
-    amount: Math.round(amount),
-    currency: currencyCode.toLowerCase(),
     description,
     statement_descriptor_suffix: `${order._id.substring(0, 4)}..${order._id.substring(order._id.length - 4)}`,
     setup_future_usage: 'off_session', // Verify your integration in this guide by including this parameter
-    customer,
     receipt_email: order.contact?.emailAddress,
+    ...shopperOptions(options),
+    amount: Math.round(amount),
+    currency: currencyCode.toLowerCase(),
+    customer: customer || (await upsertCustomer({ userId, name, email })),
     metadata: {
+      ...options.metadata,
       orderPaymentId: orderPayment._id,
       orderId: order._id,
       userId,
       environment,
     },
-    ...renameLegacyPaymentMethodTypes(options),
   });
   return paymentIntent;
 };

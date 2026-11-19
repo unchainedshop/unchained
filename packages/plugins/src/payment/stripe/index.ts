@@ -66,7 +66,11 @@ const Stripe: IPaymentAdapter = {
         }
 
         const setupIntent = await stripe.setupIntents.retrieve(setupIntentId);
-        if (setupIntent.status === 'succeeded') {
+        if (
+          setupIntent.status === 'succeeded' &&
+          setupIntent.metadata?.userId === context.userId &&
+          setupIntent.metadata?.paymentProviderId === context.paymentProvider._id
+        ) {
           return {
             token: setupIntent.payment_method,
             customer: setupIntent.customer,
@@ -123,9 +127,17 @@ const Stripe: IPaymentAdapter = {
         const paymentIntentObject = paymentIntentId
           ? await stripe.paymentIntents.retrieve(paymentIntentId)
           : await createOrderPaymentIntent(
-              { userId, name, email, orderPayment, order, pricing, descriptorPrefix },
               {
+                userId,
+                name,
+                email,
+                orderPayment,
+                order,
+                pricing,
+                descriptorPrefix,
                 customer: paymentCredentials.meta?.customer,
+              },
+              {
                 confirm: true,
                 payment_method: paymentCredentials.token,
                 allowed_payment_method_types: paymentCredentials.meta?.allowed_payment_method_types,

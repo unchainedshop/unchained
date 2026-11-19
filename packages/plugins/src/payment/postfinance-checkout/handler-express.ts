@@ -22,6 +22,7 @@ export const postfinanceCheckoutHandler = async (req, res) => {
       if (!orderPayment) throw new Error('Order Payment not found');
 
       const order = await services.orders.checkoutOrder(orderPayment.orderId, {
+        expectedPaymentId: orderPayment._id,
         paymentContext: {
           transactionId: transactionCompletion.linkedTransaction,
         },

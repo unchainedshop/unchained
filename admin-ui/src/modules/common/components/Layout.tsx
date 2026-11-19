@@ -254,7 +254,7 @@ const Layout = ({
       children: shopInfo?.adminUiConfig?.externalLinks?.map((link) => {
         let normalizedHref = link.href;
         if (link?.target === 'SELF')
-          normalizedHref = `/external?url=${link.href}`;
+          normalizedHref = `/external?url=${encodeURIComponent(link.href)}`;
 
         return {
           name: link.title,

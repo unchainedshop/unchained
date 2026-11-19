@@ -49,6 +49,19 @@ const PRODUCT_VENDOR = 'Unchained';
 // Genesis hash for the first entry
 const GENESIS_HASH = '0'.repeat(64);
 
+const sortKeysDeep = (_key: string, value: unknown) =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(
+        Object.keys(value)
+          .sort()
+          .map((key) => [key, (value as Record<string, unknown>)[key]]),
+      )
+    : value;
+
+const canonicalJSON = (value: Record<string, unknown>) => JSON.stringify(value, sortKeysDeep);
+const topLevelKeysJSON = (value: Record<string, unknown>) =>
+  JSON.stringify(value, Object.keys(value).sort());
+
 // ============================================================================
 // Configuration
 // ============================================================================
@@ -255,6 +268,7 @@ export class AuditLog {
 
   private computeHash(
     event: Omit<OCSFEvent, 'unmapped'> & { unmapped?: Partial<OCSFEvent['unmapped']> },
+    serialize = canonicalJSON,
   ): string {
     // Canonicalize the event for hashing (exclude hash field)
     const { unmapped, ...rest } = event;
@@ -262,8 +276,7 @@ export class AuditLog {
       ...rest,
       unmapped: unmapped ? { seq: unmapped.seq, prev_hash: unmapped.prev_hash } : undefined,
     };
-    const data = JSON.stringify(toHash, Object.keys(toHash).sort());
-    return createHash('sha256').update(data, 'utf8').digest('hex');
+    return createHash('sha256').update(serialize(toHash), 'utf8').digest('hex');
   }
 
   private createMetadata(uid: string): OCSFMetadata {
@@ -341,7 +354,7 @@ export class AuditLog {
       return eventWithChain.metadata.uid!;
     });
 
-    this.writeLock = result;
+    this.writeLock = Promise.allSettled([result]);
     return result;
   }
 
@@ -675,8 +688,10 @@ export class AuditLog {
           }
 
           // Verify entry hash
-          const computedHash = this.computeHash(event);
-          if (computedHash !== event.unmapped.hash) {
+          if (
+            this.computeHash(event) !== event.unmapped.hash &&
+            this.computeHash(event, topLevelKeysJSON) !== event.unmapped.hash
+          ) {
             return {
               valid: false,
               entries,

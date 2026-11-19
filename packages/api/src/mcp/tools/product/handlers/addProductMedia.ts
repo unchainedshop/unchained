@@ -22,6 +22,9 @@ export default async function addProductMedia(context: Context, params: Params<'
   });
 
   const sourceResponse = await fetch(url);
+  if (!sourceResponse.ok) {
+    throw new Error(`Download failed: ${sourceResponse.status} ${sourceResponse.statusText}`);
+  }
   const uploadUrl = new URL(putURL, process.env.ROOT_URL || 'http://localhost:4010');
   const uploadResponse = await fetch(uploadUrl, {
     method: 'PUT',

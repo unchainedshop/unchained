@@ -38,7 +38,16 @@ export const configureGridFSFileUploadModule = ({ db }) => {
     removeFileFromBucket: async (directoryName, fileId) => {
       const options = { bucketName: `file_uploads_${directoryName}` };
       const bucket = new GridFSBucket(db, options);
-      return bucket.delete(fileId);
+      try {
+        await bucket.delete(fileId);
+      } catch (error) {
+        // The driver also removes orphaned chunks before reporting an absent file.
+        if (!(
+          error instanceof mongodb.MongoRuntimeError &&
+          error.message === `File not found for id ${fileId}`
+        ))
+          throw error;
+      }
     },
   };
 };

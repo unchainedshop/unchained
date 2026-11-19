@@ -14,7 +14,7 @@ export type { ProductManagementParams };
 
 export async function productManagement(context: Context, params: ProductManagementParams) {
   const { action, ...actionParams } = params;
-  log('MCP productManagement', { userId: context.userId, params });
+  log('MCP productManagement', { userId: context.userId, action });
 
   try {
     if (!(action in actionHandlers)) {

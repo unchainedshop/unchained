@@ -5,6 +5,12 @@ export const getTracker = (...props) => {
 
 const usernameToHex = (username) => username.substr(3).padStart(16, '0');
 
+const withoutToken = (url) => {
+  const trackedUrl = new URL(url, window.location.origin);
+  trackedUrl.searchParams.delete('token');
+  return trackedUrl.href;
+};
+
 export const pageView = (
   url,
   title,
@@ -18,7 +24,7 @@ export const pageView = (
     if (clientId) {
       tracker.setUserId(clientId);
     }
-    tracker.setCustomUrl(url);
+    tracker.setCustomUrl(withoutToken(url));
     tracker.setDocumentTitle(title);
     tracker.trackPageView();
   }

@@ -39,9 +39,9 @@ const ETHMinter: IWarehousingAdapter = {
     const getTokensCreated = async () => {
       const existingTokens = await modules.warehousing.findTokens(
         contractStandard === ProductContractStandard.ERC721
-          ? { contractAddress: contractStandard }
+          ? { contractAddress }
           : {
-              contractAddress: contractStandard,
+              contractAddress,
               tokenSerialNumber: tokenId,
             },
       );
@@ -80,19 +80,19 @@ const ETHMinter: IWarehousingAdapter = {
 
         const chainId = configuration.find(({ key }) => key === 'chainId')?.value || undefined;
         const meta = { contractStandard };
-        const tokensCreated = await getTokensCreated();
-
         if (!orderPosition) {
           throw new Error('Order position not found in context');
         }
 
         if (contractStandard === 'ERC721') {
-          // ERC721 is non-fungible, thus every tokenSerialNumber unique!
+          const firstSerial = await modules.warehousing.reserveTokenSerials(
+            contractAddress,
+            orderPosition.quantity,
+            parseInt(MINTER_TOKEN_OFFSET, 10),
+          );
           const items = new Array(orderPosition.quantity).fill(null).map((_, i) => ({
             _id: generateDbObjectId(),
-            tokenSerialNumber: Number(
-              parseInt(MINTER_TOKEN_OFFSET, 10) + tokensCreated + (i + 1),
-            ).toString(),
+            tokenSerialNumber: String(firstSerial + i),
             contractAddress,
             quantity: 1,
             chainId,
@@ -132,7 +132,7 @@ const ETHMinter: IWarehousingAdapter = {
         });
         const file = firstMedia && (await modules.files.findFile({ fileId: firstMedia.mediaId }));
 
-        const fileAdapter = file && getFileAdapter();
+        const fileAdapter = file && !file.meta?.isPrivate ? getFileAdapter() : null;
         const signedUrl = await fileAdapter?.createDownloadURL(file!);
         const url = signedUrl && (await modules.files.normalizeUrl(signedUrl, {}));
         const text = await modules.products.texts.findLocalizedText({

@@ -24,6 +24,7 @@ export async function checkoutOrderService(
   this: Modules,
   orderId: string,
   transactionContext: {
+    expectedPaymentId?: string;
     paymentContext?: any;
     deliveryContext?: any;
     comment?: string;
@@ -37,6 +38,12 @@ export async function checkoutOrderService(
     // status that one left behind instead of processing the order a second time.
     const order = await this.orders.findOrder({ orderId });
     if (!order) return null;
+    if (
+      transactionContext.expectedPaymentId !== undefined &&
+      order.paymentId !== transactionContext.expectedPaymentId
+    ) {
+      throw new Error('The selected order payment has changed', { cause: 'ORDER_PAYMENT_CHANGED' });
+    }
     if (order.status !== null) return order;
 
     await validateOrderService.bind(this)(order);

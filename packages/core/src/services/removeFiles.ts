@@ -11,11 +11,7 @@ export async function removeFilesService(this: Modules, { fileIds }: { fileIds: 
     fileIds,
   });
 
-  try {
-    await fileUploadAdapter.removeFiles(fileObjects, { modules: this });
-  } catch {
-    /**/
-  }
+  await fileUploadAdapter.removeFiles(fileObjects, { modules: this });
 
   const fileIdsToDelete = fileObjects.map((f) => f._id).filter(Boolean);
 

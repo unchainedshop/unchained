@@ -1,7 +1,6 @@
 import { createLogger } from '@unchainedshop/logger';
 import type { Context } from '../context.ts';
 import type { FastifyRequest, RouteHandlerMethod } from 'fastify';
-import { ProductContractStandard } from '@unchainedshop/core-products';
 
 const logger = createLogger('unchained:api:erc-metadata');
 
@@ -27,14 +26,10 @@ const ercMetadataHandler: RouteHandlerMethod = async (
 
     const product = await loaders.productLoader.load({ productId });
 
-    const tokenSelector = { contractAddress: product?.tokenization?.contractAddress };
-
-    if (product.tokenization?.contractStandard !== ProductContractStandard.ERC721)
-      tokenSelector['tokenSerialNumber'] = (tokenFileName || localeOrTokenFilename)
-        .toLowerCase()
-        .replace('.json', '');
-
-    const [token] = await modules.warehousing.findTokens(tokenSelector);
+    const [token] = await modules.warehousing.findTokens({
+      contractAddress: product?.tokenization?.contractAddress,
+      tokenSerialNumber: (tokenFileName || localeOrTokenFilename).toLowerCase().replace('.json', ''),
+    });
 
     const ercMetadata = await services.warehousing.ercMetadata({
       product,

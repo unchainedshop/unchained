@@ -54,6 +54,7 @@ export async function getNormalizedUserDetails(userId: string, context: Context)
       sort: {
         created: -1,
       },
+      projection: { token: 0 },
     },
   );
 

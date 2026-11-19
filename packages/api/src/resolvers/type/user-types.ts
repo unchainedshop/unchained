@@ -111,6 +111,8 @@ const {
   viewUserEnrollments,
   viewUserQuotations,
   viewUserProductReviews,
+  viewUserRoles,
+  viewUserTokens,
 } = actions as Record<string, string>;
 
 export const User: UserHelperTypes = {
@@ -123,7 +125,7 @@ export const User: UserHelperTypes = {
   lastContact: checkTypeResolver(viewUserPrivateInfos, 'lastContact'),
   lastLogin: checkTypeResolver(viewUserPrivateInfos, 'lastLogin'),
   profile: checkTypeResolver(viewUserPrivateInfos, 'profile'),
-  roles: checkTypeResolver(viewUserPrivateInfos, 'roles'),
+  roles: checkTypeResolver(viewUserRoles, 'roles'),
   tags: checkTypeResolver(viewUserPrivateInfos, 'tags'),
   username: checkTypeResolver(viewUserPrivateInfos, 'username'),
 
@@ -178,7 +180,7 @@ export const User: UserHelperTypes = {
   },
 
   async tokens(user, params, context) {
-    await checkAction(context, viewUserPrivateInfos, [user, params]);
+    await checkAction(context, viewUserTokens, [user, params]);
     const walletAddresses =
       user.services?.web3?.flatMap((service) => {
         return service.verified ? [service.address] : [];

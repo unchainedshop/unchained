@@ -1,7 +1,9 @@
 import { readFile } from 'fs/promises';
+import { Roles } from '@unchainedshop/roles';
 import type { Context } from '../../context.ts';
 import { log } from '@unchainedshop/logger';
 import { getConfiguredTags } from '../../utils/getConfiguredTags.ts';
+import { actions } from '../../roles/index.ts';
 
 export default function shopInfo(
   root: never,
@@ -54,7 +56,10 @@ export default function shopInfo(
         ),
       userTags: () =>
         getConfiguredTags(
-          () => modules.users.existingTags(),
+          async () =>
+            (await Roles.userHasPermission(context, actions.viewUsers, []))
+              ? modules.users.existingTags()
+              : [],
           'UNCHAINED_ADMIN_UI_DEFAULT_USER_TAGS',
           adminUiConfig?.defaultUserTags,
         ),

@@ -139,11 +139,12 @@ export const configureUsersModule = async (moduleInput: ModuleInput<UserSettings
   const webAuthn = await configureUsersWebAuthnModule(moduleInput);
 
   // Sessions are stored as serialized JSON in the `session` field; the owner id appears
-  // as `"user":"<id>"` (express/passport) or `"userId":"<id>"` (fastify). A substring
-  // (non-anchored) match is required because the id sits inside the larger document.
+  // as `"user":"<id>"` (express/passport) or `"userId":"<id>"` (fastify), an impersonating
+  // admin as `"impersonatorId":"<id>"`. A substring (non-anchored) match is required because
+  // the id sits inside the larger document.
   const deleteUserSessions = async (userId: string) => {
     await db.collection('sessions').deleteMany({
-      session: { $regex: `"user(Id)?":"${escapeRegexString(userId)}"` },
+      session: { $regex: `"(user|userId|impersonatorId)":"${escapeRegexString(userId)}"` },
     });
   };
 
@@ -500,6 +501,8 @@ export const configureUsersModule = async (moduleInput: ModuleInput<UserSettings
         {
           $pull: {
             emails: { address: insensitiveTrimmedRegexOperator(address) },
+            'services.email.verificationTokens': { address: insensitiveTrimmedRegexOperator(address) },
+            'services.password.reset': { address: insensitiveTrimmedRegexOperator(address) },
           },
         },
       );
@@ -577,6 +580,21 @@ export const configureUsersModule = async (moduleInput: ModuleInput<UserSettings
           (service: { address: string }) => service.address.toLowerCase() === address.toLowerCase(),
         ) || null
       );
+    },
+
+    async recordWebAuthnCounter(userId: string, id: string, counter: number) {
+      // Counterless authenticators can report zero on every login.
+      const allowedCounter = counter === 0 ? 0 : { $lt: counter };
+      const result = await Users.updateOne(
+        {
+          _id: userId,
+          'services.webAuthn': {
+            $elemMatch: { id, $or: [{ counter: allowedCounter }, { counter: null }] },
+          },
+        },
+        { $set: { 'services.webAuthn.$.counter': counter } },
+      );
+      return result.matchedCount === 1;
     },
 
     async addWebAuthnCredential(

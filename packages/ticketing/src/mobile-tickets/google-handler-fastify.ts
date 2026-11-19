@@ -13,9 +13,9 @@ const googleWalletHandler: RouteHandlerMethod = async (
   const resolvedContext = req.unchainedContext;
   const { modules } = resolvedContext;
 
-  const path = req.url;
+  const [path] = req.url.split('?', 1);
 
-  logger.info(`${path} (${JSON.stringify(req.query)})`);
+  logger.info(path);
   if (path.includes('/download/')) {
     try {
       const { tokenId } = req.params as { tokenId: string };

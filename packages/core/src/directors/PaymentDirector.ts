@@ -250,13 +250,21 @@ export const PaymentDirector: IPaymentDirector = {
       return orderPayment;
     }
 
-    const paymentCredentials =
-      context.transactionContext?.paymentCredentials ||
-      (await modules.payment.paymentCredentials.findPaymentCredential({
-        userId: context.userId,
-        paymentProviderId: orderPayment.paymentProviderId,
-        isPreferred: true,
-      }));
+    const chargeContext = buildPaymentProviderActionsContext(orderPayment, context);
+    const requestedCredentials = chargeContext.transactionContext.paymentCredentials;
+    if (
+      requestedCredentials !== undefined &&
+      (typeof requestedCredentials?.token !== 'string' || !requestedCredentials.token.trim())
+    ) {
+      throw new Error('A stored payment credential token is required');
+    }
+    const paymentCredentials = await modules.payment.paymentCredentials.findPaymentCredential({
+      userId: order.userId,
+      paymentProviderId: orderPayment.paymentProviderId,
+      ...(requestedCredentials ? { token: requestedCredentials.token } : { isPreferred: true }),
+    });
+    if (requestedCredentials && !paymentCredentials)
+      throw new Error('Stored payment credential not found');
 
     const paymentProvider = await modules.payment.paymentProviders.findProvider({
       paymentProviderId: orderPayment.paymentProviderId,
@@ -267,13 +275,10 @@ export const PaymentDirector: IPaymentDirector = {
 
     const actions = await PaymentDirector.actions(
       paymentProvider,
-      buildPaymentProviderActionsContext(orderPayment, {
-        ...context,
-        transactionContext: {
-          ...context.transactionContext,
-          paymentCredentials,
-        },
-      }),
+      {
+        ...chargeContext,
+        transactionContext: { ...chargeContext.transactionContext, paymentCredentials },
+      },
       unchainedAPI,
     );
     const result = await actions.charge();

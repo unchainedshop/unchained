@@ -1,19 +1,31 @@
 import { type Order, ordersSettings } from '@unchainedshop/core-orders';
 import type { Modules } from '../modules.ts';
 import { createServiceError } from '../errors.ts';
+import { supportedDeliveryProvidersService } from './supportedDeliveryProviders.ts';
+import { supportedPaymentProvidersService } from './supportedPaymentProviders.ts';
 
 export async function validateOrderService(this: Modules, order: Order) {
   if (!order.contact) throw createServiceError('ContactMissingError', 'Contact data not provided');
   if (!order.billingAddress)
     throw createServiceError('BillingAddressMissingError', 'Billing address not provided');
+
+  const orderDelivery =
+    order.deliveryId &&
+    (await this.orders.deliveries.findDelivery({ orderDeliveryId: order.deliveryId }));
+  const supportedDeliveryProviders = await supportedDeliveryProvidersService.bind(this)({ order });
   if (
-    !order.deliveryId ||
-    !(await this.orders.deliveries.findDelivery({ orderDeliveryId: order.deliveryId }))
+    !orderDelivery ||
+    !supportedDeliveryProviders.some(({ _id }) => _id === orderDelivery.deliveryProviderId)
   )
     throw createServiceError('NoDeliveryProviderError', 'No delivery provider selected');
+
+  const orderPayment =
+    order.paymentId &&
+    (await this.orders.payments.findOrderPayment({ orderPaymentId: order.paymentId }));
+  const supportedPaymentProviders = await supportedPaymentProvidersService.bind(this)({ order });
   if (
-    !order.paymentId ||
-    !(await this.orders.payments.findOrderPayment({ orderPaymentId: order.paymentId }))
+    !orderPayment ||
+    !supportedPaymentProviders.some(({ _id }) => _id === orderPayment.paymentProviderId)
   )
     throw createServiceError('NoPaymentProviderError', 'No payment provider selected');
 

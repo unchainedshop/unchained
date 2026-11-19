@@ -31,16 +31,17 @@ const generateCSVFileAndURL = async (
     meta: { isPrivate: true },
   });
   const expiresAt = Date.now() + expires;
-  const url = await unchainedAPI.services.files.createFileDownloadURL({
-    file: uploaded,
-    expires: expiresAt,
-  });
-
-  if (!url) {
-    throw new Error(`Failed to generate download URL for ${fileName}`);
+  try {
+    const url = await unchainedAPI.services.files.createFileDownloadURL({
+      file: uploaded,
+      expires: expiresAt,
+    });
+    if (!url) throw new Error(`Failed to generate download URL for ${fileName}`);
+    return { url, expires: expiresAt };
+  } catch (error) {
+    await unchainedAPI.services.files.removeFiles({ fileIds: [uploaded._id] });
+    throw error;
   }
-
-  return { url, expires: expiresAt };
 };
 
 export default generateCSVFileAndURL;

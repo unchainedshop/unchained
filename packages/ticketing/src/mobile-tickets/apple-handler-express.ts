@@ -13,7 +13,7 @@ const isAuthenticationTokenCorrect = (req, authenticationToken) => {
 const appleWalletHandler = async (req: Request & { unchainedContext: TicketingAPI }, res: Response) => {
   const resolvedContext = req.unchainedContext;
   const { modules } = resolvedContext;
-  logger.info(`${req.path} (${JSON.stringify(req.query)})`);
+  logger.info(req.path);
 
   if (req.path.startsWith('/download/')) {
     try {

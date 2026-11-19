@@ -18,7 +18,7 @@ export async function uploadFileFromURLService(
     meta?: any;
   },
 ) {
-  const fileUploadAdapter = getFileAdapter();
+  const fileUploadAdapter = getFileAdapter(meta);
 
   const uploadFileData = await fileUploadAdapter.uploadFileFromURL(directoryName, fileInput, {
     modules: this,

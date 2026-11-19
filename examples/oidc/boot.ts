@@ -45,7 +45,9 @@ try {
   await seed(platform.unchainedAPI);
 
   // Warning: Do not use this in production - creates access token for bulk import API
-  const result = await platform.unchainedAPI.modules.users.createAccessToken('admin');
+  const result =
+    process.env.NODE_ENV !== 'production' &&
+    (await platform.unchainedAPI.modules.users.createAccessToken('admin'));
   if (result) {
     fastify.log.info(`Access token for admin: ${result.token}`);
   }

@@ -33,7 +33,7 @@ export const datatransHandler = async (req, res) => {
     })(timestamp, req.body);
 
     if (hash !== comparableSignature) {
-      logger.error(`hash mismatch: ${signature} / ${comparableSignature}`);
+      logger.error('hash mismatch');
       res.status(403).send('Hash mismatch');
       return;
     }
@@ -69,6 +69,7 @@ export const datatransHandler = async (req, res) => {
           if (!orderPayment) throw new Error(`Order Payment with id ${orderPaymentId} not found`);
 
           const order = await services.orders.checkoutOrder(orderPayment.orderId, {
+            expectedPaymentId: orderPayment._id,
             paymentContext: { userId, transactionId: transaction.transactionId },
           });
 

@@ -4,6 +4,28 @@
 
 ---
 
+## v4.9.x Security fixes (4.9.3)
+
+### `UNCHAINED_SECRET` for token access keys
+
+`buildAccessKeyFromToken` throws without `UNCHAINED_SECRET`, so `Token.accessKey`, wallet downloads and requests with an `x-token-accesskey` header fail until it is set. Keys built before stay valid as long as the secret does not change.
+
+### Actions for deleting users and reading roles and tokens
+
+`removeUser` needs the `removeUser` action instead of `updateUser`, and `User.roles` and `User.tokens` need `viewUserRoles` and `viewUserTokens` instead of `viewUserPrivateInfos`. The built-in roles grant them like before; grant them to custom roles that should keep deleting users or reading roles and tokens.
+
+### Payment context
+
+- `checkoutCart(paymentContext: { paymentCredentials })` uses the order owner's stored credentials for that provider whose `token` matches. Checkout rejects malformed and unknown tokens. Omit the credential selection to use the preferred credential.
+- Stripe ignores `amount`, `currency`, `customer`, the engine's `metadata` keys and the Connect fields `application_fee_amount`, `on_behalf_of`, `transfer_data` and `transfer_group` in the transaction context of `signPaymentProviderForCheckout` and `signPaymentProviderForCredentialRegistration`. Set settlement in a custom adapter if you need it.
+- Checkout fails with `NoPaymentProviderError` or `NoDeliveryProviderError` when the selected provider is no longer among the supported providers of the cart.
+
+### Private file uploads
+
+Bulk imports and exports require a storage adapter that supports private uploads. The MinIO adapter rejects them before writing to the bucket. Storage deletion failures retain the file record for retry.
+
+---
+
 ## v4.9.x Security fixes (4.9.2)
 
 ### PayPal: bind the PayPal order to the order payment

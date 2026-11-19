@@ -24,7 +24,15 @@ export default async function loginWithWebAuthn(
     params.webAuthnPublicKeyCredentials,
   );
 
-  if (!verification) throw new WebAuthnDisabledError();
+  if (
+    !verification ||
+    !(await context.modules.users.recordWebAuthnCounter(
+      user._id,
+      params.webAuthnPublicKeyCredentials.id,
+      verification.counter,
+    ))
+  )
+    throw new WebAuthnDisabledError();
 
   user = (await context.modules.users.updateHeartbeat(user._id, {
     remoteAddress: context.remoteAddress,

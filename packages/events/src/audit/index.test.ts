@@ -1,6 +1,6 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert';
-import { rm, mkdir, readFile } from 'node:fs/promises';
+import { rm, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
@@ -368,6 +368,44 @@ describe('AuditLog (OCSF Format)', () => {
     const event = entries[0] as any;
     assert.strictEqual(event.user?.uid, 'target-user');
     assert.strictEqual(event.actor?.user?.uid, 'admin-user');
+  });
+
+  it('should detect a changed nested field', async () => {
+    const dir = join(testDir, 'tampered');
+    const tamperedLog = createAuditLog(dir);
+    await tamperedLog.logAuthentication({
+      activity: OCSF_AUTH_ACTIVITY.LOGON,
+      userId: 'user-123',
+      success: true,
+      remoteAddress: '10.0.0.1',
+    });
+    await tamperedLog.close();
+
+    const [file] = await readdir(dir);
+    const content = await readFile(join(dir, file), 'utf-8');
+    await writeFile(join(dir, file), content.replace('"10.0.0.1"', '"10.0.0.2"'));
+
+    assert.strictEqual((await createAuditLog(dir).verify()).valid, false);
+  });
+
+  it('should keep writing after a failed write', async () => {
+    const dir = join(testDir, 'recovering');
+    const recoveringLog = createAuditLog(dir);
+    await recoveringLog.logApiActivity({ activity: OCSF_API_ACTIVITY.UPDATE, operation: 'before' });
+    await rm(dir, { recursive: true });
+
+    await assert.rejects(
+      recoveringLog.logApiActivity({ activity: OCSF_API_ACTIVITY.UPDATE, operation: 'failing' }),
+    );
+
+    await mkdir(dir);
+    await recoveringLog.logApiActivity({ activity: OCSF_API_ACTIVITY.UPDATE, operation: 'after' });
+    const entries: any[] = await recoveringLog.find();
+    assert.deepStrictEqual(
+      entries.map((entry) => entry.api?.operation),
+      ['after'],
+    );
+    await recoveringLog.close();
   });
 });
 

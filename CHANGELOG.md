@@ -20,12 +20,30 @@
 - **A new password ends the sessions established with the old one** (`@unchainedshop/core-users`, `@unchainedshop/api`): `changePassword`, `resetPassword` and an admin's `setPassword` left existing sessions valid. The caller's own session is re-established, so changing your own password no longer signs you out.
 - **The reset and verification token query resolvers no longer log the raw token** (`@unchainedshop/api`), and the express `/temp-upload` route authorizes before the multipart parser buffers the body, with multer size and part limits (`@unchainedshop/api`).
 - **Sensitive work fields are obfuscated by default** (`@unchainedshop/utils`, `@unchainedshop/core-worker`): `buildObfuscatedFieldsFilter` never applied its default list and modified the work it masked. Without `blacklistedVariables`, `password`, `token`, `secret`, `authorization` and the other `defaultObfuscatedFields` are now obfuscated case-insensitively in `WORK_*` events, `Work.input`/`result`/`error` and the MCP work tools; the stored work and the work adapters process keep the plain values. See `MIGRATION.md`.
+- **Token access keys require `UNCHAINED_SECRET`** (`@unchainedshop/core-warehousing`, `@unchainedshop/api`): without it the key hashed only the token id and its owner, so anyone who knew both could forge an `x-token-accesskey`. See `MIGRATION.md`.
+- **Checkout charges only stored payment credentials of the order owner** (`@unchainedshop/core`): a `paymentCredentials` object in the payment context now selects the owner's stored credentials with that token instead of reaching the adapter as sent.
+- **Stripe intents keep the amount, currency, customer and metadata the engine sets** (`@unchainedshop/plugins`): the shopper's transaction context was applied last and could replace them or add Connect settlement fields; setup intents register only for the user who signed them. See `MIGRATION.md`.
+- **Datatrans registers an alias only for the user who started the transaction and no longer logs the expected webhook signature** (`@unchainedshop/plugins`); in static-sign mode that was the sign key.
+- **Payrexx and Saferpay webhooks only check out the payment they authorize** (`@unchainedshop/plugins`): a stale Payrexx payment checked out the cart's current pay-later payment, Saferpay signed without a secret when `SAFERPAY_PW` was unset, and a rejected Payrexx checkout cancelled the reservation of the gateway it was given.
+- **Checkout rechecks that the selected delivery and payment providers are supported** (`@unchainedshop/core`): a provider kept from before the cart became ineligible could still be checked out when no provider was supported.
+- **Removing an e-mail address revokes its verification and reset tokens, a WebAuthn challenge logs in once, and a new password also ends the sessions in which the user impersonates someone** (`@unchainedshop/core-users`).
+- **`removeUser` checks the `removeUser` action, `User.roles` and `User.tokens` check `viewUserRoles` and `viewUserTokens`** (`@unchainedshop/api`) instead of `updateUser` and `viewUserPrivateInfos`. See `MIGRATION.md`.
+- **`shopInfo.adminUiConfig.userTags` adds the stored user tags only for callers with `viewUsers`** (`@unchainedshop/api`).
+- **Bulk import payloads are private files** (`@unchainedshop/api`): their GridFS URLs derive from the upload time and served the payload without a signature.
+- **A CSV export whose download URL fails removes its file, and cells that start like a formula get a leading `'`** (`@unchainedshop/core`): MinIO stored private exports in the public bucket before it refused the URL.
+- **MCP tools log the action instead of the parameters** (`@unchainedshop/api`), which included passwords and provider configuration; order and user lookups omit provider configuration and credential tokens, and `ADD_MEDIA` refuses failed downloads.
+- **Wallet pass handlers no longer log the access key** (`@unchainedshop/ticketing`), and ERC metadata no longer signs private product media (`@unchainedshop/plugins`).
+- **Admin UI: order items render the product title as text, Matomo no longer receives `token` query parameters, and `/external` frames only configured extension links.**
+- The example apps no longer create and log an admin access token when `NODE_ENV` is `production`.
 
 ## Patch
 - **Work expires 30 days after it is scheduled** (`@unchainedshop/core-worker`): the work queue deleted work 30 days after `created`, so work scheduled further ahead was deleted before it ran. Migration `20261104120100` adds `expires` to existing work. See `MIGRATION.md`.
 - **Confirming and rejecting an order run once** (`@unchainedshop/core`): `confirmOrder` and `rejectOrder` read the order again under their lock, so concurrent calls no longer send the delivery and mint the tokens twice, or reject an order that was just confirmed (#817).
 - **A guest login keeps the account's bookmarks** (`@unchainedshop/core`): with `mergeUserCartsOnLogin: false`, logging in from a guest session without bookmarks deleted all bookmarks of the account (#816).
 - MCP `WORKER_PROCESS_NEXT` returns the work it processed instead of answering before it finished (`@unchainedshop/api`).
+- **MinIO removes the uploaded object when `MINIO_UPLOAD_PREFIX` is set** (`@unchainedshop/plugins`).
+- **The ETH minter counts the tokens of its contract** (`@unchainedshop/plugins`): it filtered by the contract standard, so ERC721 serials restarted with every order and stock never decreased. The Fastify ERC metadata route matches the requested serial again.
+- **Audit log hashes cover nested fields and a failed write no longer blocks the following ones** (`@unchainedshop/events`); `verify()` still accepts entries hashed before.
 
 # Unchained Engine v4.8
 

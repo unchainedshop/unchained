@@ -10,7 +10,7 @@ export const googleWalletHandler = async (
 ) => {
   const resolvedContext = req.unchainedContext;
   const { modules } = resolvedContext;
-  logger.info(`${req.path} (${JSON.stringify(req.query)})`);
+  logger.info(req.path);
 
   if (req.path.includes('/download/')) {
     try {
