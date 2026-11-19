@@ -65,8 +65,16 @@ export async function getNormalizedOrderDetails(
     discounts,
     enrollments,
     currency,
-    supportedDeliveryProviders,
-    supportedPaymentProviders,
+    supportedDeliveryProviders: supportedDeliveryProviders.map(({ _id, type, adapterKey }) => ({
+      _id,
+      type,
+      adapterKey,
+    })),
+    supportedPaymentProviders: supportedPaymentProviders.map(({ _id, type, adapterKey }) => ({
+      _id,
+      type,
+      adapterKey,
+    })),
     country,
     user: removeConfidentialServiceHashes(user),
     status: order?.status ?? 'OPEN',

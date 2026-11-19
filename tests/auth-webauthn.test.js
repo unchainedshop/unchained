@@ -312,13 +312,14 @@ class VirtualAuthenticator {
   }
 }
 
+let db;
 let anonymousGraphqlFetch;
 let graphqlFetchAsAdmin;
 let graphqlFetchAsUser;
 
 test.describe('WebAuthn Flows', () => {
   test.before(async () => {
-    await setupDatabase();
+    [db] = await setupDatabase();
     anonymousGraphqlFetch = createAnonymousGraphqlFetch();
     graphqlFetchAsAdmin = createLoggedInGraphqlFetch(ADMIN_TOKEN);
     graphqlFetchAsUser = createLoggedInGraphqlFetch(USER_TOKEN);
@@ -651,6 +652,23 @@ test.describe('WebAuthn Flows', () => {
       assert.ok(data?.loginWithWebAuthn);
       assert.ok(data.loginWithWebAuthn._id); // Login token
       assert.strictEqual(data.loginWithWebAuthn.user.username, testUsername);
+
+      const storedUser = await db.collection('users').findOne({ username: testUsername });
+      const credential = storedUser.services.webAuthn.find(({ id }) => id === storedCredentialId);
+      assert.strictEqual(credential.counter, authenticator.counter);
+
+      const replay = await anonymousGraphqlFetch({
+        query: /* GraphQL */ `
+          mutation LoginWithWebAuthn($credentials: JSON!) {
+            loginWithWebAuthn(webAuthnPublicKeyCredentials: $credentials) {
+              _id
+            }
+          }
+        `,
+        variables: { credentials: authResponse },
+        headers: { origin },
+      });
+      assert.strictEqual(replay.errors?.[0]?.extensions?.code, 'WebAuthnDisabledError');
     });
 
     test('should successfully remove WebAuthn credential', async () => {

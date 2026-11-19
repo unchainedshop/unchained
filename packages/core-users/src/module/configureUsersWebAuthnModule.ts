@@ -286,12 +286,9 @@ export const configureUsersWebAuthnModule = async ({ db }: ModuleInput<Record<st
       username: string,
       credentials: AuthenticationJSON & { requestId: string },
     ): Promise<{ userHandle: string; counter: number } | null> => {
-      const request = await WebAuthnCredentialsCreationRequests.findOne(
-        {
-          _id: credentials.requestId,
-        },
-        { sort: { _id: -1 } },
-      );
+      const request = await WebAuthnCredentialsCreationRequests.findOneAndDelete({
+        _id: credentials.requestId,
+      });
       if (!request) return null;
 
       const matchingKey = userPublicKeys.find((key) => key.id === credentials.id);

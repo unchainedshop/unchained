@@ -15,7 +15,7 @@ export type { FilterManagementParams };
 
 export async function filterManagement(context: Context, params: FilterManagementParams) {
   const { action, ...actionParams } = params;
-  log('MCP handler filterManagement ', { userId: context.userId, params });
+  log('MCP handler filterManagement ', { userId: context.userId, action });
 
   try {
     if (!(action in actionHandlers)) {

@@ -24,6 +24,11 @@ const buildContext = (overrides: Record<string, unknown> = {}) => {
     locale: systemLocale,
     modules: {
       warehousing: {
+        reserveTokenSerials: async (contractAddress: string, quantity: number) => {
+          assert.equal(contractAddress, product.tokenization.contractAddress);
+          assert.equal(quantity, 2);
+          return 17;
+        },
         tokensQuantity: async (selector: any) => {
           tokenSelectors.push(selector);
           return 3;
@@ -58,7 +63,7 @@ describe('ETHMinter (web3 only)', () => {
   it('does not store the order id on minted tokens', async () => {
     const { context } = buildContext();
     const tokens = await ETHMinter.actions([{ key: 'chainId', value: '1' }], context).tokenize();
-    assert.equal(tokens.length, 2);
+    assert.deepEqual(tokens.map((token) => token.tokenSerialNumber), ['17', '18']);
     for (const token of tokens) {
       assert.deepEqual(token.meta, { contractStandard: 'ERC721' });
     }

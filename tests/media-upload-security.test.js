@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { getTestPlatform } from './setup.js';
+import { FileDirector } from '@unchainedshop/core';
 import assert from 'node:assert';
 import { setupDatabase, createLoggedInGraphqlFetch, disconnect, getServerBaseUrl } from './helpers.js';
 import { USER_TOKEN } from './seeds/users.js';
@@ -31,6 +33,22 @@ test.describe('Media upload hardening', () => {
 
   test.after(async () => {
     await disconnect();
+  });
+
+  test('rejects private uploads before writing to a public-only adapter', async (t) => {
+    const uploadFileFromStream = t.mock.fn();
+    t.mock.method(FileDirector, 'getAdapters', () => [
+      { supportsPrivateUploads: false, uploadFileFromStream },
+    ]);
+    await assert.rejects(
+      getTestPlatform().unchainedAPI.services.files.uploadFileFromStream({
+        directoryName: 'bulk-import-streams',
+        rawFile: {},
+        meta: { isPrivate: true },
+      }),
+      /does not support private uploads/,
+    );
+    assert.strictEqual(uploadFileFromStream.mock.callCount(), 0);
   });
 
   test('a signed PUT URL cannot be used a second time once the file is linked', async () => {

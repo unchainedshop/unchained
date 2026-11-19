@@ -20,6 +20,36 @@ test.describe('Cart Checkout Flow', () => {
     await disconnect();
   });
 
+  test('an explicit credential selection must identify a stored token', async () => {
+    const api = getTestPlatform().unchainedAPI;
+    const order = await api.modules.orders.findOrder({ orderId: 'simple-order' });
+    for (const paymentCredentials of [{}, { token: ' ' }, { token: 'unknown-token' }]) {
+      await assert.rejects(
+        PaymentDirector.chargeOrderPayment(
+          order,
+          { userId: order.userId, transactionContext: { paymentCredentials } },
+          api,
+        ),
+        /stored payment credential/i,
+      );
+    }
+  });
+
+  test('validates credential selections saved on the order payment', async (t) => {
+    const api = getTestPlatform().unchainedAPI;
+    const order = await api.modules.orders.findOrder({ orderId: 'simple-order' });
+    const payments = api.modules.orders.payments;
+    const payment = await payments.findOrderPayment({ orderPaymentId: order.paymentId });
+    t.mock.method(payments, 'findOrderPayment', async () => ({
+      ...payment,
+      context: { paymentCredentials: { token: 'unknown-token' } },
+    }));
+    await assert.rejects(
+      PaymentDirector.chargeOrderPayment(order, { userId: order.userId }, api),
+      /stored payment credential not found/i,
+    );
+  });
+
   test.describe('Mutation.createCart', () => {
     test('create a cart with a specific order number', async () => {
       const { data: { createCart } = {} } = await graphqlFetch({

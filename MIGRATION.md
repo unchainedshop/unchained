@@ -4,6 +4,20 @@
 
 ---
 
+## Payment context
+
+- `checkoutCart(paymentContext: { paymentCredentials })` uses the order owner's stored credentials for that provider whose `token` matches. Checkout rejects malformed and unknown tokens. Omit the credential selection to use the preferred credential.
+- Stripe also ignores the Connect fields `application_fee_amount`, `on_behalf_of`, `transfer_data` and `transfer_group` in the transaction context. Set settlement in a custom adapter if you need it.
+- Checkout fails with `NoPaymentProviderError` or `NoDeliveryProviderError` when the selected provider is no longer among the supported providers of the cart.
+
+## Private file uploads
+
+Bulk imports and exports require a storage adapter that supports private uploads. The MinIO adapter rejects them before writing to the bucket. Storage deletion failures retain the file record for retry.
+
+## Impersonation sessions
+
+Administrators who were impersonating a user at upgrade time must start a new impersonation session.
+
 ## graphql-yoga 6
 
 `@unchainedshop/api` requires `graphql-yoga` 6: `npm install graphql-yoga@^6`. Yoga options you pass to `startPlatform` change with it: `createGraphQLError` is gone (use `new GraphQLError`), envelop plugins come from `graphql-yoga` or `@envelop/core` 6, and if you set `logging` yourself, yoga's `Logger` throws on any `LOG_LEVEL` other than lowercase `trace`, `debug`, `info`, `warn` or `error` (Unchained's own logging is unaffected). GraphQL request bodies above 25 MB now get `413` unless you raise `maxRequestBodySize`.

@@ -20,6 +20,7 @@ export interface AccessTokenPayload {
   sub: string; // userId
   ver: number; // tokenVersion
   imp?: string; // impersonatorId (for admin impersonation)
+  impv?: number; // tokenVersion of the impersonator
   jti?: string; // unique token ID
   iat?: number; // issued at
   exp?: number; // expiration
@@ -68,6 +69,7 @@ export async function signAccessToken(
   tokenVersion: number,
   options?: {
     impersonatorId?: string;
+    impersonatorTokenVersion?: number;
     /** Token lifetime in seconds, defaults to UNCHAINED_TOKEN_EXPIRY_SECONDS */
     expiresIn?: number;
   },
@@ -95,6 +97,7 @@ export async function signAccessToken(
 
   if (options?.impersonatorId) {
     payload.imp = options.impersonatorId;
+    payload.impv = options.impersonatorTokenVersion ?? 0;
   }
 
   const secret = new TextEncoder().encode(UNCHAINED_TOKEN_SECRET);
@@ -282,6 +285,7 @@ export interface AuthHandlerResult {
   userId?: string;
   tokenVersion?: number;
   impersonatorId?: string;
+  impersonatorTokenVersion?: number;
   accessToken?: string;
   isApiKey?: boolean;
 }
@@ -302,6 +306,7 @@ export function createAuthHandler(config?: AuthConfig) {
         userId: localPayload.sub,
         tokenVersion: localPayload.ver,
         impersonatorId: localPayload.imp,
+        impersonatorTokenVersion: localPayload.impv,
       };
     }
 

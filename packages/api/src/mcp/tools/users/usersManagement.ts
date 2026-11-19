@@ -15,7 +15,7 @@ export type { UsersManagementParams };
 
 export async function usersManagement(context: Context, params: UsersManagementParams) {
   const { action, ...actionParams } = params;
-  log('MCP handler usersManagement ', { userId: context.userId, params });
+  log('MCP handler usersManagement ', { userId: context.userId, action });
 
   try {
     if (!(action in actionHandlers)) {

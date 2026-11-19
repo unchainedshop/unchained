@@ -1,12 +1,21 @@
 import { useRouter } from 'next/router';
 import { useIntl } from 'react-intl';
 import Link from 'next/link';
+import useShopInfo from '../modules/common/hooks/useShopInfo';
+import Loading from '@/components/ui/Loading';
+
 const ExternalLink = () => {
   const router = useRouter();
   const { formatMessage } = useIntl();
+  const { shopInfo, loading } = useShopInfo();
   const url = router.query?.url;
-  const isValidUrl = typeof url === 'string' && url.trim() !== '';
-  return isValidUrl ? (
+  const isConfiguredLink =
+    typeof url === 'string' &&
+    shopInfo?.adminUiConfig?.externalLinks?.some(
+      (link) => link.target === 'SELF' && link.href === url,
+    );
+  if (loading) return <Loading />;
+  return isConfiguredLink ? (
     <iframe src={url} title="External Content" id="external-page" />
   ) : (
     <div className="text-center">

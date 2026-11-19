@@ -352,7 +352,13 @@ export const Datatrans: IPaymentAdapter = {
         const result = (await api().status({
           transactionId,
         })) as StatusResponseSuccess;
-        if (result.transactionId) {
+        if (
+          result.transactionId &&
+          result.refno2 === context.userId &&
+          result.type === 'card_check' &&
+          typeof result.refno === 'string' &&
+          Buffer.from(result.refno, 'base64').toString('hex') === context.paymentProvider._id
+        ) {
           return parseRegistrationData(result);
         }
         return null;

@@ -65,7 +65,11 @@ export const Stripe: IPaymentAdapter = {
         }
 
         const setupIntent = await stripe.setupIntents.retrieve(setupIntentId);
-        if (setupIntent.status === 'succeeded') {
+        if (
+          setupIntent.status === 'succeeded' &&
+          setupIntent.metadata?.userId === context.userId &&
+          setupIntent.metadata?.paymentProviderId === context.paymentProvider._id
+        ) {
           return {
             token: setupIntent.payment_method,
             customer: setupIntent.customer,

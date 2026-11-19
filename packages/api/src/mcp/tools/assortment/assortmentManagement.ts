@@ -15,7 +15,7 @@ export type { AssortmentManagementParams };
 
 export async function assortmentManagement(context: Context, params: AssortmentManagementParams) {
   const { action, ...actionParams } = params;
-  log('MCP assortmentManagement', { userId: context.userId, params });
+  log('MCP assortmentManagement', { userId: context.userId, action });
 
   try {
     if (!(action in actionHandlers)) {

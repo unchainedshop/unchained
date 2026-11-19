@@ -542,6 +542,8 @@ export const configureUsersModule = async (moduleInput: ModuleInput<UserSettings
         {
           $pull: {
             emails: { address: insensitiveTrimmedRegexOperator(address) },
+            'services.email.verificationTokens': { address: insensitiveTrimmedRegexOperator(address) },
+            'services.password.reset': { address: insensitiveTrimmedRegexOperator(address) },
           },
         },
       );
@@ -620,6 +622,21 @@ export const configureUsersModule = async (moduleInput: ModuleInput<UserSettings
           (service: { address: string }) => service.address.toLowerCase() === address.toLowerCase(),
         ) || null
       );
+    },
+
+    async recordWebAuthnCounter(userId: string, id: string, counter: number) {
+      // Counterless authenticators can report zero on every login.
+      const allowedCounter = counter === 0 ? 0 : { $lt: counter };
+      const result = await Users.updateOne(
+        {
+          _id: userId,
+          'services.webAuthn': {
+            $elemMatch: { id, $or: [{ counter: allowedCounter }, { counter: null }] },
+          },
+        },
+        { $set: { 'services.webAuthn.$.counter': counter } },
+      );
+      return result.matchedCount === 1;
     },
 
     async addWebAuthnCredential(

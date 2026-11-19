@@ -28,9 +28,11 @@ const escapeSearchValue = (value: string) => value.replaceAll('\\', '\\\\').repl
 const metadataFrom = (value: unknown): Record<string, any> =>
   value && typeof value === 'object' && !Array.isArray(value) ? { ...value } : {};
 
+const settlementFields = ['application_fee_amount', 'on_behalf_of', 'transfer_data', 'transfer_group'];
+
 const withoutAuthoritativeFields = (options: Record<string, any>, authoritativeFields: string[]) => {
   const forwardedOptions = { ...options };
-  for (const field of authoritativeFields) delete forwardedOptions[field];
+  for (const field of [...authoritativeFields, ...settlementFields]) delete forwardedOptions[field];
   return forwardedOptions;
 };
 

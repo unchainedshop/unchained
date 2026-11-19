@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Context } from '../../context.ts';
 import { log } from '@unchainedshop/logger';
+import { actions } from '../../roles/index.ts';
 
 const getConfiguredTags = async (
   existingTags: Promise<string[]>,
@@ -65,9 +66,11 @@ export default function shopInfo(
           'UNCHAINED_ADMIN_UI_DEFAULT_ASSORTMENT_TAGS',
           adminUiConfig?.defaultAssortmentTags,
         ),
-      userTags: () =>
+      userTags: async () =>
         getConfiguredTags(
-          modules.users.existingTags(),
+          (await context.roles!.userHasPermission(context, actions.viewUsers, []))
+            ? modules.users.existingTags()
+            : Promise.resolve([]),
           'UNCHAINED_ADMIN_UI_DEFAULT_USER_TAGS',
           adminUiConfig?.defaultUserTags,
         ),

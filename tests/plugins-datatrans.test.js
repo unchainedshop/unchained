@@ -1,5 +1,5 @@
 import { createLoggedInGraphqlFetch, disconnect, setupDatabase, getServerBaseUrl } from './helpers.js';
-import { USER_TOKEN, User } from './seeds/users.js';
+import { ADMIN_TOKEN, USER_TOKEN, User } from './seeds/users.js';
 import { SimplePaymentProvider } from './seeds/payments.js';
 import { SimpleOrder, SimplePosition, SimplePayment, SimpleDelivery } from './seeds/orders.js';
 import test from 'node:test';
@@ -390,5 +390,37 @@ test.describe('Plugins: Datatrans', () => {
       const orderPayment = await db.collection('order_payments').findOne({ orderId });
       assert.notStrictEqual(orderPayment.status, 'PAID');
     });
+  });
+
+  test('refuses to register a card check under a different Datatrans provider', async () => {
+    const provider = await db.collection('payment-providers').findOne({ _id: 'd4d4d4d4d4' });
+    await db.collection('payment-providers').insertOne({ ...provider, _id: 'ababababab' });
+    const { data, errors } = await graphqlFetch({
+      query: 'mutation { registerPaymentCredentials(paymentProviderId: "ababababab", transactionContext: { transactionId: "card_check_authorized" }) { _id } }',
+    });
+    assert.strictEqual(errors, undefined, JSON.stringify(errors));
+    assert.strictEqual(data.registerPaymentCredentials, null);
+  });
+
+  test('registerPaymentCredentials refuses a transaction of another user', async () => {
+    const { data, errors } = await createLoggedInGraphqlFetch(ADMIN_TOKEN)({
+      query: /* GraphQL */ `
+        mutation register($transactionContext: JSON!) {
+          registerPaymentCredentials(
+            paymentProviderId: "d4d4d4d4d4"
+            transactionContext: $transactionContext
+          ) {
+            _id
+          }
+        }
+      `,
+      variables: { transactionContext: { transactionId: 'card_check_authorized' } },
+    });
+    assert.strictEqual(errors, undefined, JSON.stringify(errors));
+    assert.strictEqual(data.registerPaymentCredentials, null);
+    const adminCredentials = await db
+      .collection('payment_credentials')
+      .countDocuments({ userId: 'admin', paymentProviderId: 'd4d4d4d4d4' });
+    assert.strictEqual(adminCredentials, 0);
   });
 });

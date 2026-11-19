@@ -58,6 +58,7 @@ export async function appleIAPWebhookHandler(
       }
 
       const order = await services.orders.checkoutOrder(orderPayment.orderId, {
+        expectedPaymentId: orderPayment._id,
         paymentContext: {
           receiptData: responseBody?.unified_receipt?.latest_receipt,
         },

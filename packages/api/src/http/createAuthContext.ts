@@ -26,6 +26,7 @@ export interface AuthContext {
   userId?: string;
   tokenVersion?: number;
   impersonatorId?: string;
+  impersonatorTokenVersion?: number;
   accessToken?: string;
   login: LoginFn;
   logout: LogoutFn;
@@ -117,6 +118,7 @@ export async function createAuthContext(
     // The cookie expires with the token
     const { token: newToken, expires } = await signAccessToken(user._id, tokenVersion, {
       impersonatorId: impersonator?._id,
+      impersonatorTokenVersion: impersonator?.tokenVersion,
       expiresIn,
     });
 
@@ -159,6 +161,7 @@ export async function createAuthContext(
     userId: authResult.userId,
     tokenVersion: authResult.tokenVersion,
     impersonatorId: authResult.impersonatorId,
+    impersonatorTokenVersion: authResult.impersonatorTokenVersion,
     accessToken: authResult.isApiKey ? authResult.accessToken : undefined,
     login,
     logout,

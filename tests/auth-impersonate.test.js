@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
+import { SignJWT } from 'jose';
 import { stringifyCookie } from 'cookie';
 import {
   setupDatabase,
@@ -286,5 +287,37 @@ test.describe('Impersonation after revocation', () => {
     });
     assert.strictEqual(data?.stopImpersonation ?? null, null);
     assert.ok(!tokenCookieOf(headers), 'a revoked impersonation gets no new token');
+  });
+
+  test('an impersonation issued before impersonator version tracking requires a fresh login', async () => {
+    const target = await db.collection('users').findOne({ _id: 'user' });
+    const token = await new SignJWT({ sub: 'user', ver: target.tokenVersion ?? 0, imp: 'admin' })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setIssuer(process.env.UNCHAINED_TOKEN_ISSUER || 'unchained-engine')
+      .setIssuedAt()
+      .setExpirationTime('5m')
+      .sign(new TextEncoder().encode(process.env.UNCHAINED_TOKEN_SECRET));
+    const { data } = await createAnonymousGraphqlFetch()({
+      query: '{ me { _id } }',
+      headers: { cookie: stringifyCookie({ unchained_token: token }) },
+    });
+    assert.equal(data.me, null);
+  });
+
+  test('revoking the sessions of the admin ends its impersonation', async () => {
+    const impersonation = await adminFetch({
+      query: 'mutation { impersonate(userId: "user") { user { _id } } }',
+    });
+    const impersonationToken = tokenCookieOf(impersonation.headers);
+    assert.ok(impersonationToken, 'impersonate should set the unchained_token cookie');
+
+    await adminFetch({ query: 'mutation { logoutAllSessions(userId: "admin") { success } }' });
+
+    const { data, headers } = await createLoggedInGraphqlFetch(null)({
+      query: 'mutation { stopImpersonation { user { _id } } }',
+      headers: { cookie: stringifyCookie({ unchained_token: impersonationToken }) },
+    });
+    assert.strictEqual(data?.stopImpersonation ?? null, null);
+    assert.ok(!tokenCookieOf(headers), 'a revoked impersonator gets no new token');
   });
 });

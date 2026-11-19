@@ -215,9 +215,6 @@ export async function processOrderService(
           ({ type }) => type === WarehousingProviderType.VIRTUAL,
         );
 
-        // IMPORTANT: Token creation must be sequential (not Promise.all) to prevent race conditions.
-        // Current limitation: tokenSerialNumber uniqueness relies on sequential processing.
-        // For high-concurrency scenarios, consider implementing distributed locking in createTokens.
         for (const { orderPosition, product } of tokenizedItems) {
           for (const virtualProvider of virtualProviders) {
             const adapterActions = await WarehousingDirector.actions(

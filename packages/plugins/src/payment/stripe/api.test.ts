@@ -51,7 +51,7 @@ describe('Stripe webhook handler', () => {
     assert.deepEqual(logEvent.mock.calls[0].arguments, ['payment-1', event]);
     assert.deepEqual(checkoutOrder.mock.calls[0].arguments, [
       'order-1',
-      { paymentContext: { paymentIntentId: 'pi_1' } },
+      { expectedPaymentId: 'payment-1', paymentContext: { paymentIntentId: 'pi_1' } },
     ]);
   });
 });

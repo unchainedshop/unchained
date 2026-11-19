@@ -58,6 +58,7 @@ const processWebhookEvent = async (
     await modules.orders.payments.logEvent(orderPaymentId, event);
 
     const order = await services.orders.checkoutOrder(orderPayment.orderId, {
+      expectedPaymentId: orderPayment._id,
       paymentContext: { paymentIntentId: paymentIntent.id },
     });
     if (!order) throw new Error(`Order with id ${orderPayment.orderId} not found`);

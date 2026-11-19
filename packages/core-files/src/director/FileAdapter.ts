@@ -3,6 +3,7 @@ import { BaseAdapter, type IBaseAdapter } from '@unchainedshop/utils';
 import type { UploadedFile, UploadFileData } from '../file-types.ts';
 
 export interface IFileAdapter<Context = unknown> extends IBaseAdapter {
+  supportsPrivateUploads?: boolean;
   createDownloadURL: (file: UploadedFile, expiry?: number) => Promise<string | null>;
   createSignedURL: (
     directoryName: string,
