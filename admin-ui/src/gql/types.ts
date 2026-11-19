@@ -6852,7 +6852,12 @@ export type ICreateAssortmentMutationVariables = Exact<{
   texts?: InputMaybe<Array<IAssortmentTextInput>>;
 }>;
 
-export type ICreateAssortmentMutation = { createAssortment: { _id: string } };
+export type ICreateAssortmentMutation = {
+  createAssortment: {
+    _id: string;
+    texts?: { _id: string; slug?: string | null } | null;
+  };
+};
 
 export type IRemoveAssortmentMutationVariables = Exact<{
   assortmentId: Scalars['ID']['input'];

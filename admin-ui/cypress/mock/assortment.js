@@ -635,7 +635,7 @@ export const RemoveAssortmentLinkResponse = {
 export const AssortmentMediaResponse = {
   data: {
     assortment: {
-      _id: 'snacks',
+      _id: 'e38361a29cf8e3a6036c837a',
       media: [
         {
           _id: 'a057db39dcd83bb5795ef38f',
@@ -664,15 +664,15 @@ export const TranslatedAssortmentMediaTextsResponse = {
       {
         _id: 'f4f14c69de872a515f48dcc7',
         locale: 'en',
-        title: 'moniter',
-        subtitle: 'moniter',
+        title: 'Display',
+        subtitle: 'Front view',
         __typename: 'AssortmentMediaTexts',
       },
       {
         _id: '5eac9ac1a125b74ce7816b3b',
         locale: 'de',
-        title: 'moniter',
-        subtitle: 'moniter',
+        title: 'Bildschirm',
+        subtitle: 'Vorderansicht',
         __typename: 'AssortmentMediaTexts',
       },
     ],
@@ -1077,7 +1077,6 @@ export const RemoveAssortmentFilterResponse = {
 export const assortmentequestVariables = {
   includeInactive: true,
   includeLeaves: false,
-  limit: 50,
   offset: 0,
   queryString: '',
   slugs: null,

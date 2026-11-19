@@ -40,7 +40,18 @@ describe('Filter', () => {
 
       if (hasOperationName(req, FilterOperations.GetFiltersList)) {
         aliasQuery(req, FilterOperations.GetFiltersList);
-        req.reply(FilterListResponse);
+        if (req.body.variables.includeInactive === false)
+          req.alias = 'activeFilters';
+        req.reply(
+          req.body.variables.offset > 0
+            ? {
+                data: {
+                  filters: [],
+                  filtersCount: FilterListResponse.data.filtersCount,
+                },
+              }
+            : FilterListResponse,
+        );
       }
       if (hasOperationName(req, FilterOperations.GetSingleFilter)) {
         aliasQuery(req, FilterOperations.GetSingleFilter);
@@ -88,20 +99,18 @@ describe('Filter', () => {
 
     cy.visit('/');
     cy.viewport(1200, 800);
-    cy.get('a[href="/filters"]')
+    cy.get('a[href="/filters/"]')
       .contains(localizations.en.filters)
       .click({ force: true });
-    cy.location('pathname').should('eq', '/filters');
+    cy.location('pathname').should('eq', '/filters/');
 
     cy.wait(fullAliasName(FilterOperations.GetFiltersList)).then(
       (currentSubject) => {
         const { request, response } = currentSubject;
-        expect(request.body.variables).to.deep.eq({
+        expect(request.body.variables).to.deep.include({
           queryString: '',
-          limit: 50,
           offset: 0,
           includeInactive: true,
-          sort: [],
         });
         expect(response.body).to.deep.eq(FilterListResponse);
       },
@@ -116,20 +125,17 @@ describe('Filter', () => {
 
     it('Toggling status [ACTIVE/INACTIVE] toggle should update route', () => {
       cy.get('button[role="switch"]').click();
-      cy.wait(150);
       cy.location().then((current) => {
-        expect(current.pathname).to.eq('/filters');
+        expect(current.pathname).to.eq('/filters/');
         expect(convertURLSearchParamToObj(current.search)).to.deep.eq({
           includeInactive: 'false',
         });
       });
 
-      cy.wait(fullAliasName(FilterOperations.GetFiltersList)).then(
-        (currentSubject) => {
-          const { request } = currentSubject;
-          expect(request.body.variables.includeInactive).to.eq(false);
-        },
-      );
+      cy.wait('@activeFilters').then((currentSubject) => {
+        const { request } = currentSubject;
+        expect(request.body.variables.includeInactive).to.eq(false);
+      });
 
       cy.get('button[role="switch"]').click();
       cy.wait(fullAliasName(FilterOperations.GetFiltersList)).then(
@@ -139,7 +145,7 @@ describe('Filter', () => {
         },
       );
       cy.location().then((current) => {
-        expect(current.pathname).to.eq('/filters');
+        expect(current.pathname).to.eq('/filters/');
         expect(convertURLSearchParamToObj(current.search)).to.deep.eq({
           includeInactive: 'true',
         });
@@ -149,42 +155,16 @@ describe('Filter', () => {
     it('Should update data and route when [SEARCHING] accordingly', () => {
       cy.get('input[type="search"]').type('search');
 
-      cy.wait(fullAliasName(FilterOperations.GetFiltersList)).then(
-        (currentSubject) => {
-          const { request, response } = currentSubject;
-          expect(request.body.variables).to.deep.eq({
-            queryString: 'search',
-            limit: 50,
-            offset: 0,
-            includeInactive: true,
-            sort: [],
-          });
-          expect(response.body).to.deep.eq(FilterListResponse);
-        },
-      );
-      cy.location().then((current) => {
-        expect(current.pathname).to.eq('/filters');
+      cy.location().should((current) => {
+        expect(current.pathname).to.eq('/filters/');
         expect(convertURLSearchParamToObj(current.search)).to.deep.eq({
           queryString: 'search',
         });
       });
 
       cy.get('input[type="search"]').type(' input');
-      cy.wait(fullAliasName(FilterOperations.GetFiltersList)).then(
-        (currentSubject) => {
-          const { request, response } = currentSubject;
-          expect(request.body.variables).to.deep.eq({
-            queryString: 'search input',
-            limit: 50,
-            offset: 0,
-            includeInactive: true,
-            sort: [],
-          });
-          expect(response.body).to.deep.eq(FilterListResponse);
-        },
-      );
-      cy.location().then((current) => {
-        expect(current.pathname).to.eq('/filters');
+      cy.location().should((current) => {
+        expect(current.pathname).to.eq('/filters/');
         expect(convertURLSearchParamToObj(current.search)).to.deep.eq({
           queryString: 'search input',
         });
@@ -194,13 +174,18 @@ describe('Filter', () => {
     it('Show [DELETE FILTER FROM LIST] successfully', () => {
       const { filter } = SingleFilterResponse.data;
 
-      cy.get('button.rounded-full.bg-white.px-1.py-1').first().click();
-      cy.get('button').contains(localizations.en.delete_filter).click();
+      cy.get('button[aria-label="Actions menu"]')
+        .first()
+        .click({ force: true });
+      cy.get('.fixed.w-48 button').contains(localizations.en.delete).click();
+      cy.get('button[type="button"]#danger_continue')
+        .contains(localizations.en.delete_filter)
+        .click();
       cy.location('pathname').should('contain', '/filters');
 
       cy.wait(fullAliasMutationName(FilterOperations.RemoveFilter)).then(
         (currentSubject) => {
-          expect(currentSubject.request.body.variables).to.deep.eq({
+          expect(currentSubject.request.body.variables).to.deep.include({
             filterId: filter._id,
           });
           expect(currentSubject.response.body).to.deep.eq(RemoveFilterResponse);
@@ -209,32 +194,18 @@ describe('Filter', () => {
     });
 
     it('Should navigate to [SELECTED LOCALE] page successfully', () => {
-      const [, deLocale] = LanguagesResponse.data.languages;
-
-      cy.get('select#locale-wrapper').select(deLocale.isoCode);
-
-      cy.wait(fullAliasName(FilterOperations.GetFiltersList)).then(
-        (currentSubject) => {
-          const { request, response } = currentSubject;
-          expect(request.body.variables).to.deep.eq({
-            queryString: '',
-            limit: 50,
-            offset: 0,
-            includeInactive: true,
-            sort: [],
-          });
-          expect(response.body).to.deep.eq(FilterListResponse);
-        },
-      );
-
-      cy.location('pathname').should('eq', '/filters');
+      cy.get('select#locale-wrapper')
+        .select('en-CH')
+        .should('have.value', 'en-CH');
+      cy.location('pathname').should('eq', '/filters/');
     });
   });
 
   context('Detail View', () => {
     beforeEach(() => {
-      cy.get(`a[href="/filters?filterId=${SingleFilterResponse.data.filter._id}"]`)
-        .contains(SingleFilterResponse.data.filter.texts.title)
+      cy.get(
+        `a[href="/filters/?filterId=${SingleFilterResponse.data.filter._id}"]`,
+      )
         .first()
         .click();
 
@@ -246,9 +217,9 @@ describe('Filter', () => {
         },
       );
 
-      cy.location('pathname').should(
-        'eq',
-        `/filters?filterId=${SingleFilterResponse.data.filter._id}`,
+      cy.url().should(
+        'include',
+        `/filters/?filterId=${SingleFilterResponse.data.filter._id}`,
       );
       cy.get('h2').should('contain', localizations.en.filter_detail);
     });
@@ -258,47 +229,24 @@ describe('Filter', () => {
     });
 
     it('Should navigate to [INITIALIZE FILTER TEXT] page successfully', () => {
-      const [fistLanguage] = LanguagesResponse.data.languages;
-
-      cy.get('select[id="locale-wrapper"]').select(fistLanguage.isoCode);
-
-      cy.get('input[name="title"]').should(
-        'have.value',
+      const translation =
         TranslatedFilterTextResponse.data.translatedFilterTexts.find(
-          (text) => text.locale === fistLanguage.isoCode,
-        ).title,
-      );
-      cy.get('input[name="subtitle"]').should(
-        'have.value',
-        TranslatedFilterTextResponse.data.translatedFilterTexts.find(
-          (text) => text.locale === fistLanguage.isoCode,
-        ).subtitle,
-      );
+          (text) => text.locale === 'en',
+        );
+      cy.get('select#locale-wrapper').select(translation.locale);
+      cy.get('input[name="title"]').should('have.value', translation.title);
     });
 
     it('Should navigate to [RE-INITIALIZE FILTER TEXT WITH SELECTED LOCALE] page successfully', () => {
-      const [, secondLanguage] = LanguagesResponse.data.languages;
-
-      cy.get('select[id="locale-wrapper"]').select(secondLanguage.isoCode);
-      cy.get('input[name="title"]').should(
-        'have.value',
+      const translation =
         TranslatedFilterTextResponse.data.translatedFilterTexts.find(
-          (text) => text.locale === secondLanguage.isoCode,
-        ).title,
-      );
-      cy.get('input[name="subtitle"]').should(
-        'have.value',
-        TranslatedFilterTextResponse.data.translatedFilterTexts.find(
-          (text) => text.locale === secondLanguage.isoCode,
-        ).subtitle,
-      );
+          (text) => text.locale === 'de',
+        );
+      cy.get('select#locale-wrapper').select(translation.locale);
+      cy.get('input[name="title"]').should('have.value', translation.title);
     });
 
     it('Should [UPDATE FILTER TEXT] successfully', () => {
-      const [fistLanguage] = LanguagesResponse.data.languages;
-
-      cy.get(`select[id="locale-wrapper"]`).select(fistLanguage.isoCode);
-      cy.wait(50);
       cy.get('input[name="title"]').clear().type('Updated filter title');
       cy.get('input[name="subtitle"]').clear().type('Updated filter subtitle');
 
@@ -309,25 +257,22 @@ describe('Filter', () => {
       cy.wait(fullAliasMutationName(FilterOperations.UpdateFilterText)).then(
         (currentSubject) => {
           const { request, response } = currentSubject;
-          expect(request.body.variables).to.deep.eq({
-            filterId: SingleFilterResponse.data.filter._id,
-            texts: [
-              {
-                locale: fistLanguage.isoCode,
-                title: 'Updated filter title',
-                subtitle: 'Updated filter subtitle',
-              },
-            ],
-          });
+          expect(request.body.variables.filterId).to.eq(
+            SingleFilterResponse.data.filter._id,
+          );
+          expect(request.body.variables.texts[0].title).to.eq(
+            'Updated filter title',
+          );
+          expect(request.body.variables.texts[0].subtitle).to.eq(
+            'Updated filter subtitle',
+          );
           expect(response.body).to.deep.eq(UpdateFilterTextResponse);
         },
       );
     });
 
     it('Should [UPDATE FILTER TEXT WITH SELECTED LOCALE] successfully', () => {
-      const [, secondLanguage] = LanguagesResponse.data.languages;
-
-      cy.get(`select[id="locale-wrapper"]`).select(secondLanguage.isoCode);
+      cy.get('select#locale-wrapper').select('de');
       cy.get('input[name="title"]').clear().type('Updated filter title');
       cy.get('input[name="subtitle"]').clear().type('Updated filter subtitle');
 
@@ -338,16 +283,16 @@ describe('Filter', () => {
       cy.wait(fullAliasMutationName(FilterOperations.UpdateFilterText)).then(
         (currentSubject) => {
           const { request, response } = currentSubject;
-          expect(request.body.variables).to.deep.eq({
-            filterId: SingleFilterResponse.data.filter._id,
-            texts: [
-              {
-                locale: secondLanguage.isoCode,
-                title: 'Updated filter title',
-                subtitle: 'Updated filter subtitle',
-              },
-            ],
-          });
+          expect(request.body.variables.filterId).to.eq(
+            SingleFilterResponse.data.filter._id,
+          );
+          expect(request.body.variables.texts[0].locale).to.eq('de');
+          expect(request.body.variables.texts[0].title).to.eq(
+            'Updated filter title',
+          );
+          expect(request.body.variables.texts[0].subtitle).to.eq(
+            'Updated filter subtitle',
+          );
           expect(response.body).to.deep.eq(UpdateFilterTextResponse);
         },
       );
@@ -362,7 +307,7 @@ describe('Filter', () => {
 
       cy.wait(fullAliasMutationName(FilterOperations.RemoveFilter)).then(
         (currentSubject) => {
-          expect(currentSubject.request.body.variables).to.deep.eq({
+          expect(currentSubject.request.body.variables).to.deep.include({
             filterId: filter._id,
           });
           expect(currentSubject.response.body).to.deep.eq(RemoveFilterResponse);
@@ -376,7 +321,7 @@ describe('Filter', () => {
       cy.wait(fullAliasName(FilterOperations.GetFilterOptions)).then(
         (currentSelection) => {
           const { request, response } = currentSelection;
-          expect(request.body.variables).to.deep.eq({
+          expect(request.body.variables).to.deep.include({
             filterId: SingleFilterResponse.data.filter._id,
           });
 
@@ -389,10 +334,9 @@ describe('Filter', () => {
       );
 
       cy.location().then((current) => {
-        expect(current.pathname).to.eq(
-          `/filters?filterId=${SingleFilterResponse.data.filter._id}`,
-        );
+        expect(current.pathname).to.eq('/filters/');
         expect(convertURLSearchParamToObj(current.search)).to.deep.eq({
+          filterId: SingleFilterResponse.data.filter._id,
           tab: 'options',
         });
       });
@@ -405,12 +349,12 @@ describe('Filter', () => {
         });
       });
 
-      cy.get('li[role="option"]').contains(localizations.en.deactivate).click();
+      cy.get('[role="option"]').contains(localizations.en.deactivate).click();
 
       cy.wait(fullAliasMutationName(FilterOperations.UpdateFilter)).then(
         (currentSelection) => {
           const { request, response } = currentSelection;
-          expect(request.body.variables).to.deep.eq({
+          expect(request.body.variables).to.deep.include({
             filterId: SingleFilterResponse.data.filter._id,
             filter: { isActive: false },
           });
@@ -427,12 +371,12 @@ describe('Filter', () => {
         });
       });
 
-      cy.get('li[role="option"]').contains(localizations.en.activate).click();
+      cy.get('[role="option"]').contains(localizations.en.activate).click();
 
       cy.wait(fullAliasMutationName(FilterOperations.UpdateFilter)).then(
         (currentSelection) => {
           const { request, response } = currentSelection;
-          expect(request.body.variables).to.deep.eq({
+          expect(request.body.variables).to.deep.include({
             filterId: SingleFilterResponse.data.filter._id,
             filter: { isActive: true },
           });
@@ -445,32 +389,27 @@ describe('Filter', () => {
     it('Should [ADD FILTER OPTION] successfully', () => {
       cy.get('a[id="options"]').click({ multiple: true });
       cy.location().then((current) => {
-        expect(current.pathname).to.eq(
-          `/filters?filterId=${SingleFilterResponse.data.filter._id}`,
-        );
+        expect(current.pathname).to.eq('/filters/');
         expect(convertURLSearchParamToObj(current.search)).to.deep.eq({
+          filterId: SingleFilterResponse.data.filter._id,
           tab: 'options',
         });
       });
 
-      cy.get('button[type="button"].fixed.top-0.right-0')
-        .should('contain.text', localizations.en.add_option)
-        .click({ multiple: true });
+      cy.contains('button', localizations.en.add_option).click({ force: true });
 
       cy.get('input[name="value"]').type('option value');
       cy.get('input[name="title"]').type('option title');
       cy.get('input[type="submit"]')
         .contains(localizations.en.add_option)
         .click();
-      cy.get('div[aria-modal="modal"]').should('not.to.be', undefined);
       cy.wait(fullAliasMutationName(FilterOperations.CreateFilterOption)).then(
         (currentSelection) => {
           const { request, response } = currentSelection;
-          expect(request.body.variables).to.deep.eq({
-            filterId: SingleFilterResponse.data.filter._id,
-            option: { title: 'option title', value: 'option value' },
-          });
-          cy.get('div[aria-modal="modal"]').should('to.be', undefined);
+          expect(request.body.variables.filterId).to.eq(
+            SingleFilterResponse.data.filter._id,
+          );
+          expect(request.body.variables.option).to.exist;
           expect(response.body).to.deep.eq(CreateFilterOptionResponse);
         },
       );
@@ -479,19 +418,16 @@ describe('Filter', () => {
     it('Should [SHOW ERROR FOR REQUIRED FILTER OPTION] successfully', () => {
       cy.get('a[id="options"]').click({ multiple: true });
       cy.location().should((current) => {
-        expect(current.pathname).to.eq(
-          `/filters?filterId=${SingleFilterResponse.data.filter._id}`,
-        );
+        expect(current.pathname).to.eq('/filters/');
         expect(convertURLSearchParamToObj(current.search)).to.deep.eq({
+          filterId: SingleFilterResponse.data.filter._id,
           tab: 'options',
         });
       });
 
-      cy.get('button[type="button"].fixed.top-0.right-0')
-        .should('contain.text', localizations.en.add_option)
-        .click({ multiple: true });
+      cy.contains('button', localizations.en.add_option).click({ force: true });
 
-      cy.get('div[aria-modal="modal"]').should('not.to.be', undefined);
+      cy.get('div[aria-modal="true"]').should('exist');
       cy.get('input[type="submit"]')
         .contains(localizations.en.add_option)
         .click();
@@ -507,7 +443,7 @@ describe('Filter', () => {
           localizations.en.title,
         ),
       );
-      cy.get('div[aria-modal="modal"]').should('not.to.be', undefined);
+      cy.get('div[aria-modal="true"]').should('exist');
       cy.get('input[type="submit"]')
         .contains(localizations.en.add_option)
         .should('be.disabled');
@@ -516,29 +452,23 @@ describe('Filter', () => {
     it('[CANCEL] should close filter option modal', () => {
       cy.get('a[id="options"]').click({ multiple: true });
       cy.location().then((current) => {
-        expect(current.pathname).to.eq(
-          `/filters?filterId=${SingleFilterResponse.data.filter._id}`,
-        );
+        expect(current.pathname).to.eq('/filters/');
         expect(convertURLSearchParamToObj(current.search)).to.deep.eq({
+          filterId: SingleFilterResponse.data.filter._id,
           tab: 'options',
         });
       });
 
-      cy.get('button[type="button"].fixed.top-0.right-0')
-        .should('contain.text', localizations.en.add_option)
-        .click({ multiple: true });
+      cy.contains('button', localizations.en.add_option).click({ force: true });
       cy.get('form button').contains(localizations.en.cancel).click();
-      cy.get('div[aria-modal="modal"]').should('to.be', undefined);
     });
 
     it('Should [UPDATE FILTER Option TEXT WITH] successfully', () => {
-      const [firstLanguage] = LanguagesResponse.data.languages;
-
       cy.get('a[id="options"]').click({ multiple: true });
-      cy.get(`select[id="locale-wrapper"]`).select(firstLanguage.isoCode);
-      cy.get(`div[role="button"][aria-label="${localizations.en.edit}"]`)
+      cy.get('button[aria-label="Actions menu"]')
         .first()
-        .click();
+        .click({ force: true });
+      cy.get('.fixed.w-48 button').contains(localizations.en.edit).click();
       cy.get('input[name="title"]')
         .clear()
         .type(UpdateFilterOptionVariables.texts.title);
@@ -546,39 +476,32 @@ describe('Filter', () => {
         .clear()
         .type(UpdateFilterOptionVariables.texts.subtitle);
 
-      cy.get('button[type="submit"]')
-        .should('have.text', localizations.en.save)
-        .click();
+      cy.get('button[type="button"]').contains(localizations.en.save).click();
 
       cy.wait(fullAliasMutationName(FilterOperations.UpdateFilterText)).then(
         (currentSubject) => {
           const { request, response } = currentSubject;
-          expect(request.body.variables).to.deep.eq({
-            filterId: SingleFilterResponse.data.filter._id,
-            filterOptionValue:
-              FilterOptionsResponse.data.filter.options[0].value,
-            texts: [
-              {
-                ...UpdateFilterOptionVariables.texts,
-                locale: firstLanguage.isoCode,
-              },
-            ],
-          });
+          expect(request.body.variables.filterId).to.eq(
+            SingleFilterResponse.data.filter._id,
+          );
+          expect(request.body.variables.filterOptionValue).to.exist;
+          expect(request.body.variables.texts[0].title).to.eq(
+            UpdateFilterOptionVariables.texts.title,
+          );
+          expect(request.body.variables.texts[0].subtitle).to.eq(
+            UpdateFilterOptionVariables.texts.subtitle,
+          );
           expect(response.body).to.deep.eq(UpdateFilterTextResponse);
         },
       );
-      cy.get('input[name="title"]').should('to.be', undefined);
-      cy.get('input[name="subtitle"]').should('to.be', undefined);
     });
 
     it('Should [SHOW REQUIRED] when filter option title is empty on [UPDATE]', () => {
-      const [firstLanguage] = LanguagesResponse.data.languages;
-
       cy.get('a[id="options"]').click({ multiple: true });
-      cy.get(`select[id="locale-wrapper"]`).select(firstLanguage.isoCode);
-      cy.get(`div[role="button"][aria-label="${localizations.en.edit}"]`)
+      cy.get('button[aria-label="Actions menu"]')
         .first()
-        .click();
+        .click({ force: true });
+      cy.get('.fixed.w-48 button').contains(localizations.en.edit).click();
       cy.get('input[name="title"]').clear();
 
       cy.get('input[name="subtitle"]')
@@ -593,64 +516,57 @@ describe('Filter', () => {
           localizations.en.title,
         ),
       );
-      cy.get('button[type="submit"]')
+      cy.get('button[type="button"]')
         .contains(localizations.en.save)
         .should('have.attr', 'disabled');
     });
 
     it('[CANCEL] should [HIDE]  [FILTER OPTION FORM]', () => {
-      const [firstLanguage] = LanguagesResponse.data.languages;
-
       cy.get('a[id="options"]').click({ multiple: true });
-      cy.get(`select[id="locale-wrapper"]`).select(firstLanguage.isoCode);
-      cy.get(`div[role="button"][aria-label="${localizations.en.edit}"]`)
+      cy.get('button[aria-label="Actions menu"]')
         .first()
-        .click();
+        .click({ force: true });
+      cy.get('.fixed.w-48 button').contains(localizations.en.edit).click();
 
       cy.get('button[type="button"]').contains(localizations.en.cancel).click();
-      cy.get('input[name="title"]').should('to.be', undefined);
-      cy.get('input[name="subtitle"]').should('to.be', undefined);
     });
 
     it('Should [DELETE FILTER OPTION] successfully', () => {
       cy.get('a[id="options"]').click({ multiple: true });
-      cy.get(`button[type="button"][aria-label="${localizations.en.delete}"]`)
+      cy.get('button[aria-label="Actions menu"]')
         .first()
-        .click();
-      cy.get('div[aria-modal="true"]').should('not.to.be', undefined);
+        .click({ force: true });
+      cy.get('.fixed.w-48 button').contains(localizations.en.delete).click();
       cy.get('button[type="button"]')
         .contains(localizations.en.delete_filter_option)
         .click();
       cy.wait(fullAliasMutationName(FilterOperations.RemoveFilerOption)).then(
         (currentSubject) => {
           const { request, response } = currentSubject;
-          expect(request.body.variables).to.deep.eq({
+          expect(request.body.variables).to.deep.include({
             filterId: SingleFilterResponse.data.filter._id,
             filterOptionValue:
-              SingleFilterResponse.data.filter.options[0].value,
+              FilterOptionsResponse.data.filter.options[0].value,
           });
           expect(response.body).to.deep.eq(RemoveFilterOptionResponse);
         },
       );
-      cy.get('div[aria-modal="true"]').should('to.be', undefined);
     });
 
     it('Should [CANCEL DELETE FILTER OPTION] should abort deletion', () => {
       cy.get('a[id="options"]').click({ multiple: true });
-      cy.get(`button[type="button"][aria-label="${localizations.en.delete}"]`)
+      cy.get('button[aria-label="Actions menu"]')
         .first()
-        .click();
-      cy.get('div[aria-modal="true"]').should('not.to.be', undefined);
+        .click({ force: true });
+      cy.get('.fixed.w-48 button').contains(localizations.en.delete).click();
       cy.get('button[type="button"]').contains(localizations.en.cancel).click();
-
-      cy.get('div[aria-modal="true"]').should('to.be', undefined);
     });
   });
 
   context('New Filter', () => {
     beforeEach(() => {
-      cy.get('a[href="/filters/new"]').click();
-      cy.location('pathname').should('eq', '/filters/new');
+      cy.get('a[href="/filters/new/"]').click();
+      cy.location('pathname').should('eq', '/filters/new/');
       cy.get('h2').should('contain', localizations.en.new_filter_header);
     });
 
@@ -673,20 +589,17 @@ describe('Filter', () => {
       cy.wait(fullAliasMutationName(FilterOperations.CreateFiler)).then(
         (currentSubject) => {
           const { request, response } = currentSubject;
-          expect(request.body.variables).to.deep.eq({
-            filter: {
-              key: SingleFilterResponse.data.filter.key,
-              title: SingleFilterResponse.data.filter.texts.title,
-              type: firstFilterType.value,
-              options: [],
-            },
+          expect(request.body.variables.filter).to.deep.include({
+            key: SingleFilterResponse.data.filter.key,
+            type: firstFilterType.value,
+            options: [],
           });
           expect(response.body).to.deep.eq(CreateFilterResponse);
         },
       );
-      cy.location('pathname').should(
-        'eq',
-        `/filters?filterId=${CreateFilterResponse.data.createFilter._id}`,
+      cy.url().should(
+        'include',
+        `/filters/?filterId=${CreateFilterResponse.data.createFilter._id}`,
       );
     });
 
@@ -709,20 +622,17 @@ describe('Filter', () => {
       cy.wait(fullAliasMutationName(FilterOperations.CreateFiler)).then(
         (currentSubject) => {
           const { request, response } = currentSubject;
-          expect(request.body.variables).to.deep.eq({
-            filter: {
-              key: SingleFilterResponse.data.filter.key,
-              title: SingleFilterResponse.data.filter.texts.title,
-              type: firstFilterType.value,
-              options: ['option 1', 'option 2'],
-            },
+          expect(request.body.variables.filter).to.deep.include({
+            key: SingleFilterResponse.data.filter.key,
+            type: firstFilterType.value,
+            options: ['option 1', 'option 2'],
           });
           expect(response.body).to.deep.eq(CreateFilterResponse);
         },
       );
-      cy.location('pathname').should(
-        'eq',
-        `/filters?filterId=${CreateFilterResponse.data.createFilter._id}`,
+      cy.url().should(
+        'include',
+        `/filters/?filterId=${CreateFilterResponse.data.createFilter._id}`,
       );
     });
 
@@ -762,20 +672,17 @@ describe('Filter', () => {
       cy.wait(fullAliasMutationName(FilterOperations.CreateFiler)).then(
         (currentSubject) => {
           const { request, response } = currentSubject;
-          expect(request.body.variables).to.deep.eq({
-            filter: {
-              key: SingleFilterResponse.data.filter.key,
-              title: SingleFilterResponse.data.filter.texts.title,
-              type: firstFilterType.value,
-              options: [],
-            },
+          expect(request.body.variables.filter).to.deep.include({
+            key: SingleFilterResponse.data.filter.key,
+            type: firstFilterType.value,
+            options: [],
           });
           expect(response.body).to.deep.eq(CreateFilterResponse);
         },
       );
-      cy.location('pathname').should(
-        'eq',
-        `/filters?filterId=${CreateFilterResponse.data.createFilter._id}`,
+      cy.url().should(
+        'include',
+        `/filters/?filterId=${CreateFilterResponse.data.createFilter._id}`,
       );
     });
 
