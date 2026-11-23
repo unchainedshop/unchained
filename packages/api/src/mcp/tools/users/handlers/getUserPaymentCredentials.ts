@@ -14,6 +14,7 @@ export default async function getUserPaymentCredentials(
         created: -1,
         _id: -1,
       },
+      projection: { token: 0 },
     },
   );
 

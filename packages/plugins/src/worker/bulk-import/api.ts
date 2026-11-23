@@ -48,7 +48,7 @@ export async function bulkImportHandler(
         createReadStream: () => stream,
       }),
       chunkSizeBytes: 1024 * 1024 * 5, // 5MB chunks
-      meta: {},
+      meta: { isPrivate: true },
     });
 
     const validationStream = await context.services.files.createDownloadStream({

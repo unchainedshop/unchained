@@ -9,6 +9,7 @@ import { TestToken1, TestToken3 } from './seeds/tokens.js';
 import assert from 'node:assert';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
+import { getTestPlatform } from './setup.js';
 
 test.describe('Tokens', () => {
   let graphqlFetch;
@@ -24,6 +25,25 @@ test.describe('Tokens', () => {
 
   test.after(async () => {
     await disconnect();
+  });
+
+  test('concurrent ERC-721 ranges start above existing serials and do not overlap', async () => {
+    const { modules } = getTestPlatform().unchainedAPI;
+    const contractAddress = 'existing-serial-range';
+    await modules.warehousing.createTokens([
+      { ...TestToken1, _id: 'range-seed', contractAddress, tokenSerialNumber: '42' },
+    ]);
+    try {
+      const starts = await Promise.all(
+        Array.from({ length: 8 }, () => modules.warehousing.reserveTokenSerials(contractAddress, 2, 10)),
+      );
+      assert.deepStrictEqual(
+        starts.sort((a, b) => a - b),
+        [43, 45, 47, 49, 51, 53, 55, 57],
+      );
+    } finally {
+      await getTestPlatform().db.collection('token_surrogates').deleteOne({ _id: 'range-seed' });
+    }
   });
 
   test.describe('Query.tokens for admin user', () => {

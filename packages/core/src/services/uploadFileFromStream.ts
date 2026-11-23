@@ -12,7 +12,7 @@ export async function uploadFileFromStreamService(
     ...options
   }: { directoryName: string; rawFile: any; meta?: any } & Record<string, any>,
 ): Promise<File> {
-  const fileUploadAdapter = getFileAdapter();
+  const fileUploadAdapter = getFileAdapter(meta);
   const uploadFileData = await fileUploadAdapter.uploadFileFromStream(
     directoryName,
     rawFile,

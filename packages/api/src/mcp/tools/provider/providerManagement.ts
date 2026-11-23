@@ -15,7 +15,7 @@ export type { ProviderManagementParams };
 
 export async function providerManagement(context: Context, params: ProviderManagementParams) {
   const { action, ...actionParams } = params;
-  log('MCP providerManagement', { userId: context.userId, params });
+  log('MCP providerManagement', { userId: context.userId, action });
 
   try {
     if (!(action in actionHandlers)) {

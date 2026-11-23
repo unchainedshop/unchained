@@ -83,11 +83,17 @@ describe('Stripe gateway', () => {
           custom: 'preserved',
         },
         payment_method: 'pm_card_visa',
+        transfer_data: { destination: 'acct_untrusted' },
+        on_behalf_of: 'acct_untrusted',
+        application_fee_amount: 1234,
       },
       stripeClient,
     );
 
     const [params] = create.mock.calls[0].arguments;
+    assert.equal(params.transfer_data, undefined);
+    assert.equal(params.on_behalf_of, undefined);
+    assert.equal(params.application_fee_amount, undefined);
     assert.equal(params.amount, 1234);
     assert.equal(params.currency, 'chf');
     assert.equal(params.customer, 'cus_expected');

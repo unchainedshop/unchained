@@ -6,7 +6,7 @@ import { createMcpResponse, createMcpErrorResponse } from '../../utils/sharedSch
 
 export async function systemManagement(context: Context, params: SystemManagementParams) {
   const { action, ...actionParams } = params;
-  log('MCP handler systemManagement ', { userId: context.userId, params });
+  log('MCP handler systemManagement ', { userId: context.userId, action });
 
   try {
     if (!(action in actionHandlers)) {

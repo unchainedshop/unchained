@@ -62,7 +62,7 @@ export async function datatransWebhookHandler(
     })(timestamp, rawBody);
 
     if (hash !== comparableSignature) {
-      logger.error(`hash mismatch: ${signature} / ${comparableSignature}`);
+      logger.error('hash mismatch');
       return new Response(
         JSON.stringify({
           success: false,
@@ -111,6 +111,7 @@ export async function datatransWebhookHandler(
         }
 
         const order = await services.orders.checkoutOrder(orderPayment.orderId, {
+          expectedPaymentId: orderPayment._id,
           paymentContext: { userId, transactionId: transaction.transactionId },
         });
 

@@ -163,6 +163,23 @@ test.describe('Plugins: Payrexx', () => {
     assert.strictEqual(order.status, null);
   });
 
+  test('webhook: does not check out a cart that switched away from payrexx', async () => {
+    await db.collection('order_payments').insertOne({
+      ...SimplePayment,
+      _id: 'payrexx-stale-payment',
+      paymentProviderId: 'd4d4d4d4d4',
+      orderId: 'simple-order',
+    });
+    const result = await postWebhook({
+      referenceId: 'payrexx-stale-payment',
+      invoice: { ...webhookReserved.transaction.invoice, paymentRequestId: 1000001 },
+    });
+
+    assert.strictEqual(result.status, 400);
+    const order = await db.collection('orders').findOne({ _id: 'simple-order' });
+    assert.strictEqual(order.status, null);
+  });
+
   test('webhook: rejects a referenceId that is not a string', async () => {
     const result = await postWebhook({
       referenceId: { $gt: '' },

@@ -15,7 +15,7 @@ export type { LocalizationManagementParams };
 
 export async function localizationManagement(context: Context, params: LocalizationManagementParams) {
   const { action, ...actionParams } = params;
-  log('MCP localizationManagement', { userId: context.userId, params });
+  log('MCP localizationManagement', { userId: context.userId, action });
 
   try {
     if (!(action in actionHandlers)) {

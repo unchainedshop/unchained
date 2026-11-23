@@ -15,7 +15,7 @@ export type { OrderManagementParams };
 
 export async function orderManagement(context: Context, params: OrderManagementParams) {
   const { action, ...actionParams } = params;
-  log('MCP handler orderManagement ', { userId: context.userId, params });
+  log('MCP handler orderManagement ', { userId: context.userId, action });
 
   try {
     if (!(action in actionHandlers)) {

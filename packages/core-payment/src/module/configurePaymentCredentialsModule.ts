@@ -60,18 +60,25 @@ export const configurePaymentCredentialsModule = (
         userId,
         paymentProviderId,
         isPreferred,
+        token,
       }: {
         paymentCredentialsId?: string;
         userId?: string;
         paymentProviderId?: string;
         isPreferred?: boolean;
+        token?: string;
       },
       options?: mongodb.FindOptions,
     ) => {
       return PaymentCredentials.findOne(
         paymentCredentialsId
           ? generateDbFilterById(paymentCredentialsId, isPreferred ? { isPreferred: true } : {})
-          : { userId, paymentProviderId, ...(isPreferred ? { isPreferred: true } : {}) },
+          : {
+              userId,
+              paymentProviderId,
+              ...(isPreferred ? { isPreferred: true } : {}),
+              ...(token !== undefined ? { token } : {}),
+            },
         options,
       );
     },

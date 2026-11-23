@@ -89,6 +89,34 @@ export const configureWarehousingModule = async ({ db }: ModuleInput<Record<stri
       return providerCount;
     },
 
+    async reserveTokenSerials(contractAddress: string | undefined, quantity: number, offset: number) {
+      if (!Number.isSafeInteger(quantity) || quantity < 1 || !Number.isSafeInteger(offset))
+        throw new Error('Invalid token serial range');
+      const counters = db.collection<{ _id: string; last: number }>('token_serial_counters');
+      const key = { _id: contractAddress || '' };
+      let counter = await counters.findOneAndUpdate(
+        key,
+        { $inc: { last: quantity } },
+        { returnDocument: 'after' },
+      );
+      if (!counter) {
+        // Seed a new counter above any serial already issued before the upgrade.
+        const latest = await TokenSurrogates.findOne(
+          { contractAddress, tokenSerialNumber: { $regex: '^\\d+$' } },
+          { sort: { tokenSerialNumber: -1 }, collation: { locale: 'en', numericOrdering: true } },
+        );
+        const floor = Math.max(offset, Number(latest?.tokenSerialNumber ?? 0));
+        counter = await counters.findOneAndUpdate(
+          key,
+          [{ $set: { last: { $add: [{ $ifNull: ['$last', floor] }, quantity] } } }],
+          { upsert: true, returnDocument: 'after' },
+        );
+      }
+      if (!counter || !Number.isSafeInteger(counter.last))
+        throw new Error('Token serial range exhausted');
+      return counter.last - quantity + 1;
+    },
+
     createTokens: async (tokens: TokenSurrogate[]): Promise<void> => {
       await TokenSurrogates.insertMany(tokens);
       for (const token of tokens) {

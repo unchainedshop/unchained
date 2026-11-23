@@ -26,6 +26,7 @@ export type UnchainedUserContext = Pick<
   logout: LogoutFn;
   accessToken?: string;
   tokenVersion?: number;
+  impersonatorTokenVersion?: number;
 };
 
 export interface CustomAdminUiProperties {
@@ -80,6 +81,7 @@ export const createContextResolver =
     remotePort,
     userId,
     impersonatorId,
+    impersonatorTokenVersion,
     accessToken,
     tokenVersion,
     login,
@@ -107,7 +109,14 @@ export const createContextResolver =
         // Validate token version if provided (from JWT)
         // A missing token version is 0: the first revocation ($inc) moves the user to 1
         const userTokenVersion = user.tokenVersion ?? 0;
-        if (tokenVersion !== undefined && tokenVersion !== userTokenVersion) {
+        const impersonator =
+          impersonatorId && (await unchainedAPI.modules.users.findUserById(impersonatorId));
+        const isImpersonatorRevoked =
+          impersonatorId &&
+          (!impersonator ||
+            impersonator.deleted ||
+            impersonatorTokenVersion !== (impersonator.tokenVersion ?? 0));
+        if ((tokenVersion !== undefined && tokenVersion !== userTokenVersion) || isImpersonatorRevoked) {
           // Token has been revoked (tokenVersion mismatch), don't authenticate
           // User will remain unauthenticated
         } else {

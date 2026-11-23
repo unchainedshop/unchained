@@ -27,6 +27,7 @@ export async function checkoutOrderService(
   this: Modules,
   orderId: string,
   transactionContext: {
+    expectedPaymentId?: string;
     paymentContext?: any;
     deliveryContext?: any;
     comment?: string;
@@ -39,7 +40,14 @@ export async function checkoutOrderService(
 
   try {
     const order = await this.orders.findOrder({ orderId });
-    if (!order || order.status !== null) return order;
+    if (!order) return null;
+    if (
+      transactionContext.expectedPaymentId !== undefined &&
+      order.paymentId !== transactionContext.expectedPaymentId
+    ) {
+      throw new Error('The selected order payment has changed', { cause: 'ORDER_PAYMENT_CHANGED' });
+    }
+    if (order.status !== null) return order;
 
     await using supplyLocks = await lockOrderSupply.call(this, order);
     await validateOrderService.bind(this)(order);

@@ -2,12 +2,29 @@
 
 ## Unreleased
 
+### Security
+- **Checkout charges only stored payment credentials of the order owner** (`@unchainedshop/core`): a `paymentCredentials` object in the payment context now selects the owner's stored credentials with that token instead of reaching the adapter as sent.
+- **Stripe drops the Connect settlement fields of the shopper's transaction context and registers setup intents only for the user who signed them** (`@unchainedshop/plugins`). See `MIGRATION.md`.
+- **Datatrans registers an alias only for the user who started the transaction and no longer logs the expected webhook signature** (`@unchainedshop/plugins`); in static-sign mode that was the sign key.
+- **The Payrexx webhook only checks out the current payment of an order, and a rejected Payrexx checkout no longer cancels the reservation of the gateway it was given** (`@unchainedshop/plugins`).
+- **Checkout rechecks that the selected delivery and payment providers are supported** (`@unchainedshop/core`): a provider kept from before the cart became ineligible could still be checked out when no provider was supported.
+- **Removing an e-mail address revokes its verification and reset tokens, and a WebAuthn challenge logs in once** (`@unchainedshop/core-users`).
+- **Revoking an admin's sessions also ends the impersonation tokens it issued** (`@unchainedshop/api`): they kept working and `stopImpersonation` turned them into a new admin token.
+- **`shopInfo.adminUiConfig.userTags` adds the stored user tags only for callers with `viewUsers`** (`@unchainedshop/api`).
+- **Bulk import payloads are private files** (`@unchainedshop/plugins`): their GridFS URLs derive from the upload time and served the payload without a signature.
+- **A CSV export whose download URL fails removes its file, and cells that start like a formula get a leading `'`** (`@unchainedshop/core`): MinIO stored private exports in the public bucket before it refused the URL.
+- **MCP tools log the action instead of the parameters** (`@unchainedshop/api`), which included passwords and provider configuration; order and user lookups omit provider configuration and credential tokens, and `ADD_MEDIA` refuses failed downloads.
+- **ERC metadata no longer signs private product media** (`@unchainedshop/plugins`).
+- **Admin UI: order items render the product title as text, Matomo no longer receives `token` query parameters, and `/external` frames only configured extension links** (`@unchainedshop/admin-ui`).
+- The kitchensink, kitchensink-express and ticketing examples no longer create and log an admin access token when `NODE_ENV` is `production`.
+
 ### Fixed
 - **Bulk import keeps a filter's options when an event omits them** (`@unchainedshop/core`, `@unchainedshop/admin-ui`): an `UPDATE`, or a `CREATE` that upserts an existing filter, replaced them with none, and the Admin UI CSV import sent an empty list for filters without rows in the options file.
 - **The filter CSV export contains the filters with their own texts** (`@unchainedshop/core`): the export type `FILTERS` from the work input ended up in the filter query, so both files were empty, and the texts of a filter's options could replace its own.
 - **Stripe could not charge about 2% of carts** (`@unchainedshop/plugins`): the statement descriptor suffix was the first and last four characters of the order id, and Stripe refused the payment intent whenever all eight were digits. Payment intents no longer set a suffix, so the statement shows the account's statement descriptor.
 - **Stripe confirms orders that waited for their payment** (`@unchainedshop/plugins`): on `payment_intent.succeeded` the webhook only checked out carts, so an order whose payment was still processing at checkout stayed `PENDING` with an open payment. Pending orders are processed now.
 - **Stripe payments keep their payment intent id** (`@unchainedshop/plugins`): a charge stored no `transactionId` on the order payment and logged the whole payment intent, its client secret included, and the webhook logged the whole event. The order payment stores the payment intent id as `transactionId` now, and the webhook logs only the event id and type.
+- **MinIO removes the uploaded object when `MINIO_UPLOAD_PREFIX` is set** (`@unchainedshop/plugins`).
 
 ## v5.0.0-alpha.14 (2026-11-19)
 

@@ -53,6 +53,7 @@ export async function getNormalizedUserDetails(userId: string, context: Context)
         created: -1,
         _id: -1,
       },
+      projection: { token: 0 },
     },
   );
 
