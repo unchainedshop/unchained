@@ -13,6 +13,7 @@ export default async function getUserPaymentCredentials(
       sort: {
         created: -1,
       },
+      projection: { token: 0 },
     },
   );
 

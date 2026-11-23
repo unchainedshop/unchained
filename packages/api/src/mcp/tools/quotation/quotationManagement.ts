@@ -14,7 +14,7 @@ export type { QuotationManagementParams };
 
 export async function quotationManagement(context: Context, params: QuotationManagementParams) {
   const { action, ...actionParams } = params;
-  log('MCP handler quotationManagement ', { userId: context.userId, params });
+  log('MCP handler quotationManagement ', { userId: context.userId, action });
 
   try {
     if (!(action in actionHandlers)) {

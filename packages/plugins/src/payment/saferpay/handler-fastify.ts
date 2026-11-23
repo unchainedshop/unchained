@@ -50,6 +50,7 @@ export const saferpayHandler: RouteHandlerMethod = async (
     }
 
     const order = await services.orders.checkoutOrder(orderPayment.orderId, {
+      expectedPaymentId: orderPayment._id,
       paymentContext: {
         transactionId,
       },

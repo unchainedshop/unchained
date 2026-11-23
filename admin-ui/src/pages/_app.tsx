@@ -86,6 +86,9 @@ const UnchainedAdmin = ({ Component, componentName, pageProps, router }) => {
                 dangerouslySetInnerHTML={{
                   __html: `
   var _paq = window._paq = window._paq || [];
+  var trackedUrl = new URL(window.location.href);
+  trackedUrl.searchParams.delete('token');
+  _paq.push(['setCustomUrl', trackedUrl.href]);
   _paq.push(['trackPageView']);
   _paq.push(['enableLinkTracking']);
   _paq.push(['setTrackerUrl', '${process.env.NEXT_PUBLIC_MATOMO_URL}/matomo.php']);

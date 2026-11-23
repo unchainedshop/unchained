@@ -34,7 +34,7 @@ const bulkImportHandler: RouteHandlerMethod = async (
     const file = await context.services.files.uploadFileFromStream({
       directoryName: 'bulk-import-streams',
       rawFile: Promise.resolve({ filename: `${date}.json`, createReadStream: () => req.raw }),
-      meta: {},
+      meta: { isPrivate: true },
       chunkSizeBytes: 1024 * 1024 * 5, // 5MB chunks
     });
 

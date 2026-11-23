@@ -166,4 +166,19 @@ test.describe('Privileged users', () => {
     });
     assert.strictEqual(profileOnly.errors, undefined, JSON.stringify(profileOnly.errors));
   });
+
+  test('a user manager without removeUser cannot delete users', async () => {
+    const result = await asSupport({ query: 'mutation { removeUser(userId: "user") { _id } }' });
+    assert.strictEqual(errorCode(result), 'NoPermissionError');
+    const user = await db.collection('users').findOne({ _id: User._id });
+    assert.strictEqual(user.deleted, undefined);
+  });
+
+  test('roles and tokens of a user need their own actions', async () => {
+    const roles = await asSupport({ query: '{ user(userId: "user") { roles } }' });
+    assert.strictEqual(roles.errors, undefined, JSON.stringify(roles.errors));
+    assert.deepStrictEqual(roles.data.user.roles, []);
+    const tokens = await asSupport({ query: '{ user(userId: "user") { tokens { _id } } }' });
+    assert.strictEqual(errorCode(tokens), 'NoPermissionError');
+  });
 });

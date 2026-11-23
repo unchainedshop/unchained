@@ -262,6 +262,37 @@ test.describe('Auth for logged in users', () => {
 
       assert.strictEqual(user.emails[0].verified, true);
     });
+
+    test('a removed address takes its verification token with it', async () => {
+      await seedUserThatMustVerify('userthatremovesemail');
+      await sendVerificationEmailAs('userthatremovesemail@unchained.local');
+      const token = await findVerificationToken('userthatremovesemail');
+
+      const { errors: removeErrors } = await adminGraphqlFetch({
+        query: /* GraphQL */ `
+          mutation removeEmail($email: String!, $userId: ID) {
+            removeEmail(email: $email, userId: $userId) {
+              _id
+            }
+          }
+        `,
+        variables: { email: 'userthatremovesemail@unchained.local', userId: 'userthatremovesemail' },
+      });
+      assert.strictEqual(removeErrors, undefined, JSON.stringify(removeErrors));
+
+      const { data, errors } = await anonymousGraphqlFetch({
+        query: /* GraphQL */ `
+          mutation verifyEmail($token: String!) {
+            verifyEmail(token: $token) {
+              _id
+            }
+          }
+        `,
+        variables: { token },
+      });
+      assert.strictEqual(data?.verifyEmail ?? null, null);
+      assert.strictEqual(errors?.[0]?.extensions?.code, 'InvalidEmailVerificationTokenError');
+    });
   });
 
   test.describe('Mutation.setUsername for normal user should', () => {

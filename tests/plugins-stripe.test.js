@@ -304,6 +304,33 @@ test.describe('Plugins: Stripe Payments', async () => {
       });
     });
 
+    test.describe('Shopper transaction context (Stripe)', async () => {
+      test('cannot replace the amount or the order payment of an intent', async () => {
+        const { data: { signPaymentProviderForCheckout } = {} } = await graphqlFetch({
+          query: /* GraphQL */ `
+            mutation signPaymentProviderForCheckout($transactionContext: JSON, $orderPaymentId: ID!) {
+              signPaymentProviderForCheckout(
+                orderPaymentId: $orderPaymentId
+                transactionContext: $transactionContext
+              )
+            }
+          `,
+          variables: {
+            orderPaymentId: 'stripe-payment2',
+            transactionContext: {
+              amount: 1,
+              metadata: { orderPaymentId: 'another-order-payment', note: 'kept' },
+            },
+          },
+        });
+        const [intentId] = signPaymentProviderForCheckout.split('_secret_');
+        const intent = await new Stripe(STRIPE_SECRET).paymentIntents.retrieve(intentId);
+        assert.notStrictEqual(intent.amount, 1);
+        assert.strictEqual(intent.metadata.orderPaymentId, 'stripe-payment2');
+        assert.strictEqual(intent.metadata.note, 'kept');
+      });
+    });
+
     test.describe('POST /payment/stripe (Webhook)', async () => {
       let stripe;
       test.before(() => {

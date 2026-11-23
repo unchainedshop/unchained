@@ -6,7 +6,7 @@ export async function createSignedURLService(
   this: Modules,
   { directoryName, fileName, meta }: { directoryName: string; fileName: string; meta?: any },
 ) {
-  const fileUploadAdapter = getFileAdapter();
+  const fileUploadAdapter = getFileAdapter(meta);
   const preparedFileData = await fileUploadAdapter.createSignedURL(directoryName, fileName, {
     modules: this,
   });

@@ -38,6 +38,7 @@ export const appleIAPHandler = async (req, res) => {
         if (!orderPayment) throw new Error('Could not find any matching order payment');
 
         const order = await services.orders.checkoutOrder(orderPayment.orderId, {
+          expectedPaymentId: orderPayment._id,
           paymentContext: {
             receiptData: responseBody?.unified_receipt?.latest_receipt,
           },

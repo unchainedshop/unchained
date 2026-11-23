@@ -43,7 +43,7 @@ export default async function bulkImportMiddleware(
       directoryName: 'bulk-import-streams',
       rawFile: Promise.resolve({ filename: `${date}.json`, createReadStream: () => req }),
       chunkSizeBytes: 1024 * 1024 * 5, // 5MB chunks
-      meta: {},
+      meta: { isPrivate: true },
     });
 
     const validationStream = await context.services.files.createDownloadStream({ fileId: file._id });

@@ -46,7 +46,9 @@ try {
   await seed(engine.unchainedAPI);
 
   // Warning: Do not use this in production - creates access token for bulk import API
-  const result = await engine.unchainedAPI.modules.users.createAccessToken('admin');
+  const result =
+    process.env.NODE_ENV !== 'production' &&
+    (await engine.unchainedAPI.modules.users.createAccessToken('admin'));
   if (result) {
     logger.info(`Access token for admin: ${result.token}`);
   }

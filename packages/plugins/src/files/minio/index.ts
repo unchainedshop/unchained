@@ -103,6 +103,7 @@ export const MinioAdapter: IFileAdapter = {
   version: '1.1.0',
 
   ...FileAdapter,
+  supportsPrivateUploads: false,
 
   async createDownloadURL(file) {
     if (file.meta?.isPrivate) throw new Error("Minio Plugin doesn't support private files yet");
@@ -135,11 +136,10 @@ export const MinioAdapter: IFileAdapter = {
   async removeFiles(files) {
     if (!client) throw new Error('Minio not connected, check env variables');
 
-    const fileIds = files.map(({ path, _id }) => {
-      return `${path}/${_id}`;
-    });
+    const objectNames = files.map(({ path, _id }) => generateMinioPath(path, _id));
 
-    await client.removeObjects(MINIO_BUCKET_NAME!, fileIds);
+    const errors = await client.removeObjects(MINIO_BUCKET_NAME!, objectNames);
+    if (errors.length) throw new Error('MinIO failed to delete one or more files', { cause: errors });
   },
 
   async uploadFileFromStream(directoryName: string, rawFile: any) {

@@ -77,6 +77,7 @@ export const payrexxHandler: RouteHandlerMethod = async (
       });
 
       const order = await services.orders.checkoutOrder(orderPayment.orderId, {
+        expectedPaymentId: orderPayment._id,
         paymentContext: {
           gatewayId: invoice.paymentRequestId,
         },
@@ -97,7 +98,9 @@ export const payrexxHandler: RouteHandlerMethod = async (
     logger.error(error, {
       transactionId: transaction.id,
     });
-    reply.status(error instanceof PayrexxWebhookError ? 400 : 500);
+    reply.status(
+      error instanceof PayrexxWebhookError || error.cause === 'ORDER_PAYMENT_CHANGED' ? 400 : 500,
+    );
     return reply.send({
       success: false,
       message: error.message,

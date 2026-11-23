@@ -184,7 +184,7 @@ export default {
   addEmail: acl(actions.updateUser)(privileged(addEmail)),
   removeEmail: acl(actions.updateUser)(privileged(removeEmail)),
   updateUserProfile: acl(actions.updateUser)(privileged(updateUserProfile)),
-  removeUser: acl(actions.updateUser)(privileged(removeUser)),
+  removeUser: acl(actions.removeUser)(privileged(removeUser)),
   setPassword: acl(actions.updateUser)(privileged(setPassword)),
   prepareUserAvatarUpload: acl(actions.uploadUserAvatar)(privileged(prepareUserAvatarUpload)),
   setUserTags: acl(actions.manageUsers)(privileged(setUserTags)),
