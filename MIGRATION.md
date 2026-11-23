@@ -4,7 +4,7 @@
 
 ---
 
-## v4.9.x Security fixes (4.9.3)
+## v4.9.x Security fixes (4.9.5)
 
 ### `UNCHAINED_SECRET` for token access keys
 
