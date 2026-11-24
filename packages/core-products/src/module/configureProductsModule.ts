@@ -17,6 +17,7 @@ import {
   ProductStatus,
   ProductType,
 } from '../db/ProductsCollection.ts';
+import { ProductPriceRates } from '../db/ProductPriceRates.ts';
 import { configureProductMediaModule } from './configureProductMediaModule.ts';
 import { configureProductPricesModule } from './configureProductPrices.ts';
 import { configureProductReviewsModule } from './configureProductReviewsModule.ts';
@@ -147,6 +148,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
   await productsSettings.configureSettings(productsOptions);
 
   const { Products, ProductTexts } = await ProductsCollection(db);
+  const { ProductRates } = await ProductPriceRates(db);
 
   migrateCommercePricingToMinQuantity(migrationRepository);
 
@@ -413,7 +415,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
       return product;
     },
 
-    prices: configureProductPricesModule({ proxyProducts, db }),
+    prices: configureProductPricesModule({ proxyProducts, ProductRates }),
 
     // Mutations
     create: async ({

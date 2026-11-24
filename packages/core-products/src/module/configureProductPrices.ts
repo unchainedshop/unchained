@@ -1,6 +1,7 @@
 import { getPriceLevels } from './utils/getPriceLevels.ts';
 import { getPriceRange } from './utils/getPriceRange.ts';
-import { type ProductPriceRate, ProductPriceRates } from '../db/ProductPriceRates.ts';
+import type { mongodb } from '@unchainedshop/mongodb';
+import type { ProductPriceRate } from '../db/ProductPriceRates.ts';
 import {
   type Product,
   type ProductConfiguration,
@@ -53,14 +54,14 @@ const normalizeProductPrice = (priceLevel: ProductPrice): ProductPrice | null =>
 
 export const configureProductPricesModule = ({
   proxyProducts,
-  db,
+  ProductRates,
 }: {
   proxyProducts: (
     product: Product,
     vectors: ProductConfiguration[],
     options: { includeInactive?: boolean },
   ) => Promise<Product[]>;
-  db: any;
+  ProductRates: mongodb.Collection<ProductPriceRate>;
 }) => {
   const catalogPrice = async (
     product: Product,
@@ -189,8 +190,7 @@ export const configureProductPricesModule = ({
         },
         referenceDate: Date = new Date(),
       ): Promise<{ rate: number; expiresAt?: Date } | null> => {
-        const priceRates = await (await ProductPriceRates(db)).ProductRates;
-        const mostRecentCurrencyRate = await priceRates.findOne(
+        const mostRecentCurrencyRate = await ProductRates.findOne(
           {
             $or: [
               {
@@ -223,23 +223,20 @@ export const configureProductPricesModule = ({
         },
         referenceDate: Date = new Date(),
       ): Promise<{ min: number; max: number } | null> => {
-        const priceRates = await (await ProductPriceRates(db)).ProductRates;
-        const rates = await priceRates
-          .find({
-            $or: [
-              {
-                baseCurrency: baseCurrency.isoCode,
-                quoteCurrency: quoteCurrency.isoCode,
-              },
-              {
-                baseCurrency: quoteCurrency.isoCode,
-                quoteCurrency: baseCurrency.isoCode,
-              },
-            ],
-            timestamp: { $lte: referenceDate },
-            expiresAt: { $gte: referenceDate },
-          })
-          .toArray();
+        const rates = await ProductRates.find({
+          $or: [
+            {
+              baseCurrency: baseCurrency.isoCode,
+              quoteCurrency: quoteCurrency.isoCode,
+            },
+            {
+              baseCurrency: quoteCurrency.isoCode,
+              quoteCurrency: baseCurrency.isoCode,
+            },
+          ],
+          timestamp: { $lte: referenceDate },
+          expiresAt: { $gte: referenceDate },
+        }).toArray();
         return rates.reduce(
           (acc, rate) => {
             const curRate = normalizeRate(baseCurrency, quoteCurrency, rate);
@@ -254,10 +251,9 @@ export const configureProductPricesModule = ({
         );
       },
       updateRates: async (rates: ProductPriceRate[]): Promise<boolean> => {
-        const priceRates = await ProductPriceRates(db);
         try {
           if (rates?.length) {
-            const BulkOp = priceRates.ProductRates.initializeOrderedBulkOp();
+            const BulkOp = ProductRates.initializeOrderedBulkOp();
             rates.forEach((rate) => {
               BulkOp.find({
                 baseCurrency: rate.baseCurrency,

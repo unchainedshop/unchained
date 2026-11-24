@@ -22,6 +22,7 @@
 - **Order and account mails are queued by the core services** (`@unchainedshop/core`, `@unchainedshop/core-users`, `@unchainedshop/platform`): no more event subscribers; account mails go through `services.users.createUser`, `sendResetPasswordEmail` and `sendVerificationEmail`, see MIGRATION.md.
 
 ### Fixed
+- **Exchange rate lookups no longer create indexes** (`@unchainedshop/core-products`): `getRate`, `getRateRange` and `updateRates` sent four `createIndex` commands to MongoDB on every call; the rates collection is now set up once when the products module starts.
 - **Users created without a password or passkey get the enrollment link** (`@unchainedshop/core`, `@unchainedshop/api`): `enrollUser` and the MCP user tools mailed the email verification link, the MCP `enrollUser` tool both; see MIGRATION.md for identity provider logins.
 - **Bulk import keeps a filter's options when an event omits them** (`@unchainedshop/core`, `@unchainedshop/admin-ui`): an `UPDATE`, or a `CREATE` that upserts an existing filter, replaced them with none, and the Admin UI CSV import sent an empty list for filters without rows in the options file.
 - **The filter CSV export contains the filters with their own texts** (`@unchainedshop/core`): the export type `FILTERS` from the work input ended up in the filter query, so both files were empty, and the texts of a filter's options could replace its own.

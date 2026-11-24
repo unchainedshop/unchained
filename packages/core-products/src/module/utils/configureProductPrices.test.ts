@@ -158,7 +158,7 @@ describe('Rate conversion', () => {
 describe('Catalog price', () => {
   const createPricesModule = () =>
     configureProductPricesModule({
-      db: null,
+      ProductRates: null,
       proxyProducts: async (product) => [product],
     } as any);
 
