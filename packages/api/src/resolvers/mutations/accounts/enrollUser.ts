@@ -11,8 +11,6 @@ import {
 } from '../../../errors.ts';
 
 export default async function enrollUser(root: never, params: UserRegistrationData, context: Context) {
-  const { modules, services } = context;
-
   log('mutation enrollUser', { email: params.email, userId: context.userId });
 
   if (!params.username && !params.email) {
@@ -20,7 +18,7 @@ export default async function enrollUser(root: never, params: UserRegistrationDa
   }
 
   try {
-    const userId = await services.users.createUser(
+    return await context.services.users.createUser(
       {
         ...params,
         initialPassword: true,
@@ -29,8 +27,6 @@ export default async function enrollUser(root: never, params: UserRegistrationDa
         skipMessaging: !!params.password,
       },
     );
-
-    return modules.users.findUserById(userId);
   } catch (e) {
     if (e.cause === 'EMAIL_INVALID') throw new EmailAlreadyExistsError({ email: params?.email });
     else if (e.cause === 'USERNAME_INVALID')

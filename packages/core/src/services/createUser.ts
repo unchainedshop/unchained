@@ -1,4 +1,9 @@
-import { userSettings, type UserRegistrationData } from '@unchainedshop/core-users';
+import {
+  type User,
+  type UserLastLogin,
+  type UserRegistrationData,
+  userSettings,
+} from '@unchainedshop/core-users';
 import type { Modules } from '../modules.ts';
 import { sendResetPasswordEmailService } from './sendResetPasswordEmail.ts';
 import { sendVerificationEmailService } from './sendVerificationEmail.ts';
@@ -6,13 +11,17 @@ import { sendVerificationEmailService } from './sendVerificationEmail.ts';
 export async function createUserService(
   this: Modules,
   userData: UserRegistrationData,
-  { skipMessaging = false }: { skipMessaging?: boolean } = {},
+  { skipMessaging = false, lastLogin }: { skipMessaging?: boolean; lastLogin?: UserLastLogin } = {},
 ) {
   const userId = await this.users.createUser(userData);
-  if (skipMessaging || !userSettings.autoMessagingAfterUserCreation) return userId;
+  const user = (
+    lastLogin
+      ? await this.users.updateHeartbeat(userId, lastLogin)
+      : await this.users.findUserById(userId)
+  ) as User;
 
-  const email = (await this.users.findUserById(userId))?.emails?.[0]?.address;
-  if (!email) return userId;
+  const email = user.emails?.[0]?.address;
+  if (skipMessaging || !userSettings.autoMessagingAfterUserCreation || !email) return user;
 
   try {
     if (!userData.password && !userData.webAuthnPublicKeyCredentials) {
@@ -23,5 +32,5 @@ export async function createUserService(
   } catch {
     /**/
   }
-  return userId;
+  return user;
 }

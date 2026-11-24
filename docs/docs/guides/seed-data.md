@@ -17,7 +17,7 @@ Create a seed function that receives the `UnchainedCore` API and provisions esse
 import type { UnchainedCore } from '@unchainedshop/core';
 
 export default async function seed(unchainedAPI: UnchainedCore) {
-  const { modules } = unchainedAPI;
+  const { modules, services } = unchainedAPI;
 
   // Skip if already seeded
   const adminCount = await modules.users.count({ username: 'admin' });
@@ -47,15 +47,18 @@ await seed(platform.unchainedAPI);
 ```typescript
 const adminPassword = process.env.UNCHAINED_SEED_PASSWORD || crypto.randomUUID();
 
-await modules.users.createUser({
-  email: 'admin@unchained.local',
-  guest: false,
-  initialPassword: true,
-  password: adminPassword, // hashed internally by createUser
-  profile: { address: {} },
-  roles: ['admin'],
-  username: 'admin',
-});
+await services.users.createUser(
+  {
+    email: 'admin@unchained.local',
+    guest: false,
+    initialPassword: true,
+    password: adminPassword, // hashed internally by createUser
+    profile: { address: {} },
+    roles: ['admin'],
+    username: 'admin',
+  },
+  { skipMessaging: true },
+);
 
 console.log(`Admin password: ${adminPassword}`);
 ```
@@ -124,7 +127,7 @@ import type { UnchainedCore } from '@unchainedshop/core';
 import crypto from 'node:crypto';
 
 export default async function seed(unchainedAPI: UnchainedCore) {
-  const { modules } = unchainedAPI;
+  const { modules, services } = unchainedAPI;
 
   const adminCount = await modules.users.count({ username: 'admin' });
   if (adminCount > 0) return;
@@ -135,15 +138,18 @@ export default async function seed(unchainedAPI: UnchainedCore) {
   const country = process.env.UNCHAINED_COUNTRY || 'CH';
 
   // Admin user
-  await modules.users.createUser({
-    email: 'admin@unchained.local',
-    guest: false,
-    initialPassword: true,
-    password: password, // hashed internally by createUser
-    profile: { address: {} },
-    roles: ['admin'],
-    username: 'admin',
-  });
+  await services.users.createUser(
+    {
+      email: 'admin@unchained.local',
+      guest: false,
+      initialPassword: true,
+      password: password, // hashed internally by createUser
+      profile: { address: {} },
+      roles: ['admin'],
+      username: 'admin',
+    },
+    { skipMessaging: true },
+  );
 
   // Localization
   await modules.languages.create({ isoCode: lang, isActive: true });

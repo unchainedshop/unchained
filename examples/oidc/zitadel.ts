@@ -164,7 +164,7 @@ export default async function setupZitadel(app: FastifyInstance) {
         const roles = projectRoles ? Object.keys(projectRoles) : [];
         const userId = userIdFromSubject(sub);
 
-        const { modules } = request.unchainedContext;
+        const { modules, services } = request.unchainedContext;
         let user = await modules.users.findUserById(userId);
 
         if (!user) {
@@ -173,22 +173,24 @@ export default async function setupZitadel(app: FastifyInstance) {
             preferred_username && (await modules.users.findUserByUsername(preferred_username));
           const usernameAvailable = preferred_username && (!userByUsername || userByUsername._id === userId);
 
-          // Create new user (createUser returns the new user id)
-          const newUserId = await modules.users.createUser({
-            _id: userId,
-            username: usernameAvailable ? preferred_username : sub,
-            password: null,
-            email: email_verified ? email : null,
-            profile: {
-              displayName: name,
-              address: {
-                firstName: given_name,
-                lastName: family_name,
+          // ZITADEL owns the credentials, so no enrollment or verification mail
+          user = await services.users.createUser(
+            {
+              _id: userId,
+              username: usernameAvailable ? preferred_username : sub,
+              password: null,
+              email: email_verified ? email : null,
+              profile: {
+                displayName: name,
+                address: {
+                  firstName: given_name,
+                  lastName: family_name,
+                },
               },
-            },
-            roles,
-          } as any);
-          user = await modules.users.findUserById(newUserId);
+              roles,
+            } as any,
+            { skipMessaging: true },
+          );
         } else {
           // Update roles if changed
           if (roles.join(':') !== (user.roles || []).join(':')) {

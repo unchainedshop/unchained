@@ -5,7 +5,7 @@ import { getNormalizedUserDetails } from '../../../utils/getNormalizedUserDetail
 export default async function enrollUser(context: Context, params: Params<'ENROLL'>) {
   const { email, profile, password } = params;
 
-  const userId = await context.services.users.createUser(
+  const user = await context.services.users.createUser(
     {
       email,
       password: password || null,
@@ -13,5 +13,5 @@ export default async function enrollUser(context: Context, params: Params<'ENROL
     },
     { skipMessaging: !!password },
   );
-  return { user: await getNormalizedUserDetails(userId, context) };
+  return { user: await getNormalizedUserDetails(user._id, context) };
 }

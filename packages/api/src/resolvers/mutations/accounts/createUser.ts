@@ -1,4 +1,4 @@
-import type { User, UserRegistrationData } from '@unchainedshop/core-users';
+import type { UserRegistrationData } from '@unchainedshop/core-users';
 import type { Context } from '../../../context.ts';
 import { log } from '@unchainedshop/logger';
 import {
@@ -30,19 +30,22 @@ export default async function createUser(root: never, params: UserRegistrationDa
       includeGuests: true,
     });
 
-    const newUserId = await context.services.users.createUser({
-      ...params,
-      initialPassword: false,
-      roles: usersCountBeforeCreation === 0 ? ['admin'] : [],
-    });
-
-    const user = (await context.modules.users.updateHeartbeat(newUserId, {
-      remoteAddress: context.remoteAddress,
-      remotePort: context.remotePort,
-      userAgent: context.getHeader('user-agent'),
-      locale: context.locale?.baseName,
-      countryCode: context.countryCode,
-    })) as User;
+    const user = await context.services.users.createUser(
+      {
+        ...params,
+        initialPassword: false,
+        roles: usersCountBeforeCreation === 0 ? ['admin'] : [],
+      },
+      {
+        lastLogin: {
+          remoteAddress: context.remoteAddress,
+          remotePort: context.remotePort,
+          userAgent: context.getHeader('user-agent'),
+          locale: context.locale?.baseName,
+          countryCode: context.countryCode,
+        },
+      },
+    );
 
     await context.services.orders.nextUserCart({ user, countryCode: context.countryCode });
 

@@ -35,6 +35,7 @@ test.describe('Auth for anonymous users', () => {
             loginAsGuest {
               _id
               user {
+                _id
                 isGuest
               }
             }
@@ -57,6 +58,8 @@ test.describe('Auth for anonymous users', () => {
       assert.strictEqual(work.length, 0);
       assert.ok(result.data.loginAsGuest);
       assert.ok(result.data.loginAsGuest?.user?.isGuest);
+      const guest = await Users.findOne({ _id: result.data.loginAsGuest.user._id });
+      assert.ok(guest.lastLogin?.timestamp);
     });
   });
 
@@ -116,6 +119,8 @@ test.describe('Auth for anonymous users', () => {
           },
         },
       });
+      const user = await Users.findOne({ _id: data.createUser.user._id });
+      assert.ok(user.lastLogin?.timestamp);
     });
   });
 
