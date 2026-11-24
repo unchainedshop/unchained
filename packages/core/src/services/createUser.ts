@@ -14,23 +14,26 @@ export async function createUserService(
   { skipMessaging = false, lastLogin }: { skipMessaging?: boolean; lastLogin?: UserLastLogin } = {},
 ) {
   const userId = await this.users.createUser(userData);
-  const user = (
+
+  const email =
+    !skipMessaging &&
+    userSettings.autoMessagingAfterUserCreation &&
+    (await this.users.findUserById(userId))?.emails?.[0]?.address;
+  if (email) {
+    try {
+      if (!userData.password && !userData.webAuthnPublicKeyCredentials) {
+        await sendResetPasswordEmailService.bind(this)(userId, email, true);
+      } else {
+        await sendVerificationEmailService.bind(this)(userId, email);
+      }
+    } catch {
+      /**/
+    }
+  }
+
+  return (
     lastLogin
       ? await this.users.updateHeartbeat(userId, lastLogin)
       : await this.users.findUserById(userId)
   ) as User;
-
-  const email = user.emails?.[0]?.address;
-  if (skipMessaging || !userSettings.autoMessagingAfterUserCreation || !email) return user;
-
-  try {
-    if (!userData.password && !userData.webAuthnPublicKeyCredentials) {
-      await sendResetPasswordEmailService.bind(this)(userId, email, true);
-    } else {
-      await sendVerificationEmailService.bind(this)(userId, email);
-    }
-  } catch {
-    /**/
-  }
-  return user;
 }
