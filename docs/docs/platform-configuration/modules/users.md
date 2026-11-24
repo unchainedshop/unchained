@@ -27,7 +27,7 @@ export interface UserSettingsOptions {
 }
 ```
 
-`autoMessagingAfterUserCreation` (default `true`) lets `services.users.createUser` mail the enrollment link to a new user without a password or passkey and the email verification link to the others; `modules.users.createUser` only inserts the user.
+`autoMessagingAfterUserCreation` (default `true`) lets `services.users.createUser` mail the enrollment link to a new user without a password or passkey, unless `skipPasswordEnrollment` is set (identity provider logins), and the email verification link to the others; `modules.users.createUser` only inserts the user.
 
 `loginCode` enables the passwordless [login with a link and a code](../../concepts/login-codes.md), disabled by default.
 

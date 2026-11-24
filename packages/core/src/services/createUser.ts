@@ -11,7 +11,11 @@ import { sendVerificationEmailService } from './sendVerificationEmail.ts';
 export async function createUserService(
   this: Modules,
   userData: UserRegistrationData,
-  { skipMessaging = false, lastLogin }: { skipMessaging?: boolean; lastLogin?: UserLastLogin } = {},
+  {
+    skipMessaging = false,
+    skipPasswordEnrollment = false,
+    lastLogin,
+  }: { skipMessaging?: boolean; skipPasswordEnrollment?: boolean; lastLogin?: UserLastLogin } = {},
 ) {
   const userId = await this.users.createUser(userData);
 
@@ -21,10 +25,10 @@ export async function createUserService(
     (await this.users.findUserById(userId))?.emails?.[0]?.address;
   if (email) {
     try {
-      if (!userData.password && !userData.webAuthnPublicKeyCredentials) {
-        await sendResetPasswordEmailService.bind(this)(userId, email, true);
-      } else {
+      if (userData.password || userData.webAuthnPublicKeyCredentials) {
         await sendVerificationEmailService.bind(this)(userId, email);
+      } else if (!skipPasswordEnrollment) {
+        await sendResetPasswordEmailService.bind(this)(userId, email, true);
       }
     } catch {
       /**/
