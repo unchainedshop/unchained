@@ -22,7 +22,7 @@ await allProviders(); // loads and caches
 await allProviders.invalidate(); // after a change, for every instance that shares the adapter
 ```
 
-Concurrent calls in a process share one load, resolved `null` is cached, rejections are not. `ttl` defaults to one minute in production and to no caching otherwise. With `cacheKey: (...args) => string` a cache keeps one entry per key and `invalidate(...args)` drops that entry.
+Concurrent calls in a process share one load, resolved `null` is cached, rejections are not. `ttl` defaults to one minute in production and to no caching otherwise. With `cacheKey: (...args) => string` a cache keeps one entry per key and `invalidate(...args)` drops that entry. The memory adapter returns the cached object itself and Redis a copy, so callers must not change cached values.
 
 | Export | Description |
 |--------|-------------|
@@ -50,7 +50,7 @@ setCacheAdapter(createRedisCache());
 await startPlatform({ ... });
 ```
 
-Without a `client`, the adapter connects to `REDIS_HOST` (default `localhost`), `REDIS_PORT` (`6379`) and `REDIS_DB` (`0`), the variables of the Redis event transport.
+Without a `client`, the adapter connects to `REDIS_HOST` (default `localhost`), `REDIS_PORT` (`6379`) and `REDIS_DB` (`0`).
 
 | Option | Default | Description |
 |--------|---------|-------------|
@@ -91,7 +91,7 @@ Values are stored as JSON, dates stay dates. `startPlatform` closes the connecti
 
 Limits:
 
-- An invalidation that fails while Redis is unreachable, or that races a load on another instance, leaves the old value in Redis until its TTL expires.
+- An invalidation that fails while Redis is unreachable, or that races a load on another instance, leaves the old value in Redis until its TTL expires; a failed invalidation is logged as a warning.
 - While Redis accepts connections but does not answer, every cached read waits up to `timeout`.
 
 ## License

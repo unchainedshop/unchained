@@ -55,11 +55,15 @@ export const cached = <A extends unknown[], R>(
   const loading = new Map<string, Promise<R>>();
   const keyOf = (args: A) => (cacheKey ? `${name}:${cacheKey(...args)}` : name);
 
-  const withAdapter = async <T>(key: string, run: (store: CacheAdapter) => Promise<T>) => {
+  const withAdapter = async <T>(
+    key: string,
+    run: (store: CacheAdapter) => Promise<T>,
+    level: 'debug' | 'warn' = 'debug',
+  ) => {
     try {
       return await run(ttl ? (adapter ?? sharedAdapter) : noCache);
     } catch (error) {
-      logger.debug(`Cache adapter failed on ${key}: ${error.message}`);
+      logger[level](`Cache adapter failed on ${key}: ${error.message}`);
       return undefined;
     }
   };
@@ -88,7 +92,7 @@ export const cached = <A extends unknown[], R>(
   const invalidate = async (...args: A) => {
     const key = keyOf(args);
     loading.delete(key);
-    await withAdapter(key, (store) => store.delete(key));
+    await withAdapter(key, (store) => store.delete(key), 'warn');
   };
 
   return Object.assign(memoized, { invalidate });
