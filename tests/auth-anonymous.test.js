@@ -35,6 +35,7 @@ test.describe('Auth for anonymous users', () => {
             loginAsGuest {
               _id
               user {
+                _id
                 isGuest
               }
             }
@@ -57,6 +58,8 @@ test.describe('Auth for anonymous users', () => {
       assert.strictEqual(work.length, 0);
       assert.ok(result.data.loginAsGuest);
       assert.ok(result.data.loginAsGuest?.user?.isGuest);
+      const guest = await Users.findOne({ _id: result.data.loginAsGuest.user._id });
+      assert.ok(guest.lastLogin?.timestamp);
     });
   });
 
@@ -116,6 +119,8 @@ test.describe('Auth for anonymous users', () => {
           },
         },
       });
+      const user = await Users.findOne({ _id: data.createUser.user._id });
+      assert.ok(user.lastLogin?.timestamp);
     });
   });
 
@@ -287,14 +292,14 @@ test.describe('Auth for anonymous users', () => {
     });
 
     test('change password with token from forgotPassword call', async () => {
-      // Reset the password with that token
-      const Events = db.collection('events');
-      const event = await Events.findOne({
-        'payload.userId': 'userthatforgetspasswords',
-        'payload.action': 'reset-password',
+      // Reset the password with the token of the mail
+      const message = await db.collection('work_queue').findOne({
+        type: 'MESSAGE',
+        'input.userId': 'userthatforgetspasswords',
+        'input.action': 'reset-password',
       });
 
-      const token = event.payload.token;
+      const token = message.input.token;
 
       const { data } = await graphqlFetch({
         query: /* GraphQL */ `

@@ -75,23 +75,13 @@ const waitForLoginCodeWorks = async (email, count = 1) => {
   throw new Error(`${count} LOGIN_CODE works for ${email} did not finish in time`);
 };
 
-// The ACCOUNT_ACTION messages queued for the address
+// The ACCOUNT_ACTION messages the LOGIN_CODE works queued for the address
 const findLoginCodeMessages = (email) =>
   WorkQueue.find({
     type: 'MESSAGE',
     'input.action': 'login-code',
     'input.recipientEmail': email,
   }).toArray();
-
-// The platform queues the message when the module emits USER_ACCOUNT_ACTION, after the work is done
-const waitForLoginCodeMessages = async (email, count = 1) => {
-  for (let i = 0; i < 100; i++) {
-    const messages = await findLoginCodeMessages(email);
-    if (messages.length >= count) return messages;
-    await setTimeout(100);
-  }
-  throw new Error(`${count} login-code messages for ${email} were not queued in time`);
-};
 
 // The EMAIL work the ACCOUNT_ACTION template forked for the address
 const waitForMail = async (email) => {
@@ -108,7 +98,7 @@ const requestMailedCode = async (email) => {
   await requestLoginCode(email);
   const [work] = await waitForLoginCodeWorks(email);
   assert.deepStrictEqual(work.result, { sent: true });
-  const [message] = await waitForLoginCodeMessages(email);
+  const [message] = await findLoginCodeMessages(email);
   return { token: message.input.token, code: message.input.code };
 };
 
@@ -209,7 +199,7 @@ test.describe('Login with a code sent by mail', () => {
 
     const [knownWork] = await waitForLoginCodeWorks(known);
     assert.deepStrictEqual(knownWork.result, { sent: true });
-    assert.strictEqual((await waitForLoginCodeMessages(known)).length, 1);
+    assert.strictEqual((await findLoginCodeMessages(known)).length, 1);
   });
 
   test('logs in once with the address and the code, verifies the address', async (t) => {
@@ -305,7 +295,7 @@ test.describe('Login with a code sent by mail', () => {
       works.map((work) => work.result.sent),
       [true, true, false],
     );
-    assert.strictEqual((await waitForLoginCodeMessages(email, 2)).length, 2);
+    assert.strictEqual((await findLoginCodeMessages(email)).length, 2);
   });
 
   test('still mails a code after someone requested a password reset for the address', async (t) => {

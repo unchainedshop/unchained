@@ -27,6 +27,8 @@ export interface UserSettingsOptions {
 }
 ```
 
+`autoMessagingAfterUserCreation` (default `true`) lets `services.users.createUser` mail the enrollment link to a new user without a password or passkey, unless `skipPasswordEnrollment` is set (identity provider logins), and the email verification link to the others; `modules.users.createUser` only inserts the user.
+
 `loginCode` enables the passwordless [login with a link and a code](../../concepts/login-codes.md), disabled by default.
 
 ### User Cart Merging
@@ -98,7 +100,7 @@ Security Advice: If you use a 3rd party identity provider for example Zitadel, M
 | `USER_CREATE` | `{ user }` | Emitted when a user is created |
 | `USER_UPDATE` | `{ user }` | Emitted when a user is updated |
 | `USER_REMOVE` | `{ user }` | Emitted when a user is removed |
-| `USER_ACCOUNT_ACTION` | `{ action, userId, ... }` | Emitted for account actions (verify email, reset password, login code) |
+| `USER_ACCOUNT_ACTION` | `{ action, userId, address? }` | Emitted for account actions (verify email, reset password, login code) |
 | `USER_ADD_ROLES` | `{ user }` | Emitted when roles are added to a user |
 | `USER_UPDATE_USERNAME` | `{ user }` | Emitted when username is updated |
 | `USER_UPDATE_PASSWORD` | `{ user }` | Emitted when password is updated |

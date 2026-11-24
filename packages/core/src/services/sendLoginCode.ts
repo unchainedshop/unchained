@@ -1,5 +1,6 @@
 import type { User } from '@unchainedshop/core-users';
 import type { Modules } from '../modules.ts';
+import { addMessageService } from './addMessage.ts';
 
 const hasLoginOfItsOwn = (user: User) =>
   Boolean(
@@ -20,5 +21,11 @@ export async function sendLoginCodeService(this: Modules, email: string): Promis
   const user = await this.users.findUserByEmail(email);
   if (!user || user.deleted) return false;
   if (!hasVerifiedAddress(user, email) && hasLoginOfItsOwn(user)) return false;
-  return Boolean(await this.users.loginCode.createChallenge({ userId: user._id, email }));
+  const accountAction = await this.users.loginCode.createChallenge({ userId: user._id, email });
+  if (!accountAction) return false;
+  await addMessageService.bind(this)('ACCOUNT_ACTION', {
+    recipientEmail: accountAction.address,
+    ...accountAction,
+  });
+  return true;
 }

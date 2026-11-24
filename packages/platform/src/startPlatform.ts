@@ -11,7 +11,6 @@ import {
   type AuditLogOptions,
   type AuditLog,
 } from '@unchainedshop/events';
-import { setupAccounts } from './setup/setupAccounts.ts';
 import { setupUploadHandlers } from './setup/setupUploadHandlers.ts';
 import { setupTemplates, MessageTypes } from './setup/setupTemplates.ts';
 import { type SetupWorkqueueOptions, stopWorkqueue, setupWorkqueue } from './setup/setupWorkqueue.ts';
@@ -125,11 +124,8 @@ export const startPlatform = async ({
     setAuditLogInstance(auditLog);
   }
 
-  // Setup Accounts specific extensions and event handlers
-  setupAccounts(unchainedAPI);
-
   // Setup Messaging Templates
-  setupTemplates(unchainedAPI);
+  setupTemplates();
 
   // Setup File Upload Handlers
   setupUploadHandlers(unchainedAPI);

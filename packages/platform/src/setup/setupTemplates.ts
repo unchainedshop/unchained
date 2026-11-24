@@ -1,7 +1,4 @@
-import { MessagingDirector, type UnchainedCore } from '@unchainedshop/core';
-import { subscribe } from '@unchainedshop/events';
-import { type Order, OrderStatus } from '@unchainedshop/core-orders';
-import type { RawPayloadType } from '@unchainedshop/events';
+import { MessagingDirector } from '@unchainedshop/core';
 import { resolveOrderRejectionTemplate } from '../templates/resolveOrderRejectionTemplate.ts';
 import { resolveAccountActionTemplate } from '../templates/resolveAccountActionTemplate.ts';
 import { resolveForwardDeliveryTemplate } from '../templates/resolveForwardDeliveryTemplate.ts';
@@ -22,7 +19,7 @@ export const MessageTypes = {
 
 export type MessageTypes = (typeof MessageTypes)[keyof typeof MessageTypes];
 
-export const setupTemplates = (unchainedAPI: UnchainedCore) => {
+export const setupTemplates = () => {
   MessagingDirector.registerTemplate(MessageTypes.ACCOUNT_ACTION, resolveAccountActionTemplate);
   MessagingDirector.registerTemplate(MessageTypes.DELIVERY, resolveForwardDeliveryTemplate);
   MessagingDirector.registerTemplate(MessageTypes.ORDER_CONFIRMATION, resolveOrderConfirmationTemplate);
@@ -30,40 +27,4 @@ export const setupTemplates = (unchainedAPI: UnchainedCore) => {
   MessagingDirector.registerTemplate(MessageTypes.QUOTATION_STATUS, resolveQuotationStatusTemplate);
   MessagingDirector.registerTemplate(MessageTypes.ENROLLMENT_STATUS, resolveEnrollmentStatusTemplate);
   MessagingDirector.registerTemplate(MessageTypes.ERROR_REPORT, resolveErrorReportTemplate);
-
-  subscribe('ORDER_CHECKOUT', async ({ payload }: RawPayloadType<{ order: Order }>) => {
-    const { order } = payload;
-    const user = await unchainedAPI.modules.users.findUserById(order.userId);
-    const locale = unchainedAPI.modules.users.userLocale(user);
-
-    if (order.status === OrderStatus.PENDING) {
-      // We only send the "confirmation" when pending, else we let the other events handle it
-      await unchainedAPI.services.worker.addMessage(MessageTypes.ORDER_CONFIRMATION, {
-        locale: locale.baseName,
-        orderId: order._id,
-      });
-    }
-  });
-
-  subscribe('ORDER_CONFIRMED', async ({ payload }: RawPayloadType<{ order: Order }>) => {
-    const { order } = payload;
-    const user = await unchainedAPI.modules.users.findUserById(order.userId);
-    const locale = unchainedAPI.modules.users.userLocale(user);
-
-    await unchainedAPI.services.worker.addMessage(MessageTypes.ORDER_CONFIRMATION, {
-      locale: locale.baseName,
-      orderId: order._id,
-    });
-  });
-
-  subscribe('ORDER_REJECTED', async ({ payload }: RawPayloadType<{ order: Order }>) => {
-    const { order } = payload;
-    const user = await unchainedAPI.modules.users.findUserById(order.userId);
-    const locale = unchainedAPI.modules.users.userLocale(user);
-
-    await unchainedAPI.services.worker.addMessage(MessageTypes.ORDER_REJECTION, {
-      locale: locale.baseName,
-      orderId: order._id,
-    });
-  });
 };

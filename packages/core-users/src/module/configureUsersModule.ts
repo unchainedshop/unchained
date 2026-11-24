@@ -394,13 +394,7 @@ export const configureUsersModule = async (moduleInput: ModuleInput<UserSettings
     },
 
     // Mutations
-    async createUser(
-      rawUserData: UserRegistrationData,
-      {
-        skipMessaging,
-        skipPasswordEnrollment,
-      }: { skipMessaging?: boolean; skipPasswordEnrollment?: boolean } = {},
-    ): Promise<string> {
+    async createUser(rawUserData: UserRegistrationData): Promise<string> {
       const {
         password,
         email,
@@ -458,24 +452,6 @@ export const configureUsersModule = async (moduleInput: ModuleInput<UserSettings
       }
 
       const { insertedId: userId } = await Users.insertOne(doc);
-
-      try {
-        const autoMessagingEnabled = skipMessaging
-          ? false
-          : userSettings.autoMessagingAfterUserCreation && !!email && !!userId;
-
-        if (autoMessagingEnabled) {
-          if (password === undefined) {
-            if (!skipPasswordEnrollment && !webAuthnService) {
-              await this.sendResetPasswordEmail(userId, email, true);
-            }
-          } else {
-            await this.sendVerificationEmail(userId, email);
-          }
-        }
-      } catch {
-        /* */
-      }
 
       const user = (await Users.findOne({ _id: userId }, {})) as User;
       await emit('USER_CREATE', {
@@ -743,7 +719,7 @@ export const configureUsersModule = async (moduleInput: ModuleInput<UserSettings
       return updatedUser;
     },
 
-    async sendResetPasswordEmail(userId: string, email: string, isEnrollment?: boolean): Promise<void> {
+    async createResetToken(userId: string, email: string, isEnrollment?: boolean) {
       const plainToken = crypto.randomUUID();
       const resetToken = {
         token: await sha256(plainToken),
@@ -760,15 +736,16 @@ export const configureUsersModule = async (moduleInput: ModuleInput<UserSettings
         },
       );
 
-      await emit('USER_ACCOUNT_ACTION', {
+      const accountAction = {
         action: isEnrollment ? UserAccountAction.ENROLL_ACCOUNT : UserAccountAction.RESET_PASSWORD,
         userId,
-        ...resetToken,
-        token: plainToken,
-      });
+        address: email,
+      };
+      await emit('USER_ACCOUNT_ACTION', accountAction);
+      return { ...accountAction, token: plainToken };
     },
 
-    async sendVerificationEmail(userId: string, email: string): Promise<void> {
+    async createVerificationToken(userId: string, email: string) {
       const plainToken = crypto.randomUUID();
       const verificationToken = {
         token: await sha256(plainToken),
@@ -785,12 +762,9 @@ export const configureUsersModule = async (moduleInput: ModuleInput<UserSettings
         },
       );
 
-      await emit('USER_ACCOUNT_ACTION', {
-        action: UserAccountAction.VERIFY_EMAIL,
-        userId,
-        ...verificationToken,
-        token: plainToken,
-      });
+      const accountAction = { action: UserAccountAction.VERIFY_EMAIL, userId, address: email };
+      await emit('USER_ACCOUNT_ACTION', accountAction);
+      return { ...accountAction, token: plainToken };
     },
 
     addRoles: async (userId: string, roles: string[]) => {

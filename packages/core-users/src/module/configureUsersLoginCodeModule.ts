@@ -49,16 +49,10 @@ export const configureUsersLoginCodeModule = async ({ db }: ModuleInput<Record<s
   return {
     /**
      * Voids the open challenges of the user and the address, stores the hashes of a new link token
-     * and code and emits them with USER_ACCOUNT_ACTION for the mail. Returns null once the address
-     * or the user got maxChallengesPerWindow challenges.
+     * and code and returns them for the mail. Returns null once the address or the user got
+     * maxChallengesPerWindow challenges.
      */
-    async createChallenge({
-      userId,
-      email: rawEmail,
-    }: {
-      userId: string;
-      email: string;
-    }): Promise<{ challenge: LoginCodeChallenge; token: string; code: string } | null> {
+    async createChallenge({ userId, email: rawEmail }: { userId: string; email: string }) {
       const { expiresInMinutes, codeLength, maxChallengesPerWindow, challengeWindowMinutes } =
         userSettings.loginCode;
       const email = normalizeEmail(rawEmail);
@@ -92,16 +86,9 @@ export const configureUsersLoginCodeModule = async ({ db }: ModuleInput<Record<s
       };
       await LoginCodeChallenges.insertOne(challenge);
 
-      await emit('USER_ACCOUNT_ACTION', {
-        action: UserAccountAction.LOGIN_CODE,
-        userId,
-        address: email,
-        token,
-        code,
-        expiresInMinutes,
-      });
-
-      return { challenge, token, code };
+      const accountAction = { action: UserAccountAction.LOGIN_CODE, userId, address: email };
+      await emit('USER_ACCOUNT_ACTION', accountAction);
+      return { ...accountAction, token, code, expiresInMinutes };
     },
 
     /**

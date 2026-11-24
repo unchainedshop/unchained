@@ -71,24 +71,17 @@ describe('login code challenges', () => {
   it('stores keyed hashes of the token and the code, never the secrets', async () => {
     const created = await users.loginCode.createChallenge({ userId: 'u1', email: ' User@Example.com ' });
     assert.ok(created);
-    const { challenge, token, code } = created;
+    const { token, code } = created;
 
     assert.match(token, /^[0-9a-f]{64}$/);
     assert.match(code, /^\d{6}$/);
-    assert.strictEqual(challenge.email, 'user@example.com');
+    assert.partialDeepStrictEqual(created, { address: 'user@example.com', expiresInMinutes: 15 });
     assert.deepStrictEqual(published.at(-1), {
       eventName: 'USER_ACCOUNT_ACTION',
-      payload: {
-        action: 'login-code',
-        userId: 'u1',
-        address: 'user@example.com',
-        token,
-        code,
-        expiresInMinutes: 15,
-      },
+      payload: { action: 'login-code', userId: 'u1', address: 'user@example.com' },
     });
 
-    const stored = await challenges().findOne({ _id: challenge._id as any });
+    const stored = await challenges().findOne({ userId: 'u1', email: 'user@example.com' });
     const serialized = JSON.stringify(stored);
     assert.ok(!serialized.includes(token));
     assert.ok(!serialized.includes(`"${code}"`));

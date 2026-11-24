@@ -177,7 +177,7 @@ export default async function setupKeycloak(app: FastifyInstance) {
         const roles = await verifyClientRoles(accessToken.token.access_token);
         const userId = userIdFromSubject(sub);
 
-        const { modules } = request.unchainedContext;
+        const { modules, services } = request.unchainedContext;
         let user = await modules.users.findUserById(userId);
 
         if (!user) {
@@ -186,8 +186,8 @@ export default async function setupKeycloak(app: FastifyInstance) {
             preferred_username && (await modules.users.findUserByUsername(preferred_username));
           const usernameAvailable = preferred_username && (!userByUsername || userByUsername._id === userId);
 
-          // Create new user (createUser returns the new user id)
-          const newUserId = await modules.users.createUser(
+          // Keycloak owns the credentials, so no enrollment or verification mail
+          user = await services.users.createUser(
             {
               _id: userId,
               username: usernameAvailable ? preferred_username : sub,
@@ -202,9 +202,8 @@ export default async function setupKeycloak(app: FastifyInstance) {
               },
               roles,
             } as any,
-            { skipMessaging: true, skipPasswordEnrollment: true },
+            { skipMessaging: true },
           );
-          user = await modules.users.findUserById(newUserId);
         } else {
           // Update roles if changed
           if (roles.join(':') !== (user.roles || []).join(':')) {

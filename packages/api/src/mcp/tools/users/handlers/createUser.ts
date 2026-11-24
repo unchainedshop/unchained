@@ -9,30 +9,18 @@ import type { Params } from '../schemas.ts';
 import { getNormalizedUserDetails } from '../../../utils/getNormalizedUserDetails.ts';
 
 export default async function createUser(context: Context, params: Params<'CREATE'>) {
-  const { modules } = context;
   const { username, email, password, profile } = params;
 
   try {
-    const newUserId = await modules.users.createUser(
-      {
-        username,
-        email,
-        password,
-        profile,
-        initialPassword: false,
-      } as any,
-      {},
-    );
+    const user = await context.services.users.createUser({
+      username,
+      email,
+      password,
+      profile,
+      initialPassword: false,
+    } as any);
 
-    await context.modules.users.updateHeartbeat(newUserId, {
-      remoteAddress: context.remoteAddress,
-      remotePort: context.remotePort,
-      userAgent: context.getHeader('user-agent'),
-      locale: context.locale?.baseName,
-      countryCode: context.countryCode,
-    });
-
-    return { user: await getNormalizedUserDetails(newUserId, context) };
+    return { user: await getNormalizedUserDetails(user._id, context) };
   } catch (e) {
     if (e.cause === 'EMAIL_INVALID') throw new EmailAlreadyExistsError({ email: params?.email });
     else if (e.cause === 'USERNAME_INVALID')

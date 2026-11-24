@@ -5,7 +5,7 @@ import type { Context } from '../../../context.ts';
 export default async function sendVerificationEmail(
   root: never,
   { email }: { email: string },
-  { modules, userId }: Context,
+  { modules, services, userId }: Context,
 ) {
   log('mutation sendVerificationEmail', { email, userId });
 
@@ -13,7 +13,7 @@ export default async function sendVerificationEmail(
   if (!user) throw new UserNotFoundError({ email });
 
   try {
-    await modules.users.sendVerificationEmail(user._id, email);
+    await services.users.sendVerificationEmail(user._id, email);
     return {
       success: true,
     };

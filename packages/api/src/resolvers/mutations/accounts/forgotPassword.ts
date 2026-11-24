@@ -4,7 +4,7 @@ import type { Context } from '../../../context.ts';
 export default async function forgotPassword(
   root: never,
   { email }: { email: string },
-  { modules, userId }: Context,
+  { modules, services, userId }: Context,
 ) {
   // Don't log email to avoid PII in logs
   log('mutation forgotPassword', { userId });
@@ -18,7 +18,7 @@ export default async function forgotPassword(
   }
 
   try {
-    await modules.users.sendResetPasswordEmail(user._id, email);
+    await services.users.sendResetPasswordEmail(user._id, email);
     return {
       success: true,
     };

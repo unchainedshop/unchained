@@ -22,12 +22,12 @@ const seedPassword =
     : UNCHAINED_SEED_PASSWORD;
 
 export default async (unchainedAPI: UnchainedCore) => {
-  const { modules } = unchainedAPI;
+  const { modules, services } = unchainedAPI;
   try {
     if ((await modules.users.count({ username: 'admin' })) > 0) {
       return;
     }
-    await modules.users.createUser(
+    await services.users.createUser(
       {
         email: 'admin@unchained.local',
         guest: false,
@@ -40,7 +40,7 @@ export default async (unchainedAPI: UnchainedCore) => {
     );
 
     // Gate staff sign in with a regular account that has the `ticketing` role (scanTicket).
-    await modules.users.createUser(
+    await services.users.createUser(
       {
         email: 'gate@unchained.local',
         guest: false,

@@ -423,6 +423,11 @@ test.describe('Auth for admin users', () => {
 
       // length of two means only the enrollment got triggered
       assert.strictEqual(work.length, 1);
+
+      const message = await db
+        .collection('work_queue')
+        .findOne({ type: 'MESSAGE', 'input.recipientEmail': email });
+      assert.strictEqual(message?.input?.action, 'enroll-account');
     }, 10000);
 
     test('should fire off the enrollment email', async () => {

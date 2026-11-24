@@ -13,6 +13,7 @@ import { type Product, ProductType } from '@unchainedshop/core-products';
 import { WarehousingProviderType } from '@unchainedshop/core-warehousing';
 import { WarehousingDirector, DeliveryDirector, PaymentDirector } from '../directors/index.ts';
 import { fulfillQuotationService } from './fulfillQuotation.ts';
+import { addMessageService } from './addMessage.ts';
 import { lockOrderSupply } from './lockOrderSupply.ts';
 import { createLogger } from '@unchainedshop/logger';
 import { createServiceError } from '../errors.ts';
@@ -118,6 +119,14 @@ const findNextStatus = async (
   return status;
 };
 
+const statusMessageTemplate = (status: OrderStatus | null, previousStatus: OrderStatus | null) => {
+  if (status === previousStatus) return null;
+  if (status === OrderStatus.CONFIRMED) return 'ORDER_CONFIRMATION';
+  if (status === OrderStatus.REJECTED) return 'ORDER_REJECTION';
+  if (status === OrderStatus.PENDING && previousStatus === null) return 'ORDER_CONFIRMATION';
+  return null;
+};
+
 /**
  * Service function to process an order through its lifecycle.
  *
@@ -152,6 +161,20 @@ export async function processOrderService(
   let order = initialOrder;
   let nextStatus = forceNextStatus || (await findNextStatus(initialOrder.status, order, this));
 
+  const changeStatus = async (status: OrderStatus | null) => {
+    const previousStatus = order.status;
+    order = (await this.orders.updateStatus(orderId, { status, info: comment })) as Order;
+    const template = statusMessageTemplate(order.status, previousStatus);
+    if (template) {
+      const user = await this.users.findUserById(order.userId);
+      await addMessageService.bind(this)(template, {
+        locale: this.users.userLocale(user).baseName,
+        orderId,
+      });
+    }
+    return order;
+  };
+
   if (nextStatus === OrderStatus.PENDING) {
     // auto charge during transition to pending
     await PaymentDirector.chargeOrderPayment(
@@ -182,10 +205,7 @@ export async function processOrderService(
       // we have to stop here shortly to complete the confirmation
       // before auto delivery is started, else we have no chance to create
       // numbers that are needed for delivery
-      order = (await this.orders.updateStatus(orderId, {
-        status: OrderStatus.CONFIRMED,
-        info: comment,
-      })) as Order;
+      await changeStatus(OrderStatus.CONFIRMED);
 
       // TODO: What happens if this THROWS?
       // Tokenization would be skipped?
@@ -282,7 +302,7 @@ export async function processOrderService(
     nextStatus = await findNextStatus(nextStatus, order, this);
   }
 
-  return (await this.orders.updateStatus(order._id, { status: nextStatus, info: comment })) as Order;
+  return changeStatus(nextStatus);
 }
 
 export async function processOrderUnderLocks(

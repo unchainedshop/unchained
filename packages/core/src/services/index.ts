@@ -2,6 +2,9 @@ import type { Modules } from '../modules.ts';
 import { migrateUserDataService } from './migrateUserData.ts';
 import { requestLoginCodeService } from './requestLoginCode.ts';
 import { sendLoginCodeService } from './sendLoginCode.ts';
+import { createUserService } from './createUser.ts';
+import { sendResetPasswordEmailService } from './sendResetPasswordEmail.ts';
+import { sendVerificationEmailService } from './sendVerificationEmail.ts';
 import { loginWithLoginCodeService } from './loginWithLoginCode.ts';
 import { updateUserAvatarAfterUploadService } from './updateUserAvatarAfterUpload.ts';
 import { linkFileService } from './linkFileService.ts';
@@ -196,6 +199,11 @@ export default function initServices(modules: Modules, customServices: CustomSer
       bulkDeleteUsers: bulkDeleteUsersService as Bound<typeof bulkDeleteUsersService>,
       requestLoginCode: requestLoginCodeService as Bound<typeof requestLoginCodeService>,
       sendLoginCode: sendLoginCodeService as Bound<typeof sendLoginCodeService>,
+      createUser: createUserService as Bound<typeof createUserService>,
+      sendResetPasswordEmail: sendResetPasswordEmailService as Bound<
+        typeof sendResetPasswordEmailService
+      >,
+      sendVerificationEmail: sendVerificationEmailService as Bound<typeof sendVerificationEmailService>,
       loginWithLoginCode: loginWithLoginCodeService as Bound<typeof loginWithLoginCodeService>,
     },
     enrollments: {
