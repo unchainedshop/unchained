@@ -22,4 +22,5 @@ export default (unchainedAPI: UnchainedCore) =>
           ) || null,
       );
     },
+    { cache: false },
   );
