@@ -12,7 +12,7 @@ import {
 } from '../../../errors.ts';
 
 export default async function createUser(root: never, params: UserRegistrationData, context: Context) {
-  const { modules, userId } = context;
+  const { userId } = context;
 
   log('mutation createUser', { email: params.email, username: params.username, userId });
 
@@ -30,14 +30,11 @@ export default async function createUser(root: never, params: UserRegistrationDa
       includeGuests: true,
     });
 
-    const newUserId = await modules.users.createUser(
-      {
-        ...params,
-        initialPassword: false,
-        roles: usersCountBeforeCreation === 0 ? ['admin'] : [],
-      },
-      {},
-    );
+    const newUserId = await context.services.users.createUser({
+      ...params,
+      initialPassword: false,
+      roles: usersCountBeforeCreation === 0 ? ['admin'] : [],
+    });
 
     const user = (await context.modules.users.updateHeartbeat(newUserId, {
       remoteAddress: context.remoteAddress,

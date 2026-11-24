@@ -291,15 +291,10 @@ test.describe('Auth for logged in users', () => {
     });
 
     const findVerificationToken = async (userId) => {
-      for (let attempt = 0; attempt < 100; attempt++) {
-        const event = await db.collection('events').findOne({
-          'payload.userId': userId,
-          'payload.action': 'verify-email',
-        });
-        if (event) return event.payload.token;
-        await new Promise((resolve) => setTimeout(resolve, 25));
-      }
-      throw new Error(`No verify-email event persisted for ${userId}`);
+      const message = await db
+        .collection('work_queue')
+        .findOne({ type: 'MESSAGE', 'input.userId': userId, 'input.action': 'verify-email' });
+      return message.input.token;
     };
 
     test('does not hand the session of another logged-in user to the token owner', async () => {

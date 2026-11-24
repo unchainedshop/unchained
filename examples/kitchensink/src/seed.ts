@@ -23,18 +23,15 @@ export default async (unchainedAPI: UnchainedCore) => {
     const ensureVerifiedUser = async ({ email, roles = [], tags = [], username }) => {
       const userId =
         (await modules.users.findUserByUsername(username))?._id ??
-        (await modules.users.createUser(
-          {
-            email,
-            guest: false,
-            initialPassword: seedPassword ? true : undefined,
-            password: seedPassword ? seedPassword : undefined,
-            roles,
-            tags,
-            username,
-          },
-          { skipMessaging: true },
-        ));
+        (await modules.users.createUser({
+          email,
+          guest: false,
+          initialPassword: seedPassword ? true : undefined,
+          password: seedPassword ? seedPassword : undefined,
+          roles,
+          tags,
+          username,
+        }));
       await modules.users.verifyEmail(userId, email);
     };
 

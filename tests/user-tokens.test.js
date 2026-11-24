@@ -7,6 +7,7 @@ import {
   disconnect,
 } from './helpers.js';
 import { ADMIN_TOKEN } from './seeds/users.js';
+import { intervalUntilTimeout } from './wait.js';
 
 let db;
 let graphqlFetchAsAnonymousUser;
@@ -68,12 +69,16 @@ test.describe('User Token Validation', () => {
       `,
     });
 
-    const Events = db.collection('events');
-    const resetEvent = await Events.findOne({
-      'payload.userId': 'user-reset-password',
-      'payload.action': 'reset-password',
-    });
-    resetPasswordToken = resetEvent?.payload?.token;
+    const mailedToken = async (userId, action) => {
+      const message = await db
+        .collection('work_queue')
+        .findOne(
+          { type: 'MESSAGE', 'input.userId': userId, 'input.action': action },
+          { sort: { created: -1 } },
+        );
+      return message?.input?.token;
+    };
+    resetPasswordToken = await mailedToken('user-reset-password', 'reset-password');
 
     await graphqlFetchAsAdminUser({
       query: /* GraphQL */ `
@@ -84,17 +89,7 @@ test.describe('User Token Validation', () => {
         }
       `,
     });
-
-    await new Promise((resolve) => setTimeout(resolve, 100));
-
-    const verifyEvent = await Events.findOne(
-      {
-        'payload.userId': 'user-verify-email',
-        'payload.action': 'verify-email',
-      },
-      { sort: { created: -1 } },
-    );
-    verifyEmailToken = verifyEvent?.payload?.token;
+    verifyEmailToken = await mailedToken('user-verify-email', 'verify-email');
 
     if (!resetPasswordToken) {
       throw new Error('Reset password token was not generated');
@@ -265,5 +260,24 @@ test.describe('User Token Validation', () => {
       });
       assert.strictEqual(validateVerifyEmailToken, false);
     });
+  });
+
+  test('keeps the tokens out of the account events', async () => {
+    const events = await intervalUntilTimeout(async () => {
+      const accountEvents = await db
+        .collection('events')
+        .find({
+          type: 'USER_ACCOUNT_ACTION',
+          'payload.userId': { $in: ['user-reset-password', 'user-verify-email'] },
+          'payload.action': { $in: ['reset-password', 'verify-email'] },
+        })
+        .toArray();
+      return accountEvents.length >= 2 && accountEvents;
+    }, 2000);
+    assert.ok(events, 'the account events were not persisted');
+    assert.deepStrictEqual(
+      events.filter(({ payload }) => 'token' in payload),
+      [],
+    );
   });
 });

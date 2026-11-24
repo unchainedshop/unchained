@@ -5,7 +5,7 @@ export default async function sendVerificationEmail(
   context: Context,
   params: Params<'SEND_VERIFICATION_EMAIL'>,
 ) {
-  const { modules } = context;
+  const { modules, services } = context;
   const { email } = params;
   const targetEmail = email || context.user?.emails?.[0]?.address;
   if (!targetEmail) {
@@ -13,7 +13,7 @@ export default async function sendVerificationEmail(
   }
   const user = await modules.users.findUserByEmail(targetEmail);
   if (user) {
-    await modules.users.sendVerificationEmail(user._id, targetEmail);
+    await services.users.sendVerificationEmail(user._id, targetEmail);
   }
   return { success: !!user };
 }

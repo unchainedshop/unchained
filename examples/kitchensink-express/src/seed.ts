@@ -23,17 +23,14 @@ export default async (unchainedAPI: UnchainedCore) => {
     if ((await modules.users.count({ username: 'admin' })) > 0) {
       return;
     }
-    await modules.users.createUser(
-      {
-        email: 'admin@unchained.local',
-        guest: false,
-        initialPassword: seedPassword ? true : undefined,
-        password: seedPassword ? seedPassword : undefined,
-        roles: ['admin'],
-        username: 'admin',
-      },
-      { skipMessaging: true },
-    );
+    await modules.users.createUser({
+      email: 'admin@unchained.local',
+      guest: false,
+      initialPassword: seedPassword ? true : undefined,
+      password: seedPassword ? seedPassword : undefined,
+      roles: ['admin'],
+      username: 'admin',
+    });
 
     const languages = await Promise.all(
       [UNCHAINED_LANG ? UNCHAINED_LANG.toLowerCase() : 'de'].map(async (code) => {

@@ -6,15 +6,12 @@ export default async function loginAsGuest(root: never, _: any, context: Context
   log('mutation loginAsGuest');
 
   const guestname = `guest-${crypto.randomUUID()}`;
-  const guestUserId = await context.modules.users.createUser(
-    {
-      email: `${guestname}@unchained.local`,
-      guest: true,
-      password: null,
-      initialPassword: true,
-    },
-    { skipMessaging: true },
-  );
+  const guestUserId = await context.modules.users.createUser({
+    email: `${guestname}@unchained.local`,
+    guest: true,
+    password: null,
+    initialPassword: true,
+  });
 
   const user = (await context.modules.users.updateHeartbeat(guestUserId, {
     remoteAddress: context.remoteAddress,

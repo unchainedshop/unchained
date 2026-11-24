@@ -32,11 +32,12 @@ const shippingAddress = {
 // The text between "<label>:" and the next blank line
 const addressBlock = (text, label) => text.split(`${label}:\n`)[1]?.split('\n\n')[0];
 
+let db;
 let orderId;
 
 test.describe('Order mail templates', () => {
   test.before(async () => {
-    await setupDatabase();
+    [db] = await setupDatabase();
     const graphqlFetch = createLoggedInGraphqlFetch(ADMIN_TOKEN);
 
     const { data: { createCart } = {} } = await graphqlFetch({
@@ -101,6 +102,14 @@ test.describe('Order mail templates', () => {
 
   test.after(async () => {
     await disconnect();
+  });
+
+  test('the checkout queues one order confirmation', async () => {
+    const messages = await db
+      .collection('work_queue')
+      .find({ type: 'MESSAGE', 'input.template': 'ORDER_CONFIRMATION', 'input.orderId': orderId })
+      .toArray();
+    assert.strictEqual(messages.length, 1);
   });
 
   test('order confirmation and delivery forwarding show the shipping address', async () => {

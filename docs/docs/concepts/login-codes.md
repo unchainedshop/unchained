@@ -34,7 +34,7 @@ The `LOGIN_CODE` worker of the base preset sends the mail, so a worker has to ru
 ## Flow
 
 1. `requestLoginCode(email)` always returns `true` and only queues a `LOGIN_CODE` work, so neither the answer nor its timing tells whether the address belongs to a user.
-2. The worker calls `services.users.sendLoginCode`, which looks the user up by the address and creates a challenge, which voids the open challenges of the user and of the address. `modules.users.loginCode` then emits `USER_ACCOUNT_ACTION` with the action `login-code`, which queues the `ACCOUNT_ACTION` mail. The work result `{ sent }` tells whether a mail went out.
+2. The worker calls `services.users.sendLoginCode`, which looks the user up by the address and creates a challenge, which voids the open challenges of the user and of the address, and queues the `ACCOUNT_ACTION` mail `login-code`. The work result `{ sent }` tells whether a mail went out.
 3. `loginWithLoginCode` consumes the challenge, verifies the address, moves a guest's cart like the other logins and logs in for `sessionExpiresInSeconds`. A wrong, used or expired link or code fails with `InvalidCredentials`.
 
 The ACL actions `requestLoginCode` and `loginWithLoginCode` guard the mutations; every role has them by default.
@@ -59,7 +59,7 @@ The link points to `EMAIL_WEBSITE_URL/login-code?token=…`. Mail scanners open 
 ## Security
 
 - Only HMAC-SHA256 hashes of the token and the code are stored, keyed with `UNCHAINED_TOKEN_SECRET`. The code only works with the address it was sent to, and each attempt is counted in the same update that consumes the challenge. Removing an address from a user voids the user's open challenges.
-- The plain token and code are in the `USER_ACCOUNT_ACTION` event and in the `MESSAGE` and `EMAIL` work, like password reset tokens.
+- The plain token and code are only in the `MESSAGE` and `EMAIL` work, like password reset tokens; the `USER_ACCOUNT_ACTION` event carries the action, the user and the address.
 - A code only goes to an address that is verified on the account, or to an account without a password or passkey. An account that registered someone else's address with a login of its own gets none until the address is verified.
 - Limit requests per IP at the reverse proxy, see [Rate Limiting](../deployment/security.md#rate-limiting).
 

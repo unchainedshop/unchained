@@ -18,7 +18,11 @@
 - **Admin UI: order items render the product title as text, Matomo no longer receives `token` query parameters, and `/external` frames only configured extension links** (`@unchainedshop/admin-ui`).
 - The kitchensink, kitchensink-express and ticketing examples no longer create and log an admin access token when `NODE_ENV` is `production`.
 
+### Breaking
+- **Order and account mails are queued by the core services** (`@unchainedshop/core`, `@unchainedshop/core-users`, `@unchainedshop/platform`): no more event subscribers; account mails go through `services.users.createUser`, `sendResetPasswordEmail` and `sendVerificationEmail`, see MIGRATION.md.
+
 ### Fixed
+- **`enrollUser` without a password mails the enrollment link** (`@unchainedshop/core`, `@unchainedshop/api`): it mailed the email verification link, and the MCP tool mailed both.
 - **Bulk import keeps a filter's options when an event omits them** (`@unchainedshop/core`, `@unchainedshop/admin-ui`): an `UPDATE`, or a `CREATE` that upserts an existing filter, replaced them with none, and the Admin UI CSV import sent an empty list for filters without rows in the options file.
 - **The filter CSV export contains the filters with their own texts** (`@unchainedshop/core`): the export type `FILTERS` from the work input ended up in the filter query, so both files were empty, and the texts of a filter's options could replace its own.
 - **Stripe could not charge about 2% of carts** (`@unchainedshop/plugins`): the statement descriptor suffix was the first and last four characters of the order id, and Stripe refused the payment intent whenever all eight were digits. Payment intents no longer set a suffix, so the statement shows the account's statement descriptor.

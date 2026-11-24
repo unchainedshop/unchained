@@ -11,7 +11,7 @@ import {
 } from '../../../errors.ts';
 
 export default async function enrollUser(root: never, params: UserRegistrationData, context: Context) {
-  const { modules } = context;
+  const { modules, services } = context;
 
   log('mutation enrollUser', { email: params.email, userId: context.userId });
 
@@ -20,7 +20,7 @@ export default async function enrollUser(root: never, params: UserRegistrationDa
   }
 
   try {
-    const userId = await modules.users.createUser(
+    const userId = await services.users.createUser(
       {
         ...params,
         initialPassword: true,

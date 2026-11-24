@@ -9,20 +9,17 @@ import type { Params } from '../schemas.ts';
 import { getNormalizedUserDetails } from '../../../utils/getNormalizedUserDetails.ts';
 
 export default async function createUser(context: Context, params: Params<'CREATE'>) {
-  const { modules } = context;
+  const { services } = context;
   const { username, email, password, profile } = params;
 
   try {
-    const newUserId = await modules.users.createUser(
-      {
-        username,
-        email,
-        password,
-        profile,
-        initialPassword: false,
-      } as any,
-      {},
-    );
+    const newUserId = await services.users.createUser({
+      username,
+      email,
+      password,
+      profile,
+      initialPassword: false,
+    } as any);
 
     await context.modules.users.updateHeartbeat(newUserId, {
       remoteAddress: context.remoteAddress,

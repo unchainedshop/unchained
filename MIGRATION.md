@@ -18,6 +18,10 @@ Bulk imports and exports require a storage adapter that supports private uploads
 
 Administrators who were impersonating a user at upgrade time must start a new impersonation session.
 
+## Mails from services
+
+`processOrder` and the user services queue the order and account mails; the platform no longer turns `ORDER_CHECKOUT`, `ORDER_CONFIRMED`, `ORDER_REJECTED` and `USER_ACCOUNT_ACTION` into mails. `modules.users.sendResetPasswordEmail` and `sendVerificationEmail` became `createResetToken` and `createVerificationToken` and send nothing; call `services.users.sendResetPasswordEmail(userId, email, isEnrollment)` and `services.users.sendVerificationEmail(userId, email)` instead. `modules.users.createUser(userData)` takes no options and sends no mail; use `services.users.createUser(userData, { skipMessaging })` for the mail after creation (`skipPasswordEnrollment` is gone). `USER_ACCOUNT_ACTION` carries `{ action, userId, address }`; the token and the code are only in the `ACCOUNT_ACTION` message work.
+
 ## graphql-yoga 6
 
 `@unchainedshop/api` requires `graphql-yoga` 6: `npm install graphql-yoga@^6`. Yoga options you pass to `startPlatform` change with it: `createGraphQLError` is gone (use `new GraphQLError`), envelop plugins come from `graphql-yoga` or `@envelop/core` 6, and if you set `logging` yourself, yoga's `Logger` throws on any `LOG_LEVEL` other than lowercase `trace`, `debug`, `info`, `warn` or `error` (Unchained's own logging is unaffected). GraphQL request bodies above 25 MB now get `413` unless you raise `maxRequestBodySize`.

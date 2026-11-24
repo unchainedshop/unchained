@@ -40,15 +40,12 @@ describe('users module', () => {
   });
 
   const createUser = async (id: string, roles: string[] = []) => {
-    await users.createUser(
-      {
-        _id: id,
-        username: id,
-        password: null,
-        roles,
-      },
-      { skipMessaging: true },
-    );
+    await users.createUser({
+      _id: id,
+      username: id,
+      password: null,
+      roles,
+    });
   };
 
   describe('active administrator invariant', () => {

@@ -47,18 +47,15 @@ await seed(platform.unchainedAPI);
 ```typescript
 const adminPassword = process.env.UNCHAINED_SEED_PASSWORD || crypto.randomUUID();
 
-await modules.users.createUser(
-  {
-    email: 'admin@unchained.local',
-    guest: false,
-    initialPassword: true,
-    password: adminPassword, // hashed internally by createUser
-    profile: { address: {} },
-    roles: ['admin'],
-    username: 'admin',
-  },
-  { skipMessaging: true },
-);
+await modules.users.createUser({
+  email: 'admin@unchained.local',
+  guest: false,
+  initialPassword: true,
+  password: adminPassword, // hashed internally by createUser
+  profile: { address: {} },
+  roles: ['admin'],
+  username: 'admin',
+});
 
 console.log(`Admin password: ${adminPassword}`);
 ```
@@ -138,18 +135,15 @@ export default async function seed(unchainedAPI: UnchainedCore) {
   const country = process.env.UNCHAINED_COUNTRY || 'CH';
 
   // Admin user
-  await modules.users.createUser(
-    {
-      email: 'admin@unchained.local',
-      guest: false,
-      initialPassword: true,
-      password: password, // hashed internally by createUser
-      profile: { address: {} },
-      roles: ['admin'],
-      username: 'admin',
-    },
-    { skipMessaging: true },
-  );
+  await modules.users.createUser({
+    email: 'admin@unchained.local',
+    guest: false,
+    initialPassword: true,
+    password: password, // hashed internally by createUser
+    profile: { address: {} },
+    roles: ['admin'],
+    username: 'admin',
+  });
 
   // Localization
   await modules.languages.create({ isoCode: lang, isActive: true });

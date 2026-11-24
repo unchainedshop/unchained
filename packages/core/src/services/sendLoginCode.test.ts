@@ -8,9 +8,7 @@ const createModules = ({
 } = {}) => {
   const findUserByEmail = mock.fn(async () => user);
   const createChallenge = mock.fn(async ({ userId, email }) =>
-    created
-      ? { challenge: { _id: 'challenge-id', userId, email }, token: 'TOKEN', code: '123456' }
-      : null,
+    created ? { action: 'login-code', userId, address: email, token: 'TOKEN', code: '123456' } : null,
   );
   const modules = { users: { findUserByEmail, loginCode: { createChallenge } } };
   return { modules: modules as any, findUserByEmail, createChallenge };
