@@ -40,10 +40,12 @@
   "dependencies": {
     "@ai-sdk/openai": "^4.0.47",
     "@modelcontextprotocol/server": "^2.0.0",
+    "@redis/client": "^6.0.0",
     "@scure/bip32": "^2.0.0",
     "@scure/btc-signer": "^2.0.0",
     "@unchainedshop/admin-ui": "^5.0.0-alpha.14",
     "@unchainedshop/api": "^5.0.0-alpha.14",
+    "@unchainedshop/cache": "^5.0.0-alpha.14",
     "@unchainedshop/core": "^5.0.0-alpha.14",
     "@unchainedshop/core-delivery": "^5.0.0-alpha.14",
     "@unchainedshop/core-payment": "^5.0.0-alpha.14",

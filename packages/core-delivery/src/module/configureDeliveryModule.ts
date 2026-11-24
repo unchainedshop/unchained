@@ -12,7 +12,7 @@ import {
   type DeliveryProviderType,
 } from '../db/DeliveryProvidersCollection.ts';
 import { deliverySettings, type DeliverySettingsOptions } from '../delivery-settings.ts';
-import { memoizeWithTTL } from '@unchainedshop/utils';
+import { cached } from '@unchainedshop/cache';
 
 const DELIVERY_PROVIDER_EVENTS: string[] = [
   'DELIVERY_PROVIDER_CREATE',
@@ -67,9 +67,8 @@ export const configureDeliveryModule = async ({
 
   const DeliveryProviders = await DeliveryProvidersCollection(db);
 
-  const allProviders = memoizeWithTTL(
-    async () => DeliveryProviders.find({ deleted: null }, { sort: { created: 1, _id: 1 } }).toArray(),
-    { ttl: process.env.NODE_ENV === 'production' ? 60000 : 1 },
+  const allProviders = cached('delivery-providers', async () =>
+    DeliveryProviders.find({ deleted: null }, { sort: { created: 1, _id: 1 } }).toArray(),
   );
 
   return {
@@ -125,7 +124,7 @@ export const configureDeliveryModule = async ({
         { _id: deliveryProviderId },
         {},
       )) as DeliveryProvider;
-      allProviders.clear();
+      await allProviders.invalidate();
       await emit('DELIVERY_PROVIDER_CREATE', { deliveryProvider });
       return deliveryProvider;
     },
@@ -142,7 +141,7 @@ export const configureDeliveryModule = async ({
         { returnDocument: 'after' },
       );
       if (!deliveryProvider) return null;
-      allProviders.clear();
+      await allProviders.invalidate();
       await emit('DELIVERY_PROVIDER_UPDATE', { deliveryProvider });
       return deliveryProvider;
     },
@@ -158,7 +157,7 @@ export const configureDeliveryModule = async ({
         { returnDocument: 'after' },
       );
       if (!deliveryProvider) return null;
-      allProviders.clear();
+      await allProviders.invalidate();
       await emit('DELIVERY_PROVIDER_REMOVE', { deliveryProvider });
       return deliveryProvider;
     },

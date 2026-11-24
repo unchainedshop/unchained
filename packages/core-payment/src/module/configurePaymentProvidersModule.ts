@@ -6,7 +6,7 @@ import {
   escapeRegexString,
 } from '@unchainedshop/mongodb';
 import type { PaymentProvider, PaymentProviderType } from '../db/PaymentProvidersCollection.ts';
-import { memoizeWithTTL } from '@unchainedshop/utils';
+import { cached } from '@unchainedshop/cache';
 
 export interface PaymentInterface {
   _id: string;
@@ -56,9 +56,8 @@ export const configurePaymentProvidersModule = (
 ) => {
   registerEvents(PAYMENT_PROVIDER_EVENTS);
 
-  const allProviders = memoizeWithTTL(
-    async () => PaymentProviders.find({ deleted: null }, { sort: { created: 1, _id: 1 } }).toArray(),
-    { ttl: process.env.NODE_ENV === 'production' ? 60000 : 1 },
+  const allProviders = cached('payment-providers', async () =>
+    PaymentProviders.find({ deleted: null }, { sort: { created: 1, _id: 1 } }).toArray(),
   );
 
   return {
@@ -115,7 +114,7 @@ export const configurePaymentProvidersModule = (
         generateDbFilterById(paymentProviderId),
         {},
       )) as PaymentProvider;
-      allProviders.clear();
+      await allProviders.invalidate();
       await emit('PAYMENT_PROVIDER_CREATE', { paymentProvider });
       return paymentProvider;
     },
@@ -132,7 +131,7 @@ export const configurePaymentProvidersModule = (
         { returnDocument: 'after' },
       );
       if (!paymentProvider) return null;
-      allProviders.clear();
+      await allProviders.invalidate();
       await emit('PAYMENT_PROVIDER_UPDATE', { paymentProvider });
       return paymentProvider;
     },
@@ -148,7 +147,7 @@ export const configurePaymentProvidersModule = (
         { returnDocument: 'after' },
       );
       if (!paymentProvider) return null;
-      allProviders.clear();
+      await allProviders.invalidate();
       await emit('PAYMENT_PROVIDER_REMOVE', { paymentProvider });
       return paymentProvider;
     },

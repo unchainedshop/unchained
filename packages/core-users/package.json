@@ -39,6 +39,7 @@
   "homepage": "https://github.com/unchainedshop/unchained#readme",
   "dependencies": {
     "@passwordless-id/webauthn": "^2.3.1",
+    "@unchainedshop/cache": "^5.0.0-alpha.14",
     "@unchainedshop/events": "^5.0.0-alpha.14",
     "@unchainedshop/logger": "^5.0.0-alpha.14",
     "@unchainedshop/mongodb": "^5.0.0-alpha.14",

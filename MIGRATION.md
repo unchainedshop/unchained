@@ -22,6 +22,10 @@ Administrators who were impersonating a user at upgrade time must start a new im
 
 `processOrder` and the user services queue the order and account mails; the platform no longer turns `ORDER_CHECKOUT`, `ORDER_CONFIRMED`, `ORDER_REJECTED` and `USER_ACCOUNT_ACTION` into mails. `modules.users.sendResetPasswordEmail` and `sendVerificationEmail` became `createResetToken` and `createVerificationToken` and send nothing; call `services.users.sendResetPasswordEmail(userId, email, isEnrollment)` and `services.users.sendVerificationEmail(userId, email)` instead. Create users with `services.users.createUser(userData, { skipMessaging, skipPasswordEnrollment, lastLogin })`, which returns the user and records `lastLogin` when given; `modules.users.createUser(userData)` only inserts the user. A new user without a password or passkey now gets the enrollment link to set a password instead of the email verification link; when an identity provider owns the login, pass `skipPasswordEnrollment` or `skipMessaging`. `USER_ACCOUNT_ACTION` carries `{ action, userId, address }`, without the token or the code.
 
+## Caching: `@unchainedshop/cache`
+
+`memoizeWithTTL` is removed from `@unchainedshop/utils`. Use `cached(name, fn, { ttl, cacheKey })` from `@unchainedshop/cache`: `cacheKey` receives the arguments like `fn` instead of an array, and `await cached.invalidate(...args)` replaces `delete(key)` and `clear()`, also on `allProviders` of the payment, delivery and warehousing modules. To share the provider caches between instances, see the [Redis setup](packages/cache/README.md#redis).
+
 ## graphql-yoga 6
 
 `@unchainedshop/api` requires `graphql-yoga` 6: `npm install graphql-yoga@^6`. Yoga options you pass to `startPlatform` change with it: `createGraphQLError` is gone (use `new GraphQLError`), envelop plugins come from `graphql-yoga` or `@envelop/core` 6, and if you set `logging` yourself, yoga's `Logger` throws on any `LOG_LEVEL` other than lowercase `trace`, `debug`, `info`, `warn` or `error` (Unchained's own logging is unaffected). GraphQL request bodies above 25 MB now get `413` unless you raise `maxRequestBodySize`.

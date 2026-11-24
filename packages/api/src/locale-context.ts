@@ -1,4 +1,5 @@
-import { resolveBestSupported, resolveBestCurrency, memoizeWithTTL } from '@unchainedshop/utils';
+import { resolveBestSupported, resolveBestCurrency } from '@unchainedshop/utils';
+import { cached, createMemoryCache } from '@unchainedshop/cache';
 import type { UnchainedCore, UnchainedRequestContext } from '@unchainedshop/core';
 import type { UnchainedHTTPServerContext } from './context.ts';
 import { createLogger } from '@unchainedshop/logger';
@@ -13,17 +14,17 @@ const uncachedResolveDefaultContext = async (
   { acceptLang, acceptCountry },
   unchainedAPI: UnchainedCore,
 ) => {
-  const languages = await unchainedAPI.modules.languages.findLanguages(
-    { includeInactive: false },
-    { projection: { isoCode: 1, isActive: 1 } },
-  );
-
-  const countries = await unchainedAPI.modules.countries.findCountries(
-    { includeInactive: false },
-    { projection: { isoCode: 1, isActive: 1, defaultCurrencyCode: 1 } },
-  );
-
-  const currencies = await unchainedAPI.modules.currencies.findCurrencies({ includeInactive: false });
+  const [languages, countries, currencies] = await Promise.all([
+    unchainedAPI.modules.languages.findLanguages(
+      { includeInactive: false },
+      { projection: { isoCode: 1, isActive: 1 } },
+    ),
+    unchainedAPI.modules.countries.findCountries(
+      { includeInactive: false },
+      { projection: { isoCode: 1, isActive: 1, defaultCurrencyCode: 1 } },
+    ),
+    unchainedAPI.modules.currencies.findCurrencies({ includeInactive: false }),
+  ]);
 
   const locale = resolveBestSupported(acceptLang, acceptCountry, { countries, languages });
 
@@ -44,13 +45,9 @@ const uncachedResolveDefaultContext = async (
   return newContext;
 };
 
-export const resolveDefaultContext = memoizeWithTTL(uncachedResolveDefaultContext, {
-  // Cache for one minute in production; use a 1 ms TTL otherwise.
-  ttl: process.env.NODE_ENV === 'production' ? 1000 * 60 : 1,
-  cacheKey: (args) => {
-    const [{ acceptLang, acceptCountry }] = args;
-    return `${acceptLang}-${acceptCountry}`;
-  },
+export const resolveDefaultContext = cached('locale-context', uncachedResolveDefaultContext, {
+  cacheKey: ({ acceptLang, acceptCountry }) => `${acceptLang}-${acceptCountry}`,
+  adapter: createMemoryCache(),
 });
 
 export const getLocaleContext = async (

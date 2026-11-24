@@ -110,6 +110,14 @@ repository root to supply the artifacts that the published packages include.
 
 For an OpenAI-compatible local server, use the [Express example](../kitchensink-express/README.md), which passes `OPENAI_BASE_URL` to its provider.
 
+### Redis (Optional)
+
+| Variable     | Description                                                        |
+| ------------ | ------------------------------------------------------------------ |
+| `REDIS_HOST` | Keeps the [shared caches](../../packages/cache/README.md) in Redis |
+| `REDIS_PORT` | Redis port (defaults to `6379`)                                    |
+| `REDIS_DB`   | Redis database (defaults to `0`)                                   |
+
 ### Admin UI
 
 | Variable                                     | Description                    |

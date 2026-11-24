@@ -1,5 +1,6 @@
 import { mongodb, buildDbIndexes } from '@unchainedshop/mongodb';
-import { sha256, memoizeWithTTL } from '@unchainedshop/utils';
+import { sha256 } from '@unchainedshop/utils';
+import { cached, createMemoryCache } from '@unchainedshop/cache';
 import DataLoader from 'dataloader';
 
 export interface FilterProductIdCacheRecord {
@@ -165,32 +166,28 @@ export default async function mongodbCache(db: mongodb.Db) {
     { cache: false },
   );
 
-  const getCachedProductIdsFromMemoryCache = memoizeWithTTL(
-    async function getCachedProductIdsFromDatabase(filterId: string) {
-      return databaseLoader.load(filterId);
-    },
-    {
-      ttl: process.env.NODE_ENV === 'production' ? CACHE_TTL_MS : 1,
-      cacheKey: ([filterId]) => filterId,
-    },
-  );
-
   // Reads are memoized per process, so a write nobody evicts stays invisible for the whole TTL -
   // a minute in production. Long enough for a retired option to keep answering and a newly added
   // one to answer with nothing.
-  const evictFromMemoryCache = (filterId: string) => {
-    getCachedProductIdsFromMemoryCache.delete(filterId);
-  };
+  const productIdsInMemory = cached(
+    'filter-product-ids',
+    (filterId: string) => databaseLoader.load(filterId),
+    {
+      ttl: process.env.NODE_ENV === 'production' ? CACHE_TTL_MS : 0,
+      cacheKey: (filterId) => filterId,
+      adapter: createMemoryCache(),
+    },
+  );
 
   const purgeCachedProductIds = async (filterId: string) => {
     await FilterProductIdCache.deleteMany({ filterId });
-    evictFromMemoryCache(filterId);
+    await productIdsInMemory.invalidate(filterId);
     lastRead.delete(filterId);
   };
 
   return {
     async getCachedProductIds(filterId: string) {
-      return getCachedProductIdsFromMemoryCache(filterId);
+      return productIdsInMemory(filterId);
     },
     purgeCachedProductIds,
     async setCachedProductIds(filterId, productIds, productIdsMap, computedAt = 0) {
@@ -212,7 +209,7 @@ export default async function mongodbCache(db: mongodb.Db) {
       );
 
       const allCacheRecords = optionRecords.concat([baseRecord]);
-      evictFromMemoryCache(filterId);
+      await productIdsInMemory.invalidate(filterId);
 
       // Retire whatever this generation does not mention, leaving alone anything a newer one has
       // already written.
@@ -226,7 +223,7 @@ export default async function mongodbCache(db: mongodb.Db) {
           filterOptionValue: { $nin: [null, ...Object.keys(productIdsMap)] },
           ...notNewerThan(computedAt),
         });
-        evictFromMemoryCache(filterId);
+        await productIdsInMemory.invalidate(filterId);
       }
 
       return allCacheRecords.length;

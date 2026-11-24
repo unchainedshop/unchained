@@ -30,6 +30,7 @@
     "packages/utils",
     "packages/mongodb",
     "packages/events",
+    "packages/cache",
     "packages/roles",
     "packages/shared",
     "packages/core-countries",

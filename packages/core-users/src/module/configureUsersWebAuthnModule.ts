@@ -1,6 +1,6 @@
 import { type ModuleInput, generateDbObjectId } from '@unchainedshop/mongodb';
 import { createLogger } from '@unchainedshop/logger';
-import { memoizeWithTTL } from '@unchainedshop/utils';
+import { cached, createMemoryCache } from '@unchainedshop/cache';
 import { server as webauthnServer } from '@passwordless-id/webauthn';
 import type {
   RegistrationJSON,
@@ -79,8 +79,10 @@ async function fetchMDSEntriesImpl(): Promise<Map<string, MDSEntry>> {
   return cache;
 }
 
-// Memoize MDS fetch with a 24-hour TTL
-const fetchMDSEntries = memoizeWithTTL(fetchMDSEntriesImpl, { ttl: ONE_DAY_MS });
+const fetchMDSEntries = cached('webauthn-mds', fetchMDSEntriesImpl, {
+  ttl: ONE_DAY_MS,
+  adapter: createMemoryCache(),
+});
 
 export function toArrayBuffer(buffer: Buffer): ArrayBuffer {
   return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer;

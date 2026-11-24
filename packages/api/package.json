@@ -109,6 +109,7 @@
     }
   },
   "dependencies": {
+    "@unchainedshop/cache": "^5.0.0-alpha.14",
     "@unchainedshop/core": "^5.0.0-alpha.14",
     "@unchainedshop/core-assortments": "^5.0.0-alpha.14",
     "@unchainedshop/core-bookmarks": "^5.0.0-alpha.14",

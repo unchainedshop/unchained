@@ -20,6 +20,10 @@
 
 ### Breaking
 - **Order and account mails are queued by the core services** (`@unchainedshop/core`, `@unchainedshop/core-users`, `@unchainedshop/platform`): no more event subscribers; account mails go through `services.users.createUser`, `sendResetPasswordEmail` and `sendVerificationEmail`, see MIGRATION.md.
+- **`memoizeWithTTL` is removed** (`@unchainedshop/utils`): use `cached()` from `@unchainedshop/cache`, see MIGRATION.md.
+
+### Improvements
+- **One cache layer with in-memory and Redis adapters** (`@unchainedshop/cache`): with `setCacheAdapter(createRedisCache())` all instances share the payment, delivery and warehousing provider lists.
 
 ### Fixed
 - **Users created without a password or passkey get the enrollment link** (`@unchainedshop/core`, `@unchainedshop/api`): `enrollUser` and the MCP user tools mailed the email verification link, the MCP `enrollUser` tool both; see MIGRATION.md for identity provider logins.

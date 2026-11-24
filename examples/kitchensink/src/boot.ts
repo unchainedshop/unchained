@@ -5,6 +5,8 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { startPlatform } from '@unchainedshop/platform';
 import { connect, unchainedLogger } from '@unchainedshop/api/fastify';
 import { registerAllPlugins } from '@unchainedshop/plugins/presets/all';
+import { setCacheAdapter } from '@unchainedshop/cache';
+import { createRedisCache } from '@unchainedshop/cache/redis';
 import seed from './seed.ts';
 import { useErrorHandler } from 'graphql-yoga';
 
@@ -146,6 +148,10 @@ try {
   pluginRegistry.register(HalfPriceManualPlugin);
   pluginRegistry.register(HundredOffPlugin);
   registerProductDiscoverabilityFilter({ hiddenTagValue: 'device' });
+
+  if (process.env.REDIS_HOST) {
+    setCacheAdapter(createRedisCache());
+  }
 
   const platform = await startPlatform({
     options: {

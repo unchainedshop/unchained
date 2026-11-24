@@ -121,7 +121,7 @@ core         → Business logic coordination, integrates all core-* modules
     ↓
 core-*       → Domain-specific modules (users, products, orders, payments, delivery, etc.)
     ↓
-infrastructure → Base utilities (mongodb, events, logger, utils, roles)
+infrastructure → Base utilities (mongodb, events, cache, logger, utils, roles)
 ```
 
 ### Key Packages
@@ -130,7 +130,7 @@ infrastructure → Base utilities (mongodb, events, logger, utils, roles)
 - **@unchainedshop/core**: Orchestrates all core-* modules and provides cross-module services
 - **@unchainedshop/plugins**: Built-in plugins (adapters, webhook routes, plugin DB modules) and the preset registration functions; directors and the plugin registry live in `@unchainedshop/core`
 - **@unchainedshop/ticketing**: Event ticketing functionality
-- **Infrastructure packages**: mongodb, events, logger, utils, roles - foundational utilities used across all layers
+- **Infrastructure packages**: mongodb, events, cache, logger, utils, roles - foundational utilities used across all layers
 
 ### Plugin Architecture
 The plugin system uses a Director/Adapter pattern:
