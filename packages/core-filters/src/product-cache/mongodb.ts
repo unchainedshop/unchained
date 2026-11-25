@@ -1,6 +1,6 @@
 import { mongodb, buildDbIndexes } from '@unchainedshop/mongodb';
 import { sha256 } from '@unchainedshop/utils';
-import { cached, createMemoryCache } from '@unchainedshop/cache';
+import { cached } from '@unchainedshop/cache';
 import DataLoader from 'dataloader';
 
 export interface FilterProductIdCacheRecord {
@@ -175,7 +175,6 @@ export default async function mongodbCache(db: mongodb.Db) {
     {
       ttl: process.env.NODE_ENV === 'production' ? CACHE_TTL_MS : 0,
       cacheKey: (filterId) => filterId,
-      adapter: createMemoryCache(),
     },
   );
 

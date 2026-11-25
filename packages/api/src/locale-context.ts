@@ -1,5 +1,5 @@
 import { resolveBestSupported, resolveBestCurrency } from '@unchainedshop/utils';
-import { cached, createMemoryCache } from '@unchainedshop/cache';
+import { cached } from '@unchainedshop/cache';
 import type { UnchainedCore, UnchainedRequestContext } from '@unchainedshop/core';
 import type { UnchainedHTTPServerContext } from './context.ts';
 import { createLogger } from '@unchainedshop/logger';
@@ -47,7 +47,6 @@ const uncachedResolveDefaultContext = async (
 
 export const resolveDefaultContext = cached('locale-context', uncachedResolveDefaultContext, {
   cacheKey: ({ acceptLang, acceptCountry }) => `${acceptLang}-${acceptCountry}`,
-  adapter: createMemoryCache(),
 });
 
 export const getLocaleContext = async (

@@ -23,7 +23,7 @@
 - **`memoizeWithTTL` is removed** (`@unchainedshop/utils`): use `cached()` from `@unchainedshop/cache`, see MIGRATION.md.
 
 ### Improvements
-- **One cache layer with in-memory and Redis adapters** (`@unchainedshop/cache`): with `setCacheAdapter(createRedisCache())` all instances share the payment, delivery and warehousing provider lists.
+- **One cache layer for the expiring caches** (`@unchainedshop/cache`): values stay in the memory of each instance; with `setCacheInvalidation(createRedisInvalidation())` a change, for example of the payment, delivery and warehousing providers, drops the cached value on all instances at once.
 
 ### Fixed
 - **Users created without a password or passkey get the enrollment link** (`@unchainedshop/core`, `@unchainedshop/api`): `enrollUser` and the MCP user tools mailed the email verification link, the MCP `enrollUser` tool both; see MIGRATION.md for identity provider logins.

@@ -24,7 +24,7 @@ Administrators who were impersonating a user at upgrade time must start a new im
 
 ## Caching: `@unchainedshop/cache`
 
-`memoizeWithTTL` is removed from `@unchainedshop/utils`. Use `cached(name, fn, { ttl, cacheKey })` from `@unchainedshop/cache`: `cacheKey` receives the arguments like `fn` instead of an array, and `await cached.invalidate(...args)` replaces `delete(key)` and `clear()`, also on `allProviders` of the payment, delivery and warehousing modules. To share the provider caches between instances, see the [Redis setup](packages/cache/README.md#redis).
+`memoizeWithTTL` is removed from `@unchainedshop/utils`. Use `cached(name, fn, { ttl, cacheKey })` from `@unchainedshop/cache`: `cacheKey` receives the arguments like `fn` instead of an array, and `await cached.invalidate(...args)` replaces `delete(key)` and `clear()`, also on `allProviders` of the payment, delivery and warehousing modules. To invalidate the caches of all instances at once, see the [Redis setup](packages/cache/README.md#redis).
 
 ## graphql-yoga 6
 

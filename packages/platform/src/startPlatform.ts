@@ -3,7 +3,7 @@ import { initCore, type UnchainedCoreOptions, pluginRegistry } from '@unchaineds
 import { initDb, mongodb, stopDb } from '@unchainedshop/mongodb';
 import { defaultLogger } from '@unchainedshop/logger';
 import { getEmitAdapter } from '@unchainedshop/events';
-import { getCacheAdapter } from '@unchainedshop/cache';
+import { getCacheInvalidation } from '@unchainedshop/cache';
 import type { UnchainedCore } from '@unchainedshop/core';
 import {
   createAuditLog,
@@ -171,7 +171,7 @@ export const startPlatform = async ({
       await getEmitAdapter()?.shutdown?.();
 
       defaultLogger.debug('Shutting down cache');
-      await getCacheAdapter().shutdown?.();
+      await getCacheInvalidation()?.shutdown?.();
 
       defaultLogger.debug('Stopping GraphQL server');
       await graphqlHandler.dispose();

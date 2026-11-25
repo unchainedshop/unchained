@@ -1,56 +1,86 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { createRedisCache, type RedisCacheClient } from './redis.ts';
+import { createRedisInvalidation, type RedisInvalidationClient } from './redis.ts';
 
-const createFakeClient = (overrides: Partial<RedisCacheClient> = {}) => {
-  const values = new Map<string, string>();
-  const setOptions: unknown[] = [];
-  const client: RedisCacheClient = {
+const createFakeClient = (overrides: Partial<RedisInvalidationClient> = {}) => {
+  const published: [string, string][] = [];
+  const listeners = new Map<string, (message: string) => void>();
+  const readyListeners: (() => void)[] = [];
+  const subscriber: RedisInvalidationClient = {
+    isOpen: true,
+    isReady: true,
+    connect: async () => undefined,
+    destroy: () => undefined,
+    on: (event, listener) => {
+      if (event === 'ready') readyListeners.push(listener);
+    },
+    publish: async () => undefined,
+    subscribe: async (channel, listener) => {
+      listeners.set(channel, listener);
+    },
+    duplicate: () => subscriber,
+  };
+  const client: RedisInvalidationClient = {
     isOpen: true,
     isReady: true,
     connect: async () => undefined,
     destroy: () => undefined,
     on: () => undefined,
-    get: async (key) => values.get(key) ?? null,
-    set: async (key, value, options) => {
-      setOptions.push(options);
-      values.set(key, value);
+    publish: async (channel, message) => {
+      published.push([channel, message]);
     },
-    del: async (key) => values.delete(key),
+    subscribe: async () => undefined,
+    duplicate: () => subscriber,
     ...overrides,
   };
-  return { client, values, setOptions };
+  const connectSubscriber = () => readyListeners.forEach((listener) => listener());
+  return { client, published, listeners, connectSubscriber };
 };
 
-describe('createRedisCache', () => {
-  it('stores JSON under the key prefix with a PX expiry and returns dates as dates', async () => {
-    const { client, values, setOptions } = createFakeClient();
-    const cache = createRedisCache({ client, keyPrefix: 'shop:' });
-    const provider = { _id: 'p1', created: new Date('2026-01-01T00:00:00Z'), deleted: null };
+describe('createRedisInvalidation', () => {
+  it('publishes keys on the channel and drops the keys other instances publish', async () => {
+    const { client, published, listeners } = createFakeClient();
+    const dropped: string[] = [];
+    const invalidation = createRedisInvalidation({ client, channel: 'shop:cache' });
+    invalidation.subscribe({ drop: (key) => dropped.push(key), dropAll: () => undefined });
 
-    await cache.set('payment-providers', { value: [provider] }, 60000);
+    await invalidation.publish('payment-providers');
+    assert.deepStrictEqual(published, [['shop:cache', 'payment-providers']]);
 
-    assert.deepStrictEqual(JSON.parse(values.get('shop:payment-providers')!), {
-      value: [{ _id: 'p1', created: { $date: '2026-01-01T00:00:00.000Z' }, deleted: null }],
+    listeners.get('shop:cache')!('delivery-providers');
+    assert.deepStrictEqual(dropped, ['delivery-providers']);
+  });
+
+  it('drops every cached value whenever the subscription connects', () => {
+    const { client, connectSubscriber } = createFakeClient();
+    let dropAllCalls = 0;
+    createRedisInvalidation({ client }).subscribe({
+      drop: () => undefined,
+      dropAll: () => {
+        dropAllCalls += 1;
+      },
     });
-    assert.deepStrictEqual(setOptions, [{ expiration: { type: 'PX', value: 60000 } }]);
-    assert.deepStrictEqual(await cache.get('payment-providers'), { value: [provider] });
 
-    await cache.delete('payment-providers');
-    assert.strictEqual(await cache.get('payment-providers'), undefined);
+    connectSubscriber();
+    connectSubscriber();
+    assert.strictEqual(dropAllCalls, 2);
   });
 
-  it('refuses commands while the client is not ready', async () => {
+  it('refuses to publish while the client is not ready', async () => {
     const { client } = createFakeClient({ isReady: false });
-    const cache = createRedisCache({ client });
 
-    await assert.rejects(cache.get('payment-providers'), /not connected/);
+    await assert.rejects(
+      createRedisInvalidation({ client }).publish('payment-providers'),
+      /not connected/,
+    );
   });
 
-  it('gives up on a command that gets no answer within the timeout', async () => {
-    const { client } = createFakeClient({ get: () => new Promise(() => undefined) });
-    const cache = createRedisCache({ client, timeout: 10 });
+  it('gives up on a publish that gets no answer within the timeout', async () => {
+    const { client } = createFakeClient({ publish: () => new Promise(() => undefined) });
 
-    await assert.rejects(cache.get('payment-providers'), /within 10 ms/);
+    await assert.rejects(
+      createRedisInvalidation({ client, timeout: 10 }).publish('payment-providers'),
+      /within 10 ms/,
+    );
   });
 });

@@ -1,6 +1,6 @@
-import { describe, it } from 'node:test';
+import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert';
-import { cached, createMemoryCache, getCacheAdapter, setCacheAdapter } from './cache-index.ts';
+import { cached, getCacheInvalidation, setCacheInvalidation } from './cache-index.ts';
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -15,7 +15,7 @@ describe('cached', () => {
         await tick();
         return calls;
       },
-      { ttl: 1000, adapter: createMemoryCache() },
+      { ttl: 1000 },
     );
 
     assert.deepStrictEqual(await Promise.all([counter(), counter()]), [1, 1]);
@@ -23,21 +23,23 @@ describe('cached', () => {
   });
 
   it('stores nothing outside production unless given a ttl, but still shares concurrent calls', async () => {
-    const adapter = createMemoryCache();
     let calls = 0;
-    const counter = cached(
-      'default-ttl',
-      async () => {
-        calls += 1;
-        await tick();
-        return calls;
-      },
-      { adapter },
-    );
+    const counter = cached('default-ttl', async () => {
+      calls += 1;
+      await tick();
+      return calls;
+    });
 
     assert.deepStrictEqual(await Promise.all([counter(), counter()]), [1, 1]);
     assert.strictEqual(await counter(), 2);
-    assert.strictEqual(await adapter.get('default-ttl'), undefined);
+  });
+
+  it('returns the cached value itself', async () => {
+    const value = { providers: [] };
+    const same = cached('same-value', async () => value, { ttl: 1000 });
+
+    assert.strictEqual(await same(), value);
+    assert.strictEqual(await same(), value);
   });
 
   it('caches resolved null values', async () => {
@@ -48,7 +50,7 @@ describe('cached', () => {
         calls += 1;
         return null;
       },
-      { ttl: 1000, adapter: createMemoryCache() },
+      { ttl: 1000 },
     );
 
     assert.strictEqual(await nothing(), null);
@@ -64,7 +66,7 @@ describe('cached', () => {
         calls += 1;
         return calls;
       },
-      { ttl: 5, adapter: createMemoryCache() },
+      { ttl: 5 },
     );
 
     assert.strictEqual(await counter(), 1);
@@ -81,7 +83,7 @@ describe('cached', () => {
         if (calls === 1) throw new Error('boom');
         return calls;
       },
-      { ttl: 1000, adapter: createMemoryCache() },
+      { ttl: 1000 },
     );
 
     await assert.rejects(flaky(), /boom/);
@@ -96,7 +98,7 @@ describe('cached', () => {
         calls += 1;
         return `${id}${suffix}:${calls}`;
       },
-      { ttl: 1000, cacheKey: (id) => id, adapter: createMemoryCache() },
+      { ttl: 1000, cacheKey: (id) => id },
     );
 
     assert.strictEqual(await byId('a'), 'a:1');
@@ -121,7 +123,7 @@ describe('cached', () => {
         await gate;
         return calls;
       },
-      { ttl: 20, adapter: createMemoryCache() },
+      { ttl: 20 },
     );
 
     const first = slow();
@@ -154,7 +156,7 @@ describe('cached', () => {
         }
         return seen;
       },
-      { ttl: 1000, adapter: createMemoryCache() },
+      { ttl: 1000 },
     );
 
     const stale = readVersion();
@@ -184,7 +186,7 @@ describe('cached', () => {
         calls += 1;
         return calls === 1 ? first : second;
       },
-      { ttl: 1000, adapter: createMemoryCache() },
+      { ttl: 1000 },
     );
 
     refreshed().catch(() => undefined);
@@ -200,52 +202,96 @@ describe('cached', () => {
     assert.strictEqual(calls, 2);
   });
 
-  it('uses the adapter set with setCacheAdapter at call time', async (t) => {
-    const previous = getCacheAdapter();
-    t.after(() => setCacheAdapter(previous));
-    let calls = 0;
-    const counter = cached(
-      'shared',
-      async () => {
-        calls += 1;
-        return calls;
-      },
-      { ttl: 1000 },
-    );
+  describe('with an invalidation adapter', () => {
+    let published: string[];
+    let local: { drop: (key: string) => void; dropAll: () => void };
+    let publish: (key: string) => Promise<void>;
 
-    const adapter = createMemoryCache();
-    setCacheAdapter(adapter);
-    assert.strictEqual(await counter(), 1);
-    assert.deepStrictEqual(await adapter.get('shared'), { value: 1 });
+    beforeEach((t) => {
+      const previous = getCacheInvalidation();
+      t.after(() => setCacheInvalidation(previous));
+      published = [];
+      publish = async (key) => {
+        published.push(key);
+      };
+      setCacheInvalidation({
+        publish: (key) => publish(key),
+        subscribe: (handlers) => {
+          local = handlers;
+        },
+      });
+    });
 
-    setCacheAdapter(createMemoryCache());
-    assert.strictEqual(await counter(), 2);
-  });
+    it('publishes invalidated keys and drops the keys other instances invalidate', async () => {
+      let calls = 0;
+      const byId = cached(
+        'remote',
+        async (id: string) => {
+          calls += 1;
+          return `${id}:${calls}`;
+        },
+        { ttl: 1000, cacheKey: (id) => id },
+      );
 
-  it('calls the function when the adapter fails', async () => {
-    const broken = {
-      get: async () => {
+      assert.strictEqual(await byId('a'), 'a:1');
+      await byId.invalidate('a');
+      assert.deepStrictEqual(published, ['remote:a']);
+      assert.strictEqual(await byId('a'), 'a:2');
+
+      local.drop('remote:a');
+      assert.strictEqual(await byId('a'), 'a:3');
+
+      local.dropAll();
+      assert.strictEqual(await byId('a'), 'a:4');
+    });
+
+    it('does not cache a load that another instance invalidated while it ran', async () => {
+      let release: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let started: () => void;
+      const hasStarted = new Promise<void>((resolve) => {
+        started = resolve;
+      });
+      let version = 'old';
+      const providers = cached(
+        'remote-race',
+        async () => {
+          const seen = version;
+          started!();
+          await gate;
+          return seen;
+        },
+        { ttl: 1000 },
+      );
+
+      const stale = providers();
+      await hasStarted;
+      version = 'new';
+      local.drop('remote-race');
+      release!();
+      assert.strictEqual(await stale, 'old');
+      assert.strictEqual(await providers(), 'new');
+    });
+
+    it('drops the local value even when publishing fails', async () => {
+      publish = async () => {
         throw new Error('down');
-      },
-      set: async () => {
-        throw new Error('down');
-      },
-      delete: async () => {
-        throw new Error('down');
-      },
-    };
-    let calls = 0;
-    const counter = cached(
-      'broken',
-      async () => {
-        calls += 1;
-        return calls;
-      },
-      { ttl: 1000, adapter: broken },
-    );
+      };
+      let calls = 0;
+      const counter = cached(
+        'remote-down',
+        async () => {
+          calls += 1;
+          return calls;
+        },
+        { ttl: 1000 },
+      );
 
-    assert.strictEqual(await counter(), 1);
-    await counter.invalidate();
-    assert.strictEqual(await counter(), 2);
+      assert.strictEqual(await counter(), 1);
+      await counter.invalidate();
+      assert.strictEqual(await counter(), 2);
+    });
   });
 });
