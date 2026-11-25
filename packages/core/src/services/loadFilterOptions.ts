@@ -7,11 +7,10 @@ export async function loadFilterOptionsService(
   filter: Filter,
   params: {
     searchQuery: SearchQuery;
-    forceLiveCollection: boolean;
     productIdSet: Set<string>;
   },
 ) {
-  const { forceLiveCollection, productIdSet, searchQuery } = params;
+  const { productIdSet, searchQuery } = params;
 
   const filterQueryParsed = parseQueryArray(searchQuery?.filterQuery);
   const values = filterQueryParsed[filter.key];
@@ -21,10 +20,7 @@ export async function loadFilterOptionsService(
     allOptions.map(async (value) => {
       const filterOptionProductIds = await FilterDirector.filterProductIds(
         filter,
-        {
-          values: [value],
-          forceLiveCollection,
-        },
+        { values: [value] },
         { modules: this },
       );
       const filteredProductIdSet = productIdSet.intersection(filterOptionProductIds);

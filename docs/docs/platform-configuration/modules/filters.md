@@ -9,62 +9,11 @@ description: Product filtering and faceted search configuration
 
 The filters module manages product filtering and faceted search capabilities.
 
-## Configuration Options
+## Product ID Cache
 
-```typescript
-export type FiltersSettingsOptions = {
-  setCachedProductIds?: (
-    filterId: string,
-    productIds: string[],
-    productIdsMap: Record<string, string[]>,
-    computedAt: number,
-  ) => Promise<number>;
-  getCachedProductIds?: (filterId: string) => Promise<[string[], Record<string, string[]>] | null>;
-  purgeCachedProductIds?: (filterId: string) => Promise<void>;
-};
-```
+The product ids of each filter, all of them and those of every option, are precomputed and kept by the [cache adapter](https://github.com/unchainedshop/unchained/blob/master/packages/cache/README.md): in memory, or in Redis when it is configured. A rebuild replaces the whole entry of a filter and is dropped if the filter's `updated` timestamp moved while it ran, so a rebuild overtaken by a newer change never overwrites its result. A search that finds no entry builds it, stores it unless a rebuild stored one meanwhile, and only then answers; concurrent searches wait for the same build. Every instance keeps the entries it read for one minute in production and drops them as soon as a rebuild on any instance replaces them. The [Invalidate Product ID Caches worker](../../plugins/workers/worker-invalidate-product-id-caches.md) rebuilds all filters every 10 minutes when products or filters changed.
 
-### Cache contract
-
-`setCachedProductIds` **replaces** a filter's cache rather than adding to it. `productIdsMap` is
-the complete set of values the filter can be queried by, so an implementation must retire keys it
-does not mention — otherwise an option that was renamed or removed keeps answering with the
-product ids it held when it disappeared.
-
-`computedAt` is the filter generation the map was built from, taken from the filter's own
-`updated` timestamp. Rebuilding scans the catalog once per option, so on a large catalog a
-rebuild can be overtaken while it runs. **An implementation must not let an older generation
-overwrite or retire what a newer one has already written.** Skipping that turns a stale row into
-a missing one: an option added during the rebuild is retired again and silently resolves to
-nothing, with no later rebuild to restore it.
-
-Storing `computedAt` alongside each cached value and comparing before writing or deleting is
-enough. A generation moving without the cache actually changing is harmless — it costs a skipped
-write, and whatever moved it queues an invalidation anyway.
-
-`getCachedProductIds` must return new arrays when a filter's product ids change and must never
-modify an array it has already returned: the filter director builds one `Set` per array and
-reuses it for as long as the array lives.
-
-`purgeCachedProductIds` drops a filter's cache outright and is called when the filter is
-deleted.
-
-### Default Caching Implementation
-
-The MongoDB backend loads concurrent cache misses with one query on the filter ID index, so a
-search reads the memberships of all its expired filters together. When a filter it has read
-before expires, it compares the stored row hashes first and reads the product IDs again only if
-they changed; rows without a hash are always read again. A filter no search needed for ten times
-the cache lifetime (`UNCHAINED_FILTER_CACHE_TTL_MS`, ten minutes by default) is forgotten and read
-completely the next time, so a filter deleted through another process does not stay in memory.
-Missing memberships still use the filter adapter to compute a live result.
-
-- [mongodb](https://github.com/unchainedshop/unchained/blob/master/packages/core-filters/src/product-cache/mongodb.ts)
-
-:::warning
-Customize all three together. They fall back to the MongoDB implementation individually, so
-overriding only some of them leaves you reading from one backend and writing to another.
-:::
+The filters module has no configuration options.
 
 ## Events
 

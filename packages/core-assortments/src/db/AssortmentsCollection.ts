@@ -1,10 +1,5 @@
 import { buildDbIndexes, mongodb, type TimestampFields } from '@unchainedshop/mongodb';
 
-export type AssortmentProductIdCacheRecord = {
-  _id: string;
-  productIds: string[];
-} & TimestampFields;
-
 export type AssortmentText = {
   _id: string;
   assortmentId: string;
@@ -65,7 +60,7 @@ export interface AssortmentQuery {
 export type InvalidateCacheFn = (
   params: AssortmentQuery,
   options?: { skipUpstreamTraversal: boolean },
-) => void;
+) => Promise<void>;
 
 export const AssortmentsCollection = async (db: mongodb.Db) => {
   const Assortments = db.collection<Assortment>('assortments');
@@ -73,9 +68,6 @@ export const AssortmentsCollection = async (db: mongodb.Db) => {
   const AssortmentProducts = db.collection<AssortmentProduct>('assortment_products');
   const AssortmentLinks = db.collection<AssortmentLink>('assortment_links');
   const AssortmentFilters = db.collection<AssortmentFilter>('assortment_filters');
-  const AssortmentProductIdCache = db.collection<AssortmentProductIdCacheRecord>(
-    'assortment_productId_cache',
-  );
 
   await buildDbIndexes(Assortments, [
     {
@@ -150,6 +142,5 @@ export const AssortmentsCollection = async (db: mongodb.Db) => {
     AssortmentProducts,
     AssortmentLinks,
     AssortmentFilters,
-    AssortmentProductIdCache,
   };
 };

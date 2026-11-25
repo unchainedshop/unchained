@@ -7,7 +7,6 @@ export async function loadFiltersService(
   searchQuery: SearchQuery,
   options: {
     productIds: string[];
-    forceLiveCollection?: boolean;
     locale?: Intl.Locale;
     userId?: string;
   },
@@ -42,7 +41,6 @@ export async function loadFiltersService(
           filter,
           {
             searchQuery,
-            forceLiveCollection: !!options.forceLiveCollection,
             allProductIdSet,
             otherFilters: sortedFilters,
           },
@@ -50,7 +48,6 @@ export async function loadFiltersService(
         );
 
       return {
-        forceLiveCollection: !!options.forceLiveCollection,
         searchQuery,
         filter,
         examinedProductIdSet,

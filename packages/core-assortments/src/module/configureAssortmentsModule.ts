@@ -24,6 +24,7 @@ import { configureAssortmentProductsModule } from './configureAssortmentProducts
 import { configureAssortmentTextsModule } from './configureAssortmentTextsModule.ts';
 import { configureAssortmentMediaModule } from './configureAssortmentMediaModule.ts';
 import { makeAssortmentBreadcrumbsBuilder } from '../utils/breadcrumbs/makeAssortmentBreadcrumbsBuilder.ts';
+import dropAssortmentProductIdCache from '../migrations/20261125120001-drop-assortment-product-id-cache.ts';
 
 export interface AssortmentPathLink {
   assortmentId: string;
@@ -84,12 +85,13 @@ export const buildFindSelector = ({
 export const configureAssortmentsModule = async (
   moduleInput: ModuleInput<AssortmentsSettingsOptions>,
 ) => {
-  const { db, options: assortmentOptions = {} } = moduleInput;
+  const { db, migrationRepository, options: assortmentOptions = {} } = moduleInput;
   // Events
   registerEvents(ASSORTMENT_EVENTS);
 
   // Settings
-  await assortmentsSettings.configureSettings(assortmentOptions, db);
+  assortmentsSettings.configureSettings(assortmentOptions);
+  dropAssortmentProductIdCache(migrationRepository);
 
   // Collections & Mutations
   const { Assortments, AssortmentTexts, AssortmentProducts, AssortmentLinks, AssortmentFilters } =
@@ -154,6 +156,9 @@ export const configureAssortmentsModule = async (
     return [...assortmentSet];
   };
 
+  const cachedProductIds = (assortment: Assortment) =>
+    assortmentsSettings.getCachedProductIds(assortment._id, () => buildProductIds(assortment));
+
   const invalidateProductIdCache = async (
     assortment: Assortment,
     cacheOptions: { skipUpstreamTraversal: boolean } = {
@@ -208,6 +213,13 @@ export const configureAssortmentsModule = async (
     logger.debug(
       `Invalidated productId cache for ${totalInvalidatedAssortments} of ${assortments.length} base assortments`,
     );
+  };
+
+  const warmCache = async () => {
+    const assortments = await Assortments.find(
+      buildFindSelector({ includeInactive: true, includeLeaves: true }),
+    ).toArray();
+    for (const assortment of assortments) await cachedProductIds(assortment);
   };
 
   /*
@@ -278,6 +290,7 @@ export const configureAssortmentsModule = async (
       { returnDocument: 'after' },
     );
     if (!deletedAssortment) return null;
+    await assortmentsSettings.purgeCachedProductIds(assortmentId);
     if (!options?.skipInvalidation) {
       // Invalidate all assortments
       await invalidateCache({}, { skipUpstreamTraversal: true });
@@ -332,24 +345,30 @@ export const configureAssortmentsModule = async (
 
     findProductIds: async ({
       assortment,
-      forceLiveCollection,
       ignoreChildAssortments,
     }: {
-      assortment: Assortment;
-      forceLiveCollection?: boolean;
+      assortment: Assortment | null;
       ignoreChildAssortments?: boolean;
     }): Promise<string[]> => {
-      if (!assortment) return [];
+      if (!assortment || assortment.deleted) return [];
 
       if (ignoreChildAssortments) {
         const productAssignments = await findProductAssignments(assortment._id);
         return productAssignments.map(({ productId }) => productId);
       }
-      if (!forceLiveCollection) {
-        const cachedProductIds = await assortmentsSettings.getCachedProductIds(assortment._id);
-        if (cachedProductIds) return cachedProductIds;
-      }
-      return buildProductIds(assortment);
+      return cachedProductIds(assortment);
+    },
+
+    changedSince: async (date: Date) => {
+      const changes = [{ updated: { $gt: date } }, { created: { $gt: date } }];
+      return Boolean(
+        (await Assortments.countDocuments(
+          { $or: [...changes, { deleted: { $gt: date } }] },
+          { limit: 1 },
+        )) ||
+        (await AssortmentLinks.countDocuments({ $or: changes }, { limit: 1 })) ||
+        (await AssortmentProducts.countDocuments({ $or: changes }, { limit: 1 })),
+      );
     },
 
     children: async ({
@@ -458,6 +477,8 @@ export const configureAssortmentsModule = async (
     delete: deleteAssortment,
 
     invalidateCache,
+
+    warmCache,
 
     bulkDelete: async (
       assortmentIds: string[],

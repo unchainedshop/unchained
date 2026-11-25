@@ -1,6 +1,6 @@
 import { type ModuleInput, generateDbObjectId } from '@unchainedshop/mongodb';
 import { createLogger } from '@unchainedshop/logger';
-import { memoizeWithTTL } from '@unchainedshop/utils';
+import { cached } from '@unchainedshop/cache';
 import { server as webauthnServer } from '@passwordless-id/webauthn';
 import type {
   RegistrationJSON,
@@ -41,46 +41,36 @@ interface MDSEntry {
 
 async function fetchMDSEntriesImpl(): Promise<Map<string, MDSEntry>> {
   const cache = new Map<string, MDSEntry>();
-  try {
-    // Fetch the MDS blob from FIDO Alliance
-    const response = await fetch('https://mds.fidoalliance.org/');
-    if (!response.ok) {
-      logger.warn('Failed to fetch FIDO MDS', { status: response.status });
-      return cache;
-    }
+  // Fetch the MDS blob from FIDO Alliance
+  const response = await fetch('https://mds.fidoalliance.org/', { signal: AbortSignal.timeout(10_000) });
+  if (!response.ok) throw new Error(`FIDO MDS answered ${response.status}`);
 
-    const jwtBlob = await response.text();
-    // The MDS is a JWT - we just need to decode the payload (middle part)
-    const parts = jwtBlob.split('.');
-    if (parts.length !== 3) {
-      logger.warn('Invalid MDS JWT format');
-      return cache;
-    }
+  const jwtBlob = await response.text();
+  // The MDS is a JWT - we just need to decode the payload (middle part)
+  const parts = jwtBlob.split('.');
+  if (parts.length !== 3) throw new Error('Invalid MDS JWT format');
 
-    // Decode base64url payload
-    const payload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    const decoded = Buffer.from(payload, 'base64').toString('utf-8');
-    const mdsData = JSON.parse(decoded);
+  // Decode base64url payload
+  const payload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+  const decoded = Buffer.from(payload, 'base64').toString('utf-8');
+  const mdsData = JSON.parse(decoded);
 
-    // Index entries by AAGUID
-    if (Array.isArray(mdsData.entries)) {
-      for (const entry of mdsData.entries) {
-        if (entry.aaguid) {
-          cache.set(entry.aaguid.toLowerCase(), entry);
-        }
+  // Index entries by AAGUID
+  if (Array.isArray(mdsData.entries)) {
+    for (const entry of mdsData.entries) {
+      if (entry.aaguid) {
+        cache.set(entry.aaguid.toLowerCase(), entry);
       }
     }
-
-    logger.debug(`Loaded ${cache.size} MDS entries`);
-  } catch (error) {
-    logger.warn('Error fetching MDS', { error: error.message });
   }
 
+  logger.debug(`Loaded ${cache.size} MDS entries`);
   return cache;
 }
 
-// Memoize MDS fetch with a 24-hour TTL
-const fetchMDSEntries = memoizeWithTTL(fetchMDSEntriesImpl, { ttl: ONE_DAY_MS });
+const fetchMDSEntries = cached('webauthn-mds', fetchMDSEntriesImpl, {
+  ttl: ONE_DAY_MS,
+});
 
 export function toArrayBuffer(buffer: Buffer): ArrayBuffer {
   return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer;
@@ -146,9 +136,13 @@ export const configureUsersWebAuthnModule = async ({ db }: ModuleInput<Record<st
 
   return {
     findMDSMetadataForAAGUID: async (aaguid: string) => {
-      const mdsEntries = await fetchMDSEntries();
-      const entry = mdsEntries.get(aaguid.toLowerCase());
-      return entry?.metadataStatement || null;
+      try {
+        const mdsEntries = await fetchMDSEntries();
+        return mdsEntries.get(aaguid.toLowerCase())?.metadataStatement || null;
+      } catch (error) {
+        logger.warn('Error fetching MDS', { error: error.message });
+        return null;
+      }
     },
 
     createCredentialCreationOptions: async (

@@ -5,6 +5,7 @@
     { "path": "packages/utils" },
     { "path": "packages/mongodb" },
     { "path": "packages/events" },
+    { "path": "packages/cache" },
     { "path": "packages/roles" },
     { "path": "packages/core-countries" },
     { "path": "packages/core-currencies" },

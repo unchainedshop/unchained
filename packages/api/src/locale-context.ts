@@ -1,4 +1,4 @@
-import { resolveBestSupported, resolveBestCurrency, memoizeWithTTL } from '@unchainedshop/utils';
+import { resolveBestSupported, resolveBestCurrency } from '@unchainedshop/utils';
 import type { UnchainedCore, UnchainedRequestContext } from '@unchainedshop/core';
 import type { UnchainedHTTPServerContext } from './context.ts';
 import { createLogger } from '@unchainedshop/logger';
@@ -9,23 +9,27 @@ export type UnchainedLocaleContext = Pick<
   'countryCode' | 'locale' | 'currencyCode'
 >;
 
-const uncachedResolveDefaultContext = async (
-  { acceptLang, acceptCountry },
+export const getLocaleContext = async (
+  {
+    getHeader,
+  }: {
+    getHeader: UnchainedHTTPServerContext['getHeader'];
+  },
   unchainedAPI: UnchainedCore,
-) => {
-  const languages = await unchainedAPI.modules.languages.findLanguages(
-    { includeInactive: false },
-    { projection: { isoCode: 1, isActive: 1 } },
-  );
+): Promise<UnchainedLocaleContext> => {
+  const [allLanguages, allCountries, allCurrencies] = await Promise.all([
+    unchainedAPI.modules.languages.allLanguages(),
+    unchainedAPI.modules.countries.allCountries(),
+    unchainedAPI.modules.currencies.allCurrencies(),
+  ]);
+  const languages = allLanguages.filter(({ isActive }) => isActive);
+  const countries = allCountries.filter(({ isActive }) => isActive);
+  const currencies = allCurrencies.filter(({ isActive }) => isActive);
 
-  const countries = await unchainedAPI.modules.countries.findCountries(
-    { includeInactive: false },
-    { projection: { isoCode: 1, isActive: 1, defaultCurrencyCode: 1 } },
-  );
-
-  const currencies = await unchainedAPI.modules.currencies.findCurrencies({ includeInactive: false });
-
-  const locale = resolveBestSupported(acceptLang, acceptCountry, { countries, languages });
+  const locale = resolveBestSupported(getHeader('accept-language'), getHeader('x-shop-country'), {
+    countries,
+    languages,
+  });
 
   const defaultCurrencyCode = countries.find(
     (country) => country.isoCode.toUpperCase() === locale?.region?.toUpperCase(),
@@ -35,34 +39,9 @@ const uncachedResolveDefaultContext = async (
 
   logger.debug(`Locale Context: Resolved ${locale?.baseName} ${currencyCode}`);
 
-  const newContext: UnchainedLocaleContext = {
+  return {
     locale,
     countryCode: locale.region as string,
     currencyCode,
   };
-
-  return newContext;
-};
-
-export const resolveDefaultContext = memoizeWithTTL(uncachedResolveDefaultContext, {
-  // Cache for one minute in production; use a 1 ms TTL otherwise.
-  ttl: process.env.NODE_ENV === 'production' ? 1000 * 60 : 1,
-  cacheKey: (args) => {
-    const [{ acceptLang, acceptCountry }] = args;
-    return `${acceptLang}-${acceptCountry}`;
-  },
-});
-
-export const getLocaleContext = async (
-  {
-    getHeader,
-  }: {
-    getHeader: UnchainedHTTPServerContext['getHeader'];
-  },
-  unchainedAPI: UnchainedCore,
-): Promise<UnchainedLocaleContext> => {
-  return resolveDefaultContext(
-    { acceptLang: getHeader('accept-language'), acceptCountry: getHeader('x-shop-country') },
-    unchainedAPI,
-  );
 };

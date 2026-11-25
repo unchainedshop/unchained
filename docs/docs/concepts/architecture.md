@@ -118,6 +118,7 @@ Foundation utilities used across all layers:
 |---------|-------------|
 | `@unchainedshop/mongodb` | Database lifecycle, queries, migrations |
 | `@unchainedshop/events` | Event emitter with pluggable backends |
+| `@unchainedshop/cache` | Cache layer in memory or Redis |
 | `@unchainedshop/logger` | High-performance logging |
 | `@unchainedshop/utils` | Common utilities and base classes |
 | `@unchainedshop/roles` | Role-based access control (RBAC) |
@@ -153,7 +154,7 @@ flowchart TD
     api --> core["@unchainedshop/core"]
     api --> coremods["core-* modules<br/><i>core-products, core-orders, core-users, …</i>"]
     core --> coremods
-    coremods --> infra["infrastructure<br/><i>mongodb, events, logger, utils, roles</i>"]
+    coremods --> infra["infrastructure<br/><i>mongodb, events, cache, logger, utils, roles</i>"]
     plugins --> core
     plugins --> coremods
 ```

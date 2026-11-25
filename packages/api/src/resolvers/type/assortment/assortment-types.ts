@@ -117,22 +117,9 @@ export const AssortmentTypes = {
       orderBy?: string;
     },
     requestContext: Context,
-  ) => {
-    const { modules, services } = requestContext;
-    const productIds = await modules.assortments.findProductIds({
-      assortment,
-      ignoreChildAssortments: query.ignoreChildAssortments,
-    });
-
-    const filterIds = await modules.assortments.filters.findFilterIds({
-      assortmentId: assortment._id,
-    });
-    return services.filters.searchProducts(
-      { ...query, productIds, filterIds },
-      {
-        locale: requestContext.locale,
-        userId: requestContext.userId,
-      },
-    );
-  },
+  ) =>
+    requestContext.services.filters.searchProducts(
+      { ...query, assortmentId: assortment._id },
+      { locale: requestContext.locale, userId: requestContext.userId },
+    ),
 };

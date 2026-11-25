@@ -25,6 +25,7 @@ These workers are registered by `registerBasePlugins()` (from `@unchainedshop/pl
 | [`shop.unchained.worker-plugin.zombie-killer`](./worker-zombie-killer.md) | `ZOMBIE_KILLER` | Cleanup orphaned database records | Always — prevents stale data buildup |
 | [`shop.unchained.worker-plugin.gc-guests`](./worker-gc-guests.md) | `GC_GUESTS` | Delete inactive guest accounts and their open carts | When expiring abandoned guest sessions |
 | [`shop.unchained.worker-plugin.invalidate-carts`](./worker-invalidate-carts.md) | `INVALIDATE_CARTS` | Recalculate recently updated open carts | When refreshing cart pricing after tax or catalog changes |
+| [`shop.unchained.worker-plugin.invalidate-product-id-caches`](./worker-invalidate-product-id-caches.md) | `INVALIDATE_PRODUCT_ID_CACHES` | Rebuild the product ids of filters and assortments after changes | Always — keeps product search current |
 | [`shop.unchained.worker.error-notifications`](./worker-error-notifications.md) | `ERROR_NOTIFICATIONS` | Daily error reports | When you want daily summaries of worker failures |
 | [`shop.unchained.worker-plugin.login-code`](./worker-login-code.md) | `LOGIN_CODE` | Mails login links with a one-time code | When the users module enables `loginCode` |
 

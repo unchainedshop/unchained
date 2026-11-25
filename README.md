@@ -95,6 +95,7 @@ Foundational utilities used across all layers:
 |---------|-------------|
 | [@unchainedshop/mongodb](packages/mongodb/README.md) | MongoDB database abstraction with utilities and DocumentDB compatibility |
 | [@unchainedshop/events](packages/events/README.md) | Event emitter abstraction with Node.js, Redis, and EventBridge adapters |
+| [@unchainedshop/cache](packages/cache/README.md) | Cache layer in memory or Redis, incl. a high availability guide |
 | [@unchainedshop/logger](packages/logger/README.md) | High-performance logging with JSON/human-readable formats |
 | [@unchainedshop/utils](packages/utils/README.md) | Common utilities, locale helpers, and cryptographic helpers |
 | [@unchainedshop/roles](packages/roles/README.md) | Role-based access control (RBAC) system |

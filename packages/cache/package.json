@@ -1,0 +1,65 @@
+{
+  "name": "@unchainedshop/cache",
+  "description": "Cache layer for the Unchained Engine with in-memory and Redis adapters",
+  "version": "5.0.0-alpha.14",
+  "files": [
+    "lib"
+  ],
+  "main": "lib/cache-index.js",
+  "types": "lib/cache-index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/cache-index.d.ts",
+      "import": "./lib/cache-index.js"
+    },
+    "./redis": {
+      "types": "./lib/redis.d.ts",
+      "import": "./lib/redis.js"
+    }
+  },
+  "type": "module",
+  "scripts": {
+    "clean": "tsc -b --clean",
+    "build": "tsc -b",
+    "prepublishOnly": "npm run clean && npm run build",
+    "watch": "tsc -w",
+    "test": "node --test",
+    "test:watch": "node --test --watch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/unchainedshop/unchained.git"
+  },
+  "keywords": [
+    "unchained",
+    "ecommerce",
+    "core"
+  ],
+  "authors": [
+    "Pascal Kaufmann",
+    "Mikael Araya",
+    "Vedran Rudelj",
+    "Joël Meiller"
+  ],
+  "license": "EUPL-1.2",
+  "bugs": {
+    "url": "https://github.com/unchainedshop/unchained/issues"
+  },
+  "homepage": "https://github.com/unchainedshop/unchained#readme",
+  "dependencies": {
+    "@unchainedshop/logger": "^5.0.0-alpha.14"
+  },
+  "peerDependencies": {
+    "@redis/client": ">= 5 < 7"
+  },
+  "peerDependenciesMeta": {
+    "@redis/client": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@redis/client": "^6.0.0",
+    "@types/node": "^26.2.0",
+    "typescript": "^6.0.3"
+  }
+}

@@ -289,13 +289,13 @@ For custom MongoDB selector / sort logic (rather than an external engine), build
 
 ## The Product-ID Cache
 
-Filtering is not computed per request. Each filter's matching product ids are precomputed and served from a cache (MongoDB-backed by default). The cache is rebuilt automatically:
+Filtering is not computed per request. Each filter's matching product ids are precomputed and kept by the [cache adapter](https://github.com/unchainedshop/unchained/blob/master/packages/cache/README.md): in memory, or in Redis when it is configured. The cache is rebuilt automatically:
 
-- **On startup** — unless you pass `workQueueOptions: { skipInvalidationOnStartup: true }` to `startPlatform`
+- **On startup** of a worker instance, for the filters and assortments that have no entry yet — unless you pass `workQueueOptions: { skipInvalidationOnStartup: true }` to `startPlatform`
 - **On filter changes** — creating or updating filters and adding/removing filter options triggers `FilterDirector.invalidateProductIdCache` for the affected filter; removing a whole filter just purges its cached product ids
+- **After product changes** — the [Invalidate Product ID Caches worker](../plugins/workers/worker-invalidate-product-id-caches.md) checks every 10 minutes whether products or filters were created or changed since its last run and then rebuilds all filters
 - **After a bulk import** — unless the import sets `skipCacheInvalidation` (see [Bulk Import](./bulk-import))
-
-To swap the cache backend (e.g. Redis), provide `setCachedProductIds`, `getCachedProductIds`, and `purgeCachedProductIds` together in the filters module options — see [Filters Module](../platform-configuration/modules/filters.md).
+- **On a miss** — a search that finds no entry for a filter builds it, stores it and only then answers, for example after Redis restarted empty
 
 ## Related
 

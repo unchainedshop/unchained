@@ -7,11 +7,30 @@ import {
 import type { Modules } from '../modules.ts';
 import { FilterDirector, type SearchProductsOptions } from '../directors/index.ts';
 
+const assortmentScope = async (
+  modules: Modules,
+  assortmentId: string,
+  ignoreChildAssortments?: boolean,
+) => ({
+  productIds: await modules.assortments.findProductIds({
+    assortment: await modules.assortments.findAssortment({ assortmentId }),
+    ignoreChildAssortments,
+  }),
+  filterIds: await modules.assortments.filters.findFilterIds({ assortmentId }),
+});
+
 export async function searchProductsService(
   this: Modules,
-  searchQuery: SearchQuery,
-  options: { forceLiveCollection?: boolean; locale: Intl.Locale; userId?: string },
+  {
+    assortmentId,
+    ignoreChildAssortments,
+    ...query
+  }: SearchQuery & { assortmentId?: string; ignoreChildAssortments?: boolean },
+  options: { locale: Intl.Locale; userId?: string },
 ) {
+  const searchQuery: SearchQuery = assortmentId
+    ? { ...query, ...(await assortmentScope(this, assortmentId, ignoreChildAssortments)) }
+    : query;
   const filterActions = await FilterDirector.actions({ searchQuery }, { modules: this });
 
   const filterSelector = await filterActions.transformFilterSelector(
@@ -30,7 +49,6 @@ export async function searchProductsService(
     productSelector,
     sortStage,
     ...options,
-    forceLiveCollection: !!options.forceLiveCollection,
   };
 
   if (searchQuery.productIds?.length === 0) {

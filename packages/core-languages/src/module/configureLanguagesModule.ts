@@ -1,5 +1,6 @@
 import { type ModuleInput } from '@unchainedshop/mongodb';
 import { emit, registerEvents } from '@unchainedshop/events';
+import { cached } from '@unchainedshop/cache';
 import {
   generateDbFilterById,
   buildSortOptions,
@@ -35,7 +36,13 @@ export const configureLanguagesModule = async ({ db }: ModuleInput<Record<string
 
   const Languages = await LanguagesCollection(db);
 
+  const allLanguages = cached('languages', async () =>
+    Languages.find({ deleted: null }, { sort: { created: 1, _id: 1 } }).toArray(),
+  );
+
   return {
+    allLanguages,
+
     findLanguage: async (params: { languageId: string } | { isoCode: string }) => {
       if ('languageId' in params) {
         return Languages.findOne(generateDbFilterById(params.languageId), {});
@@ -95,6 +102,7 @@ export const configureLanguagesModule = async ({ db }: ModuleInput<Record<string
         isoCode: doc.isoCode.toLowerCase(),
         isActive: true,
       });
+      await allLanguages.invalidate();
       await emit('LANGUAGE_CREATE', { languageId });
       return languageId;
     },
@@ -110,6 +118,7 @@ export const configureLanguagesModule = async ({ db }: ModuleInput<Record<string
           ...modifier,
         },
       });
+      await allLanguages.invalidate();
       await emit('LANGUAGE_UPDATE', { languageId });
       return languageId;
     },
@@ -123,6 +132,7 @@ export const configureLanguagesModule = async ({ db }: ModuleInput<Record<string
           },
         },
       );
+      await allLanguages.invalidate();
       await emit('LANGUAGE_REMOVE', { languageId });
       return deletedCount;
     },

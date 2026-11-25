@@ -12,7 +12,7 @@ import {
   WarehousingProvidersCollection,
 } from '../db/WarehousingProvidersCollection.ts';
 import { type TokenSurrogate, TokenSurrogateCollection } from '../db/TokenSurrogateCollection.ts';
-import { memoizeWithTTL } from '@unchainedshop/utils';
+import { cached } from '@unchainedshop/cache';
 
 interface TokenQuery {
   queryString?: string;
@@ -76,9 +76,8 @@ export const configureWarehousingModule = async ({ db }: ModuleInput<Record<stri
 
   const WarehousingProviders = await WarehousingProvidersCollection(db);
 
-  const allProviders = memoizeWithTTL(
-    async () => WarehousingProviders.find({ deleted: null }, { sort: { created: 1, _id: 1 } }).toArray(),
-    { ttl: process.env.NODE_ENV === 'production' ? 60000 : 1 },
+  const allProviders = cached('warehousing-providers', async () =>
+    WarehousingProviders.find({ deleted: null }, { sort: { created: 1, _id: 1 } }).toArray(),
   );
   const TokenSurrogates = await TokenSurrogateCollection(db);
 
@@ -279,7 +278,7 @@ export const configureWarehousingModule = async ({ db }: ModuleInput<Record<stri
       const warehousingProvider = (await WarehousingProviders.findOne({
         _id: warehousingProviderId,
       })) as WarehousingProvider;
-      allProviders.clear();
+      await allProviders.invalidate();
       await emit('WAREHOUSING_PROVIDER_CREATE', { warehousingProvider });
       return warehousingProvider;
     },
@@ -296,7 +295,7 @@ export const configureWarehousingModule = async ({ db }: ModuleInput<Record<stri
         { returnDocument: 'after' },
       );
       if (!warehousingProvider) return null;
-      allProviders.clear();
+      await allProviders.invalidate();
       await emit('WAREHOUSING_PROVIDER_UPDATE', { warehousingProvider });
       return warehousingProvider;
     },
@@ -312,7 +311,7 @@ export const configureWarehousingModule = async ({ db }: ModuleInput<Record<stri
         { returnDocument: 'after' },
       );
       if (!warehousingProvider) return null;
-      allProviders.clear();
+      await allProviders.invalidate();
       await emit('WAREHOUSING_PROVIDER_REMOVE', { warehousingProvider });
       return warehousingProvider;
     },

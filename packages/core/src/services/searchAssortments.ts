@@ -10,7 +10,7 @@ import { FilterDirector, type SearchAssortmentsOptions } from '../directors/inde
 export async function searchAssortmentsService(
   this: Modules,
   searchQuery: SearchQuery,
-  options: { forceLiveCollection?: boolean; locale: Intl.Locale; userId?: string },
+  options: { locale: Intl.Locale; userId?: string },
 ) {
   const filterActions = await FilterDirector.actions({ searchQuery }, { modules: this });
 
@@ -27,10 +27,9 @@ export async function searchAssortmentsService(
     assortmentSelector,
     sortStage,
     ...options,
-    forceLiveCollection: !!options.forceLiveCollection,
   };
 
-  const assortmentIds = await searchQuery.assortmentIds;
+  const { assortmentIds } = searchQuery;
 
   const totalAssortmentIds =
     (await filterActions.searchAssortments({ assortmentIds }, searchConfiguration)) ||

@@ -52,10 +52,14 @@ export type IFilterDirector = IBaseDirector<IFilterAdapter> & {
     filter: Filter,
     unchainedAPI: { modules: Modules },
   ) => Promise<[string[], Record<string, string[]>]>;
+  cachedProductIdMap: (
+    filter: Filter,
+    unchainedAPI: { modules: Modules },
+  ) => Promise<[string[], Record<string, string[]>]>;
   /* The Set can be shared with other callers and later searches: intersect it, never change it. */
   filterProductIds: (
     filter: Filter,
-    { values, forceLiveCollection }: { values: string[]; forceLiveCollection?: boolean },
+    { values }: { values: string[] },
     unchainedAPI: { modules: Modules },
   ) => Promise<ReadonlySet<string>>;
 
@@ -63,7 +67,6 @@ export type IFilterDirector = IBaseDirector<IFilterAdapter> & {
     filter: Filter,
     params: {
       searchQuery: SearchQuery;
-      forceLiveCollection?: boolean;
       allProductIdSet: Set<string>;
       otherFilters: Filter[];
     },
@@ -195,14 +198,18 @@ export const FilterDirector: IFilterDirector = {
     return [allProductIds, productIdsMap];
   },
 
+  async cachedProductIdMap(filter: Filter, unchainedAPI: { modules: Modules }) {
+    return filtersSettings.getCachedProductIds(filter._id, () =>
+      this.buildProductIdMap(filter, unchainedAPI),
+    );
+  },
+
   async filterProductIds(
     filter: Filter,
-    { values, forceLiveCollection }: { values: string[]; forceLiveCollection?: boolean },
+    { values }: { values: string[] },
     unchainedAPI: { modules: Modules },
   ): Promise<ReadonlySet<string>> {
-    const [allProductIds, keyToProductIdMap]: [string[], Record<string, string[]>] =
-      (!forceLiveCollection && (await filtersSettings.getCachedProductIds(filter._id))) ||
-      (await this.buildProductIdMap(filter, unchainedAPI));
+    const [allProductIds, keyToProductIdMap] = await this.cachedProductIdMap(filter, unchainedAPI);
 
     const filteredKeys = unchainedAPI.modules.filters.parse(
       filter,
@@ -232,7 +239,7 @@ export const FilterDirector: IFilterDirector = {
     searchConfiguration: SearchConfiguration,
     unchainedAPI: { modules: Modules },
   ): Promise<string[]> {
-    const { searchQuery, filterSelector, forceLiveCollection } = searchConfiguration;
+    const { searchQuery, filterSelector } = searchConfiguration;
     const { modules } = unchainedAPI;
     if (!searchQuery || !searchQuery.filterQuery) return productIds;
 
@@ -250,11 +257,7 @@ export const FilterDirector: IFilterDirector = {
       filters
         .filter((filter) => parsedFilterQuery[filter.key])
         .map((filter) =>
-          this.filterProductIds(
-            filter,
-            { values: parsedFilterQuery[filter.key], forceLiveCollection },
-            unchainedAPI,
-          ),
+          this.filterProductIds(filter, { values: parsedFilterQuery[filter.key] }, unchainedAPI),
         ),
     );
     const intersectedProductIds = selectedProductIdSets.reduce(
@@ -266,7 +269,7 @@ export const FilterDirector: IFilterDirector = {
   },
 
   async filterFacets(filter, params, unchainedAPI) {
-    const { allProductIdSet, searchQuery, forceLiveCollection, otherFilters } = params;
+    const { allProductIdSet, searchQuery, otherFilters } = params;
 
     const filterQueryParsed = parseQueryArray(searchQuery.filterQuery);
 
@@ -275,10 +278,7 @@ export const FilterDirector: IFilterDirector = {
     // - Are part of the preselected product id array
     const filteredProductIds = await this.filterProductIds(
       filter,
-      {
-        values: [undefined],
-        forceLiveCollection,
-      },
+      { values: [undefined] },
       unchainedAPI,
     );
 
@@ -299,24 +299,14 @@ export const FilterDirector: IFilterDirector = {
         const productIdSet = await productIdSetPromise;
         const otherFilterProductIds = await this.filterProductIds(
           otherFilter,
-          {
-            values: filterQueryParsed[otherFilter.key],
-            forceLiveCollection,
-          },
+          { values: filterQueryParsed[otherFilter.key] },
           unchainedAPI,
         );
         return productIdSet.intersection(otherFilterProductIds);
       }, Promise.resolve(examinedProductIdSet));
 
     const filteredByThisFilterSet = values
-      ? await this.filterProductIds(
-          filter,
-          {
-            values,
-            forceLiveCollection,
-          },
-          unchainedAPI,
-        )
+      ? await this.filterProductIds(filter, { values }, unchainedAPI)
       : filteredProductIds;
 
     return {
@@ -331,19 +321,11 @@ export const FilterDirector: IFilterDirector = {
 
     const [productIds, productIdMap] = await this.buildProductIdMap(filter, unchainedAPI);
 
-    // A deleted filter has no generation left to be overtaken by, so it needs its own check.
-    // This is about not rebuilding the cache of something that no longer exists rather than
-    // about correctness: a rebuild that slips past it leaves orphan rows, not wrong answers,
-    // because nothing can query a filter that is gone.
-    if (!(await unchainedAPI.modules.filters.filterExists({ filterId: filter._id }))) return;
+    const current = await unchainedAPI.modules.filters.findFilter({ filterId: filter._id });
+    const changedMeanwhile =
+      !current || filterCacheGeneration(current) !== filterCacheGeneration(filter);
+    if (changedMeanwhile) return;
 
-    // Stamped with the generation this map was built from, so a rebuild that has been overtaken
-    // while it scanned cannot publish ids computed against a filter that has since changed.
-    await filtersSettings.setCachedProductIds(
-      filter._id,
-      productIds,
-      productIdMap,
-      filterCacheGeneration(filter),
-    );
+    await filtersSettings.setCachedProductIds(filter._id, productIds, productIdMap);
   },
 };
