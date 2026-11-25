@@ -20,7 +20,7 @@ import {
   PaymentPricingRowCategory,
   PaymentPricingSheet,
 } from '@unchainedshop/core';
-import type { Order, OrderPayment } from '@unchainedshop/core-orders';
+import type { OrderPayment } from '@unchainedshop/core-orders';
 import { isoMinorUnits, orderTotal, type OrderTotal } from '../order-total.ts';
 import type { PaymentConfiguration } from '@unchainedshop/core-payment';
 
@@ -120,13 +120,6 @@ export const Datatrans: IPaymentAdapter = {
   },
 
   actions: (config, context) => {
-    let pendingTotal: Promise<OrderTotal> | undefined;
-    const roundedAmountFromOrder = async (order: Order) => {
-      pendingTotal ??= orderTotal(order, context.modules);
-      const total = await pendingTotal;
-      return { currencyCode: total.currencyCode, amount: isoMinorUnits(total), total };
-    };
-
     const getMerchantId = (): string | undefined => {
       return config.find((item) => item.key === 'merchantId')?.value || DATATRANS_MERCHANT_ID;
     };
@@ -146,7 +139,10 @@ export const Datatrans: IPaymentAdapter = {
       }, true);
     };
 
-    const authorize = async ({ paymentCredentials, ...arbitraryFields }): Promise<string> => {
+    const authorize = async (
+      total: OrderTotal,
+      { paymentCredentials, ...arbitraryFields },
+    ): Promise<string> => {
       const { order, orderPayment } = context;
 
       if (!orderPayment) throw new Error('Order Payment missing in context');
@@ -155,7 +151,6 @@ export const Datatrans: IPaymentAdapter = {
       const refno = Buffer.from(orderPayment._id, 'hex').toString('base64');
       const userId = order?.userId || context?.userId;
       const refno2 = userId;
-      const { currencyCode, amount, total } = await roundedAmountFromOrder(order);
       const splits = await getMarketplaceSplits({
         orderPayment,
         config,
@@ -163,8 +158,8 @@ export const Datatrans: IPaymentAdapter = {
       });
       const result = await api().authorize({
         ...arbitraryFields,
-        amount,
-        currency: currencyCode,
+        amount: isoMinorUnits(total),
+        currency: total.currencyCode,
         refno,
         refno2,
         autoSettle: false,
@@ -182,20 +177,15 @@ export const Datatrans: IPaymentAdapter = {
       return (result as AuthorizeResponseSuccess).transactionId;
     };
 
-    const authorizeAuth = async ({
-      transactionId,
-      refno,
-      refno2,
-      ...arbitraryFields
-    }): Promise<string> => {
-      const { order } = context;
-      if (!order) throw new Error('Order missing in context');
-      const { currencyCode, amount } = await roundedAmountFromOrder(order);
+    const authorizeAuth = async (
+      total: OrderTotal,
+      { transactionId, refno, refno2, ...arbitraryFields },
+    ): Promise<string> => {
       const result = await api().authorizeAuthenticated({
         ...arbitraryFields,
         transactionId,
-        amount,
-        currency: currencyCode,
+        amount: isoMinorUnits(total),
+        currency: total.currencyCode,
         refno,
         refno2,
         autoSettle: false,
@@ -204,10 +194,9 @@ export const Datatrans: IPaymentAdapter = {
       return (result as AuthorizeAuthenticatedResponseSuccess).acquirerAuthorizationCode;
     };
 
-    const isTransactionAmountValid = async (transaction: StatusResponseSuccess): Promise<boolean> => {
-      const { order } = context;
-      if (!order) throw new Error('Order missing in context');
-      const { currencyCode, amount } = await roundedAmountFromOrder(order);
+    const isTransactionAmountValid = (total: OrderTotal, transaction: StatusResponseSuccess) => {
+      const { currencyCode } = total;
+      const amount = isoMinorUnits(total);
       if (
         transaction.currency !== currencyCode ||
         (transaction.detail.authorize as any)?.amount !== amount
@@ -224,11 +213,12 @@ export const Datatrans: IPaymentAdapter = {
       return true;
     };
 
-    const checkIfTransactionAmountValid = async (
+    const checkIfTransactionAmountValid = (
+      total: OrderTotal,
       transactionId: string,
       transaction: StatusResponseSuccess,
-    ): Promise<void> => {
-      if (!(await isTransactionAmountValid(transaction))) {
+    ) => {
+      if (!isTransactionAmountValid(total, transaction)) {
         logger.error(
           `Transaction declined / Transaction ID ${transactionId} because of amount/currency mismatch`,
         );
@@ -239,11 +229,12 @@ export const Datatrans: IPaymentAdapter = {
       }
     };
 
-    const settle = async ({ transactionId, refno, refno2, extensions }): Promise<boolean> => {
-      const { order, orderPayment } = context;
+    const settle = async (
+      total: OrderTotal,
+      { transactionId, refno, refno2, extensions },
+    ): Promise<boolean> => {
+      const { orderPayment } = context;
       if (!orderPayment) throw new Error('Order Payment missing in context');
-      if (!order) throw new Error('Order missing in context');
-      const { currencyCode, amount, total } = await roundedAmountFromOrder(order);
       const splits = await getMarketplaceSplits({
         orderPayment,
         config,
@@ -251,10 +242,10 @@ export const Datatrans: IPaymentAdapter = {
       });
       const result = await api().settle({
         transactionId,
-        amount,
+        amount: isoMinorUnits(total),
         refno,
         refno2,
-        currency: currencyCode,
+        currency: total.currencyCode,
         marketplace: splits.length
           ? {
               splits,
@@ -302,9 +293,8 @@ export const Datatrans: IPaymentAdapter = {
         );
         const userId = order?.userId || context?.userId;
         const refno2 = userId;
-        const price: { amount?: number; currencyCode?: string } = order
-          ? await roundedAmountFromOrder(order)
-          : {};
+        const total = order && (await orderTotal(order, context.modules));
+        const price = total ? { amount: isoMinorUnits(total), currencyCode: total.currencyCode } : {};
 
         // Datatrans requires 3DS consumer data (cardholder name, email, phone) in the
         // init/secureFields request. Derive it from the order; callers can still override.
@@ -388,7 +378,9 @@ export const Datatrans: IPaymentAdapter = {
           // either settle or cancel
           // if further deferred settlement is active, don't settle in unchained and hand off
           // settlement to other systems
-          await settle({
+          const { order } = context;
+          if (!order) throw new Error('Order missing in context');
+          await settle(await orderTotal(order, context.modules), {
             transactionId,
             refno: transaction.refno,
             refno2: transaction.refno2,
@@ -439,9 +431,13 @@ export const Datatrans: IPaymentAdapter = {
           return false;
         }
 
+        const { order } = context;
+        if (!order) throw new Error('Order missing in context');
+        const total = await orderTotal(order, context.modules);
+
         const transactionId =
           rawTransactionId ||
-          (await authorize({
+          (await authorize(total, {
             ...arbitraryFields,
             paymentCredentials,
           }));
@@ -483,17 +479,17 @@ export const Datatrans: IPaymentAdapter = {
 
         if (status === 'authenticated') {
           if (authorizeAuthenticated) {
-            await checkIfTransactionAmountValid(transactionId, transaction);
+            checkIfTransactionAmountValid(total, transactionId, transaction);
             // refno/refno2 must be set on the authorize call: secureFields transactions carry
             // neither (the init endpoint rejects them), so derive them from the order context
             // (identical to authorize()) and fall back to the transaction for the redirect flow.
-            const { orderPayment, order } = context;
+            const { orderPayment } = context;
             const userId = order?.userId || context?.userId;
             const refno = orderPayment
               ? Buffer.from(orderPayment._id, 'hex').toString('base64')
               : transaction.refno;
             const refno2 = userId || transaction.refno2;
-            await authorizeAuth({
+            await authorizeAuth(total, {
               ...(authorizeAuthenticated || {}),
               transactionId,
               refno,
@@ -516,7 +512,7 @@ export const Datatrans: IPaymentAdapter = {
           // network hicup or registration data parsing error
           // at the dumbest possible moment
           try {
-            await checkIfTransactionAmountValid(transactionId, settledTransaction);
+            checkIfTransactionAmountValid(total, transactionId, settledTransaction);
             credentials = await parseRegistrationData(settledTransaction);
             const result = await api().status({
               transactionId,

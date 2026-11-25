@@ -27,6 +27,7 @@
 - **Currency decimals are checked and fixed** (`@unchainedshop/core-currencies`, `@unchainedshop/api`): a new currency gets its ISO 4217 minor unit unless `decimals` is given, other codes like BTC must give it, `decimals` is an integer from 0 to 18, and updates can't change it. `createCurrency` and `updateCurrency` answer `CurrencyDecimalsError`, see MIGRATION.md.
 - **`getDecimals` is `currencyDecimals` in `@unchainedshop/utils`** (`@unchainedshop/core-products`): it still means 2 when unset and at most 9.
 - **`Currency.decimals` is the precision amounts are stored with** (`@unchainedshop/api`): 9 for a currency set to 18, also in the MCP localization tool and currencies resource.
+- **PostFinance Checkout `orderIsPaid` takes the order total** (`@unchainedshop/plugins`): `orderIsPaid(total, transaction)` with `{ currencyCode, amount, decimals }`, and `transactionIsPaid` requires the decimals, see MIGRATION.md.
 
 ### Improvements
 - **One cache layer** (`@unchainedshop/cache`): expiring caches stay in the memory of each instance and derived data lives in the cache adapter, in memory or in Redis with `setCacheAdapter(createRedisCache())`, which also drops changed values on all instances at once.

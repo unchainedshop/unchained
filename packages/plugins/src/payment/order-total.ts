@@ -22,3 +22,5 @@ export const orderTotal = async (
 
 export const isoMinorUnits = ({ currencyCode, amount, decimals }: OrderTotal) =>
   scaleAmount(amount, decimals, isoCurrencyDecimals(currencyCode) ?? decimals);
+
+export const majorUnits = ({ amount, decimals }: OrderTotal) => amount / 10 ** decimals;

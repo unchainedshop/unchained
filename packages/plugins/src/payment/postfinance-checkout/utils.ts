@@ -1,5 +1,4 @@
-import { OrderPricingSheet } from '@unchainedshop/core';
-import type { Order } from '@unchainedshop/core-orders';
+import { majorUnits, type OrderTotal } from '../order-total.ts';
 import { type Transaction, TransactionState } from './api-types.ts';
 
 const roundToDecimals = (number, decimals) => {
@@ -11,7 +10,7 @@ export const transactionIsPaid = async (
   transaction: Transaction,
   expectedCurrency: string,
   expectedAmount: number,
-  decimals = 2,
+  decimals: number,
 ): Promise<boolean> => {
   if (transaction.state === TransactionState.FULFILL) {
     return (
@@ -32,15 +31,5 @@ export const transactionIsPaid = async (
   return false;
 };
 
-export const orderIsPaid = async (
-  order: Order,
-  transaction: Transaction,
-  decimals = 2,
-): Promise<boolean> => {
-  const pricing = OrderPricingSheet({
-    calculation: order.calculation,
-    currencyCode: order.currencyCode,
-  });
-  const totalAmount = pricing.total({ useNetPrice: false }).amount / 10 ** decimals;
-  return transactionIsPaid(transaction, order.currencyCode, totalAmount, decimals);
-};
+export const orderIsPaid = async (total: OrderTotal, transaction: Transaction): Promise<boolean> =>
+  transactionIsPaid(transaction, total.currencyCode, majorUnits(total), total.decimals);

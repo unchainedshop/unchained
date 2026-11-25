@@ -36,7 +36,7 @@ The filters and assortments modules no longer accept `setCachedProductIds`, `get
 
 ## Currency decimals
 
-A new currency gets the ISO 4217 minor unit of its code unless `decimals` is given, and codes that aren't ISO 4217 must give it, so seeds that create currencies like BTC or ETH with `modules.currencies.create` pass `decimals`. `decimals` is an integer from 0 to 18 and updates can't change it (`CurrencyDecimalsError`); removing a currency and creating it again sets new decimals without converting the amounts stored in that code. `Currency.decimals`, the MCP localization tool and the MCP currencies resource return the precision the amounts are stored with, at most 9. `getDecimals` from `@unchainedshop/core-products` is `currencyDecimals` from `@unchainedshop/utils`.
+A new currency gets the ISO 4217 minor unit of its code unless `decimals` is given, and codes that aren't ISO 4217 must give it, so seeds that create currencies like BTC or ETH with `modules.currencies.create` pass `decimals`. `decimals` is an integer from 0 to 18 and updates can't change it (`CurrencyDecimalsError`); removing a currency and creating it again sets new decimals without converting the amounts stored in that code. `Currency.decimals`, the MCP localization tool and the MCP currencies resource return the precision the amounts are stored with, at most 9. `getDecimals` from `@unchainedshop/core-products` is `currencyDecimals` from `@unchainedshop/utils`. PostFinance Checkout's exported `orderIsPaid(total, transaction)` takes the order total `{ currencyCode, amount, decimals }` instead of the order, and `transactionIsPaid` requires the `decimals`.
 
 ## graphql-yoga 6
 

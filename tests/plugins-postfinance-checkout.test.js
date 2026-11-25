@@ -295,7 +295,10 @@ test.describe('Plugins: Postfinance Checkout', { skip: true }, () => {
         metaData: { orderPaymentId: 'pfcheckout-payment' },
       };
 
-      const hookRes = await orderIsPaid(SimpleOrder, transactionRes);
+      const hookRes = await orderIsPaid(
+        { currencyCode: SimpleOrder.currencyCode, amount: 30000, decimals: 2 },
+        transactionRes,
+      );
       assert.strictEqual(hookRes, true);
     },
   );
@@ -333,7 +336,10 @@ test.describe('Plugins: Postfinance Checkout', { skip: true }, () => {
         completedAmount: 200.0,
       };
 
-      const hookRes = await orderIsPaid(SimpleOrder, transactionRes);
+      const hookRes = await orderIsPaid(
+        { currencyCode: SimpleOrder.currencyCode, amount: 30000, decimals: 2 },
+        transactionRes,
+      );
       assert.strictEqual(hookRes, false);
     },
   );

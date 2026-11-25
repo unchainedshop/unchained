@@ -9,7 +9,7 @@ import { currencyDecimals } from '@unchainedshop/utils';
 import { type CryptopayModule } from './module.ts';
 import deriveBtcAddress from './derive-btc-address.ts';
 import deriveEthAddress from './derive-eth-address.ts';
-import denoteAmount from './denote-amount.ts';
+import denoteAmount, { denotedDecimals } from './denote-amount.ts';
 
 const logger = createLogger('unchained:cryptopay');
 
@@ -190,7 +190,7 @@ export const Cryptopay: IPaymentAdapter = {
 
         if (
           walletForOrderPayment &&
-          Math.min(walletForOrderPayment.decimals, 9) !== currencyDecimals(walletCurrency?.decimals)
+          denotedDecimals(walletForOrderPayment.decimals) !== currencyDecimals(walletCurrency?.decimals)
         ) {
           throw new Error(
             `Cryptopay Plugin: Wallet ${walletForOrderPayment._id} counts in ${walletForOrderPayment.decimals} decimals, but ${walletForOrderPayment.currencyCode} amounts are stored with ${currencyDecimals(walletCurrency?.decimals)}`,

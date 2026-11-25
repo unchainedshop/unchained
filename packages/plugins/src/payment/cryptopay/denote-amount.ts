@@ -27,3 +27,5 @@ export default function denoteAmount(amountAsString: string, decimals: number) {
   const amount = BigInt(amountAsString);
   return amount / 10n ** exponent; // Denote to 9 decimals
 }
+
+export const denotedDecimals = (decimals: number) => Math.min(decimals, 9);

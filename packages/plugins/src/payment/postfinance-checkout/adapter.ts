@@ -6,7 +6,7 @@ import {
   type PaymentChargeActionResult,
   PaymentError,
 } from '@unchainedshop/core';
-import { orderTotal } from '../order-total.ts';
+import { majorUnits, orderTotal } from '../order-total.ts';
 
 import {
   confirmDeferredTransaction,
@@ -138,7 +138,7 @@ export const PostfinanceCheckout: IPaymentAdapter = {
             type: LineItemType.FEE,
             quantity: 1,
             uniqueId: orderPayment.orderId,
-            amountIncludingTax: total.amount / 10 ** total.decimals,
+            amountIncludingTax: majorUnits(total),
           };
           transaction.lineItems = [lineItemSum];
         }
@@ -190,8 +190,8 @@ export const PostfinanceCheckout: IPaymentAdapter = {
         if (!orderPayment) throw new Error('No order payment in context, cannot charge payment');
         if (!order) throw new Error('No order in context, can only sign with order context');
 
-        const { decimals } = await orderTotal(order, context.modules);
-        const isPaid = await orderIsPaid(order, transaction, decimals);
+        const total = await orderTotal(order, context.modules);
+        const isPaid = await orderIsPaid(total, transaction);
         if (!isPaid) {
           logger.error(`Transaction #${transactionId}: Invalid state / Amount incorrect`);
           throw newError({
@@ -232,7 +232,7 @@ export const PostfinanceCheckout: IPaymentAdapter = {
         const total = await orderTotal(order, context.modules);
         // For immediate settlements, try refunding. For deferred settlements, void the transaction.
         return (
-          (refund && refundTransaction(transactionId, order._id, total.amount / 10 ** total.decimals)) ||
+          (refund && refundTransaction(transactionId, order._id, majorUnits(total))) ||
           voidTransaction(transactionId)
         );
       },
