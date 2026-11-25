@@ -33,6 +33,14 @@ describe('FilterDirector', () => {
       ]);
       assert.deepStrictEqual(result, { color: ['red'], size: ['large'] });
     });
+
+    it('should parse keys named like object properties', () => {
+      const result = parseQueryArray([
+        { key: 'constructor', value: 'a' },
+        { key: 'constructor', value: 'b' },
+      ]);
+      assert.deepStrictEqual(result, { constructor: ['a', 'b'] });
+    });
   });
 
   describe('productFacetedSearch', () => {
