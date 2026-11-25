@@ -2,12 +2,8 @@ import { mongodb } from '@unchainedshop/mongodb';
 import { type PaymentPageInitializeInput, SaferpayClient } from './api/index.ts';
 import { buildSignature } from './buildSignature.ts';
 import type { SaferpayTransactionsModule } from './module.ts';
-import {
-  OrderPricingSheet,
-  type IPaymentAdapter,
-  PaymentAdapter,
-  PaymentError,
-} from '@unchainedshop/core';
+import { type IPaymentAdapter, PaymentAdapter, PaymentError } from '@unchainedshop/core';
+import { isoMinorUnits, orderTotal } from '../order-total.ts';
 
 const newSaferpayError = ({ code, message }: { code: string; message?: string }) => {
   const error = new Error(message || code);
@@ -100,11 +96,7 @@ export const WorldlineSaferpay: IPaymentAdapter = {
         if (!orderPayment || !order) {
           throw new Error('orderPayment or order not found');
         }
-        const pricing = OrderPricingSheet({
-          calculation: order.calculation,
-          currencyCode: order.currencyCode,
-        });
-        const totalAmount = pricing?.total({ useNetPrice: false }).amount;
+        const totalAmount = isoMinorUnits(await orderTotal(order, modules));
 
         const saferpayTransactionId = await modules.saferpayTransactions.createTransaction(
           orderPayment._id,
@@ -160,11 +152,7 @@ export const WorldlineSaferpay: IPaymentAdapter = {
         if (!orderPayment || !order) {
           throw new Error('orderPayment or order not found');
         }
-        const pricing = OrderPricingSheet({
-          calculation: order.calculation,
-          currencyCode: order.currencyCode,
-        });
-        const totalAmount = pricing.total({ useNetPrice: false }).amount;
+        const totalAmount = isoMinorUnits(await orderTotal(order, modules));
 
         const saferpayTransaction = await modules.saferpayTransactions.findTransactionById(
           mongodb.ObjectId.createFromHexString(transactionId),

@@ -1,12 +1,8 @@
 import { createLogger } from '@unchainedshop/logger';
 import { mapOrderDataToGatewayObject, mapUserToGatewayObject } from './payrexx.ts';
 import createPayrexxAPI, { GatewayObjectStatus } from './api/index.ts';
-import {
-  OrderPricingSheet,
-  type IPaymentAdapter,
-  PaymentAdapter,
-  PaymentError,
-} from '@unchainedshop/core';
+import { type IPaymentAdapter, PaymentAdapter, PaymentError } from '@unchainedshop/core';
+import { isoMinorUnits, orderTotal } from '../order-total.ts';
 
 const logger = createLogger('unchained:payrexx');
 
@@ -57,12 +53,9 @@ export const Payrexx: IPaymentAdapter = {
 
         if (orderPayment) {
           // Order Checkout signing (One-time payment)
-          const pricing = OrderPricingSheet({
-            calculation: order.calculation,
-            currencyCode: order.currencyCode,
-          });
+          const total = await orderTotal(order, modules);
           const gatewayObject = mapOrderDataToGatewayObject(
-            { order, orderPayment, pricing },
+            { order, orderPayment, total },
             transactionContext,
           );
           const gateway = await api.createGateway(gatewayObject);
@@ -172,11 +165,7 @@ export const Payrexx: IPaymentAdapter = {
           throw new Error('Could not load gateway from the Payrexx API');
         }
 
-        const pricing = OrderPricingSheet({
-          calculation: order.calculation,
-          currencyCode: order.currencyCode,
-        });
-        const { currencyCode, amount } = pricing.total({ useNetPrice: false });
+        const total = await orderTotal(order, modules);
 
         if (gatewayObject.referenceId !== orderPayment._id) {
           throw new Error('The order payment is different from the initiating intent');
@@ -189,8 +178,8 @@ export const Payrexx: IPaymentAdapter = {
         ) {
           try {
             if (
-              gatewayObject.currency !== currencyCode.toUpperCase() ||
-              gatewayObject.amount !== Math.round(amount)
+              gatewayObject.currency !== total.currencyCode.toUpperCase() ||
+              gatewayObject.amount !== isoMinorUnits(total)
             ) {
               throw new Error('The price has changed since the intent has been created');
             }

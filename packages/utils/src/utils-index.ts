@@ -56,4 +56,4 @@ export interface DateFilterInput {
 
 export * from './director/BaseAdapter.ts';
 export * from './director/BaseDirector.ts';
-export { isoCurrencyDecimals } from './currencies.ts';
+export { isoCurrencyDecimals, scaleAmount } from './currencies.ts';

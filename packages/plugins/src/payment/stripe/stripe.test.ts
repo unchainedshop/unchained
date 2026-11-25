@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
 import type StripeClient from 'stripe';
-import { createOrderPaymentIntent, upsertCustomer } from './stripe.ts';
+import { createOrderPaymentIntent, stripeAmount, upsertCustomer } from './stripe.ts';
 
 const createClient = ({
   customers = {},
@@ -66,9 +66,7 @@ describe('Stripe gateway', () => {
           contact: { emailAddress: 'buyer@example.com' },
         } as any,
         orderPayment: { _id: 'payment-1' } as any,
-        pricing: {
-          total: () => ({ amount: 1234.4, currencyCode: 'CHF' }),
-        } as any,
+        total: { amount: 1234.4, currencyCode: 'CHF', decimals: 2 },
         descriptorPrefix: 'Unchained',
       },
       {
@@ -107,5 +105,20 @@ describe('Stripe gateway', () => {
       userId: 'user-1',
       environment: '',
     });
+  });
+
+  it('sends amounts in the minor unit Stripe uses for the currency', () => {
+    assert.deepEqual(
+      [
+        { currencyCode: 'CHF', amount: 5900, decimals: 2 },
+        { currencyCode: 'JPY', amount: 5900, decimals: 0 },
+        { currencyCode: 'JPY', amount: 590000, decimals: 2 },
+        { currencyCode: 'ISK', amount: 5900, decimals: 0 },
+        { currencyCode: 'UGX', amount: 5900, decimals: 0 },
+        { currencyCode: 'MGA', amount: 590000, decimals: 2 },
+        { currencyCode: 'KWD', amount: 12340, decimals: 3 },
+      ].map(stripeAmount),
+      [5900, 5900, 5900, 590000, 590000, 5900, 12340],
+    );
   });
 });
