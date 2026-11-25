@@ -195,14 +195,17 @@ subscribe('ORDER_CHECKOUT', async ({ payload }) => {
     calculation: order.calculation,
     currencyCode: order.currencyCode,
   }).total();
+  const currency = await unchainedAPI.modules.currencies.findCurrency({ isoCode: currencyCode });
 
   await gtag('event', 'purchase', {
     transaction_id: order._id,
-    value: amount / 100,
+    value: amount / 10 ** currencyDecimals(currency?.decimals),
     currency: currencyCode,
   });
 });
 ```
+
+`currencyDecimals` from `@unchainedshop/utils` turns the stored `decimals` into the precision of the amounts.
 
 ### Webhook Triggers
 

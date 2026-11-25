@@ -220,6 +220,31 @@ test.describe('MCP server (stateless, SDK v2)', () => {
     assert.ok(JSON.parse(readMessage.result.contents[0].text).baseLanguages.length > 0);
   });
 
+  test('the localization tool answers the decimals of the stored currency amounts', async () => {
+    const currencies = db.collection('currencies');
+    await currencies.insertMany([
+      { _id: 'mcp-token', isoCode: 'MCPTOKEN', isActive: true, decimals: 18, created: new Date() },
+      { _id: 'mcp-legacy', isoCode: 'MCPLEGACY', isActive: true, created: new Date() },
+    ]);
+    try {
+      const { currencies: listed } = await callTool('localization_management', 'LIST', {
+        localizationType: 'CURRENCY',
+        includeInactive: true,
+      });
+      const { currency } = await callTool('localization_management', 'GET', {
+        localizationType: 'CURRENCY',
+        entityId: 'mcp-token',
+      });
+      const decimalsOf = (_id) => listed.find((listedCurrency) => listedCurrency._id === _id).decimals;
+      assert.deepStrictEqual(
+        [decimalsOf('mcp-token'), decimalsOf('mcp-legacy'), currency.decimals],
+        [9, 2, 9],
+      );
+    } finally {
+      await currencies.deleteMany({ _id: { $in: ['mcp-token', 'mcp-legacy'] } });
+    }
+  });
+
   test('media, avatar and top customer tools answer download URLs and no credentials', async () => {
     const urls = (media) => media.map(({ file }) => file.url);
     const setAvatar = (avatarId) =>

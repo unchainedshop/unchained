@@ -30,7 +30,7 @@ Access via `modules.currencies` in the Unchained API context.
 
 | Method | Arguments | Description |
 |--------|-----------|-------------|
-| `create` | `doc` | Create a new currency |
+| `create` | `doc` | Create a new currency; `decimals` defaults to the ISO 4217 minor unit and is required for other codes |
 | `update` | `currencyId, doc` | Update currency |
 | `delete` | `currencyId` | Delete currency |
 
