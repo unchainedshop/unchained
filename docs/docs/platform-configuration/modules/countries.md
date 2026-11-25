@@ -23,6 +23,7 @@ Access via `modules.countries` in the Unchained API context.
 |--------|-----------|-------------|
 | `findCountry` | `{ countryId? \| isoCode? }` | Find country by ID or ISO code |
 | `findCountries` | `{ limit?, offset?, sort?, ...query }` | List countries with pagination |
+| `allCountries` | — | All countries that aren't deleted, cached; for whole-list use, `findCountry` for single lookups |
 | `count` | `query` | Count countries matching criteria |
 | `countryExists` | `{ countryId }` | Check if country exists |
 | `name` | `country, locale: Intl.Locale` | Get localized country name |

@@ -23,6 +23,7 @@ Access via `modules.currencies` in the Unchained API context.
 |--------|-----------|-------------|
 | `findCurrency` | `{ isoCode? \| currencyId? }` | Find currency by ISO code or ID |
 | `findCurrencies` | `{ limit?, offset?, sort?, ...query }` | List currencies with pagination |
+| `allCurrencies` | — | All currencies that aren't deleted, cached; for whole-list use, `findCurrency` for single lookups |
 | `count` | `query` | Count currencies matching criteria |
 | `currencyExists` | `{ currencyId }` | Check if currency exists |
 

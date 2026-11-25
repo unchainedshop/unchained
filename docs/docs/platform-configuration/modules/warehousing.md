@@ -23,7 +23,7 @@ Access via `modules.warehousing` in the Unchained API context.
 |--------|-----------|-------------|
 | `findProvider` | `{ warehousingProviderId }` | Get a specific provider |
 | `findProviders` | `query?, options?` | List warehousing providers |
-| `allProviders` | — | Get all active providers (cached) |
+| `allProviders` | — | All providers that aren't deleted, cached; for whole-list use, `findProvider` for single lookups |
 | `count` | `query?` | Count providers |
 | `providerExists` | `{ warehousingProviderId }` | Check if provider exists |
 

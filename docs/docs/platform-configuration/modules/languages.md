@@ -23,6 +23,7 @@ Access via `modules.languages` in the Unchained API context.
 |--------|-----------|-------------|
 | `findLanguage` | `{ languageId? \| isoCode? }` | Find language by ID or ISO code |
 | `findLanguages` | `{ limit?, offset?, sort?, ...query }` | List languages with pagination |
+| `allLanguages` | — | All languages that aren't deleted, cached; for whole-list use, `findLanguage` for single lookups |
 | `count` | `query` | Count languages matching criteria |
 | `languageExists` | `{ languageId }` | Check if language exists |
 | `isBase` | `language` | Check if this is the default language |
