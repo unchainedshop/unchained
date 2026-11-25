@@ -24,6 +24,7 @@ import { configureAssortmentProductsModule } from './configureAssortmentProducts
 import { configureAssortmentTextsModule } from './configureAssortmentTextsModule.ts';
 import { configureAssortmentMediaModule } from './configureAssortmentMediaModule.ts';
 import { makeAssortmentBreadcrumbsBuilder } from '../utils/breadcrumbs/makeAssortmentBreadcrumbsBuilder.ts';
+import dropAssortmentProductIdCache from '../migrations/20261125120001-drop-assortment-product-id-cache.ts';
 
 export interface AssortmentPathLink {
   assortmentId: string;
@@ -84,12 +85,13 @@ export const buildFindSelector = ({
 export const configureAssortmentsModule = async (
   moduleInput: ModuleInput<AssortmentsSettingsOptions>,
 ) => {
-  const { db, options: assortmentOptions = {} } = moduleInput;
+  const { db, migrationRepository, options: assortmentOptions = {} } = moduleInput;
   // Events
   registerEvents(ASSORTMENT_EVENTS);
 
   // Settings
-  await assortmentsSettings.configureSettings(assortmentOptions, db);
+  assortmentsSettings.configureSettings(assortmentOptions);
+  dropAssortmentProductIdCache(migrationRepository);
 
   // Collections & Mutations
   const { Assortments, AssortmentTexts, AssortmentProducts, AssortmentLinks, AssortmentFilters } =
@@ -345,11 +347,14 @@ export const configureAssortmentsModule = async (
         const productAssignments = await findProductAssignments(assortment._id);
         return productAssignments.map(({ productId }) => productId);
       }
-      if (!forceLiveCollection) {
-        const cachedProductIds = await assortmentsSettings.getCachedProductIds(assortment._id);
-        if (cachedProductIds) return cachedProductIds;
-      }
-      return buildProductIds(assortment);
+      if (forceLiveCollection) return buildProductIds(assortment);
+      const cachedProductIds = await assortmentsSettings.getCachedProductIds(
+        assortment._id,
+        async () => ({
+          value: await buildProductIds(assortment),
+        }),
+      );
+      return cachedProductIds ?? [];
     },
 
     children: async ({

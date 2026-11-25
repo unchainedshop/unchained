@@ -102,12 +102,18 @@ export async function setupWorkqueue({
     );
   }
 
-  // Setup filter cache
+  // Setup filter and assortment caches
   if (!workQueueOptions?.skipInvalidationOnStartup) {
     unchainedAPI.services.filters
       .invalidateFilterCache()
       .then(() => {
         logger.info('Filter cache rebuilt');
+      })
+      .catch(logger.warn);
+    unchainedAPI.modules.assortments
+      .invalidateCache({}, { skipUpstreamTraversal: true })
+      .then(() => {
+        logger.info('Assortment cache rebuilt');
       })
       .catch(logger.warn);
   }

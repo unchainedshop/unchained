@@ -1,6 +1,6 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert';
-import { cached, getCacheInvalidation, setCacheInvalidation } from './cache-index.ts';
+import { cached, createMemoryCache, getCacheAdapter, setCacheAdapter, stored } from './cache-index.ts';
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -202,19 +202,20 @@ describe('cached', () => {
     assert.strictEqual(calls, 2);
   });
 
-  describe('with an invalidation adapter', () => {
+  describe('with an adapter shared by several instances', () => {
     let published: string[];
     let local: { drop: (key: string) => void; dropAll: () => void };
     let publish: (key: string) => Promise<void>;
 
     beforeEach((t) => {
-      const previous = getCacheInvalidation();
-      t.after(() => setCacheInvalidation(previous));
+      const previous = getCacheAdapter();
+      t.after(() => setCacheAdapter(previous));
       published = [];
       publish = async (key) => {
         published.push(key);
       };
-      setCacheInvalidation({
+      setCacheAdapter({
+        ...createMemoryCache(),
         publish: (key) => publish(key),
         subscribe: (handlers) => {
           local = handlers;
@@ -293,5 +294,87 @@ describe('cached', () => {
       await counter.invalidate();
       assert.strictEqual(await counter(), 2);
     });
+  });
+});
+
+describe('stored', () => {
+  it('keeps JSON copies until they are deleted', async () => {
+    const memberships = stored<{ ids: string[] }>('stored-copies');
+    const value = { ids: ['a', 'b'] };
+
+    assert.strictEqual(await memberships.get('f1'), undefined);
+    assert.strictEqual(await memberships.set('f1', value), true);
+    const read = await memberships.get('f1');
+    assert.deepStrictEqual(read, value);
+    assert.notStrictEqual(read, value);
+
+    await memberships.delete('f1');
+    assert.strictEqual(await memberships.get('f1'), undefined);
+  });
+
+  it('hands out the same copy while it is cached in the process', async () => {
+    const memberships = stored<string[]>('stored-near', { ttl: 1000 });
+    await memberships.set('f1', ['a']);
+
+    assert.strictEqual(await memberships.get('f1'), await memberships.get('f1'));
+  });
+
+  it('refuses an older generation and does not write an unchanged value', async () => {
+    const memberships = stored<string[]>('stored-generations');
+
+    assert.strictEqual(await memberships.set('f1', ['new'], 2), true);
+    assert.strictEqual(await memberships.set('f1', ['old'], 1), false);
+    assert.strictEqual(await memberships.set('f1', ['new'], 3), false);
+    assert.deepStrictEqual(await memberships.get('f1'), ['new']);
+  });
+
+  it('builds a missing value once for concurrent readers and stores it', async () => {
+    const memberships = stored<string[]>('stored-build');
+    let builds = 0;
+    const build = async () => {
+      builds += 1;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return { value: ['built'] };
+    };
+
+    assert.deepStrictEqual(
+      await Promise.all([memberships.get('f1', build), memberships.get('f1', build)]),
+      [['built'], ['built']],
+    );
+    assert.strictEqual(builds, 1);
+    assert.deepStrictEqual(await memberships.get('f1'), ['built']);
+  });
+
+  it('builds the value when the adapter cannot be read', async (t) => {
+    const previous = getCacheAdapter();
+    t.after(() => setCacheAdapter(previous));
+    setCacheAdapter({
+      ...createMemoryCache(),
+      get: async () => {
+        throw new Error('down');
+      },
+    });
+    const memberships = stored<string[]>('stored-down');
+
+    assert.deepStrictEqual(await memberships.get('f1', async () => ({ value: ['live'] })), ['live']);
+    assert.strictEqual(await memberships.get('f1'), undefined);
+  });
+
+  it('drops the cached copy on every instance when a value is written or deleted', async (t) => {
+    const previous = getCacheAdapter();
+    t.after(() => setCacheAdapter(previous));
+    const published: string[] = [];
+    setCacheAdapter({
+      ...createMemoryCache(),
+      publish: async (key) => {
+        published.push(key);
+      },
+    });
+    const memberships = stored<string[]>('stored-published');
+
+    await memberships.set('f1', ['a']);
+    await memberships.set('f1', ['a']);
+    await memberships.delete('f1');
+    assert.deepStrictEqual(published, ['stored-published:f1', 'stored-published:f1']);
   });
 });

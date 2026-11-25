@@ -13,6 +13,7 @@ import { configureFilterTextsModule } from './configureFilterTextsModule.ts';
 import createFilterValueParser from '../filter-value-parsers/index.ts';
 import { filtersSettings, type FiltersSettingsOptions } from '../filters-settings.ts';
 import type { FilterQuery } from '../search.ts';
+import dropFilterProductIdCache from '../migrations/20261125120000-drop-filter-product-id-cache.ts';
 
 export type FilterOption = Filter & {
   filterOption: string;
@@ -41,12 +42,12 @@ export const buildFindSelector = ({
 
 export const configureFiltersModule = async ({
   db,
-  options: filtersOptions = {},
+  migrationRepository,
 }: ModuleInput<FiltersSettingsOptions>) => {
   registerEvents(FILTER_EVENTS);
 
-  // Settings
-  await filtersSettings.configureSettings(filtersOptions, db);
+  filtersSettings.configureSettings();
+  dropFilterProductIdCache(migrationRepository);
 
   const { Filters, FilterTexts } = await FiltersCollection(db);
 

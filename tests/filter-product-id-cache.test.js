@@ -6,25 +6,21 @@ import { FilterDirector } from '@unchainedshop/core';
 import assert from 'node:assert';
 import test from 'node:test';
 import { setTimeout } from 'node:timers/promises';
-import { Collection } from 'mongodb';
 
 let db;
 let graphqlFetch;
 
 const FILTER_ID = 'regression-721-filter';
 
-const cacheRowIds = async () =>
-  (
-    await db
-      .collection('filter_productId_cache')
-      .find({ filterId: FILTER_ID }, { projection: { _id: 1 } })
-      .sort({ _id: 1 })
-      .toArray()
-  ).map(({ _id }) => _id);
+const stored = () => filtersSettings.getCachedProductIds(FILTER_ID);
+const storedOptions = async () => {
+  const memberships = await stored();
+  return memberships && Object.keys(memberships[1]).sort();
+};
 
 const seedFilter = async (options, updated = new Date('2020-01-01')) => {
   await db.collection('filters').deleteOne({ _id: FILTER_ID });
-  await db.collection('filter_productId_cache').deleteMany({ filterId: FILTER_ID });
+  await filtersSettings.purgeCachedProductIds(FILTER_ID);
   await db.collection('filters').insertOne({
     _id: FILTER_ID,
     key: 'regression-721-tags',
@@ -59,7 +55,7 @@ test.describe('Filter: product id cache invalidation', () => {
     graphqlFetch = createLoggedInGraphqlFetch(ADMIN_TOKEN);
   });
 
-  test('drops the cache row of an option that is no longer part of the filter', async () => {
+  test('drops an option that is no longer part of the filter', async () => {
     await seedFilter(['offerable', 'occasion']);
     await filtersSettings.setCachedProductIds(
       FILTER_ID,
@@ -67,17 +63,13 @@ test.describe('Filter: product id cache invalidation', () => {
       { offerable: ['p1'], occasion: ['p2'] },
       1,
     );
-    assert.deepStrictEqual(await cacheRowIds(), [
-      `${FILTER_ID}:`,
-      `${FILTER_ID}:occasion`,
-      `${FILTER_ID}:offerable`,
-    ]);
+    assert.deepStrictEqual(await storedOptions(), ['occasion', 'offerable']);
 
     // `occasion` gets retired, so the next invalidation no longer carries it
     await db.collection('filters').updateOne({ _id: FILTER_ID }, { $set: { options: ['offerable'] } });
     await filtersSettings.setCachedProductIds(FILTER_ID, ['p1'], { offerable: ['p1'] }, 2);
 
-    assert.deepStrictEqual(await cacheRowIds(), [`${FILTER_ID}:`, `${FILTER_ID}:offerable`]);
+    assert.deepStrictEqual(await storedOptions(), ['offerable']);
   });
 
   test('stops resolving a retired option value instead of returning its frozen product ids', async () => {
@@ -115,51 +107,19 @@ test.describe('Filter: product id cache invalidation', () => {
     // only now does the rebuild that started before it get round to writing
     await filtersSettings.setCachedProductIds(FILTER_ID, ['p1', 'p2'], { a: ['p1'], b: ['p2'] }, older);
 
-    assert.deepStrictEqual(await cacheRowIds(), [
-      `${FILTER_ID}:`,
-      `${FILTER_ID}:a`,
-      `${FILTER_ID}:b`,
-      `${FILTER_ID}:c`,
-    ]);
+    assert.deepStrictEqual(await storedOptions(), ['a', 'b', 'c']);
     assert.deepStrictEqual(await resolve('c'), ['p3']);
-    const base = await db
-      .collection('filter_productId_cache')
-      .findOne({ filterId: FILTER_ID, filterOptionValue: null });
-    assert.deepStrictEqual([...base.productIds].sort(), ['p1', 'p2', 'p3']);
+    const [allProductIds] = await stored();
+    assert.deepStrictEqual([...allProductIds].sort(), ['p1', 'p2', 'p3']);
   });
 
-  test('rebuilding an unchanged cache never trips a duplicate-key error in mongod', async () => {
+  test('rebuilding an unchanged filter writes nothing', async () => {
     await seedFilter(['a']);
     const rebuild = () => filtersSettings.setCachedProductIds(FILTER_ID, ['p1'], { a: ['p1'] }, 1);
-    // A guarded upsert that finds nothing to match tries to insert the _id again. The backend
-    // used to swallow the resulting E11000, but mongod had already logged it - and stable
-    // catalogs are rebuilt all day long. So the write itself must not raise for unchanged rows.
-    const raised = [];
-    const original = Collection.prototype.updateOne;
-    Collection.prototype.updateOne = async function updateOneSpy(...args) {
-      try {
-        return await original.apply(this, args);
-      } catch (e) {
-        if (this.collectionName === 'filter_productId_cache') raised.push(e?.code);
-        throw e;
-      }
-    };
 
-    try {
-      await rebuild();
-      await rebuild();
-      await rebuild();
-    } finally {
-      Collection.prototype.updateOne = original;
-    }
-
-    assert.deepStrictEqual(raised, []);
-    assert.deepStrictEqual(await cacheRowIds(), [`${FILTER_ID}:`, `${FILTER_ID}:a`]);
-    const row = await db
-      .collection('filter_productId_cache')
-      .findOne({ filterId: FILTER_ID, filterOptionValue: 'a' });
-    assert.deepStrictEqual(row.productIds, ['p1']);
-    assert.strictEqual(row.computedAt, 1);
+    assert.strictEqual(await rebuild(), 1);
+    assert.strictEqual(await rebuild(), 0);
+    assert.deepStrictEqual(await stored(), [['p1'], { a: ['p1'] }]);
   });
 
   test('a key rename is caught even though the option values are unchanged', async () => {
@@ -181,28 +141,31 @@ test.describe('Filter: product id cache invalidation', () => {
       older,
     );
 
-    const row = await db
-      .collection('filter_productId_cache')
-      .findOne({ filterId: FILTER_ID, filterOptionValue: 'a' });
-    assert.deepStrictEqual(row.productIds, ['from-new-key']);
+    const [, { a }] = await stored();
+    assert.deepStrictEqual(a, ['from-new-key']);
   });
 
   test('carries the filter generation through invalidateProductIdCache', async () => {
     await seedFilter(['a'], new Date('2020-06-01'));
     const filter = await db.collection('filters').findOne({ _id: FILTER_ID });
     await FilterDirector.invalidateProductIdCache(filter, getTestPlatform().unchainedAPI);
+    const generation = new Date('2020-06-01').getTime();
 
-    const row = await db
-      .collection('filter_productId_cache')
-      .findOne({ filterId: FILTER_ID, filterOptionValue: null });
-    assert.strictEqual(row.computedAt, new Date('2020-06-01').getTime());
+    assert.strictEqual(
+      await filtersSettings.setCachedProductIds(FILTER_ID, ['older'], { a: ['older'] }, generation - 1),
+      0,
+    );
+    assert.strictEqual(
+      await filtersSettings.setCachedProductIds(FILTER_ID, ['newer'], { a: ['newer'] }, generation + 1),
+      1,
+    );
   });
 
   test('drops every cache row of a deleted filter, including a late invalidation', async () => {
     await seedFilter(['a', 'b']);
     const snapshot = await db.collection('filters').findOne({ _id: FILTER_ID });
     await filtersSettings.setCachedProductIds(FILTER_ID, ['p1', 'p2'], { a: ['p1'], b: ['p2'] }, 1);
-    assert.strictEqual((await cacheRowIds()).length, 3);
+    assert.deepStrictEqual(await storedOptions(), ['a', 'b']);
 
     const { data: { removeFilter } = {} } = await graphqlFetch({
       query: /* GraphQL */ `
@@ -215,7 +178,7 @@ test.describe('Filter: product id cache invalidation', () => {
       variables: { filterId: FILTER_ID },
     });
     assert.strictEqual(removeFilter._id, FILTER_ID);
-    assert.deepStrictEqual(await cacheRowIds(), []);
+    assert.strictEqual(await stored(), null);
 
     // An invalidation already in flight when the filter got deleted must not rebuild the cache
     // of something that no longer exists.
@@ -226,7 +189,7 @@ test.describe('Filter: product id cache invalidation', () => {
     } finally {
       FilterDirector.buildProductIdMap = original;
     }
-    assert.deepStrictEqual(await cacheRowIds(), []);
+    assert.strictEqual(await stored(), null);
   });
 
   test('a retired option stops resolving immediately, without waiting out the memo', async () => {
@@ -327,7 +290,7 @@ test.describe('Filter: product id cache invalidation', () => {
       variables: { filterId: FILTER_ID, filterOptionValue: 'retire' },
     });
 
-    assert.deepStrictEqual(await cacheRowIds(), [`${FILTER_ID}:`, `${FILTER_ID}:keep`]);
+    assert.deepStrictEqual(await storedOptions(), ['keep']);
     assert.deepStrictEqual(await resolve('retire'), []);
   });
 });

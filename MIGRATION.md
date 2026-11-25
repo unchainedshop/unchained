@@ -26,6 +26,8 @@ Administrators who were impersonating a user at upgrade time must start a new im
 
 `memoizeWithTTL` is removed from `@unchainedshop/utils`. Use `cached(name, fn, { ttl, cacheKey })` from `@unchainedshop/cache`: `cacheKey` receives the arguments like `fn` instead of an array, and `await cached.invalidate(...args)` replaces `delete(key)` and `clear()`, also on `allProviders` of the payment, delivery and warehousing modules. Running more than one instance requires Redis, see the [Redis setup](packages/cache/README.md#redis).
 
+The filters and assortments modules no longer accept `setCachedProductIds`, `getCachedProductIds` and `purgeCachedProductIds`: their product ids live in the cache adapter, in memory or in Redis with `setCacheAdapter(createRedisCache())`, so a custom store becomes a custom `CacheAdapter`. A migration drops the `filter_productId_cache` and `assortment_productId_cache` collections; worker instances rebuild both stores at startup, and a search that finds nothing rebuilds the missing entry.
+
 ## graphql-yoga 6
 
 `@unchainedshop/api` requires `graphql-yoga` 6: `npm install graphql-yoga@^6`. Yoga options you pass to `startPlatform` change with it: `createGraphQLError` is gone (use `new GraphQLError`), envelop plugins come from `graphql-yoga` or `@envelop/core` 6, and if you set `logging` yourself, yoga's `Logger` throws on any `LOG_LEVEL` other than lowercase `trace`, `debug`, `info`, `warn` or `error` (Unchained's own logging is unaffected). GraphQL request bodies above 25 MB now get `413` unless you raise `maxRequestBodySize`.

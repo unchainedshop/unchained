@@ -1,36 +1,32 @@
 import { slugify as defaultSlugify, type Tree } from '@unchainedshop/utils';
+import { stored } from '@unchainedshop/cache';
 import zipTreeByDeepness from './utils/tree-zipper/zipTreeByDeepness.ts';
-import makeMongoDBCache from './product-cache/mongodb.ts';
-import { mongodb } from '@unchainedshop/mongodb';
 
-export interface AssortmentsSettings {
+const createProductIdStore = () => {
+  const productIds = stored<string[]>('assortment-product-ids');
+  return {
+    setCachedProductIds: async (assortmentId: string, assortmentProductIds: string[]) =>
+      (await productIds.set(assortmentId, assortmentProductIds)) ? 1 : 0,
+    getCachedProductIds: (assortmentId: string, build?: () => Promise<{ value: string[] }>) =>
+      productIds.get(assortmentId, build),
+  };
+};
+
+export type AssortmentsSettingsOptions = Partial<{
   zipTree: (data: Tree<string>) => string[];
   slugify: (title: string) => string;
-  setCachedProductIds: (assortmentId: string, productIds: string[]) => Promise<number>;
-  getCachedProductIds: (assortmentId: string) => Promise<string[] | undefined>;
-  configureSettings: (options: AssortmentsSettingsOptions, db: mongodb.Db) => void;
-}
+}>;
 
-export type AssortmentsSettingsOptions = Omit<Partial<AssortmentsSettings>, 'configureSettings'>;
-
-export const assortmentsSettings: AssortmentsSettings = {
-  setCachedProductIds: () => Promise.resolve(0),
-  getCachedProductIds: () => Promise.resolve(undefined),
+export const assortmentsSettings = {
+  ...createProductIdStore(),
   zipTree: zipTreeByDeepness,
   slugify: defaultSlugify,
-  configureSettings: async (
-    {
-      setCachedProductIds,
-      getCachedProductIds,
-      zipTree,
-      slugify,
-    }: Partial<Omit<AssortmentsSettingsOptions, 'configureSettings'>>,
-    db: mongodb.Db,
-  ) => {
-    const defaultCache = await makeMongoDBCache(db);
-    assortmentsSettings.zipTree = zipTree || zipTreeByDeepness;
-    assortmentsSettings.slugify = slugify || defaultSlugify;
-    assortmentsSettings.setCachedProductIds = setCachedProductIds || defaultCache.setCachedProductIds;
-    assortmentsSettings.getCachedProductIds = getCachedProductIds || defaultCache.getCachedProductIds;
+  configureSettings: ({ zipTree, slugify }: AssortmentsSettingsOptions) => {
+    Object.assign(assortmentsSettings, createProductIdStore(), {
+      zipTree: zipTree || zipTreeByDeepness,
+      slugify: slugify || defaultSlugify,
+    });
   },
 };
+
+export type AssortmentsSettings = typeof assortmentsSettings;

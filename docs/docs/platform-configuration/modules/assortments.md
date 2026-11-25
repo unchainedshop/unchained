@@ -12,29 +12,15 @@ The assortments module manages product categorization, hierarchical structures, 
 ## Configuration Options
 
 ```typescript
-export interface AssortmentsSettingsOptions {
-  getCachedProductIds?: (
-    assortmentId: string,
-  ) => Promise<undefined | string[]>;
-
-  setCachedProductIds?: (
-    assortmentId: string,
-    productIds: string[],
-  ) => Promise<number>;
-
-  slugify?: (title: string) => string;
-
-  zipTree?: (data: Tree<string>) => string[];
-}
+export type AssortmentsSettingsOptions = Partial<{
+  slugify: (title: string) => string;
+  zipTree: (data: Tree<string>) => string[];
+}>;
 ```
 
 ### Default Slugifier
 
 - [slugify](https://github.com/unchainedshop/unchained/blob/master/packages/utils/src/slugify.ts)
-
-### Default Caching Implementation
-
-- [mongodb](https://github.com/unchainedshop/unchained/blob/master/packages/core-assortments/src/product-cache/mongodb.ts)
 
 ### Built-in Tree Zippers
 
@@ -103,11 +89,7 @@ This produces sequential ordering:
 
 ### Cache Integration
 
-After calculating the product order, the system calls `setCachedProductIds` to store the result. This cached data is retrieved via `getCachedProductIds` and powers the `Assortment.searchProducts` GraphQL field with default sorting.
-
-:::warning
-If you customize `setCachedProductIds`, ensure you also customize `getCachedProductIds`.
-:::
+The calculated product order is kept by the [cache adapter](https://github.com/unchainedshop/unchained/blob/master/packages/cache/README.md), in memory or in Redis when it is configured, and powers the `Assortment.searchProducts` GraphQL field with default sorting. It is rebuilt when the assortment, its links or its products change, and an assortment search that finds no entry builds it, stores it and only then answers.
 
 ## Events
 

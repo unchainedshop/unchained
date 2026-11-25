@@ -118,7 +118,7 @@ Foundation utilities used across all layers:
 |---------|-------------|
 | `@unchainedshop/mongodb` | Database lifecycle, queries, migrations |
 | `@unchainedshop/events` | Event emitter with pluggable backends |
-| `@unchainedshop/cache` | In-memory cache layer, invalidated on all instances through Redis |
+| `@unchainedshop/cache` | Cache layer in memory or Redis |
 | `@unchainedshop/logger` | High-performance logging |
 | `@unchainedshop/utils` | Common utilities and base classes |
 | `@unchainedshop/roles` | Role-based access control (RBAC) |

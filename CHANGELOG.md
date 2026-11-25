@@ -21,9 +21,10 @@
 ### Breaking
 - **Order and account mails are queued by the core services** (`@unchainedshop/core`, `@unchainedshop/core-users`, `@unchainedshop/platform`): no more event subscribers; account mails go through `services.users.createUser`, `sendResetPasswordEmail` and `sendVerificationEmail`, see MIGRATION.md.
 - **`memoizeWithTTL` is removed** (`@unchainedshop/utils`): use `cached()` from `@unchainedshop/cache`, see MIGRATION.md.
+- **The product ids of filters and assortments live in the cache adapter** (`@unchainedshop/core-filters`, `@unchainedshop/core-assortments`): the module options `setCachedProductIds`, `getCachedProductIds` and `purgeCachedProductIds` are removed and a migration drops the `filter_productId_cache` and `assortment_productId_cache` collections, see MIGRATION.md.
 
 ### Improvements
-- **One cache layer for the expiring caches** (`@unchainedshop/cache`): values stay in the memory of each instance; with `setCacheInvalidation(createRedisInvalidation())` a change, for example of the payment, delivery and warehousing providers, drops the cached value on all instances at once.
+- **One cache layer** (`@unchainedshop/cache`): expiring caches stay in the memory of each instance and derived data lives in the cache adapter, in memory or in Redis with `setCacheAdapter(createRedisCache())`, which also drops changed values on all instances at once.
 
 ### Fixed
 - **Users created without a password or passkey get the enrollment link** (`@unchainedshop/core`, `@unchainedshop/api`): `enrollUser` and the MCP user tools mailed the email verification link, the MCP `enrollUser` tool both; see MIGRATION.md for identity provider logins.

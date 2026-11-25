@@ -201,7 +201,11 @@ export const FilterDirector: IFilterDirector = {
     unchainedAPI: { modules: Modules },
   ): Promise<ReadonlySet<string>> {
     const [allProductIds, keyToProductIdMap]: [string[], Record<string, string[]>] =
-      (!forceLiveCollection && (await filtersSettings.getCachedProductIds(filter._id))) ||
+      (!forceLiveCollection &&
+        (await filtersSettings.getCachedProductIds(filter._id, async () => ({
+          value: await this.buildProductIdMap(filter, unchainedAPI),
+          generation: filterCacheGeneration(filter),
+        })))) ||
       (await this.buildProductIdMap(filter, unchainedAPI));
 
     const filteredKeys = unchainedAPI.modules.filters.parse(

@@ -2,6 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import { after } from 'node:test';
 import { parseSetCookie } from 'cookie';
 import { Collection } from 'mongodb';
+import { createMemoryCache, setCacheAdapter } from '@unchainedshop/cache';
 import {
   initializeTestPlatform,
   shutdownTestPlatform,
@@ -60,6 +61,7 @@ export const setupDatabase = async () => {
 
   const collections = await db.collections();
   await Promise.all(collections.map(async (collection) => collection.deleteMany({})));
+  setCacheAdapter(createMemoryCache());
 
   await seedLocaleData(db);
   await seedUsers(db);

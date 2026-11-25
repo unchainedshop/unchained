@@ -3,7 +3,7 @@
 
 # @unchainedshop/cache
 
-Cache layer of the Unchained Engine. The engine's expiring caches go through `cached()`, which keeps its values in the memory of each engine instance. With Redis, an invalidation on one instance also drops the value on all other instances. The product id stores of filters and assortments are not caches in this sense; they stay in MongoDB, replaceable through their module options.
+Cache layer of the Unchained Engine. `cached()` keeps the results of a function in the memory of each engine instance. `stored()` keeps derived data, like the product ids of filters and assortments, in the cache adapter: in memory by default, in Redis when it is configured. With Redis, an invalidation on one instance also drops the value on all other instances. Running more than one instance requires Redis.
 
 ## Installation
 
@@ -14,26 +14,33 @@ npm install @unchainedshop/cache
 ## Usage
 
 ```typescript
-import { cached } from '@unchainedshop/cache';
+import { cached, stored } from '@unchainedshop/cache';
 
 const allProviders = cached('payment-providers', () => PaymentProviders.find().toArray());
-
 await allProviders(); // loads and caches
 await allProviders.invalidate(); // after a change
+
+const memberships = stored<string[]>('assortment-product-ids');
+await memberships.get(assortmentId, async () => ({ value: await buildProductIds(assortmentId) }));
+await memberships.set(assortmentId, productIds);
+await memberships.delete(assortmentId);
 ```
 
-Concurrent calls share one load, resolved `null` is cached, rejections are not. `ttl` defaults to one minute in production and to no caching otherwise. With `cacheKey: (...args) => string` a cache keeps one entry per key and `invalidate(...args)` drops that entry. Every caller gets the cached value itself, so callers must not change it.
+`cached()`: concurrent calls share one load, resolved `null` is cached, rejections are not. `ttl` defaults to one minute in production and to no caching otherwise. With `cacheKey: (...args) => string` a cache keeps one entry per key and `invalidate(...args)` drops that entry. Every caller gets the cached value itself, so callers must not change it.
+
+`stored()`: values are JSON and have no expiry; each instance keeps the ones it read for `ttl` and drops them as soon as any instance writes or deletes them. `get(id, build)` builds a missing value, stores it and returns it, and concurrent calls wait for the same build. `set(id, value, generation)` writes nothing if a newer generation or the same value is already stored, and returns whether it wrote.
 
 | Export | Description |
 |--------|-------------|
-| `cached(name, fn, { ttl?, cacheKey? })` | Caches the results of `fn` for `ttl` milliseconds |
-| `setCacheInvalidation(adapter)` / `getCacheInvalidation()` | How invalidations reach the other instances; without an adapter they stay on the instance |
-| `createRedisInvalidation(options)` from `@unchainedshop/cache/redis` | Invalidations through Redis pub/sub |
-| `CacheInvalidation` | Interface for custom adapters: `publish(key)`, `subscribe({ drop, dropAll })`, optional `shutdown` |
+| `cached(name, fn, { ttl?, cacheKey? })` | Caches the results of `fn` in each instance |
+| `stored(name, { ttl? })` | Keeps derived values in the cache adapter |
+| `setCacheAdapter(adapter)` / `getCacheAdapter()` | The adapter, `createMemoryCache()` by default |
+| `createRedisCache(options)` from `@unchainedshop/cache/redis` | Redis adapter |
+| `CacheAdapter` | Interface for custom adapters: `publish(key)`, `subscribe({ drop, dropAll })`, `get(key)`, `set(key, json, generation)`, `delete(key)`, optional `shutdown` |
 
 ## What the engine caches
 
-The payment, delivery and warehousing provider lists, the language, country and currency lists, the product ids of each filter and the FIDO metadata of WebAuthn authenticators. Running more than one instance requires Redis: without it, a change on one instance would only reach the others when their entry expires.
+With `cached()`, in each instance: the payment, delivery and warehousing provider lists, the language, country and currency lists and the FIDO metadata of WebAuthn authenticators. With `stored()`, in the adapter: the product ids of each filter and each assortment. Worker instances rebuild both stores at startup.
 
 ## Redis
 
@@ -42,20 +49,20 @@ npm install @redis/client
 ```
 
 ```typescript
-import { setCacheInvalidation } from '@unchainedshop/cache';
-import { createRedisInvalidation } from '@unchainedshop/cache/redis';
+import { setCacheAdapter } from '@unchainedshop/cache';
+import { createRedisCache } from '@unchainedshop/cache/redis';
 
-setCacheInvalidation(createRedisInvalidation());
+setCacheAdapter(createRedisCache());
 await startPlatform({ ... });
 ```
 
-`invalidate()` publishes the key on a channel and every instance drops its value. Values never leave the process, so reads stay as fast as without Redis and cached values need not be JSON. Without a `client`, the adapter connects to `REDIS_HOST` (default `localhost`) and `REDIS_PORT` (`6379`).
+Without a `client`, the adapter connects to `REDIS_HOST` (default `localhost`) and `REDIS_PORT` (`6379`).
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `client` | from the variables above | A `@redis/client` client, sentinel or cluster, connected or not; the adapter subscribes through `client.duplicate()` |
-| `channel` | `unchained:cache` | Pub/sub channel of the invalidations |
-| `timeout` | `250` | Milliseconds after which a publish counts as failed |
+| `client` | from the variables above | A `@redis/client` client, sentinel or cluster, connected or not; invalidations arrive through `client.duplicate()` |
+| `keyPrefix` | `unchained:` | Prefix of the stored keys; invalidations go over the channel `<keyPrefix>invalidations` |
+| `timeout` | `250` | Milliseconds after which a command counts as failed |
 
 `startPlatform` closes both connections on shutdown.
 
@@ -66,8 +73,8 @@ await startPlatform({ ... });
    ```typescript
    import { createSentinel } from '@redis/client';
 
-   setCacheInvalidation(
-     createRedisInvalidation({
+   setCacheAdapter(
+     createRedisCache({
        client: createSentinel({
          name: 'unchained',
          sentinelRootNodes: [
@@ -82,14 +89,15 @@ await startPlatform({ ... });
 
    `createCluster({ rootNodes })` works the same way. For TLS and ACL users pass `createClient({ url: 'rediss://user:password@redis.example:6380' })`.
 
-2. **Give every environment (staging, a second shop) its own `channel` or its own Redis**: pub/sub ignores the database number, so instances on the same channel drop each other's values.
+2. **Give every environment (staging, a second shop) its own `keyPrefix` or its own Redis.** Instances with the same prefix share their stored values and drop each other's cached ones.
 
-3. **Redis only carries invalidations.** Nothing is stored in Redis, so it needs no persistence, memory limit or eviction policy for the cache.
+3. **Size Redis for the stored product ids, without persistence.** Every value can be rebuilt from MongoDB, and a read that finds nothing rebuilds it before it answers, so Redis needs no `appendonly` or snapshots, and `maxmemory-policy allkeys-lru` may evict stored values.
 
 Limits:
 
 - An invalidation published while Redis is unreachable does not reach the other instances; they keep their value until it expires. A failed publish is logged as a warning.
 - When the subscription of an instance connects again, the instance drops all its cached values, since it may have missed invalidations in between.
+- While Redis is unreachable, filter and assortment reads that are not cached in the instance are built from MongoDB on every request.
 
 ## License
 
