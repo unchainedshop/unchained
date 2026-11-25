@@ -57,14 +57,6 @@ export const configureCurrenciesModule = async ({ db }: ModuleInput<Record<strin
   return {
     allCurrencies,
 
-    findCachedCurrency: async (isoCode: string) => {
-      const code = isoCode.toUpperCase();
-      return (
-        (await allCurrencies()).find((currency) => currency.isoCode === code) ??
-        Currencies.findOne({ isoCode: code })
-      );
-    },
-
     findCurrency: async (
       params:
         | {

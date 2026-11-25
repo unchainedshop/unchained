@@ -84,7 +84,7 @@ mutation SetMultiCurrencyPrices {
 }
 ```
 
-Amounts are integers in the currency's minor unit, set by `decimals`: 4999 is CHF 49.99, 5900 is JPY 5,900. A new currency gets its ISO 4217 minor unit unless you pass `decimals`, codes that aren't ISO (BTC, ETH) must pass it, and it can't change once set. Amounts use at most 9 decimals, so `decimals: 18` stores 1 ETH as 1000000000.
+Amounts are integers in the currency's minor unit, set by `decimals`: 4999 is CHF 49.99, 5900 is JPY 5,900. A new currency gets its ISO 4217 minor unit unless you pass `decimals`, codes that aren't ISO (BTC, ETH) must pass it, and updates can't change it. To fix a wrong value, remove the currency and create it again before it has amounts. Amounts use at most 9 decimals, so `decimals: 18` stores 1 ETH as 1000000000.
 
 ## Exchange Rates
 

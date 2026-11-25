@@ -1,6 +1,11 @@
+import type { Currency } from '@unchainedshop/core-currencies';
+import { currencyDecimals } from '@unchainedshop/utils';
 import type { Context } from '../../../context.ts';
 import { CountryNotFoundError, CurrencyNotFoundError, LanguageNotFoundError } from '../../../errors.ts';
 import type { LocalizationType, LocalizationModuleConfig } from './schemas.ts';
+
+const withAmountDecimals = (currency: Currency | null) =>
+  currency && { ...currency, decimals: currencyDecimals(currency.decimals) };
 
 export const getLocalizationsConfig = (
   context: Context,
@@ -26,8 +31,9 @@ export const getLocalizationsConfig = (
         entityName: 'currency',
         idField: 'currencyId',
         existsMethod: modules.currencies.currencyExists,
-        findMethod: modules.currencies.findCurrency,
-        findMultipleMethod: modules.currencies.findCurrencies,
+        findMethod: async (params) => withAmountDecimals(await modules.currencies.findCurrency(params)),
+        findMultipleMethod: async (params) =>
+          (await modules.currencies.findCurrencies(params)).map(withAmountDecimals),
       };
     case 'LANGUAGE':
       return {

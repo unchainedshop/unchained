@@ -34,6 +34,10 @@ The filters and assortments modules no longer accept `setCachedProductIds`, `get
 
 `forceLiveCollection` is removed from `services.filters.searchProducts`, `searchAssortments`, `loadFilters`, `loadFilterOptions` and `modules.assortments.findProductIds`. To search the products of an assortment, pass `assortmentId` (and `ignoreChildAssortments`) to `services.filters.searchProducts` instead of its product and filter ids.
 
+## Currency decimals
+
+A new currency gets the ISO 4217 minor unit of its code unless `decimals` is given, and codes that aren't ISO 4217 must give it, so seeds that create currencies like BTC or ETH with `modules.currencies.create` pass `decimals`. `decimals` is an integer from 0 to 18 and updates can't change it (`CurrencyDecimalsError`); removing a currency and creating it again sets new decimals without converting the amounts stored in that code. `Currency.decimals`, the MCP localization tool and the MCP currencies resource return the precision the amounts are stored with, at most 9. `getDecimals` from `@unchainedshop/core-products` is `currencyDecimals` from `@unchainedshop/utils`.
+
 ## graphql-yoga 6
 
 `@unchainedshop/api` requires `graphql-yoga` 6: `npm install graphql-yoga@^6`. Yoga options you pass to `startPlatform` change with it: `createGraphQLError` is gone (use `new GraphQLError`), envelop plugins come from `graphql-yoga` or `@envelop/core` 6, and if you set `logging` yourself, yoga's `Logger` throws on any `LOG_LEVEL` other than lowercase `trace`, `debug`, `info`, `warn` or `error` (Unchained's own logging is unaffected). GraphQL request bodies above 25 MB now get `413` unless you raise `maxRequestBodySize`.
