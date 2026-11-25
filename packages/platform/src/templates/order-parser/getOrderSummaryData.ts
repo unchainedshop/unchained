@@ -1,8 +1,7 @@
 import type { Order } from '@unchainedshop/core-orders';
 import { type UnchainedCore, OrderPricingSheet, OrderPricingRowCategory } from '@unchainedshop/core';
-import { ch, currencyDecimals } from '@unchainedshop/utils';
-
-type PriceFormatter = (price: { amount: number; currencyCode: string; decimals: number }) => string;
+import { ch } from '@unchainedshop/utils';
+import { orderPriceFormatter, type PriceFormatter } from './orderPriceFormatter.ts';
 
 export const getOrderSummaryData = async (
   order: Order,
@@ -10,11 +9,8 @@ export const getOrderSummaryData = async (
   context: UnchainedCore,
 ) => {
   const { modules } = context;
-  const { useNetPrice, format = (price) => ch.priceToString({ ...price, locale: params?.locale }) } =
-    params || {};
-  const currency = await modules.currencies.findCurrency({ isoCode: order.currencyCode });
-  const formatPrice = (price: { amount: number; currencyCode: string }) =>
-    format({ ...price, decimals: currencyDecimals(currency?.decimals) });
+  const { useNetPrice } = params || {};
+  const formatPrice = await orderPriceFormatter(order, params, context);
   const orderDelivery =
     order.deliveryId &&
     (await modules.orders.deliveries.findDelivery({
