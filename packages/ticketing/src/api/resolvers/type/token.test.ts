@@ -113,15 +113,14 @@ test('ticket events expose their own and their effective sale rules and the over
     _id: 'show',
     tags: ['ticket-production'],
     meta: { saleRules: { onSale: true, salesStart: '2026-10-01T08:00:00.000Z', maxPerOrder: 6 } },
+    proxy: { assignments: [{ productId: 'performance', vector: {} }] },
   };
-  let lookups = 0;
   const context = {
-    modules: {
-      products: {
-        firstActiveProductProxy: async (productId: string) => {
-          lookups += 1;
+    loaders: {
+      productProxiesLoader: {
+        load: async ({ productId }: { productId: string }) => {
           assert.equal(productId, 'performance');
-          return production;
+          return [{ _id: 'bundle', bundleItems: [{ productId: 'performance' }] }, production];
         },
       },
     },
@@ -143,9 +142,7 @@ test('ticket events expose their own and their effective sale rules and the over
     salesEnd: null,
     maxPerOrder: 2,
   });
-  // The production is looked up once per request
-  await TicketEvent.saleRules(event, {}, context);
-  assert.equal(lookups, 1);
+  assert.equal(await TicketEvent.productionId(event, {} as never, context), 'show');
   assert.deepEqual(TicketEvent.overridden(event), ['location']);
   assert.deepEqual(TicketEvent.overridden(TokenizedProduct.event({ _id: 'bare' } as any)), []);
 });

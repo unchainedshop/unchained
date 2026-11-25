@@ -24,4 +24,5 @@ export default (unchainedAPI: UnchainedCore) =>
 
       return queries.map((q) => textsMap[q.locale + q.assortmentMediaId]);
     },
+    { cache: false },
   );

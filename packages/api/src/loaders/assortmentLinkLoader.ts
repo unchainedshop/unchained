@@ -29,4 +29,5 @@ export default (unchainedAPI: UnchainedCore) =>
         return assortmentLinkMap[q.parentAssortmentId][0];
       });
     },
+    { cache: false },
   );

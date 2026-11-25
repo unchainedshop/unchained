@@ -23,16 +23,13 @@ export const toSaleRulesOutput = ({ onSale, salesStart, salesEnd, maxPerOrder }:
   maxPerOrder: maxPerOrder ?? null,
 });
 
-const proxiesByRequest = new WeakMap<Context, Map<string, Promise<Product | null>>>();
-
-// Loads the production of a performance once per request.
-const getProxyOnce = (product: Product, context: Context) => {
-  if (!proxiesByRequest.has(context)) proxiesByRequest.set(context, new Map());
-  const proxies = proxiesByRequest.get(context)!;
-  if (!proxies.has(product._id)) {
-    proxies.set(product._id, context.modules.products.firstActiveProductProxy(product._id));
-  }
-  return proxies.get(product._id)!;
+const getProduction = async (product: Product, context: Context) => {
+  const proxies = await context.loaders.productProxiesLoader.load({ productId: product._id });
+  return (
+    proxies.find((proxy) =>
+      proxy.proxy?.assignments?.some((assignment) => assignment.productId === product._id),
+    ) ?? null
+  );
 };
 
 export const TokenizedProduct = {
@@ -55,7 +52,7 @@ export const TicketEvent = {
   async categoryTitle(product: Product, { forceLocale }: { forceLocale?: string }, context: Context) {
     const title = await findTicketCategoryTitle(product, context, {
       locale: forceLocale ? new Intl.Locale(forceLocale) : context.locale,
-      getProxy: () => getProxyOnce(product, context),
+      getProxy: () => getProduction(product, context),
     });
     return title ?? null;
   },
@@ -66,14 +63,14 @@ export const TicketEvent = {
   async saleRules(product: Product, _params: never, context: Context) {
     const rules = await getDefaultTicketSaleRules({
       product,
-      getProxy: () => getProxyOnce(product, context),
+      getProxy: () => getProduction(product, context),
     });
     return toSaleRulesOutput(rules);
   },
   overridden: (product: Product): string[] =>
     Array.isArray(product.meta?.overridden) ? product.meta.overridden : [],
   productionId: async (product: Product, _params: never, context: Context) =>
-    (await getProxyOnce(product, context))?._id ?? null,
+    (await getProduction(product, context))?._id ?? null,
   available: (
     product: Product,
     _params: never,
