@@ -44,6 +44,7 @@ import { updateEnrollmentPlanService } from './updateEnrollmentPlan.ts';
 import { activateEnrollmentService } from './activateEnrollment.ts';
 import { terminateEnrollmentService } from './terminateEnrollment.ts';
 import { invalidateFilterCacheService } from './invalidateFilterCache.ts';
+import { warmFilterCacheService } from './warmFilterCache.ts';
 import { fulfillQuotationService } from './fulfillQuotation.ts';
 import { processQuotationService } from './processQuotation.ts';
 import { proposeQuotationService } from './proposeQuotation.ts';
@@ -231,6 +232,7 @@ export default function initServices(modules: Modules, customServices: CustomSer
       searchAssortments: searchAssortmentsService as Bound<typeof searchAssortmentsService>,
       searchProducts: searchProductsService as Bound<typeof searchProductsService>,
       invalidateFilterCache: invalidateFilterCacheService as Bound<typeof invalidateFilterCacheService>,
+      warmFilterCache: warmFilterCacheService as Bound<typeof warmFilterCacheService>,
       loadFilters: loadFiltersService as Bound<typeof loadFiltersService>,
       loadFilterOptions: loadFilterOptionsService as Bound<typeof loadFilterOptionsService>,
       removeFilter: removeFilterService as Bound<typeof removeFilterService>,

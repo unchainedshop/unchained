@@ -26,6 +26,7 @@
 
 ### Improvements
 - **One cache layer** (`@unchainedshop/cache`): expiring caches stay in the memory of each instance and derived data lives in the cache adapter, in memory or in Redis with `setCacheAdapter(createRedisCache())`, which also drops changed values on all instances at once.
+- **Product changes reach filtered search** (`@unchainedshop/plugins`): the new `INVALIDATE_FILTER_CACHE` worker of the base preset rebuilds the filters every 10 minutes when products changed. Worker instances build only missing filter and assortment entries at startup, and deleted assortments lose theirs.
 
 ### Fixed
 - **Users created without a password or passkey get the enrollment link** (`@unchainedshop/core`, `@unchainedshop/api`): `enrollUser` and the MCP user tools mailed the email verification link, the MCP `enrollUser` tool both; see MIGRATION.md for identity provider logins.

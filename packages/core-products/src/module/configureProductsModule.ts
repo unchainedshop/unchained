@@ -342,6 +342,14 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
       return !!productCount;
     },
 
+    changedSince: async (date: Date) =>
+      Boolean(
+        await Products.countDocuments(
+          { $or: [{ updated: { $gt: date } }, { created: { $gt: date } }] },
+          { limit: 1 },
+        ),
+      ),
+
     isActive: (product: Product) => {
       return product.status === ProductStatus.ACTIVE;
     },

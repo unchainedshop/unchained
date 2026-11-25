@@ -52,6 +52,10 @@ export type IFilterDirector = IBaseDirector<IFilterAdapter> & {
     filter: Filter,
     unchainedAPI: { modules: Modules },
   ) => Promise<[string[], Record<string, string[]>]>;
+  cachedProductIdMap: (
+    filter: Filter,
+    unchainedAPI: { modules: Modules },
+  ) => Promise<[string[], Record<string, string[]>]>;
   /* The Set can be shared with other callers and later searches: intersect it, never change it. */
   filterProductIds: (
     filter: Filter,
@@ -195,18 +199,21 @@ export const FilterDirector: IFilterDirector = {
     return [allProductIds, productIdsMap];
   },
 
+  async cachedProductIdMap(filter: Filter, unchainedAPI: { modules: Modules }) {
+    return (await filtersSettings.getCachedProductIds(filter._id, async () => ({
+      value: await this.buildProductIdMap(filter, unchainedAPI),
+      generation: filterCacheGeneration(filter),
+    })))!;
+  },
+
   async filterProductIds(
     filter: Filter,
     { values, forceLiveCollection }: { values: string[]; forceLiveCollection?: boolean },
     unchainedAPI: { modules: Modules },
   ): Promise<ReadonlySet<string>> {
-    const [allProductIds, keyToProductIdMap]: [string[], Record<string, string[]>] =
-      (!forceLiveCollection &&
-        (await filtersSettings.getCachedProductIds(filter._id, async () => ({
-          value: await this.buildProductIdMap(filter, unchainedAPI),
-          generation: filterCacheGeneration(filter),
-        })))) ||
-      (await this.buildProductIdMap(filter, unchainedAPI));
+    const [allProductIds, keyToProductIdMap] = forceLiveCollection
+      ? await this.buildProductIdMap(filter, unchainedAPI)
+      : await this.cachedProductIdMap(filter, unchainedAPI);
 
     const filteredKeys = unchainedAPI.modules.filters.parse(
       filter,

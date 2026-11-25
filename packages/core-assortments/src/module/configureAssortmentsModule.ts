@@ -156,6 +156,11 @@ export const configureAssortmentsModule = async (
     return [...assortmentSet];
   };
 
+  const cachedProductIds = async (assortment: Assortment) =>
+    (await assortmentsSettings.getCachedProductIds(assortment._id, async () => ({
+      value: await buildProductIds(assortment),
+    }))) ?? [];
+
   const invalidateProductIdCache = async (
     assortment: Assortment,
     cacheOptions: { skipUpstreamTraversal: boolean } = {
@@ -210,6 +215,13 @@ export const configureAssortmentsModule = async (
     logger.debug(
       `Invalidated productId cache for ${totalInvalidatedAssortments} of ${assortments.length} base assortments`,
     );
+  };
+
+  const warmCache = async () => {
+    const assortments = await Assortments.find(
+      buildFindSelector({ includeInactive: true, includeLeaves: true }),
+    ).toArray();
+    for (const assortment of assortments) await cachedProductIds(assortment);
   };
 
   /*
@@ -280,6 +292,7 @@ export const configureAssortmentsModule = async (
       { returnDocument: 'after' },
     );
     if (!deletedAssortment) return null;
+    await assortmentsSettings.purgeCachedProductIds(assortmentId);
     if (!options?.skipInvalidation) {
       // Invalidate all assortments
       await invalidateCache({}, { skipUpstreamTraversal: true });
@@ -348,13 +361,7 @@ export const configureAssortmentsModule = async (
         return productAssignments.map(({ productId }) => productId);
       }
       if (forceLiveCollection) return buildProductIds(assortment);
-      const cachedProductIds = await assortmentsSettings.getCachedProductIds(
-        assortment._id,
-        async () => ({
-          value: await buildProductIds(assortment),
-        }),
-      );
-      return cachedProductIds ?? [];
+      return cachedProductIds(assortment);
     },
 
     children: async ({
@@ -463,6 +470,8 @@ export const configureAssortmentsModule = async (
     delete: deleteAssortment,
 
     invalidateCache,
+
+    warmCache,
 
     bulkDelete: async (
       assortmentIds: string[],

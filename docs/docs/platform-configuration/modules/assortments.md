@@ -89,7 +89,7 @@ This produces sequential ordering:
 
 ### Cache Integration
 
-The calculated product order is kept by the [cache adapter](https://github.com/unchainedshop/unchained/blob/master/packages/cache/README.md), in memory or in Redis when it is configured, and powers the `Assortment.searchProducts` GraphQL field with default sorting. It is rebuilt when the assortment, its links or its products change, and an assortment search that finds no entry builds it, stores it and only then answers.
+The calculated product order is kept by the [cache adapter](https://github.com/unchainedshop/unchained/blob/master/packages/cache/README.md), in memory or in Redis when it is configured, and powers the `Assortment.searchProducts` GraphQL field with default sorting. It is rebuilt when the assortment, its links or its products change and removed when the assortment is deleted, and an assortment search that finds no entry builds it, stores it and only then answers.
 
 ## Events
 

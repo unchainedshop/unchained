@@ -251,6 +251,7 @@ const sidebars = {
                 'plugins/workers/worker-zombie-killer',
                 'plugins/workers/worker-gc-guests',
                 'plugins/workers/worker-invalidate-carts',
+                'plugins/workers/worker-invalidate-filter-cache',
                 'plugins/workers/worker-message',
                 'plugins/workers/worker-error-notifications',
                 'plugins/workers/worker-login-code',

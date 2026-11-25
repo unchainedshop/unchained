@@ -43,6 +43,7 @@ import { BulkImportPlugin } from '../worker/bulk-import/index.ts';
 import { ZombieKillerPlugin } from '../worker/zombie-killer/index.ts';
 import { GCGuestsPlugin } from '../worker/gc-guests/index.ts';
 import { InvalidateCartsPlugin } from '../worker/invalidate-carts/index.ts';
+import { InvalidateFilterCachePlugin } from '../worker/invalidate-filter-cache/index.ts';
 import { MessagePlugin } from '../worker/message/index.ts';
 import { ExternalPlugin } from '../worker/external/index.ts';
 import { HttpRequestPlugin } from '../worker/http-request/index.ts';
@@ -99,6 +100,7 @@ export function registerBasePlugins() {
   pluginRegistry.register(ZombieKillerPlugin);
   pluginRegistry.register(GCGuestsPlugin);
   pluginRegistry.register(InvalidateCartsPlugin);
+  pluginRegistry.register(InvalidateFilterCachePlugin);
   pluginRegistry.register(MessagePlugin);
   pluginRegistry.register(ExternalPlugin);
   pluginRegistry.register(HttpRequestPlugin);

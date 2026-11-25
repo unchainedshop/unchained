@@ -9,6 +9,7 @@ const createProductIdStore = () => {
       (await productIds.set(assortmentId, assortmentProductIds)) ? 1 : 0,
     getCachedProductIds: (assortmentId: string, build?: () => Promise<{ value: string[] }>) =>
       productIds.get(assortmentId, build),
+    purgeCachedProductIds: (assortmentId: string) => productIds.delete(assortmentId),
   };
 };
 

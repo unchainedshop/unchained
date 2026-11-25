@@ -37,6 +37,15 @@ export const defaultQueueManagers: WorkQueueQueueManager[] = [
 
 export const queueWorkers: any[] = [];
 
+const warmCache = async (name: string, warm: () => Promise<void>) => {
+  try {
+    await warm();
+    logger.info(`${name} cache warmed`);
+  } catch (error) {
+    logger.warn(`${name} cache warming failed: ${error.message}`);
+  }
+};
+
 export async function setupWorkqueue({
   unchainedAPI,
   migrationRepository,
@@ -102,20 +111,9 @@ export async function setupWorkqueue({
     );
   }
 
-  // Setup filter and assortment caches
   if (!workQueueOptions?.skipInvalidationOnStartup) {
-    unchainedAPI.services.filters
-      .invalidateFilterCache()
-      .then(() => {
-        logger.info('Filter cache rebuilt');
-      })
-      .catch(logger.warn);
-    unchainedAPI.modules.assortments
-      .invalidateCache({}, { skipUpstreamTraversal: true })
-      .then(() => {
-        logger.info('Assortment cache rebuilt');
-      })
-      .catch(logger.warn);
+    warmCache('Filter', () => unchainedAPI.services.filters.warmFilterCache());
+    warmCache('Assortment', () => unchainedAPI.modules.assortments.warmCache());
   }
 }
 
