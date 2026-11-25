@@ -1,5 +1,6 @@
 export * as calculation from './calculation.ts';
 export * as ch from './ch/index.ts';
+export { formatAmount } from './format-amount.ts';
 
 export * from './locale-helpers.ts';
 export { default as objectInvert } from './object-invert.ts';
