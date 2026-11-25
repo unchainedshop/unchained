@@ -96,9 +96,18 @@ export async function formatCredit(
   { amount, currencyCode, locale }: { amount: number; currencyCode?: string; locale: Intl.Locale },
   { modules }: TicketDetailsAPI,
 ) {
-  if (!currencyCode) return (amount / 100).toFixed(2);
+  if (!currencyCode) {
+    const digits = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+    return new Intl.NumberFormat(locale.toString(), digits).format(amount / 100);
+  }
   const currency = await modules.currencies.findCurrency({ isoCode: currencyCode });
-  return formatAmount({ amount, currencyCode, decimals: currencyDecimals(currency?.decimals), locale });
+  return formatAmount({
+    amount,
+    currencyCode,
+    decimals: currencyDecimals(currency?.decimals),
+    locale,
+    currencyDisplay: 'code',
+  });
 }
 
 export async function findTicketPrice(

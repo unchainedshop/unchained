@@ -23,6 +23,7 @@ export interface TicketSalesReportMessagePayload {
   recipients: string[];
   totals: TicketSalesReportTotal[];
   decimals: Record<string, number>;
+  locale?: string;
   csv: ReturnType<typeof buildSalesReportCsv>;
 }
 
@@ -65,6 +66,7 @@ export const TicketSalesReportWorker: IWorkerAdapter<TicketSalesReportWorkInput,
           recipients,
           totals: report.totals,
           decimals,
+          locale,
           csv: buildSalesReportCsv(report, decimals),
         };
         await unchainedAPI.services.worker.addMessage(

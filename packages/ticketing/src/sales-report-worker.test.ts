@@ -30,7 +30,7 @@ test('the worker e-mails the report of a period with orders to the recipients', 
     calculation: [{ category: 'ITEMS', amount: 5000 }],
   };
   const result = await TicketSalesReportWorker.doWork(
-    { ...period, recipients: ['office@example.com'] },
+    { ...period, recipients: ['office@example.com'], locale: 'en' },
     apiWith([order], work),
     'work',
   );
@@ -42,7 +42,7 @@ test('the worker e-mails the report of a period with orders to the recipients', 
 
   const [email] = await resolveTicketSalesReportTemplate(work[0], {} as any);
   assert.equal(email.input.to, 'office@example.com');
-  assert.match(email.input.text, /CHF: 1 orders, 0 tickets, 50 CHF/);
+  assert.match(email.input.text, /CHF\s50\.00: 1 orders, 0 tickets/);
   assert.equal(email.input.attachments.length, 3);
   assert.match(
     Buffer.from(email.input.attachments[0].content, 'base64').toString('utf8'),
@@ -53,7 +53,7 @@ test('the worker e-mails the report of a period with orders to the recipients', 
 test('the worker sends nothing without recipients or orders', async () => {
   const work: any[] = [];
   const empty = await TicketSalesReportWorker.doWork(
-    { ...period, recipients: ['office@example.com'] },
+    { ...period, recipients: ['office@example.com'], locale: 'en' },
     apiWith([], work),
     'w',
   );

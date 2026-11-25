@@ -1,6 +1,6 @@
 import type { TemplateResolver } from '@unchainedshop/core';
 import type { TicketSalesReportMessagePayload } from '../sales-report-worker.ts';
-import { toDecimalAmount } from '../sales-report-csv.ts';
+import { formatAmount } from '@unchainedshop/utils';
 
 const csvAttachment = (filename: string, csv: string) => ({
   filename,
@@ -12,16 +12,22 @@ const csvAttachment = (filename: string, csv: string) => ({
 
 export const resolveTicketSalesReportTemplate: TemplateResolver<
   TicketSalesReportMessagePayload
-> = async ({ from, to, recipients, totals, decimals, csv }) => {
+> = async ({ from, to, recipients, totals, decimals, locale, csv }) => {
   const { EMAIL_FROM, EMAIL_WEBSITE_NAME = 'Unchained Shop' } = process.env;
   if (!recipients?.length) return [];
 
   const period = `${new Date(from).toISOString()} – ${new Date(to).toISOString()}`;
   const day = new Date(from).toISOString().slice(0, 10);
-  const lines = totals.map(
-    ({ currencyCode, orders, tickets, total }) =>
-      `${currencyCode}: ${orders} orders, ${tickets} tickets, ${toDecimalAmount(total, decimals?.[currencyCode] ?? 2)} ${currencyCode}`,
-  );
+  const lines = totals.map(({ currencyCode, orders, tickets, total }) => {
+    const amount = formatAmount({
+      amount: total,
+      currencyCode,
+      decimals: decimals?.[currencyCode] ?? 2,
+      locale,
+      currencyDisplay: 'code',
+    });
+    return `${amount}: ${orders} orders, ${tickets} tickets`;
+  });
 
   return [
     {

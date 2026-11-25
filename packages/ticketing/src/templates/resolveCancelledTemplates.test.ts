@@ -71,7 +71,7 @@ describe('cancellation templates', () => {
       [resolveTicketCancelledTemplate, { tokenId: 'ticket', userId: 'buyer', ...credit }],
     ] as const) {
       const [message] = await (resolve as any)(params, context(eventWithDetails));
-      assert.ok(message.input.text.includes('worth ¥4,000:'), message.input.text);
+      assert.match(message.input.text, /worth JPY\s4,000:/);
     }
   });
 
