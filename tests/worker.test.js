@@ -6,6 +6,7 @@ import {
   waitForWork,
 } from './helpers.js';
 import { AllocatedWork, NewWork } from './seeds/work.js';
+import { getTestPlatform } from './setup.js';
 import { USER_TOKEN, ADMIN_TOKEN } from './seeds/users.js';
 import assert from 'node:assert';
 import test from 'node:test';
@@ -1284,11 +1285,11 @@ test.describe('Work Queue', () => {
 
   test.describe('Mutation.processNextWork for admin user should', () => {
     test('Process next work without worker filter', async () => {
-      // Add a HEARTBEAT work item
+      // Add a HEARTBEAT work item that only the default worker may take
       await graphqlFetchAsAdminUser({
         query: /* GraphQL */ `
-          mutation addWork($type: WorkType!, $input: JSON) {
-            addWork(type: $type, input: $input) {
+          mutation addWork($type: WorkType!, $worker: String) {
+            addWork(type: $type, worker: $worker) {
               _id
               type
             }
@@ -1296,6 +1297,7 @@ test.describe('Work Queue', () => {
         `,
         variables: {
           type: 'HEARTBEAT',
+          worker: getTestPlatform().unchainedAPI.modules.worker.workerId,
         },
       });
 
@@ -1324,8 +1326,8 @@ test.describe('Work Queue', () => {
     test('Process next work with specific worker ID', async () => {
       await graphqlFetchAsAdminUser({
         query: /* GraphQL */ `
-          mutation addWork($type: WorkType!, $input: JSON) {
-            addWork(type: $type, input: $input) {
+          mutation addWork($type: WorkType!, $worker: String) {
+            addWork(type: $type, worker: $worker) {
               _id
               type
             }
@@ -1333,6 +1335,7 @@ test.describe('Work Queue', () => {
         `,
         variables: {
           type: 'HEARTBEAT',
+          worker: 'TEST-WORKER-ID',
         },
       });
 

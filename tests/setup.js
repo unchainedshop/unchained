@@ -217,8 +217,7 @@ export async function initializeTestPlatform() {
       },
     },
     workQueueOptions: {
-      // Workers enabled for work queue tests
-      pollInterval: 500, // Process work every 500ms for faster tests
+      workerId: 'background-worker',
     },
     auditLog: {
       log: false, // keep test output readable
