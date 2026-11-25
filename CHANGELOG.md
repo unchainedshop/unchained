@@ -22,6 +22,7 @@
 - **Order and account mails are queued by the core services** (`@unchainedshop/core`, `@unchainedshop/core-users`, `@unchainedshop/platform`): no more event subscribers; account mails go through `services.users.createUser`, `sendResetPasswordEmail` and `sendVerificationEmail`, see MIGRATION.md.
 - **`memoizeWithTTL` is removed** (`@unchainedshop/utils`): use `cached()` from `@unchainedshop/cache`, see MIGRATION.md.
 - **The product ids of filters and assortments live in the cache adapter** (`@unchainedshop/core-filters`, `@unchainedshop/core-assortments`): the module options `setCachedProductIds`, `getCachedProductIds` and `purgeCachedProductIds` are removed and a migration drops the `filter_productId_cache` and `assortment_productId_cache` collections, see MIGRATION.md.
+- **`@unchainedshop/events`, `@unchainedshop/core` and `@unchainedshop/cache` are peer dependencies of the engine packages**: a mismatching version now fails the install instead of loading a second copy with its own state; `@unchainedshop/platform` still installs them, see MIGRATION.md.
 
 ### Improvements
 - **One cache layer** (`@unchainedshop/cache`): expiring caches stay in the memory of each instance and derived data lives in the cache adapter, in memory or in Redis with `setCacheAdapter(createRedisCache())`, which also drops changed values on all instances at once.

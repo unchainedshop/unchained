@@ -39,8 +39,6 @@
   "homepage": "https://github.com/unchainedshop/unchained#readme",
   "dependencies": {
     "@passwordless-id/webauthn": "^2.3.1",
-    "@unchainedshop/cache": "^5.0.0-alpha.14",
-    "@unchainedshop/events": "^5.0.0-alpha.14",
     "@unchainedshop/logger": "^5.0.0-alpha.14",
     "@unchainedshop/mongodb": "^5.0.0-alpha.14",
     "@unchainedshop/utils": "^5.0.0-alpha.14",
@@ -48,7 +46,9 @@
   },
   "peerDependencies": {
     "@noble/curves": "^2.0.0",
-    "@noble/hashes": "^2.0.0"
+    "@noble/hashes": "^2.0.0",
+    "@unchainedshop/cache": "^5.0.0-alpha.14",
+    "@unchainedshop/events": "^5.0.0-alpha.14"
   },
   "peerDependenciesMeta": {
     "@noble/curves": {
