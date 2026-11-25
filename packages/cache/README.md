@@ -56,7 +56,7 @@ setCacheAdapter(createRedisCache());
 await startPlatform({ ... });
 ```
 
-Without a `client`, the adapter connects to `REDIS_HOST` (default `localhost`) and `REDIS_PORT` (`6379`).
+Without a `client`, the adapter connects to `REDIS_HOST` (default `localhost`), `REDIS_PORT` (`6379`) and `REDIS_DB` (`0`).
 
 | Option | Default | Description |
 |--------|---------|-------------|
@@ -89,7 +89,7 @@ Without a `client`, the adapter connects to `REDIS_HOST` (default `localhost`) a
 
    `createCluster({ rootNodes })` works the same way. For TLS and ACL users pass `createClient({ url: 'rediss://user:password@redis.example:6380' })`.
 
-2. **Give every environment (staging, a second shop) its own `keyPrefix` or its own Redis.** Instances with the same prefix share their stored values and drop each other's cached ones.
+2. **Give every environment (staging, a second shop) its own `keyPrefix` or its own Redis.** Instances with the same prefix share their stored values and drop each other's cached ones; a separate `REDIS_DB` alone separates the stored values but not the invalidations, because pub/sub ignores the database number.
 
 3. **Size Redis for the stored product ids, without persistence.** Every value can be rebuilt from MongoDB, and a read that finds nothing rebuilds it before it answers, so Redis needs no `appendonly` or snapshots, and `maxmemory-policy allkeys-lru` may evict stored values.
 
