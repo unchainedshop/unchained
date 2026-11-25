@@ -1,4 +1,5 @@
 import { createLogger } from '@unchainedshop/logger';
+import { cached } from '@unchainedshop/cache';
 import * as jose from 'jose';
 
 const logger = createLogger('unchained:api:auth');
@@ -157,37 +158,34 @@ export async function verifyLocalToken(token: string): Promise<AccessTokenPayloa
   }
 }
 
-// jwks_uri per issuer, resolved once via OIDC discovery
-const discoveredJwksUris = new Map<string, Promise<string>>();
+const discoverJwksUri = cached(
+  'oidc-jwks-uri',
+  async (issuer: string) => {
+    const response = await fetch(`${issuer}/.well-known/openid-configuration`, {
+      signal: AbortSignal.timeout(5000),
+    });
+    const { jwks_uri } = response.ok ? ((await response.json()) as { jwks_uri?: string }) : {};
+    if (!jwks_uri) throw new Error(`no jwks_uri in discovery document (HTTP ${response.status})`);
+    return jwks_uri;
+  },
+  { ttl: 24 * 60 * 60 * 1000, cacheKey: (issuer) => issuer },
+);
 
 /**
  * Resolve the JWKS URL of a provider: the configured jwksUri, otherwise the jwks_uri of the
  * issuer's OIDC discovery document (Keycloak, Zitadel & co. do not serve /.well-known/jwks.json),
  * falling back to `${issuer}/.well-known/jwks.json` when discovery is unavailable.
  */
-export function resolveJwksUri(provider: OIDCProviderConfig): Promise<string> {
-  if (provider.jwksUri) return Promise.resolve(provider.jwksUri);
+export async function resolveJwksUri(provider: OIDCProviderConfig): Promise<string> {
+  if (provider.jwksUri) return provider.jwksUri;
   let issuer = provider.issuer;
   while (issuer.endsWith('/')) issuer = issuer.slice(0, -1);
-  let jwksUri = discoveredJwksUris.get(issuer);
-  if (!jwksUri) {
-    jwksUri = fetch(`${issuer}/.well-known/openid-configuration`, {
-      signal: AbortSignal.timeout(5000),
-    })
-      .then(async (response) => {
-        const { jwks_uri } = response.ok ? ((await response.json()) as { jwks_uri?: string }) : {};
-        if (!jwks_uri) throw new Error(`no jwks_uri in discovery document (HTTP ${response.status})`);
-        return jwks_uri;
-      })
-      .catch((error: Error) => {
-        // Retry discovery with the next token, use the conventional location meanwhile
-        discoveredJwksUris.delete(issuer);
-        logger.warn(`OIDC discovery failed for ${issuer}: ${error.message}`);
-        return `${issuer}/.well-known/jwks.json`;
-      });
-    discoveredJwksUris.set(issuer, jwksUri);
+  try {
+    return await discoverJwksUri(issuer);
+  } catch (error) {
+    logger.warn(`OIDC discovery failed for ${issuer}: ${(error as Error).message}`);
+    return `${issuer}/.well-known/jwks.json`;
   }
-  return jwksUri;
 }
 
 /**

@@ -40,7 +40,7 @@ await memberships.delete(assortmentId);
 
 ## What the engine caches
 
-With `cached()`, in each instance: the payment, delivery and warehousing provider lists, the language, country and currency lists and the FIDO metadata of WebAuthn authenticators. With `stored()`, in the adapter: the product ids of each filter and each assortment. Worker instances build the missing entries of both at startup, and every 10 minutes the `INVALIDATE_PRODUCT_ID_CACHES` worker rebuilds the filters when products or filters changed and the assortments when assortments, their links or their products changed.
+With `cached()`, in each instance: the payment, delivery and warehousing provider lists, the language, country and currency lists, the FIDO metadata of WebAuthn authenticators and the JWKS URL each OIDC issuer publishes in its discovery document. With `stored()`, in the adapter: the product ids of each filter and each assortment. Worker instances build the missing entries of both at startup, and every 10 minutes the `INVALIDATE_PRODUCT_ID_CACHES` worker rebuilds the filters when products or filters changed and the assortments when assortments, their links or their products changed.
 
 ## Redis
 
