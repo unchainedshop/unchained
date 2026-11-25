@@ -31,3 +31,10 @@ export const isoCurrencyDecimals = (isoCode: string) => {
   if (!isoCurrencyCodes.has(code)) return undefined;
   return ISO_MINOR_UNITS[code] ?? 2;
 };
+
+export const scaleAmount = (amount: number, fromDecimals: number, toDecimals: number) =>
+  Math.round(
+    toDecimals >= fromDecimals
+      ? amount * 10 ** (toDecimals - fromDecimals)
+      : amount / 10 ** (fromDecimals - toDecimals),
+  );

@@ -1,7 +1,8 @@
 import type StripeClient from 'stripe';
-import type { IOrderPricingSheet } from '@unchainedshop/core';
 import type { Order, OrderPayment } from '@unchainedshop/core-orders';
 import { createLogger } from '@unchainedshop/logger';
+import { isoCurrencyDecimals, scaleAmount } from '@unchainedshop/utils';
+import type { OrderTotal } from '../order-total.ts';
 
 const logger = createLogger('unchained:stripe');
 
@@ -22,6 +23,30 @@ if (STRIPE_SECRET) {
     });
   }
 }
+
+const zeroDecimalCurrencies = new Set([
+  'BIF',
+  'CLP',
+  'DJF',
+  'GNF',
+  'JPY',
+  'KMF',
+  'KRW',
+  'MGA',
+  'PYG',
+  'RWF',
+  'VND',
+  'VUV',
+  'XAF',
+  'XOF',
+  'XPF',
+]);
+
+export const stripeAmount = ({ currencyCode, amount, decimals }: OrderTotal) => {
+  const code = currencyCode.toUpperCase();
+  const stripeDecimals = zeroDecimalCurrencies.has(code) ? 0 : isoCurrencyDecimals(code) === 3 ? 3 : 2;
+  return scaleAmount(amount, decimals, stripeDecimals);
+};
 
 const escapeSearchValue = (value: string) => value.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
 
@@ -125,7 +150,7 @@ export const createOrderPaymentIntent = async (
     email,
     order,
     orderPayment,
-    pricing,
+    total,
     descriptorPrefix,
     customerId,
   }: {
@@ -134,7 +159,7 @@ export const createOrderPaymentIntent = async (
     email?: string;
     order: Order;
     orderPayment: OrderPayment;
-    pricing: IOrderPricingSheet;
+    total: OrderTotal;
     descriptorPrefix?: string;
     customerId?: string;
   },
@@ -144,7 +169,7 @@ export const createOrderPaymentIntent = async (
   const description =
     `${options.description || descriptorPrefix || EMAIL_WEBSITE_NAME || 'Unchained'}`.trim();
   const customer = customerId || (await upsertCustomer({ userId, name, email }, stripeClient));
-  const { currencyCode, amount } = pricing.total({ useNetPrice: false });
+  const { currencyCode } = total;
   const metadata = metadataFrom(options.metadata);
   const forwardedOptions = withoutAuthoritativeFields(options, [
     'amount',
@@ -159,7 +184,7 @@ export const createOrderPaymentIntent = async (
   return stripeClient.paymentIntents.create({
     setup_future_usage: 'off_session',
     ...forwardedOptions,
-    amount: Math.round(amount),
+    amount: stripeAmount(total),
     currency: currencyCode.toLowerCase(),
     customer,
     description,

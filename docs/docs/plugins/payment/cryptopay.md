@@ -85,7 +85,7 @@ When the payment arrives on-chain, the gateway calls the webhook and Unchained c
 
 ## Pricing
 
-Products can have crypto prices directly — incoming on-chain amounts are normalized to at most 9 decimal places, so record `amount: 10 ** 9` for a price of 1 ETH (GWei) and `amount: 10 ** 8` for 1 BTC (satoshi) — or fiat-only prices. For fiat-priced products, the paid crypto amount is converted via Unchained's rate system; the gateway pushes fresh Chainlink rates through the webhook, and `CRYPTOPAY_MAX_RATE_AGE` bounds how stale a rate may be. If no direct price feed exists for a pair (e.g. `MATIC`/`CHF`), the gateway automatically routes through `USD`.
+Products can have crypto prices directly — incoming on-chain amounts are normalized to at most 9 decimal places, so record `amount: 10 ** 9` for a price of 1 ETH (GWei) and `amount: 10 ** 8` for 1 BTC (satoshi) — or fiat-only prices. Create the currencies with the decimals of their chain (BTC `8`, ETH and most ERC20 tokens `18`): a wallet only counts when the gateway reports the same decimals. For fiat-priced products, the paid crypto amount is converted via Unchained's rate system; the gateway pushes fresh Chainlink rates through the webhook, and `CRYPTOPAY_MAX_RATE_AGE` bounds how stale a rate may be. If no direct price feed exists for a pair (e.g. `MATIC`/`CHF`), the gateway automatically routes through `USD`.
 
 ### ERC20 Tokens
 

@@ -1,3 +1,6 @@
+import { isoMinorUnits, type OrderTotal } from '../order-total.ts';
+import type { Order, OrderPayment } from '@unchainedshop/core-orders';
+
 const getRedirects = () => {
   const {
     EMAIL_WEBSITE_URL,
@@ -13,9 +16,10 @@ const getRedirects = () => {
   };
 };
 
-export const mapOrderDataToGatewayObject = ({ order, orderPayment, pricing }, options = {}) => {
-  const { currencyCode, amount } = pricing.total({ useNetPrice: false });
-
+export const mapOrderDataToGatewayObject = (
+  { order, orderPayment, total }: { order: Order; orderPayment: OrderPayment; total: OrderTotal },
+  options = {},
+) => {
   const customerData = {};
   if (order.contact?.emailAddress) {
     customerData['fields[email][value]'] = order.contact?.emailAddress;
@@ -28,8 +32,8 @@ export const mapOrderDataToGatewayObject = ({ order, orderPayment, pricing }, op
   }
 
   const gatewayObject = {
-    amount: Math.round(amount),
-    currency: currencyCode.toUpperCase(),
+    amount: isoMinorUnits(total),
+    currency: total.currencyCode.toUpperCase(),
     purpose: encodeURIComponent(`${process.env.EMAIL_WEBSITE_NAME || 'Unchained'} #${order._id}`),
     reservation: true,
     skipResultPage: true,

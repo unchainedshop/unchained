@@ -11,29 +11,36 @@ export const transactionIsPaid = async (
   transaction: Transaction,
   expectedCurrency: string,
   expectedAmount: number,
+  decimals = 2,
 ): Promise<boolean> => {
   if (transaction.state === TransactionState.FULFILL) {
     return (
       transaction.completedAmount !== undefined &&
-      roundToDecimals(transaction.completedAmount, 2) === roundToDecimals(expectedAmount, 2) &&
+      roundToDecimals(transaction.completedAmount, decimals) ===
+        roundToDecimals(expectedAmount, decimals) &&
       transaction.currency === expectedCurrency
     );
   }
   if (transaction.state === TransactionState.AUTHORIZED) {
     return (
       transaction.authorizationAmount !== undefined &&
-      roundToDecimals(transaction.authorizationAmount, 2) === roundToDecimals(expectedAmount, 2) &&
+      roundToDecimals(transaction.authorizationAmount, decimals) ===
+        roundToDecimals(expectedAmount, decimals) &&
       transaction.currency === expectedCurrency
     );
   }
   return false;
 };
 
-export const orderIsPaid = async (order: Order, transaction: Transaction): Promise<boolean> => {
+export const orderIsPaid = async (
+  order: Order,
+  transaction: Transaction,
+  decimals = 2,
+): Promise<boolean> => {
   const pricing = OrderPricingSheet({
     calculation: order.calculation,
     currencyCode: order.currencyCode,
   });
-  const totalAmount = pricing.total({ useNetPrice: false }).amount / 100;
-  return transactionIsPaid(transaction, order.currencyCode, totalAmount);
+  const totalAmount = pricing.total({ useNetPrice: false }).amount / 10 ** decimals;
+  return transactionIsPaid(transaction, order.currencyCode, totalAmount, decimals);
 };

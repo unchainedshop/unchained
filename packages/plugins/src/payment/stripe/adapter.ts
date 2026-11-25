@@ -1,11 +1,7 @@
 import { createLogger } from '@unchainedshop/logger';
-import { stripe, createOrderPaymentIntent, createRegistrationIntent } from './stripe.ts';
-import {
-  OrderPricingSheet,
-  type IPaymentAdapter,
-  PaymentAdapter,
-  PaymentError,
-} from '@unchainedshop/core';
+import { stripe, createOrderPaymentIntent, createRegistrationIntent, stripeAmount } from './stripe.ts';
+import { type IPaymentAdapter, PaymentAdapter, PaymentError } from '@unchainedshop/core';
+import { orderTotal } from '../order-total.ts';
 
 const logger = createLogger('unchained:stripe');
 
@@ -89,12 +85,9 @@ export const Stripe: IPaymentAdapter = {
         const { userId, name, email } = await assertUserData(order?.userId);
         if (orderPayment) {
           if (!order) throw new Error('order not found in context');
-          const pricing = OrderPricingSheet({
-            calculation: order?.calculation,
-            currencyCode: order?.currencyCode,
-          });
+          const total = await orderTotal(order, modules);
           const paymentIntent = await createOrderPaymentIntent(
-            { userId, name, email, order, orderPayment, pricing, descriptorPrefix },
+            { userId, name, email, order, orderPayment, total, descriptorPrefix },
             transactionContext,
           );
           return paymentIntent.client_secret;
@@ -118,10 +111,7 @@ export const Stripe: IPaymentAdapter = {
         if (!orderPayment) throw new Error('orderPayment not found in context');
 
         const { userId, name, email } = await assertUserData(order?.userId);
-        const pricing = OrderPricingSheet({
-          calculation: order.calculation,
-          currencyCode: order.currencyCode,
-        });
+        const total = await orderTotal(order, modules);
 
         const paymentIntentObject = paymentIntentId
           ? await stripe.paymentIntents.retrieve(paymentIntentId)
@@ -132,7 +122,7 @@ export const Stripe: IPaymentAdapter = {
                 email,
                 orderPayment,
                 order,
-                pricing,
+                total,
                 descriptorPrefix,
                 customerId: paymentCredentials.meta?.customer,
               },
@@ -144,11 +134,9 @@ export const Stripe: IPaymentAdapter = {
               },
             );
 
-        const { currencyCode, amount } = pricing.total({ useNetPrice: false });
-
         if (
-          paymentIntentObject.currency !== currencyCode.toLowerCase() ||
-          paymentIntentObject.amount !== Math.round(amount)
+          paymentIntentObject.currency !== total.currencyCode.toLowerCase() ||
+          paymentIntentObject.amount !== stripeAmount(total)
         ) {
           throw new Error('The price has changed since the intent has been created');
         }

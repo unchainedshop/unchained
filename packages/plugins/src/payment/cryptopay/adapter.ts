@@ -5,6 +5,7 @@ import {
   OrderPricingSheet,
 } from '@unchainedshop/core';
 import { createLogger } from '@unchainedshop/logger';
+import { currencyDecimals } from '@unchainedshop/utils';
 import { type CryptopayModule } from './module.ts';
 import deriveBtcAddress from './derive-btc-address.ts';
 import deriveEthAddress from './derive-eth-address.ts';
@@ -183,10 +184,21 @@ export const Cryptopay: IPaymentAdapter = {
         });
         const totalAmount = BigInt(pricing?.total({ useNetPrice: false }).amount);
 
+        const walletCurrency =
+          walletForOrderPayment &&
+          (await modules.currencies.findCurrency({ isoCode: walletForOrderPayment.currencyCode }));
+
+        if (
+          walletForOrderPayment &&
+          Math.min(walletForOrderPayment.decimals, 9) !== currencyDecimals(walletCurrency?.decimals)
+        ) {
+          throw new Error(
+            `Cryptopay Plugin: Wallet ${walletForOrderPayment._id} counts in ${walletForOrderPayment.decimals} decimals, but ${walletForOrderPayment.currencyCode} amounts are stored with ${currencyDecimals(walletCurrency?.decimals)}`,
+          );
+        }
+
         if (walletForOrderPayment && walletForOrderPayment.currencyCode !== order.currencyCode) {
-          const baseCurrency = await modules.currencies.findCurrency({
-            isoCode: walletForOrderPayment.currencyCode,
-          });
+          const baseCurrency = walletCurrency;
 
           if (!baseCurrency) throw new Error('Base currency not found');
 

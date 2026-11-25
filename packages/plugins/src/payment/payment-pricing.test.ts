@@ -64,11 +64,11 @@ const fixtures: { name: string; amount: number; calculation: OrderPricingCalcula
   },
 ];
 
-const paymentContext = (calculation: OrderPricingCalculation[]) => ({
+const paymentContext = (calculation: OrderPricingCalculation[], currencyCode = 'EUR') => ({
   order: {
     _id: 'pricing-contract-order',
     userId: 'pricing-contract-user',
-    currencyCode: 'EUR',
+    currencyCode,
     calculation,
   },
   orderPayment: {
@@ -78,6 +78,8 @@ const paymentContext = (calculation: OrderPricingCalculation[]) => ({
   },
   paymentProvider: { _id: 'pricing-contract-provider' },
 });
+
+const currencies = { findCurrency: async () => ({ isoCode: 'EUR', decimals: 2 }) };
 
 const configureSaferpay = (t: TestContext) => {
   const environment = {
@@ -133,6 +135,7 @@ describe('payment plugin pricing contracts', () => {
       const actions = WorldlineSaferpay.actions([{ key: 'terminalId', value: 'test-terminal' }], {
         ...context,
         modules: {
+          currencies,
           saferpayTransactions: {
             createTransaction: async () => transactionId,
             setToken,
@@ -187,7 +190,7 @@ describe('payment plugin pricing contracts', () => {
         assert.ok(endpoint.startsWith('/refund/refund?'));
         return { id: 456 };
       });
-      const actions = PostfinanceCheckout.actions([], { ...context, modules: {} } as any);
+      const actions = PostfinanceCheckout.actions([], { ...context, modules: { currencies } } as any);
 
       const signed = JSON.parse(
         (await actions.sign({
@@ -220,4 +223,76 @@ describe('payment plugin pricing contracts', () => {
       assert.equal(refund.body.transaction, 123);
     });
   }
+
+  for (const { decimals, amount } of [
+    { decimals: 0, amount: 5900 },
+    { decimals: 2, amount: 590000 },
+  ]) {
+    test(`Saferpay charges yen for JPY stored with ${decimals} decimals`, async (t) => {
+      configureSaferpay(t);
+      const context = paymentContext([{ category: 'ITEMS', amount }], 'JPY');
+      t.mock.method(globalThis, 'fetch', async (url, options) => {
+        if (url.endsWith('/PaymentPage/Initialize')) {
+          assert.deepEqual(JSON.parse(options.body).Payment.Amount, {
+            Value: '5900',
+            CurrencyCode: 'JPY',
+          });
+          return Response.json({ Token: 'test-token', RedirectUrl: 'https://payments.example' });
+        }
+        return Response.json({
+          Transaction: { Amount: { Value: '5900', CurrencyCode: 'JPY' }, Status: 'CAPTURED' },
+        });
+      });
+      const actions = WorldlineSaferpay.actions([{ key: 'terminalId', value: 'test-terminal' }], {
+        ...context,
+        modules: {
+          currencies: { findCurrency: async () => ({ isoCode: 'JPY', decimals }) },
+          saferpayTransactions: {
+            createTransaction: async () => Buffer.from('00112233445566778899aabb', 'hex'),
+            setToken: async () => undefined,
+            findTransactionById: async () => ({
+              token: 'test-token',
+              orderPaymentId: context.orderPayment._id,
+            }),
+          },
+        },
+      } as any);
+
+      await actions.sign();
+      assert.ok(await actions.charge({ transactionId: '00112233445566778899aabb' }));
+    });
+  }
+
+  test('PostFinance charges and compares KWD with its three decimals', async (t) => {
+    const context = paymentContext([{ category: 'ITEMS', amount: 12345 }], 'KWD');
+    const requests: { endpoint: string; body: any }[] = [];
+    let completedAmount = 12.345;
+    t.mock.method(globalThis, 'fetch', async () => {
+      throw new Error('Unexpected network request');
+    });
+    t.mock.method(PostFinanceApiClient.prototype, 'request', async (method, endpoint, body) => {
+      requests.push({ endpoint, body });
+      if (endpoint.startsWith('/transaction/create?')) return { id: 123 };
+      if (endpoint.startsWith('/transaction-payment-page/')) return 'https://payments.example';
+      return {
+        id: 123,
+        state: 'FULFILL',
+        completedAmount,
+        currency: 'KWD',
+        metaData: { orderPaymentId: context.orderPayment._id },
+      };
+    });
+    const actions = PostfinanceCheckout.actions([], {
+      ...context,
+      modules: { currencies: { findCurrency: async () => ({ isoCode: 'KWD', decimals: 3 }) } },
+    } as any);
+
+    await actions.sign({ successUrl: 'https://shop.example', failedUrl: 'https://shop.example' });
+    assert.equal(requests[0].body.lineItems[0].amountIncludingTax, 12.345);
+    assert.ok(await actions.charge({ transactionId: '123' }));
+    completedAmount = 12.344;
+    await assert.rejects(actions.charge({ transactionId: '123' }), {
+      name: 'POSTFINANCE_STATE_FULFILL',
+    });
+  });
 });

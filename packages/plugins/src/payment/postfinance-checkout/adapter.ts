@@ -1,12 +1,12 @@
 import { createLogger } from '@unchainedshop/logger';
 import {
-  OrderPricingSheet,
   type IPaymentActions,
   type IPaymentAdapter,
   PaymentAdapter,
   type PaymentChargeActionResult,
   PaymentError,
 } from '@unchainedshop/core';
+import { orderTotal } from '../order-total.ts';
 
 import {
   confirmDeferredTransaction,
@@ -110,12 +110,7 @@ export const PostfinanceCheckout: IPaymentAdapter = {
         const { integrationMode = IntegrationModes.PaymentPage }: { integrationMode: IntegrationModes } =
           transactionContext;
         const completionMode = adapter.getCompletionMode();
-        const pricing = OrderPricingSheet({
-          calculation: order.calculation,
-          currencyCode: order.currencyCode,
-        });
-
-        const totalAmount = pricing?.total({ useNetPrice: false }).amount;
+        const total = await orderTotal(order, context.modules);
         const transaction: TransactionCreate = {
           currency: order.currencyCode,
           metaData: {
@@ -137,13 +132,13 @@ export const PostfinanceCheckout: IPaymentAdapter = {
           transaction.completionBehavior = TransactionCompletionBehavior.COMPLETE_DEFERRED;
         }
 
-        if (totalAmount) {
+        if (total.amount) {
           const lineItemSum: LineItem = {
             name: `Bestellung ${orderPayment.orderId}`,
             type: LineItemType.FEE,
             quantity: 1,
             uniqueId: orderPayment.orderId,
-            amountIncludingTax: totalAmount / 100,
+            amountIncludingTax: total.amount / 10 ** total.decimals,
           };
           transaction.lineItems = [lineItemSum];
         }
@@ -195,7 +190,8 @@ export const PostfinanceCheckout: IPaymentAdapter = {
         if (!orderPayment) throw new Error('No order payment in context, cannot charge payment');
         if (!order) throw new Error('No order in context, can only sign with order context');
 
-        const isPaid = await orderIsPaid(order, transaction);
+        const { decimals } = await orderTotal(order, context.modules);
+        const isPaid = await orderIsPaid(order, transaction, decimals);
         if (!isPaid) {
           logger.error(`Transaction #${transactionId}: Invalid state / Amount incorrect`);
           throw newError({
@@ -233,15 +229,10 @@ export const PostfinanceCheckout: IPaymentAdapter = {
         const { transactionId } = orderPayment;
         const transaction = await getTransaction(transactionId);
         const refund = transaction.state === TransactionState.FULFILL;
-        const pricing = OrderPricingSheet({
-          calculation: order.calculation,
-          currencyCode: order.currencyCode,
-        });
-
-        const totalAmount = pricing?.total({ useNetPrice: false }).amount;
+        const total = await orderTotal(order, context.modules);
         // For immediate settlements, try refunding. For deferred settlements, void the transaction.
         return (
-          (refund && refundTransaction(transactionId, order._id, totalAmount / 100)) ||
+          (refund && refundTransaction(transactionId, order._id, total.amount / 10 ** total.decimals)) ||
           voidTransaction(transactionId)
         );
       },

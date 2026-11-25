@@ -255,6 +255,28 @@ test.describe('Plugins: Cryptopay', () => {
       assert.notStrictEqual(orderPayment.status, 'PAID');
     });
 
+    await test('A wallet counted in other decimals than its currency pays nothing', async () => {
+      await fetch(`${getServerBaseUrl()}/payment/cryptopay`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        duplex: 'half',
+        body: JSON.stringify({
+          wallet: {
+            currencyCode: 'BTC',
+            contract: null,
+            decimals: 2,
+            address: BTC_DERIVATIONS[0],
+            amount: 10 ** 7,
+          },
+          secret: 'secret',
+        }),
+      });
+      const orderPayment = await db.collection('order_payments').findOne({ _id: 'cryptopay-payment' });
+      assert.notStrictEqual(orderPayment.status, 'PAID');
+    });
+
     await test('Pay product with crypto prices', async () => {
       const result = await fetch(`${getServerBaseUrl()}/payment/cryptopay`, {
         method: 'POST',
