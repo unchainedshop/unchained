@@ -6,7 +6,7 @@ const createFakeClient = (overrides: Partial<RedisCacheClient> = {}) => {
   const published: [string, string][] = [];
   const listeners = new Map<string, (message: string) => void>();
   const readyListeners: (() => void)[] = [];
-  const hashes = new Map<string, { generation: number; value: string }>();
+  const values = new Map<string, string>();
   const subscriber = {
     isOpen: true,
     isReady: true,
@@ -29,19 +29,19 @@ const createFakeClient = (overrides: Partial<RedisCacheClient> = {}) => {
       published.push([channel, message]);
     },
     subscribe: async () => undefined,
-    hGet: async (key) => hashes.get(key)?.value ?? null,
-    del: async (key) => hashes.delete(key),
-    eval: async (_script, { keys: [key], arguments: [generation, value] }) => {
-      const current = hashes.get(key);
-      if (current && (current.generation > Number(generation) || current.value === value)) return 0;
-      hashes.set(key, { generation: Number(generation), value });
-      return 1;
+    get: async (key) => values.get(key) ?? null,
+    set: async (key, value, { condition, GET }) => {
+      const previous = values.get(key) ?? null;
+      if (condition === 'NX' && previous !== null) return null;
+      values.set(key, value);
+      return GET ? previous : 'OK';
     },
+    del: async (key) => values.delete(key),
     duplicate: () => subscriber,
     ...overrides,
   };
   const connectSubscriber = () => readyListeners.forEach((listener) => listener());
-  return { client, published, listeners, hashes, connectSubscriber };
+  return { client, published, listeners, values, connectSubscriber };
 };
 
 describe('createRedisCache', () => {
@@ -58,20 +58,22 @@ describe('createRedisCache', () => {
     assert.deepStrictEqual(dropped, ['delivery-providers']);
   });
 
-  it('stores values under the key prefix with their generation', async () => {
-    const { client, hashes } = createFakeClient();
+  it('stores values under the key prefix and fills only missing ones on request', async () => {
+    const { client, values } = createFakeClient();
     const adapter = createRedisCache({ client, keyPrefix: 'shop:' });
 
-    assert.strictEqual(await adapter.set('filter-product-ids:f1', '[["p1"],{}]', 2), true);
-    assert.deepStrictEqual(hashes.get('shop:filter-product-ids:f1'), {
-      generation: 2,
-      value: '[["p1"],{}]',
-    });
+    assert.strictEqual(await adapter.set('filter-product-ids:f1', '[["p1"],{}]'), true);
+    assert.strictEqual(values.get('shop:filter-product-ids:f1'), '[["p1"],{}]');
     assert.strictEqual(await adapter.get('filter-product-ids:f1'), '[["p1"],{}]');
-    assert.strictEqual(await adapter.set('filter-product-ids:f1', '[[],{}]', 1), false);
+    assert.strictEqual(await adapter.set('filter-product-ids:f1', '[["p1"],{}]'), false);
+    assert.strictEqual(
+      await adapter.set('filter-product-ids:f1', '[[],{}]', { ifMissing: true }),
+      false,
+    );
 
     await adapter.delete('filter-product-ids:f1');
     assert.strictEqual(await adapter.get('filter-product-ids:f1'), undefined);
+    assert.strictEqual(await adapter.set('filter-product-ids:f1', '[[],{}]', { ifMissing: true }), true);
   });
 
   it('drops every cached value whenever the subscription connects', () => {

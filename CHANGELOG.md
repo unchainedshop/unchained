@@ -23,10 +23,11 @@
 - **`memoizeWithTTL` is removed** (`@unchainedshop/utils`): use `cached()` from `@unchainedshop/cache`, see MIGRATION.md.
 - **The product ids of filters and assortments live in the cache adapter** (`@unchainedshop/core-filters`, `@unchainedshop/core-assortments`): the module options `setCachedProductIds`, `getCachedProductIds` and `purgeCachedProductIds` are removed and a migration drops the `filter_productId_cache` and `assortment_productId_cache` collections, see MIGRATION.md.
 - **`@unchainedshop/events`, `@unchainedshop/core` and `@unchainedshop/cache` are peer dependencies of the engine packages**: a mismatching version now fails the install instead of loading a second copy with its own state; `@unchainedshop/platform` still installs them, see MIGRATION.md.
+- **`forceLiveCollection` and `UNCHAINED_FILTER_CACHE_TTL_MS` are removed** (`@unchainedshop/core`, `@unchainedshop/core-filters`, `@unchainedshop/core-assortments`): `services.filters.searchProducts` takes an `assortmentId` instead, see MIGRATION.md.
 
 ### Improvements
 - **One cache layer** (`@unchainedshop/cache`): expiring caches stay in the memory of each instance and derived data lives in the cache adapter, in memory or in Redis with `setCacheAdapter(createRedisCache())`, which also drops changed values on all instances at once.
-- **Product changes reach filtered search** (`@unchainedshop/plugins`): the new `INVALIDATE_FILTER_CACHE` worker of the base preset rebuilds the filters every 10 minutes when products changed. Worker instances build only missing filter and assortment entries at startup, and deleted assortments lose theirs.
+- **Product changes reach filtered search** (`@unchainedshop/plugins`): the new `INVALIDATE_PRODUCT_ID_CACHES` worker of the base preset rebuilds, every 10 minutes, the filters when products or filters changed and the assortments when assortments changed. Worker instances build only missing filter and assortment entries at startup, and deleted assortments lose theirs.
 
 ### Fixed
 - **Users created without a password or passkey get the enrollment link** (`@unchainedshop/core`, `@unchainedshop/api`): `enrollUser` and the MCP user tools mailed the email verification link, the MCP `enrollUser` tool both; see MIGRATION.md for identity provider logins.

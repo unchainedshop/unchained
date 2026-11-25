@@ -12,19 +12,11 @@ export interface RedisCacheClient {
   on: (event: 'ready' | 'node-ready' | 'error', listener: (error?: Error) => void) => unknown;
   publish: (channel: string, message: string) => Promise<unknown>;
   subscribe: (channel: string, listener: (message: string) => void) => Promise<unknown>;
-  hGet: (key: string, field: string) => Promise<unknown>;
+  get: (key: string) => Promise<unknown>;
+  set: (key: string, value: string, options: { condition?: 'NX'; GET?: boolean }) => Promise<unknown>;
   del: (key: string) => Promise<unknown>;
-  eval: (script: string, options: { keys: string[]; arguments: string[] }) => Promise<unknown>;
   duplicate: () => RedisCacheClient;
 }
-
-const SET_UNLESS_NEWER_OR_EQUAL = `
-local generation = redis.call('HGET', KEYS[1], 'generation')
-if generation and tonumber(generation) > tonumber(ARGV[1]) then return 0 end
-if redis.call('HGET', KEYS[1], 'value') == ARGV[2] then return 0 end
-redis.call('HSET', KEYS[1], 'generation', ARGV[1], 'value', ARGV[2])
-return 1
-`;
 
 const createDefaultClient = (): RedisCacheClient =>
   createClient({
@@ -102,17 +94,14 @@ export const createRedisCache = ({
       await command(() => client.publish(channel, key));
     },
     get: async (key) => {
-      const json = await command(() => client.hGet(keyPrefix + key, 'value'));
+      const json = await command(() => client.get(keyPrefix + key));
       return typeof json === 'string' ? json : undefined;
     },
-    set: async (key, json, generation) => {
-      const written = await command(() =>
-        client.eval(SET_UNLESS_NEWER_OR_EQUAL, {
-          keys: [keyPrefix + key],
-          arguments: [String(generation), json],
-        }),
-      );
-      return written === 1;
+    set: async (key, json, { ifMissing } = {}) => {
+      if (ifMissing) {
+        return (await command(() => client.set(keyPrefix + key, json, { condition: 'NX' }))) === 'OK';
+      }
+      return (await command(() => client.set(keyPrefix + key, json, { GET: true }))) !== json;
     },
     delete: async (key) => {
       await command(() => client.del(keyPrefix + key));

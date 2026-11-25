@@ -3,7 +3,6 @@ import type { Filter, SearchQuery } from '@unchainedshop/core-filters';
 import { FilterDirector } from '@unchainedshop/core';
 
 export interface LoadedFilterData {
-  forceLiveCollection: boolean;
   searchQuery: SearchQuery;
   filter: Filter;
   examinedProductIdSet: Set<string>;
@@ -39,7 +38,7 @@ export const LoadedFilter = {
     }).length;
   },
   options: async (
-    { filter, filteredByOtherFiltersSet, forceLiveCollection, searchQuery }: LoadedFilterData,
+    { filter, filteredByOtherFiltersSet, searchQuery }: LoadedFilterData,
     _: never,
     context: Context,
   ) => {
@@ -51,7 +50,6 @@ export const LoadedFilter = {
     // - Are not filtered by the currently selected value of this filter
     return services.filters.loadFilterOptions(filter, {
       searchQuery,
-      forceLiveCollection,
       productIdSet: filteredByOtherFiltersSet,
     });
   },

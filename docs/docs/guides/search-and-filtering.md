@@ -293,7 +293,7 @@ Filtering is not computed per request. Each filter's matching product ids are pr
 
 - **On startup** of a worker instance, for the filters and assortments that have no entry yet — unless you pass `workQueueOptions: { skipInvalidationOnStartup: true }` to `startPlatform`
 - **On filter changes** — creating or updating filters and adding/removing filter options triggers `FilterDirector.invalidateProductIdCache` for the affected filter; removing a whole filter just purges its cached product ids
-- **After product changes** — the [Invalidate Filter Cache worker](../plugins/workers/worker-invalidate-filter-cache.md) checks every 10 minutes whether products were created or changed since its last run and then rebuilds all filters
+- **After product changes** — the [Invalidate Product ID Caches worker](../plugins/workers/worker-invalidate-product-id-caches.md) checks every 10 minutes whether products or filters were created or changed since its last run and then rebuilds all filters
 - **After a bulk import** — unless the import sets `skipCacheInvalidation` (see [Bulk Import](./bulk-import))
 - **On a miss** — a search that finds no entry for a filter builds it, stores it and only then answers, for example after Redis restarted empty
 

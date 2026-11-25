@@ -6,21 +6,21 @@ export interface CacheAdapter {
   publish: (key: string) => Promise<void>;
   subscribe: (local: { drop: (key: string) => void; dropAll: () => void }) => void;
   get: (key: string) => Promise<string | undefined>;
-  set: (key: string, json: string, generation: number) => Promise<boolean>;
+  set: (key: string, json: string, options?: { ifMissing?: boolean }) => Promise<boolean>;
   delete: (key: string) => Promise<void>;
   shutdown?: () => Promise<void>;
 }
 
 export const createMemoryCache = (): CacheAdapter => {
-  const values = new Map<string, { json: string; generation: number }>();
+  const values = new Map<string, string>();
   return {
     publish: async () => undefined,
     subscribe: () => undefined,
-    get: async (key) => values.get(key)?.json,
-    set: async (key, json, generation) => {
+    get: async (key) => values.get(key),
+    set: async (key, json, { ifMissing } = {}) => {
       const current = values.get(key);
-      if (current && (current.generation > generation || current.json === json)) return false;
-      values.set(key, { json, generation });
+      if (current === json || (ifMissing && current !== undefined)) return false;
+      values.set(key, json);
       return true;
     },
     delete: async (key) => {
@@ -124,20 +124,20 @@ export const stored = <V>(
   );
   const building = new Map<string, Promise<V>>();
 
-  const set = async (id: string, value: V, generation = 0) => {
-    const written = await adapter.set(keyOf(id), JSON.stringify(value), generation);
-    if (written) await read.invalidate(id);
-    return written;
+  const write = async (id: string, value: V, options?: { ifMissing?: boolean }) => {
+    const changed = await adapter.set(keyOf(id), JSON.stringify(value), options);
+    if (changed) await read.invalidate(id);
+    return changed;
   };
 
-  const rebuild = (id: string, build: () => Promise<{ value: V; generation?: number }>) => {
+  const rebuild = (id: string, build: () => Promise<V>) => {
     const pending = building.get(id);
     if (pending) return pending;
     const promise = (async () => {
       try {
-        const { value, generation } = await build();
+        const value = await build();
         try {
-          await set(id, value, generation);
+          await write(id, value, { ifMissing: true });
         } catch (error) {
           logger.debug(`Could not store ${keyOf(id)}: ${error.message}`);
         }
@@ -150,20 +150,35 @@ export const stored = <V>(
     return promise;
   };
 
+  function get(id: string): Promise<V | undefined>;
+  function get(id: string, build: () => Promise<V>): Promise<V>;
+  async function get(id: string, build?: () => Promise<V>) {
+    try {
+      const value = await read(id);
+      if (value !== undefined || !build) return value;
+    } catch (error) {
+      logger.debug(`Could not read ${keyOf(id)}: ${error.message}`);
+      if (!build) return undefined;
+    }
+    return rebuild(id, build);
+  }
+
   return {
-    get: async (id: string, build?: () => Promise<{ value: V; generation?: number }>) => {
+    get,
+    set: async (id: string, value: V) => {
       try {
-        const value = await read(id);
-        if (value !== undefined || !build) return value;
+        return await write(id, value);
       } catch (error) {
-        logger.debug(`Could not read ${keyOf(id)}: ${error.message}`);
-        if (!build) return undefined;
+        logger.warn(`Could not store ${keyOf(id)}: ${error.message}`);
+        return false;
       }
-      return rebuild(id, build);
     },
-    set,
     delete: async (id: string) => {
-      await adapter.delete(keyOf(id));
+      try {
+        await adapter.delete(keyOf(id));
+      } catch (error) {
+        logger.warn(`Could not delete ${keyOf(id)}: ${error.message}`);
+      }
       await read.invalidate(id);
     },
   };

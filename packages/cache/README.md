@@ -21,14 +21,14 @@ await allProviders(); // loads and caches
 await allProviders.invalidate(); // after a change
 
 const memberships = stored<string[]>('assortment-product-ids');
-await memberships.get(assortmentId, async () => ({ value: await buildProductIds(assortmentId) }));
+await memberships.get(assortmentId, () => buildProductIds(assortmentId));
 await memberships.set(assortmentId, productIds);
 await memberships.delete(assortmentId);
 ```
 
 `cached()`: concurrent calls share one load, resolved `null` is cached, rejections are not. `ttl` defaults to one minute in production and to no caching otherwise. With `cacheKey: (...args) => string` a cache keeps one entry per key and `invalidate(...args)` drops that entry. Every caller gets the cached value itself, so callers must not change it.
 
-`stored()`: values are JSON and have no expiry; each instance keeps the ones it read for `ttl` and drops them as soon as any instance writes or deletes them. `get(id, build)` builds a missing value, stores it and returns it, and concurrent calls wait for the same build. `set(id, value, generation)` writes nothing if a newer generation or the same value is already stored, and returns whether it wrote.
+`stored()`: values are JSON and have no expiry; each instance keeps the ones it read for `ttl` and drops them as soon as any instance writes or deletes them. `get(id, build)` builds a missing value, stores it unless another write stored one meanwhile, and returns it; concurrent calls wait for the same build. `set(id, value)` returns whether the stored value changed. A failing adapter never fails the caller: reads build the value, and writes and deletes are logged as warnings.
 
 | Export | Description |
 |--------|-------------|
@@ -36,11 +36,11 @@ await memberships.delete(assortmentId);
 | `stored(name, { ttl? })` | Keeps derived values in the cache adapter |
 | `setCacheAdapter(adapter)` / `getCacheAdapter()` | The adapter, `createMemoryCache()` by default |
 | `createRedisCache(options)` from `@unchainedshop/cache/redis` | Redis adapter |
-| `CacheAdapter` | Interface for custom adapters: `publish(key)`, `subscribe({ drop, dropAll })`, `get(key)`, `set(key, json, generation)`, `delete(key)`, optional `shutdown` |
+| `CacheAdapter` | Interface for custom adapters: `publish(key)`, `subscribe({ drop, dropAll })`, `get(key)`, `set(key, json, { ifMissing })` returning whether the value changed, `delete(key)`, optional `shutdown` |
 
 ## What the engine caches
 
-With `cached()`, in each instance: the payment, delivery and warehousing provider lists, the language, country and currency lists and the FIDO metadata of WebAuthn authenticators. With `stored()`, in the adapter: the product ids of each filter and each assortment. Worker instances build the missing entries of both at startup, and the `INVALIDATE_FILTER_CACHE` worker rebuilds the filters every 10 minutes when products changed.
+With `cached()`, in each instance: the payment, delivery and warehousing provider lists, the language, country and currency lists and the FIDO metadata of WebAuthn authenticators. With `stored()`, in the adapter: the product ids of each filter and each assortment. Worker instances build the missing entries of both at startup, and every 10 minutes the `INVALIDATE_PRODUCT_ID_CACHES` worker rebuilds the filters when products or filters changed and the assortments when assortments, their links or their products changed.
 
 ## Redis
 
@@ -56,7 +56,7 @@ setCacheAdapter(createRedisCache());
 await startPlatform({ ... });
 ```
 
-Without a `client`, the adapter connects to `REDIS_HOST` (default `localhost`), `REDIS_PORT` (`6379`) and `REDIS_DB` (`0`).
+Without a `client`, the adapter connects to `REDIS_HOST` (default `localhost`), `REDIS_PORT` (`6379`) and `REDIS_DB` (`0`). It needs Redis 6.2 or later, or Valkey.
 
 | Option | Default | Description |
 |--------|---------|-------------|
@@ -98,6 +98,7 @@ Limits:
 - An invalidation published while Redis is unreachable does not reach the other instances; they keep their value until it expires. A failed publish is logged as a warning.
 - When the subscription of an instance connects again, the instance drops all its cached values, since it may have missed invalidations in between.
 - While Redis is unreachable, filter and assortment reads that are not cached in the instance are built from MongoDB on every request.
+- A change whose rebuild could not be stored, or raced with a change of the same assortment on another instance, reaches the store with the next run of the `INVALIDATE_PRODUCT_ID_CACHES` worker. Removed links and product assignments of assortments leave no trace for that worker and reach the store with the next change it detects.
 
 ## License
 

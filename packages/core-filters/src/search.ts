@@ -20,7 +20,6 @@ export interface SearchConfiguration {
   searchQuery?: SearchQuery;
   filterSelector: mongodb.Filter<Filter>;
   sortStage: mongodb.FindOptions['sort'];
-  forceLiveCollection: boolean;
   locale: Intl.Locale;
   userId?: string;
 }

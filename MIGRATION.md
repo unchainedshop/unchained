@@ -30,7 +30,9 @@ Administrators who were impersonating a user at upgrade time must start a new im
 
 `memoizeWithTTL` is removed from `@unchainedshop/utils`. Use `cached(name, fn, { ttl, cacheKey })` from `@unchainedshop/cache`: `cacheKey` receives the arguments like `fn` instead of an array, and `await cached.invalidate(...args)` replaces `delete(key)` and `clear()`, also on `allProviders` of the payment, delivery and warehousing modules. Running more than one instance requires Redis, see the [Redis setup](packages/cache/README.md#redis).
 
-The filters and assortments modules no longer accept `setCachedProductIds`, `getCachedProductIds` and `purgeCachedProductIds`: their product ids live in the cache adapter, in memory or in Redis with `setCacheAdapter(createRedisCache())`, so a custom store becomes a custom `CacheAdapter`. A migration drops the `filter_productId_cache` and `assortment_productId_cache` collections; worker instances rebuild both stores at startup, and a search that finds nothing rebuilds the missing entry.
+The filters and assortments modules no longer accept `setCachedProductIds`, `getCachedProductIds` and `purgeCachedProductIds`: their product ids live in the cache adapter, in memory or in Redis with `setCacheAdapter(createRedisCache())`, so a custom store becomes a custom `CacheAdapter`. A migration drops the `filter_productId_cache` and `assortment_productId_cache` collections; worker instances build the missing entries at startup, and a search that finds nothing builds the missing entry. `UNCHAINED_FILTER_CACHE_TTL_MS` is no longer read.
+
+`forceLiveCollection` is removed from `services.filters.searchProducts`, `searchAssortments`, `loadFilters`, `loadFilterOptions` and `modules.assortments.findProductIds`. To search the products of an assortment, pass `assortmentId` (and `ignoreChildAssortments`) to `services.filters.searchProducts` instead of its product and filter ids.
 
 ## graphql-yoga 6
 

@@ -44,7 +44,7 @@ describe('FilterDirector', () => {
     ) => {
       const director = {
         ...FilterDirector,
-        buildProductIdMap: async (filter) => {
+        cachedProductIdMap: async (filter) => {
           const productIdMap = productIdMaps[filter.key];
           return [Object.values(productIdMap).flat(), productIdMap];
         },
@@ -57,7 +57,7 @@ describe('FilterDirector', () => {
       };
       return director.productFacetedSearch(
         hitsByRelevance,
-        { searchQuery: { filterQuery }, filterSelector: {}, forceLiveCollection: true } as any,
+        { searchQuery: { filterQuery }, filterSelector: {} } as any,
         { modules } as any,
       );
     };
@@ -101,7 +101,7 @@ describe('FilterDirector', () => {
     const facetedSearch = (filterQuery: { key: string; value: string }[]) =>
       FilterDirector.productFacetedSearch(
         hitsByRelevance,
-        { searchQuery: { filterQuery }, filterSelector: {}, forceLiveCollection: false } as any,
+        { searchQuery: { filterQuery }, filterSelector: {} } as any,
         { modules } as any,
       );
 

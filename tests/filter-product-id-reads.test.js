@@ -29,7 +29,7 @@ const searchQuery = `query Search($picks: [FilterQueryInput!], $facets: Boolean!
 
 test('the store tells missing and empty memberships apart', async () => {
   await setupDatabase();
-  await filtersSettings.setCachedProductIds('empty', [], {}, 0);
+  await filtersSettings.setCachedProductIds('empty', [], {});
   await filtersSettings.setCachedProductIds(
     'legacy',
     [],
@@ -37,7 +37,7 @@ test('the store tells missing and empty memberships apart', async () => {
     0,
   );
 
-  assert.equal(await filtersSettings.getCachedProductIds('missing'), null);
+  assert.equal(await filtersSettings.getCachedProductIds('missing'), undefined);
   assert.deepEqual(await filtersSettings.getCachedProductIds('empty'), [[], {}]);
   assert.deepEqual(await filtersSettings.getCachedProductIds('legacy'), [
     [],
@@ -62,7 +62,7 @@ test('a search answers from the stored memberships of all its filters', async (t
     })),
   );
   for (const filterId of ids) {
-    await filtersSettings.setCachedProductIds(filterId, products, { yes: products }, 0);
+    await filtersSettings.setCachedProductIds(filterId, products, { yes: products });
   }
   const graphql = createLoggedInGraphqlFetch();
   const search = async (selected, facets = true) => {
@@ -93,7 +93,7 @@ test('a search answers from the stored memberships of all its filters', async (t
   );
 
   // A write drops the copy kept in the process, so the next search sees it at once.
-  await filtersSettings.setCachedProductIds(ids[0], [], {}, 1);
+  await filtersSettings.setCachedProductIds(ids[0], [], {});
   const afterWrite = await search([]);
   const changed = afterWrite.filters.find((f) => f.definition._id === ids[0]);
   assert.equal(changed.filteredProductsCount, 0);

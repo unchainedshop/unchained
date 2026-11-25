@@ -319,13 +319,25 @@ describe('stored', () => {
     assert.strictEqual(await memberships.get('f1'), await memberships.get('f1'));
   });
 
-  it('refuses an older generation and does not write an unchanged value', async () => {
-    const memberships = stored<string[]>('stored-generations');
+  it('reports whether a write changed the value', async () => {
+    const memberships = stored<string[]>('stored-changes');
 
-    assert.strictEqual(await memberships.set('f1', ['new'], 2), true);
-    assert.strictEqual(await memberships.set('f1', ['old'], 1), false);
-    assert.strictEqual(await memberships.set('f1', ['new'], 3), false);
-    assert.deepStrictEqual(await memberships.get('f1'), ['new']);
+    assert.strictEqual(await memberships.set('f1', ['a']), true);
+    assert.strictEqual(await memberships.set('f1', ['a']), false);
+    assert.strictEqual(await memberships.set('f1', ['b']), true);
+    assert.deepStrictEqual(await memberships.get('f1'), ['b']);
+  });
+
+  it('keeps a value written while a missing one was built', async () => {
+    const memberships = stored<string[]>('stored-overtaken-build');
+
+    const built = await memberships.get('f1', async () => {
+      await memberships.set('f1', ['changed']);
+      return ['built before the change'];
+    });
+
+    assert.deepStrictEqual(built, ['built before the change']);
+    assert.deepStrictEqual(await memberships.get('f1'), ['changed']);
   });
 
   it('builds a missing value once for concurrent readers and stores it', async () => {
@@ -334,7 +346,7 @@ describe('stored', () => {
     const build = async () => {
       builds += 1;
       await new Promise((resolve) => setTimeout(resolve, 0));
-      return { value: ['built'] };
+      return ['built'];
     };
 
     assert.deepStrictEqual(
@@ -356,8 +368,26 @@ describe('stored', () => {
     });
     const memberships = stored<string[]>('stored-down');
 
-    assert.deepStrictEqual(await memberships.get('f1', async () => ({ value: ['live'] })), ['live']);
+    assert.deepStrictEqual(await memberships.get('f1', async () => ['live']), ['live']);
     assert.strictEqual(await memberships.get('f1'), undefined);
+  });
+
+  it('does not fail the caller when the adapter cannot store or delete', async (t) => {
+    const previous = getCacheAdapter();
+    t.after(() => setCacheAdapter(previous));
+    setCacheAdapter({
+      ...createMemoryCache(),
+      set: async () => {
+        throw new Error('down');
+      },
+      delete: async () => {
+        throw new Error('down');
+      },
+    });
+    const memberships = stored<string[]>('stored-write-down');
+
+    assert.strictEqual(await memberships.set('f1', ['a']), false);
+    await memberships.delete('f1');
   });
 
   it('drops the cached copy on every instance when a value is written or deleted', async (t) => {

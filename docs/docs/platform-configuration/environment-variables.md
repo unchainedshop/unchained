@@ -81,7 +81,6 @@ Variables marked as **Required** are validated at boot by `startPlatform` — th
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `UNCHAINED_PUT_URL_EXPIRY` | `86400000` (24 hours) | Validity of generated upload URLs in milliseconds |
-| `UNCHAINED_FILTER_CACHE_TTL_MS` | `60000` (1 minute) | Lifetime of entries in the filter cache's in-process read cache, in milliseconds |
 
 ## Worker Configuration
 

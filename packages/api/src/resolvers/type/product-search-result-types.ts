@@ -65,7 +65,6 @@ export const ProductSearchResult = {
       locale: context.locale,
       userId: context.userId,
       productIds: relevantProductIds,
-      forceLiveCollection: searchConfiguration.forceLiveCollection,
     });
   },
 };

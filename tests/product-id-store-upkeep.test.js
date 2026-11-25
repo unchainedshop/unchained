@@ -8,29 +8,34 @@ import { getTestPlatform } from './setup.js';
 import { SimpleAssortment } from './seeds/assortments.js';
 import { SimpleProduct } from './seeds/products.js';
 
-const runFilterWorker = async () => {
+const runWorker = async () => {
   const { result } = await WorkerDirector.doWork(
-    { _id: 'filter-worker-run', type: 'INVALIDATE_FILTER_CACHE' },
+    { _id: 'product-id-caches-run', type: 'INVALIDATE_PRODUCT_ID_CACHES' },
     getTestPlatform().unchainedAPI,
   );
-  return result.rebuilt;
+  return result;
 };
 
-test('the filter worker rebuilds only when products changed around or after its last run', async (t) => {
+test('the worker rebuilds a cache only when its sources changed around or after its last run', async (t) => {
   const [db] = await setupDatabase();
   const { unchainedAPI } = getTestPlatform();
-  const rebuild = t.mock.method(
+  const rebuildFilters = t.mock.method(
     unchainedAPI.services.filters,
     'invalidateFilterCache',
     async () => undefined,
   );
+  const rebuildAssortments = t.mock.method(
+    unchainedAPI.modules.assortments,
+    'invalidateCache',
+    async () => undefined,
+  );
 
-  assert.equal(await runFilterWorker(), true);
+  assert.deepEqual(await runWorker(), { rebuiltFilters: true, rebuiltAssortments: true });
 
   const lastRunStarted = new Date(Date.now() + 30_000);
   await db.collection('work_queue').insertOne({
-    _id: 'last-filter-worker-run',
-    type: 'INVALIDATE_FILTER_CACHE',
+    _id: 'last-product-id-caches-run',
+    type: 'INVALIDATE_PRODUCT_ID_CACHES',
     created: lastRunStarted,
     scheduled: lastRunStarted,
     started: lastRunStarted,
@@ -39,11 +44,18 @@ test('the filter worker rebuilds only when products changed around or after its 
     retries: 0,
     priority: 0,
   });
-  assert.equal(await runFilterWorker(), false);
+  assert.deepEqual(await runWorker(), { rebuiltFilters: false, rebuiltAssortments: false });
 
   await unchainedAPI.modules.products.update(SimpleProduct._id, { tags: ['changed'] });
-  assert.equal(await runFilterWorker(), true);
-  assert.equal(rebuild.mock.callCount(), 2);
+  assert.deepEqual(await runWorker(), { rebuiltFilters: true, rebuiltAssortments: false });
+
+  await unchainedAPI.modules.assortments.products.create(
+    { assortmentId: SimpleAssortment[1]._id, productId: SimpleProduct._id },
+    { skipInvalidation: true },
+  );
+  assert.deepEqual(await runWorker(), { rebuiltFilters: true, rebuiltAssortments: true });
+  assert.equal(rebuildFilters.mock.callCount(), 3);
+  assert.equal(rebuildAssortments.mock.callCount(), 2);
 });
 
 test('deleting an assortment removes its stored product ids', async () => {

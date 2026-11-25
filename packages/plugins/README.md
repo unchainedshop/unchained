@@ -100,7 +100,7 @@ npm install @unchainedshop/plugins
 | Export Token | `worker/export-token` | Holds the state of token minting/export |
 | GC Guests | `worker/gc-guests` | Garbage-collects guest users |
 | Invalidate Carts | `worker/invalidate-carts` | Recalculates open carts |
-| Invalidate Filter Cache | `worker/invalidate-filter-cache` | Rebuilds the product ids of filters after product changes |
+| Invalidate Product ID Caches | `worker/invalidate-product-id-caches` | Rebuilds the product ids of filters and assortments after changes |
 | Message | `worker/message` | Renders a message template and starts the delivery jobs |
 | Login Code | `worker/login-code` | Mails login links with a one-time code (users module `loginCode`) |
 

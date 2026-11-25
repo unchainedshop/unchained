@@ -156,10 +156,8 @@ export const configureAssortmentsModule = async (
     return [...assortmentSet];
   };
 
-  const cachedProductIds = async (assortment: Assortment) =>
-    (await assortmentsSettings.getCachedProductIds(assortment._id, async () => ({
-      value: await buildProductIds(assortment),
-    }))) ?? [];
+  const cachedProductIds = (assortment: Assortment) =>
+    assortmentsSettings.getCachedProductIds(assortment._id, () => buildProductIds(assortment));
 
   const invalidateProductIdCache = async (
     assortment: Assortment,
@@ -347,21 +345,30 @@ export const configureAssortmentsModule = async (
 
     findProductIds: async ({
       assortment,
-      forceLiveCollection,
       ignoreChildAssortments,
     }: {
-      assortment: Assortment;
-      forceLiveCollection?: boolean;
+      assortment: Assortment | null;
       ignoreChildAssortments?: boolean;
     }): Promise<string[]> => {
-      if (!assortment) return [];
+      if (!assortment || assortment.deleted) return [];
 
       if (ignoreChildAssortments) {
         const productAssignments = await findProductAssignments(assortment._id);
         return productAssignments.map(({ productId }) => productId);
       }
-      if (forceLiveCollection) return buildProductIds(assortment);
       return cachedProductIds(assortment);
+    },
+
+    changedSince: async (date: Date) => {
+      const changes = [{ updated: { $gt: date } }, { created: { $gt: date } }];
+      return Boolean(
+        (await Assortments.countDocuments(
+          { $or: [...changes, { deleted: { $gt: date } }] },
+          { limit: 1 },
+        )) ||
+        (await AssortmentLinks.countDocuments({ $or: changes }, { limit: 1 })) ||
+        (await AssortmentProducts.countDocuments({ $or: changes }, { limit: 1 })),
+      );
     },
 
     children: async ({
