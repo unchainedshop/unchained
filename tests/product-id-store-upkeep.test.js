@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import { FilterDirector, WorkerDirector } from '@unchainedshop/core';
 import { assortmentsSettings } from '@unchainedshop/core-assortments';
 import { filtersSettings } from '@unchainedshop/core-filters';
+
+const setMemberships = (filterId, productIds, productIdMap) =>
+  filtersSettings.productIds.set(filterId, [productIds, productIdMap]);
 import { setupDatabase } from './helpers.js';
 import { getTestPlatform } from './setup.js';
 import { SimpleAssortment } from './seeds/assortments.js';
@@ -64,10 +67,10 @@ test('deleting an assortment removes its stored product ids', async () => {
   const assortment = await modules.assortments.findAssortment({ assortmentId: SimpleAssortment[0]._id });
 
   await modules.assortments.findProductIds({ assortment });
-  assert.ok(await assortmentsSettings.getCachedProductIds(assortment._id));
+  assert.ok(await assortmentsSettings.productIds.get(assortment._id));
 
   await modules.assortments.delete(assortment._id);
-  assert.equal(await assortmentsSettings.getCachedProductIds(assortment._id), undefined);
+  assert.equal(await assortmentsSettings.productIds.get(assortment._id), undefined);
 });
 
 test('warming builds only the missing product ids of filters and assortments', async (t) => {
@@ -82,13 +85,13 @@ test('warming builds only the missing product ids of filters and assortments', a
     created: new Date(0),
   });
   const filterIds = await db.collection('filters').distinct('_id');
-  for (const filterId of filterIds) await filtersSettings.setCachedProductIds(filterId, ['kept'], {});
-  await filtersSettings.purgeCachedProductIds('warmed-filter');
+  for (const filterId of filterIds) await setMemberships(filterId, ['kept'], {});
+  await filtersSettings.productIds.delete('warmed-filter');
   const assortmentIds = await db.collection('assortments').distinct('_id');
   for (const assortmentId of assortmentIds) {
-    await assortmentsSettings.setCachedProductIds(assortmentId, ['kept']);
+    await assortmentsSettings.productIds.set(assortmentId, ['kept']);
   }
-  await assortmentsSettings.purgeCachedProductIds(SimpleAssortment[0]._id);
+  await assortmentsSettings.productIds.delete(SimpleAssortment[0]._id);
   const build = t.mock.method(FilterDirector, 'buildProductIdMap');
 
   await unchainedAPI.services.filters.warmFilterCache();
@@ -98,15 +101,15 @@ test('warming builds only the missing product ids of filters and assortments', a
     build.mock.calls.map(({ arguments: [filter] }) => filter._id),
     ['warmed-filter'],
   );
-  const [, { SKU }] = await filtersSettings.getCachedProductIds('warmed-filter');
+  const [, { SKU }] = await filtersSettings.productIds.get('warmed-filter');
   assert.ok(SKU.includes(SimpleProduct._id));
   for (const filterId of filterIds.filter((filterId) => filterId !== 'warmed-filter')) {
-    assert.deepEqual((await filtersSettings.getCachedProductIds(filterId))[0], ['kept']);
+    assert.deepEqual((await filtersSettings.productIds.get(filterId))[0], ['kept']);
   }
   for (const assortmentId of assortmentIds.filter((id) => id !== SimpleAssortment[0]._id)) {
-    assert.deepEqual(await assortmentsSettings.getCachedProductIds(assortmentId), ['kept']);
+    assert.deepEqual(await assortmentsSettings.productIds.get(assortmentId), ['kept']);
   }
-  const built = await assortmentsSettings.getCachedProductIds(SimpleAssortment[0]._id);
+  const built = await assortmentsSettings.productIds.get(SimpleAssortment[0]._id);
   assert.ok(built && !built.includes('kept'));
 });
 

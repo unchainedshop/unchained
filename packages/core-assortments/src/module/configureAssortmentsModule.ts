@@ -157,7 +157,7 @@ export const configureAssortmentsModule = async (
   };
 
   const cachedProductIds = (assortment: Assortment) =>
-    assortmentsSettings.getCachedProductIds(assortment._id, () => buildProductIds(assortment));
+    assortmentsSettings.productIds.get(assortment._id, () => buildProductIds(assortment));
 
   const invalidateProductIdCache = async (
     assortment: Assortment,
@@ -167,7 +167,7 @@ export const configureAssortmentsModule = async (
   ) => {
     const productIds = await buildProductIds(assortment);
 
-    let updateCount = await assortmentsSettings.setCachedProductIds(assortment._id, productIds);
+    let updateCount = (await assortmentsSettings.productIds.set(assortment._id, productIds)) ? 1 : 0;
 
     if (cacheOptions.skipUpstreamTraversal || updateCount === 0) return updateCount;
 
@@ -290,7 +290,7 @@ export const configureAssortmentsModule = async (
       { returnDocument: 'after' },
     );
     if (!deletedAssortment) return null;
-    await assortmentsSettings.purgeCachedProductIds(assortmentId);
+    await assortmentsSettings.productIds.delete(assortmentId);
     if (!options?.skipInvalidation) {
       // Invalidate all assortments
       await invalidateCache({}, { skipUpstreamTraversal: true });

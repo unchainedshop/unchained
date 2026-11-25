@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { filtersSettings } from '@unchainedshop/core-filters';
+
+const setMemberships = (filterId, productIds, productIdMap) =>
+  filtersSettings.productIds.set(filterId, [productIds, productIdMap]);
 import { FilterDirector } from '@unchainedshop/core';
 import { createLoggedInGraphqlFetch, setupDatabase } from './helpers.js';
 import { SimpleProduct } from './seeds/products.js';
@@ -29,17 +32,12 @@ const searchQuery = `query Search($picks: [FilterQueryInput!], $facets: Boolean!
 
 test('the store tells missing and empty memberships apart', async () => {
   await setupDatabase();
-  await filtersSettings.setCachedProductIds('empty', [], {});
-  await filtersSettings.setCachedProductIds(
-    'legacy',
-    [],
-    Object.fromEntries([['__proto__', ['p2', 'p1']]]),
-    0,
-  );
+  await setMemberships('empty', [], {});
+  await setMemberships('legacy', [], Object.fromEntries([['__proto__', ['p2', 'p1']]]));
 
-  assert.equal(await filtersSettings.getCachedProductIds('missing'), undefined);
-  assert.deepEqual(await filtersSettings.getCachedProductIds('empty'), [[], {}]);
-  assert.deepEqual(await filtersSettings.getCachedProductIds('legacy'), [
+  assert.equal(await filtersSettings.productIds.get('missing'), undefined);
+  assert.deepEqual(await filtersSettings.productIds.get('empty'), [[], {}]);
+  assert.deepEqual(await filtersSettings.productIds.get('legacy'), [
     [],
     { ['__proto__']: ['p2', 'p1'] },
   ]);
@@ -62,7 +60,7 @@ test('a search answers from the stored memberships of all its filters', async (t
     })),
   );
   for (const filterId of ids) {
-    await filtersSettings.setCachedProductIds(filterId, products, { yes: products });
+    await setMemberships(filterId, products, { yes: products });
   }
   const graphql = createLoggedInGraphqlFetch();
   const search = async (selected, facets = true) => {
@@ -93,7 +91,7 @@ test('a search answers from the stored memberships of all its filters', async (t
   );
 
   // A write drops the copy kept in the process, so the next search sees it at once.
-  await filtersSettings.setCachedProductIds(ids[0], [], {});
+  await setMemberships(ids[0], [], {});
   const afterWrite = await search([]);
   const changed = afterWrite.filters.find((f) => f.definition._id === ids[0]);
   assert.equal(changed.filteredProductsCount, 0);
@@ -125,7 +123,7 @@ test('a search builds the memberships it does not find once and stores them', as
   for (const productIds of results) assert.ok(productIds.includes(SimpleProduct._id));
   assert.equal(build.mock.callCount(), 1);
 
-  const [, { SKU: stored }] = await filtersSettings.getCachedProductIds('built-on-read');
+  const [, { SKU: stored }] = await filtersSettings.productIds.get('built-on-read');
   assert.ok(stored.includes(SimpleProduct._id));
   await search();
   assert.equal(build.mock.callCount(), 1);

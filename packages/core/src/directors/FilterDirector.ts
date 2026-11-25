@@ -206,7 +206,7 @@ export const FilterDirector: IFilterDirector = {
   },
 
   async cachedProductIdMap(filter: Filter, unchainedAPI: { modules: Modules }) {
-    return filtersSettings.getCachedProductIds(filter._id, () =>
+    return filtersSettings.productIds.get(filter._id, () =>
       this.buildProductIdMap(filter, unchainedAPI),
     );
   },
@@ -285,6 +285,6 @@ export const FilterDirector: IFilterDirector = {
       !current || filterCacheGeneration(current) !== filterCacheGeneration(filter);
     if (changedMeanwhile) return;
 
-    await filtersSettings.setCachedProductIds(filter._id, productIds, productIdMap);
+    await filtersSettings.productIds.set(filter._id, [productIds, productIdMap]);
   },
 };

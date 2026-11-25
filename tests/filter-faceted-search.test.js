@@ -1,6 +1,9 @@
 import assert from 'node:assert';
 import test from 'node:test';
 import { filtersSettings } from '@unchainedshop/core-filters';
+
+const setMemberships = (filterId, productIds, productIdMap) =>
+  filtersSettings.productIds.set(filterId, [productIds, productIdMap]);
 import { createLoggedInGraphqlFetch, setupDatabase } from './helpers.js';
 import { ConfigurableProduct, PlanProduct, SimpleProduct } from './seeds/products.js';
 
@@ -29,13 +32,8 @@ test.describe('Filter: faceted search on cached memberships', () => {
         created: new Date(0),
       })),
     );
-    await filtersSettings.setCachedProductIds(
-      'facet-brand',
-      [A, B, C],
-      { nike: [A, C], adidas: [B], puma: [] },
-      1,
-    );
-    await filtersSettings.setCachedProductIds('facet-color', [A, B, C], { red: [A, B], blue: [C] }, 1);
+    await setMemberships('facet-brand', [A, B, C], { nike: [A, C], adidas: [B], puma: [] });
+    await setMemberships('facet-color', [A, B, C], { red: [A, B], blue: [C] });
 
     // An assortment presets its filters, so they stay facets whatever the selection.
     await db.collection('assortments').insertOne({

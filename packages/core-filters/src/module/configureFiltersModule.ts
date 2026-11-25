@@ -157,7 +157,7 @@ export const configureFiltersModule = async ({
     delete: async (filterId: string) => {
       await filterTexts.deleteMany({ filterId });
       const { deletedCount } = await Filters.deleteOne({ _id: filterId });
-      await filtersSettings.purgeCachedProductIds(filterId);
+      await filtersSettings.productIds.delete(filterId);
       await emit('FILTER_REMOVE', { filterId });
       return deletedCount;
     },

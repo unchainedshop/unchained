@@ -2,6 +2,9 @@ import { setupDatabase, createLoggedInGraphqlFetch } from './helpers.js';
 import { getTestPlatform } from './setup.js';
 import { ADMIN_TOKEN } from './seeds/users.js';
 import { filtersSettings } from '@unchainedshop/core-filters';
+
+const setMemberships = (filterId, productIds, productIdMap) =>
+  filtersSettings.productIds.set(filterId, [productIds, productIdMap]);
 import { getCacheAdapter, setCacheAdapter } from '@unchainedshop/cache';
 import { FilterDirector } from '@unchainedshop/core';
 import assert from 'node:assert';
@@ -13,7 +16,7 @@ let graphqlFetch;
 
 const FILTER_ID = 'regression-721-filter';
 
-const stored = () => filtersSettings.getCachedProductIds(FILTER_ID);
+const stored = () => filtersSettings.productIds.get(FILTER_ID);
 const storedOptions = async () => {
   const memberships = await stored();
   return memberships && Object.keys(memberships[1]).sort();
@@ -21,7 +24,7 @@ const storedOptions = async () => {
 
 const seedFilter = async (options, updated = new Date('2020-01-01')) => {
   await db.collection('filters').deleteOne({ _id: FILTER_ID });
-  await filtersSettings.purgeCachedProductIds(FILTER_ID);
+  await filtersSettings.productIds.delete(FILTER_ID);
   await db.collection('filters').insertOne({
     _id: FILTER_ID,
     key: 'regression-721-tags',
@@ -58,7 +61,7 @@ test.describe('Filter: product id cache invalidation', () => {
 
   test('drops an option that is no longer part of the filter', async () => {
     await seedFilter(['offerable', 'occasion']);
-    await filtersSettings.setCachedProductIds(FILTER_ID, ['p1', 'p2'], {
+    await setMemberships(FILTER_ID, ['p1', 'p2'], {
       offerable: ['p1'],
       occasion: ['p2'],
     });
@@ -66,21 +69,21 @@ test.describe('Filter: product id cache invalidation', () => {
 
     // `occasion` gets retired, so the next invalidation no longer carries it
     await db.collection('filters').updateOne({ _id: FILTER_ID }, { $set: { options: ['offerable'] } });
-    await filtersSettings.setCachedProductIds(FILTER_ID, ['p1'], { offerable: ['p1'] });
+    await setMemberships(FILTER_ID, ['p1'], { offerable: ['p1'] });
 
     assert.deepStrictEqual(await storedOptions(), ['offerable']);
   });
 
   test('stops resolving a retired option value instead of returning its frozen product ids', async () => {
     await seedFilter(['offerable', 'occasion']);
-    await filtersSettings.setCachedProductIds(FILTER_ID, ['p1', 'p2'], {
+    await setMemberships(FILTER_ID, ['p1', 'p2'], {
       offerable: ['p1'],
       occasion: ['p2'],
     });
     assert.deepStrictEqual(await resolve('occasion'), ['p2']);
 
     await db.collection('filters').updateOne({ _id: FILTER_ID }, { $set: { options: ['offerable'] } });
-    await filtersSettings.setCachedProductIds(FILTER_ID, ['p1'], { offerable: ['p1'] });
+    await setMemberships(FILTER_ID, ['p1'], { offerable: ['p1'] });
 
     assert.deepStrictEqual(await resolve('occasion'), []);
     assert.deepStrictEqual(await resolve('offerable'), ['p1']);
@@ -88,10 +91,10 @@ test.describe('Filter: product id cache invalidation', () => {
 
   test('rebuilding an unchanged filter writes nothing', async () => {
     await seedFilter(['a']);
-    const rebuild = () => filtersSettings.setCachedProductIds(FILTER_ID, ['p1'], { a: ['p1'] });
+    const rebuild = () => setMemberships(FILTER_ID, ['p1'], { a: ['p1'] });
 
-    assert.strictEqual(await rebuild(), 1);
-    assert.strictEqual(await rebuild(), 0);
+    assert.strictEqual(await rebuild(), true);
+    assert.strictEqual(await rebuild(), false);
     assert.deepStrictEqual(await stored(), [['p1'], { a: ['p1'] }]);
   });
 
@@ -101,7 +104,7 @@ test.describe('Filter: product id cache invalidation', () => {
     await db
       .collection('filters')
       .updateOne({ _id: FILTER_ID }, { $set: { key: 'renamed', updated: new Date('2020-06-01') } });
-    await filtersSettings.setCachedProductIds(FILTER_ID, ['from-new-key'], { a: ['from-new-key'] });
+    await setMemberships(FILTER_ID, ['from-new-key'], { a: ['from-new-key'] });
 
     await FilterDirector.invalidateProductIdCache(underOldKey, getTestPlatform().unchainedAPI);
 
@@ -112,7 +115,7 @@ test.describe('Filter: product id cache invalidation', () => {
   test('drops every cache row of a deleted filter, including a late invalidation', async () => {
     await seedFilter(['a', 'b']);
     const snapshot = await db.collection('filters').findOne({ _id: FILTER_ID });
-    await filtersSettings.setCachedProductIds(FILTER_ID, ['p1', 'p2'], { a: ['p1'], b: ['p2'] });
+    await setMemberships(FILTER_ID, ['p1', 'p2'], { a: ['p1'], b: ['p2'] });
     assert.deepStrictEqual(await storedOptions(), ['a', 'b']);
 
     const { data: { removeFilter } = {} } = await graphqlFetch({
@@ -142,14 +145,14 @@ test.describe('Filter: product id cache invalidation', () => {
 
   test('a retired option stops resolving immediately, without waiting out the memo', async () => {
     await seedFilter(['offerable', 'occasion']);
-    await filtersSettings.setCachedProductIds(FILTER_ID, ['p1', 'p2'], {
+    await setMemberships(FILTER_ID, ['p1', 'p2'], {
       offerable: ['p1'],
       occasion: ['p2'],
     });
     assert.deepStrictEqual(await resolveNow('occasion'), ['p2']);
 
     await db.collection('filters').updateOne({ _id: FILTER_ID }, { $set: { options: ['offerable'] } });
-    await filtersSettings.setCachedProductIds(FILTER_ID, ['p1'], { offerable: ['p1'] });
+    await setMemberships(FILTER_ID, ['p1'], { offerable: ['p1'] });
 
     // No sleep: a write has to evict the memo, or production serves this for a minute.
     assert.deepStrictEqual(await resolveNow('occasion'), []);
@@ -158,7 +161,7 @@ test.describe('Filter: product id cache invalidation', () => {
 
   test('removes a filter even when the cache adapter fails', async (t) => {
     await seedFilter(['a', 'b']);
-    await filtersSettings.setCachedProductIds(FILTER_ID, ['p1', 'p2'], { a: ['p1'], b: ['p2'] });
+    await setMemberships(FILTER_ID, ['p1', 'p2'], { a: ['p1'], b: ['p2'] });
     const adapter = getCacheAdapter();
     t.after(() => setCacheAdapter(adapter));
     setCacheAdapter({
@@ -190,7 +193,7 @@ test.describe('Filter: product id cache invalidation', () => {
     await seedFilter(['__proto__', 'regular']);
     // Built through fromEntries on purpose: `{ __proto__: value }` in a literal sets the
     // prototype instead of creating the key, which is the same hazard being tested for.
-    await filtersSettings.setCachedProductIds(
+    await setMemberships(
       FILTER_ID,
       ['p1', 'p2'],
       Object.fromEntries([
@@ -218,7 +221,7 @@ test.describe('Filter: product id cache invalidation', () => {
 
   test('prunes through the removeFilterOption mutation', async () => {
     await seedFilter(['keep', 'retire']);
-    await filtersSettings.setCachedProductIds(FILTER_ID, ['p1', 'p2'], { keep: ['p1'], retire: ['p2'] });
+    await setMemberships(FILTER_ID, ['p1', 'p2'], { keep: ['p1'], retire: ['p2'] });
 
     await graphqlFetch({
       query: /* GraphQL */ `

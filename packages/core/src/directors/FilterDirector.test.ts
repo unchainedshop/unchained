@@ -118,8 +118,8 @@ describe('FilterDirector', () => {
       const requested: string[] = [];
       const answers: (() => void)[] = [];
       t.mock.method(
-        filtersSettings,
-        'getCachedProductIds',
+        filtersSettings.productIds,
+        'get',
         (filterId: string) =>
           new Promise((resolve) => {
             requested.push(filterId);
@@ -140,8 +140,8 @@ describe('FilterDirector', () => {
 
     it('matches nothing for a value without products and ignores selections without a filter', async (t) => {
       t.mock.method(
-        filtersSettings,
-        'getCachedProductIds',
+        filtersSettings.productIds,
+        'get',
         async (filterId: string) => memberships[filterId],
       );
       assert.deepStrictEqual(await facetedSearch([{ key: 'brand', value: 'puma' }]), []);
@@ -155,7 +155,7 @@ describe('FilterDirector', () => {
         ['p1', 'p2', 'p3'],
         { nike: ['p1', 'p3'], adidas: ['p2'] },
       ];
-      t.mock.method(filtersSettings, 'getCachedProductIds', async () => cached);
+      t.mock.method(filtersSettings.productIds, 'get', async () => cached);
       const modules = { filters: { parse: (filter, values) => values } };
       const read = (values: (string | undefined)[]) =>
         FilterDirector.filterProductIds(
