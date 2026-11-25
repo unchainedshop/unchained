@@ -34,6 +34,10 @@ The filters and assortments modules no longer accept `setCachedProductIds`, `get
 
 `forceLiveCollection` is removed from `services.filters.searchProducts`, `searchAssortments`, `loadFilters`, `loadFilterOptions` and `modules.assortments.findProductIds`. To search the products of an assortment, pass `assortmentId` (and `ignoreChildAssortments`) to `services.filters.searchProducts` instead of its product and filter ids.
 
+## Facet services
+
+`services.filters.loadFilters` returns per filter `{ definition, isSelected, productsCount(), filteredProductsCount(), options() }` instead of the `examinedProductIdSet`, `filteredByOtherFiltersSet` and `filteredByThisFilterSet` Sets, and `loadFilterOptions(filter, { searchQuery, productIdSets })` returns `{ definition, isSelected, filteredProductsCount }`. `FilterDirector.filterFacets` is removed. Facet counts still go through `aggregateProductIds`; a filter adapter that keeps the default `keepProductIds` (as `...FilterAdapter.actions(params)` does) lets them count without building id lists.
+
 ## Currency decimals
 
 A new currency gets the ISO 4217 minor unit of its code unless `decimals` is given, and codes that aren't ISO 4217 must give it, so seeds that create currencies like BTC or ETH with `modules.currencies.create` pass `decimals`. `decimals` is an integer from 0 to 18 and updates can't change it (`CurrencyDecimalsError`); removing a currency and creating it again sets new decimals without converting the amounts stored in that code. `Currency.decimals`, the MCP localization tool and the MCP currencies resource return the precision the amounts are stored with, at most 9. `getDecimals` from `@unchainedshop/core-products` is `currencyDecimals` from `@unchainedshop/utils`. PostFinance Checkout's exported `orderIsPaid(total, transaction)` takes the order total `{ currencyCode, amount, decimals }` instead of the order, and `transactionIsPaid` requires the `decimals`.

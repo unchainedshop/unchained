@@ -28,12 +28,14 @@
 - **`getDecimals` is `currencyDecimals` in `@unchainedshop/utils`** (`@unchainedshop/core-products`): it still means 2 when unset and at most 9.
 - **`Currency.decimals` is the precision amounts are stored with** (`@unchainedshop/api`): 9 for a currency set to 18, also in the MCP localization tool and currencies resource.
 - **PostFinance Checkout `orderIsPaid` takes the order total** (`@unchainedshop/plugins`): `orderIsPaid(total, transaction)` with `{ currencyCode, amount, decimals }`, and `transactionIsPaid` requires the decimals, see MIGRATION.md.
+- **`services.filters.loadFilters` returns facets with count accessors** (`@unchainedshop/core`): `loadFilterOptions` takes `productIdSets` and `FilterDirector.filterFacets` is removed, see MIGRATION.md.
 
 ### Improvements
 - **One cache layer** (`@unchainedshop/cache`): expiring caches stay in the memory of each instance and derived data lives in the cache adapter, in memory or in Redis with `setCacheAdapter(createRedisCache())`, which also drops changed values on all instances at once.
 - **Product changes reach filtered search** (`@unchainedshop/plugins`): the new `INVALIDATE_PRODUCT_ID_CACHES` worker of the base preset rebuilds, every 10 minutes, the filters when products or filters changed and the assortments when assortments changed. Worker instances build only missing filter and assortment entries at startup, and deleted assortments lose theirs.
 - **New carts pick their currency from the cached currency list** (`@unchainedshop/core`), the one the request currency comes from.
 - **API loaders only batch** (`@unchainedshop/api`, `@unchainedshop/ticketing`): DataLoaders pass `{ cache: false }`, which their object keys never hit anyway, and the ticketing plugin finds the production of a performance through `productProxiesLoader`, so a deleted production no longer resolves.
+- **Facet counting takes less than half the CPU** (`@unchainedshop/core`): a search narrows by the other selected filters once per filter key and counts the products in all sets instead of building a Set and an array for every filter and option; id lists are only built for filter adapters that override `aggregateProductIds`.
 
 ### Fixed
 - **Exchange rate lookups no longer create indexes** (`@unchainedshop/core-products`): `getRate`, `getRateRange` and `updateRates` sent four `createIndex` commands to MongoDB on every call; the rates collection is now set up once when the products module starts.

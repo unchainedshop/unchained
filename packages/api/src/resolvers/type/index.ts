@@ -20,8 +20,6 @@ import { GlobalSearchResult } from './global-search-result-types.ts';
 import { Filter } from './filter/filter-types.ts';
 import { FilterOption } from './filter/filter-option-types.ts';
 import { Language } from './language-types.ts';
-import { LoadedFilter } from './filter/loaded-filter-types.ts';
-import { LoadedFilterOption } from './filter/loaded-filter-option-types.ts';
 import { Order } from './order/order-types.ts';
 import { OrderDelivery } from './order/order-delivery-types.ts';
 import { OrderDeliveryDiscount } from './order/order-delivery-discount-types.ts';
@@ -96,8 +94,6 @@ const types = {
   GlobalSearchResult,
   FilterOption,
   Language,
-  LoadedFilter,
-  LoadedFilterOption,
   Order,
   OrderDelivery,
   OrderDeliveryDiscount,

@@ -1,6 +1,7 @@
 import { type SearchQuery, defaultFilterSelector } from '@unchainedshop/core-filters';
 import type { Modules } from '../modules.ts';
-import { FilterDirector } from '../directors/FilterDirector.ts';
+import { FilterDirector, parseQueryArray } from '../directors/FilterDirector.ts';
+import { loadFilterOptionsService } from './loadFilterOptions.ts';
 
 export async function loadFiltersService(
   this: Modules,
@@ -32,27 +33,68 @@ export async function loadFiltersService(
     return leftIndex - rightIndex;
   });
 
-  const allProductIdSet = new Set(options.productIds || []);
+  const productIdSet = new Set(options.productIds || []);
+  const filterQueryParsed = parseQueryArray(searchQuery.filterQuery);
+  const selections = await Promise.all(
+    sortedFilters
+      .filter((filter) => filterQueryParsed[filter.key])
+      .map(async (filter) => ({
+        filter,
+        productIdSet: await FilterDirector.filterProductIds(
+          filter,
+          { values: filterQueryParsed[filter.key] },
+          { modules: this },
+        ),
+      })),
+  );
+  const selectedKeys = new Set(selections.map(({ filter }) => filter.key));
+  const narrowedProductIdSets = new Map<string | undefined, ReadonlySet<string>>();
+  const narrowedBySelectionsOtherThan = (key: string) =>
+    narrowedProductIdSets.getOrInsertComputed(selectedKeys.has(key) ? key : undefined, (ignoredKey) =>
+      selections
+        .filter(({ filter }) => filter.key !== ignoredKey)
+        .reduce<ReadonlySet<string>>(
+          (narrowed, selection) => narrowed.intersection(selection.productIdSet),
+          productIdSet,
+        ),
+    );
 
   return Promise.all(
     sortedFilters.map(async (filter) => {
-      const { examinedProductIdSet, filteredByOtherFiltersSet, filteredByThisFilterSet } =
-        await FilterDirector.filterFacets(
-          filter,
-          {
-            searchQuery,
-            allProductIdSet,
-            otherFilters: sortedFilters,
-          },
-          { modules: this },
-        );
+      const filterProductIdSet = await FilterDirector.filterProductIds(
+        filter,
+        { values: [undefined] },
+        { modules: this },
+      );
+      const selectedProductIdSet = selections.find(
+        (selection) => selection.filter === filter,
+      )?.productIdSet;
+      const otherSelectionsProductIdSet = narrowedBySelectionsOtherThan(filter.key);
+
+      let productsCount: number | undefined;
+      const countProducts = () =>
+        (productsCount ??= filterActions.countCommonProductIds([filterProductIdSet, productIdSet]));
 
       return {
-        searchQuery,
-        filter,
-        examinedProductIdSet,
-        filteredByOtherFiltersSet,
-        filteredByThisFilterSet,
+        definition: filter,
+        isSelected: selectedKeys.has(filter.key),
+        productsCount: countProducts,
+        filteredProductsCount: () => {
+          if (selectedProductIdSet) {
+            return filterActions.countCommonProductIds([
+              selectedProductIdSet,
+              filterProductIdSet,
+              otherSelectionsProductIdSet,
+            ]);
+          }
+          if (otherSelectionsProductIdSet === productIdSet) return countProducts();
+          return filterActions.countCommonProductIds([filterProductIdSet, otherSelectionsProductIdSet]);
+        },
+        options: () =>
+          loadFilterOptionsService.call(this, filter, {
+            searchQuery,
+            productIdSets: [filterProductIdSet, otherSelectionsProductIdSet],
+          }),
       };
     }),
   );

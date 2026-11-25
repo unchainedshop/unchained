@@ -8,12 +8,11 @@ import {
   FilterType,
   type SearchConfiguration,
   type SearchFilterQuery,
-  type SearchQuery,
 } from '@unchainedshop/core-filters';
 import type { Product } from '@unchainedshop/core-products';
 import type { Modules } from '../modules.ts';
 import { registryDirector } from './registryDirector.ts';
-import { FilterAdapter } from './FilterAdapter.ts';
+import { FilterAdapter, keepProductIds } from './FilterAdapter.ts';
 
 // One Set per cached product id array. Cache backends hand out new arrays when memberships change
 // and never modify one they returned, and callers get the Sets read-only, so a Set stays right for
@@ -37,11 +36,15 @@ export const parseQueryArray = (query?: SearchFilterQuery): Record<string, strin
     {},
   );
 
+export type FilterDirectorActions = FilterAdapterActions & {
+  countCommonProductIds: (productIdSets: ReadonlySet<string>[]) => number;
+};
+
 export type IFilterDirector = IBaseDirector<IFilterAdapter> & {
   actions: (
     filterContext: FilterContext,
     unchainedAPI: { modules: Modules },
-  ) => Promise<FilterAdapterActions>;
+  ) => Promise<FilterDirectorActions>;
   invalidateProductIdCache: (filter: Filter, unchainedAPI: { modules: Modules }) => Promise<void>;
   findProductIds: (
     filter: Filter,
@@ -59,23 +62,9 @@ export type IFilterDirector = IBaseDirector<IFilterAdapter> & {
   /* The Set can be shared with other callers and later searches: intersect it, never change it. */
   filterProductIds: (
     filter: Filter,
-    { values }: { values: string[] },
+    { values }: { values: (string | undefined)[] },
     unchainedAPI: { modules: Modules },
   ) => Promise<ReadonlySet<string>>;
-
-  filterFacets: (
-    filter: Filter,
-    params: {
-      searchQuery: SearchQuery;
-      allProductIdSet: Set<string>;
-      otherFilters: Filter[];
-    },
-    unchainedAPI: { modules: Modules },
-  ) => Promise<{
-    examinedProductIdSet: Set<string>;
-    filteredByOtherFiltersSet: Set<string>;
-    filteredByThisFilterSet: ReadonlySet<string>;
-  }>;
 
   productFacetedSearch: (
     productIds: string[],
@@ -103,12 +92,30 @@ export const FilterDirector: IFilterDirector = {
       }, Promise.resolve(initialValue));
     };
 
+    const aggregatesProductIds = adapters.some(
+      (adapter) => adapter.aggregateProductIds !== keepProductIds,
+    );
+    const aggregateProductIds: FilterAdapterActions['aggregateProductIds'] = (params) =>
+      adapters.reduce(
+        (productIds, adapter) => adapter.aggregateProductIds({ productIds }),
+        params.productIds,
+      );
+
     return {
-      aggregateProductIds: (params) => {
-        return adapters.reduce(
-          (productIds, adapter) => adapter.aggregateProductIds({ productIds }),
-          params.productIds,
-        );
+      aggregateProductIds,
+
+      countCommonProductIds: (productIdSets) => {
+        const [smallest, ...others] = productIdSets.toSorted((left, right) => left.size - right.size);
+        const isCommon = (productId: string) =>
+          others.every((productIdSet) => productIdSet.has(productId));
+        if (aggregatesProductIds) {
+          const productIds: string[] = [];
+          for (const productId of smallest) if (isCommon(productId)) productIds.push(productId);
+          return aggregateProductIds({ productIds }).length;
+        }
+        let count = 0;
+        for (const productId of smallest) if (isCommon(productId)) count += 1;
+        return count;
       },
 
       searchAssortments: async (params, options) => {
@@ -206,7 +213,7 @@ export const FilterDirector: IFilterDirector = {
 
   async filterProductIds(
     filter: Filter,
-    { values }: { values: string[] },
+    { values }: { values: (string | undefined)[] },
     unchainedAPI: { modules: Modules },
   ): Promise<ReadonlySet<string>> {
     const [allProductIds, keyToProductIdMap] = await this.cachedProductIdMap(filter, unchainedAPI);
@@ -266,54 +273,6 @@ export const FilterDirector: IFilterDirector = {
     );
 
     return productIds.filter((productId) => intersectedProductIds.has(productId));
-  },
-
-  async filterFacets(filter, params, unchainedAPI) {
-    const { allProductIdSet, searchQuery, otherFilters } = params;
-
-    const filterQueryParsed = parseQueryArray(searchQuery.filterQuery);
-
-    // The examinedProductIdSet is a set of product id's that:
-    // - Fit this filter generally
-    // - Are part of the preselected product id array
-    const filteredProductIds = await this.filterProductIds(
-      filter,
-      { values: [undefined] },
-      unchainedAPI,
-    );
-
-    // Optimize: Create Set from allProductIds, iterate through smaller filteredProductIds
-    const examinedProductIdSet = allProductIdSet.intersection(filteredProductIds);
-    const values = filterQueryParsed[filter.key];
-
-    // The filteredProductIds is a set of product id's that:
-    // - Are filtered by all other filters
-    // - Are filtered by the currently selected value of this filter
-    // or if there is no currently selected value:
-    // - Is the same like examinedProductIdSet
-    const filteredByOtherFiltersSet = await otherFilters
-      .filter((otherFilter) => otherFilter.key !== filter.key)
-      .reduce(async (productIdSetPromise, otherFilter) => {
-        if (otherFilter.key === filter.key) return productIdSetPromise;
-        if (!filterQueryParsed[otherFilter.key]) return productIdSetPromise;
-        const productIdSet = await productIdSetPromise;
-        const otherFilterProductIds = await this.filterProductIds(
-          otherFilter,
-          { values: filterQueryParsed[otherFilter.key] },
-          unchainedAPI,
-        );
-        return productIdSet.intersection(otherFilterProductIds);
-      }, Promise.resolve(examinedProductIdSet));
-
-    const filteredByThisFilterSet = values
-      ? await this.filterProductIds(filter, { values }, unchainedAPI)
-      : filteredProductIds;
-
-    return {
-      examinedProductIdSet,
-      filteredByOtherFiltersSet,
-      filteredByThisFilterSet,
-    };
   },
 
   async invalidateProductIdCache(filter: Filter, unchainedAPI: { modules: Modules }) {

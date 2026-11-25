@@ -7,10 +7,11 @@ export async function loadFilterOptionsService(
   filter: Filter,
   params: {
     searchQuery: SearchQuery;
-    productIdSet: Set<string>;
+    productIdSets: ReadonlySet<string>[];
   },
 ) {
-  const { productIdSet, searchQuery } = params;
+  const { productIdSets, searchQuery } = params;
+  const filterActions = await FilterDirector.actions({ searchQuery }, { modules: this });
 
   const filterQueryParsed = parseQueryArray(searchQuery?.filterQuery);
   const values = filterQueryParsed[filter.key];
@@ -23,21 +24,22 @@ export async function loadFilterOptionsService(
         { values: [value] },
         { modules: this },
       );
-      const filteredProductIdSet = productIdSet.intersection(filterOptionProductIds);
+      const filteredProductsCount = filterActions.countCommonProductIds([
+        filterOptionProductIds,
+        ...productIdSets,
+      ]);
 
       const normalizedValues = values && this.filters.parse(filter, values, [value]);
       const isSelected = Boolean(normalizedValues && normalizedValues.indexOf(value) !== -1);
 
-      if (!filteredProductIdSet.size && !isSelected) {
+      if (!filteredProductsCount && !isSelected) {
         return null;
       }
 
       return {
-        filteredProductIdSet,
-        searchQuery,
-        value,
-        filter,
+        definition: { filterOption: value, ...filter },
         isSelected,
+        filteredProductsCount,
       };
     }),
   );

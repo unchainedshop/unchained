@@ -68,6 +68,9 @@ export type IFilterAdapter = IBaseAdapter & {
   actions: (params: FilterContext & { modules: Modules }) => FilterAdapterActions;
 };
 
+export const keepProductIds: FilterAdapterActions['aggregateProductIds'] = ({ productIds }) =>
+  productIds;
+
 export const FilterAdapter: Omit<IFilterAdapter, 'key' | 'label' | 'version'> = {
   ...BaseAdapter,
   adapterType: Symbol.for('unchained:adapter:filter'),
@@ -76,9 +79,7 @@ export const FilterAdapter: Omit<IFilterAdapter, 'key' | 'label' | 'version'> = 
   actions: () => {
     return {
       // Transform the aggregated product ID list before it is returned.
-      aggregateProductIds: ({ productIds }) => {
-        return productIds;
-      },
+      aggregateProductIds: keepProductIds,
 
       searchProducts: async ({ productIds }) => {
         return productIds;
