@@ -109,3 +109,20 @@ test('warming builds only the missing product ids of filters and assortments', a
   const built = await assortmentsSettings.getCachedProductIds(SimpleAssortment[0]._id);
   assert.ok(built && !built.includes('kept'));
 });
+
+test('every caller gets its own array of the product ids of an assortment', async () => {
+  await setupDatabase();
+  const { modules } = getTestPlatform().unchainedAPI;
+  const assortment = await modules.assortments.findAssortment({
+    assortmentId: SimpleAssortment[0]._id,
+  });
+  const [first, second] = await Promise.all([
+    modules.assortments.findProductIds({ assortment }),
+    modules.assortments.findProductIds({ assortment }),
+  ]);
+  const productIds = [...first];
+  assert.ok(productIds.length > 0);
+
+  first.splice(0);
+  assert.deepEqual(second, productIds);
+});

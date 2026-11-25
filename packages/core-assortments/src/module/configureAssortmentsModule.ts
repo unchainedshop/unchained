@@ -356,7 +356,7 @@ export const configureAssortmentsModule = async (
         const productAssignments = await findProductAssignments(assortment._id);
         return productAssignments.map(({ productId }) => productId);
       }
-      return cachedProductIds(assortment);
+      return [...(await cachedProductIds(assortment))];
     },
 
     changedSince: async (date: Date) => {
