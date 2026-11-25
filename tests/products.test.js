@@ -21,10 +21,11 @@ import test from 'node:test';
 let graphqlFetchAsAdmin;
 let graphqlFetchAsNormalUser;
 let graphqlFetchAsAnonymousUser;
+let db;
 
 test.describe('Products', () => {
   test.before(async () => {
-    await setupDatabase();
+    [db] = await setupDatabase();
     graphqlFetchAsAdmin = createLoggedInGraphqlFetch(ADMIN_TOKEN);
     graphqlFetchAsNormalUser = createLoggedInGraphqlFetch(USER_TOKEN);
     graphqlFetchAsAnonymousUser = createAnonymousGraphqlFetch();
@@ -497,6 +498,42 @@ test.describe('Products', () => {
         },
       });
       assert.strictEqual(errors[0]?.extensions?.code, 'ProductNotFoundError');
+    });
+
+    test('keep a product an active proxy assigns, but not one only a deleted proxy assigns', async (t) => {
+      t.after(() =>
+        db.collection('products').deleteMany({ _id: { $in: ['assigned-product', 'assigning-proxy'] } }),
+      );
+      await db.collection('products').insertMany([
+        { _id: 'assigned-product', type: 'SIMPLE_PRODUCT', status: null, created: new Date() },
+        {
+          _id: 'assigning-proxy',
+          type: 'CONFIGURABLE_PRODUCT',
+          status: 'ACTIVE',
+          created: new Date(),
+          proxy: { assignments: [{ vector: {}, productId: 'assigned-product' }] },
+        },
+      ]);
+      const remove = () =>
+        graphqlFetchAsAdmin({
+          query: /* GraphQL */ `
+            mutation RemoveProduct($productId: ID!) {
+              removeProduct(productId: $productId) {
+                status
+              }
+            }
+          `,
+          variables: { productId: 'assigned-product' },
+        });
+
+      const { errors } = await remove();
+      assert.strictEqual(errors?.[0]?.extensions?.code, 'ProductLinkedToActiveVariation');
+
+      await db
+        .collection('products')
+        .updateOne({ _id: 'assigning-proxy' }, { $set: { status: 'DELETED' } });
+      const { data } = await remove();
+      assert.strictEqual(data?.removeProduct?.status, 'DELETED');
     });
 
     test('return error when passed invalid product id', async () => {

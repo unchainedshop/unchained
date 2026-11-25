@@ -462,10 +462,16 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
 
     update: updateProduct,
     firstActiveProductProxy: async (productId: string) => {
-      return Products.findOne({ 'proxy.assignments.productId': productId });
+      return Products.findOne({
+        'proxy.assignments.productId': productId,
+        status: { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] },
+      });
     },
     firstActiveProductBundle: async (productId: string) => {
-      return Products.findOne({ 'bundleItems.productId': productId });
+      return Products.findOne({
+        'bundleItems.productId': productId,
+        status: { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] },
+      });
     },
     delete: async (productId: string) => {
       const deletedProduct = await Products.findOneAndUpdate(
