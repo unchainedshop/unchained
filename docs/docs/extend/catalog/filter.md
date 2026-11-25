@@ -122,7 +122,7 @@ pluginRegistry.register({
 | `transformSortStage(sort, options)` | changes the MongoDB sort stage |
 | `searchProducts({ productIds }, options)` | narrows or replaces matching product ids |
 | `searchAssortments({ assortmentIds }, options)` | narrows or replaces matching assortment ids |
-| `aggregateProductIds(params)` | post-processes the final product id set |
+| `aggregateProductIds(params)` | post-processes the final product id set and the ids facets count; keep the default `keepProductIds` unless the ids change, so facets count without building lists |
 
 ## Related
 

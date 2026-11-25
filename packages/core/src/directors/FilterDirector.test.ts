@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { filtersSettings } from '@unchainedshop/core-filters';
 import { FilterDirector, parseQueryArray } from './FilterDirector.ts';
+import { FilterAdapter } from './FilterAdapter.ts';
 
 describe('FilterDirector', () => {
   describe('parseQueryArray', () => {
@@ -178,6 +179,42 @@ describe('FilterDirector', () => {
       const reloaded = await read(['nike']);
       assert.notStrictEqual(reloaded, nike);
       assert.deepStrictEqual([...reloaded], ['p1']);
+    });
+  });
+
+  describe('countCommonProductIds', () => {
+    const productIdSets = [
+      new Set(['shirt-s', 'shirt-m', 'dress-s', 'coat-m', 'coat-l']),
+      new Set(['shirt-s', 'shirt-m', 'dress-s', 'coat-m']),
+      new Set(['shirt-s', 'shirt-m', 'coat-m', 'hat']),
+    ];
+    const countWith = async (t, adapter) => {
+      t.mock.method(FilterDirector, 'getAdapters', () => [adapter]);
+      const filterActions = await FilterDirector.actions({ searchQuery: {} }, { modules: {} } as any);
+      return filterActions.countCommonProductIds(productIdSets);
+    };
+
+    it('counts the products in all of the Sets', async (t) => {
+      assert.strictEqual(await countWith(t, FilterAdapter), 3);
+    });
+
+    it('counts what aggregateProductIds returns for them', async (t) => {
+      const aggregated: string[][] = [];
+      const count = await countWith(t, {
+        ...FilterAdapter,
+        actions: (params) => ({
+          ...FilterAdapter.actions(params),
+          aggregateProductIds: ({ productIds }) => {
+            aggregated.push(productIds);
+            return [...new Set(productIds.map((productId) => productId.split('-')[0]))];
+          },
+        }),
+      });
+      assert.strictEqual(count, 2);
+      assert.deepStrictEqual(
+        aggregated.map((productIds) => productIds.toSorted()),
+        [['coat-m', 'shirt-m', 'shirt-s']],
+      );
     });
   });
 });
