@@ -1,4 +1,5 @@
 import localizations from '../../src/i18n/index';
+import { CurrencyOperations } from '../mock/currency';
 import { DeliveryProvidersTypeResponse } from '../mock/delivery-provider';
 import {
   ConfirmOrderResponse,
@@ -119,6 +120,45 @@ describe('Order', () => {
   it('Show Navigate to [ORDERS] page successfully', () => {
     cy.location('pathname').should('eq', '/orders/');
     cy.get('tr').should('have.length', 10);
+  });
+
+  it('Shows totals with the decimals of their currency', () => {
+    const [order] = OrderListResponse.data.orders;
+    cy.intercept('POST', '/graphql', (req) => {
+      if (hasOperationName(req, CurrencyOperations.GetCurrencyList)) {
+        req.reply({
+          data: {
+            currencies: [
+              {
+                _id: 'jpy',
+                isoCode: 'JPY',
+                isActive: true,
+                contractAddress: null,
+                decimals: 0,
+                __typename: 'Currency',
+              },
+            ],
+          },
+        });
+      }
+      if (hasOperationName(req, OrderOperations.GetOrderList)) {
+        const total = { ...order.total, amount: 5900, currencyCode: 'JPY' };
+        req.reply({
+          data: { orders: [{ ...order, total }], ordersCount: 1 },
+        });
+      }
+    });
+    cy.visit('/orders/');
+    cy.window().then((win) => {
+      const yen = new win.Intl.NumberFormat(win.navigator.language, {
+        style: 'currency',
+        currency: 'JPY',
+        maximumFractionDigits: 0,
+      })
+        .format(5900)
+        .replace(/\s/g, ' ');
+      cy.contains('td', yen).should('be.visible');
+    });
   });
 
   it('Toggling status toggle should update route', () => {

@@ -1,7 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { currencyDecimals } from './currency-decimals.ts';
-import { isoCurrencyDecimals, scaleAmount } from './currencies.ts';
+import { currencyDecimals, formatAmount, isoCurrencyDecimals, scaleAmount } from './currencies.ts';
+
+const NBSP = '\u00a0';
 
 describe('currencies', () => {
   it('currencyDecimals defaults to 2 and stores at most 9', () => {
@@ -31,6 +32,33 @@ describe('currencies', () => {
         scaleAmount(12345, 3, 2),
       ],
       [590000, 5900, 5900, 12345, 1234, 1235],
+    );
+  });
+});
+
+describe('formatAmount', () => {
+  it('shows the decimals of the currency', () => {
+    assert.deepStrictEqual(
+      [
+        { amount: 5900, currencyCode: 'JPY', decimals: 0 },
+        { amount: 12345, currencyCode: 'KWD', decimals: 3 },
+        { amount: 150000, currencyCode: 'BTC', decimals: 8 },
+        { amount: 1000000000, currencyCode: 'MATIC', decimals: 9 },
+      ].map((price) => formatAmount({ ...price, locale: 'en-US' })),
+      [`¥5,900`, `KWD${NBSP}12.345`, `BTC${NBSP}0.00150000`, 'MATIC 1.000000000'],
+    );
+  });
+
+  it('formats for the locale and can show the currency code', () => {
+    assert.strictEqual(
+      formatAmount({
+        amount: 123456,
+        currencyCode: 'CHF',
+        decimals: 2,
+        locale: new Intl.Locale('de-CH'),
+        currencyDisplay: 'code',
+      }),
+      `CHF${NBSP}1'234.56`,
     );
   });
 });

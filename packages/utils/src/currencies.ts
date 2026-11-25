@@ -26,6 +26,8 @@ const ISO_MINOR_UNITS: Record<string, number> = {
 
 const isoCurrencyCodes = new Set(Intl.supportedValuesOf('currency'));
 
+export const currencyDecimals = (decimals?: number | null) => Math.min(decimals ?? 2, 9);
+
 export const isoCurrencyDecimals = (isoCode: string) => {
   const code = isoCode.toUpperCase();
   if (!isoCurrencyCodes.has(code)) return undefined;
@@ -38,3 +40,30 @@ export const scaleAmount = (amount: number, fromDecimals: number, toDecimals: nu
       ? amount * 10 ** (toDecimals - fromDecimals)
       : amount / 10 ** (fromDecimals - toDecimals),
   );
+
+export const formatAmount = ({
+  amount,
+  currencyCode,
+  decimals,
+  locale,
+  currencyDisplay,
+}: {
+  amount: number;
+  currencyCode: string;
+  decimals: number;
+  locale?: Intl.Locale | string;
+  currencyDisplay?: Intl.NumberFormatOptions['currencyDisplay'];
+}) => {
+  const value = amount / 10 ** decimals;
+  const digits = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
+  try {
+    return new Intl.NumberFormat(locale?.toString(), {
+      style: 'currency',
+      currency: currencyCode,
+      currencyDisplay,
+      ...digits,
+    }).format(value);
+  } catch {
+    return `${currencyCode} ${new Intl.NumberFormat(locale?.toString(), digits).format(value)}`;
+  }
+};

@@ -1,4 +1,4 @@
-import { formatAmount } from '../format-amount.ts';
+import { formatAmount } from '../currencies.ts';
 
 export const priceToString = ({
   amount,

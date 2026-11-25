@@ -2,9 +2,9 @@ import { useIntl } from 'react-intl';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { BreadCrumbs, Button, Loading, NoData, PageHeader, Table } from '@unchainedshop/admin-ui/ui';
-import { useCurrencies } from '@unchainedshop/admin-ui/modules/currency';
+import { useApp, useFormatPrice } from '@unchainedshop/admin-ui/hooks';
 import useTicketSalesReport from '../hooks/useTicketSalesReport.ts';
-import { buildSalesReportCsv, toDecimalAmount } from '../../../src/sales-report-csv.ts';
+import { buildSalesReportCsv } from '../../../src/sales-report-csv.ts';
 import { downloadCsv } from '../utils/download.ts';
 import { useFormatDateTime } from '../utils/misc.ts';
 import {
@@ -18,20 +18,6 @@ import { errorMessage } from '../components/production/fields.tsx';
 
 // Orders are listed up to this number; the CSV always holds all of them.
 const ORDER_ROWS = 200;
-
-const formatDecimalAmount = (amount: number, currencyCode: string, decimals: number) => {
-  const value = toDecimalAmount(amount, decimals);
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: 'currency',
-      currency: currencyCode,
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-    }).format(value);
-  } catch {
-    return `${value} ${currencyCode}`;
-  }
-};
 
 const dateInputClassName =
   'rounded-md border-1 border-border-default px-3 py-2 text-sm text-text-primary shadow-xs focus:outline-hidden focus:ring-2 focus:ring-focus-ring dark:bg-slate-900';
@@ -48,12 +34,12 @@ const SalesReportPage = () => {
   const toDay = (query.to as string) || '';
   const range = reportPeriod(period, new Date(), { fromDay, toDay });
   const { report, loading, error } = useTicketSalesReport({ from: range?.from, to: range?.to });
-  const { currencies } = useCurrencies({ limit: 0 });
+  const { currencies } = useApp();
+  const { formatPrice } = useFormatPrice();
   const decimals = Object.fromEntries(
     currencies.map((currency) => [currency.isoCode, currency.decimals]),
   );
-  const formatAmount = (amount: number, currencyCode: string) =>
-    formatDecimalAmount(amount, currencyCode, decimals[currencyCode] ?? 2);
+  const formatAmount = (amount: number, currencyCode: string) => formatPrice({ amount, currencyCode });
 
   const setQuery = (next: Record<string, string>) => replace({ query: { ...query, ...next } });
   const choosePeriod = (next: ReportPeriod) => {
