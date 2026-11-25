@@ -33,7 +33,7 @@ Concurrent calls share one load, resolved `null` is cached, rejections are not. 
 
 ## What the engine caches
 
-The payment, delivery and warehousing provider lists, the locale context of a request, the product ids of each filter and the FIDO metadata of WebAuthn authenticators. Without Redis, a change on one instance reaches the others when their entry expires, after up to a minute in production.
+The payment, delivery and warehousing provider lists, the language, country and currency lists, the product ids of each filter and the FIDO metadata of WebAuthn authenticators. Running more than one instance requires Redis: without it, a change on one instance would only reach the others when their entry expires.
 
 ## Redis
 

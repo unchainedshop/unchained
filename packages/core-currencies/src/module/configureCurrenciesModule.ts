@@ -1,4 +1,5 @@
 import { emit, registerEvents } from '@unchainedshop/events';
+import { cached } from '@unchainedshop/cache';
 import {
   generateDbFilterById,
   buildSortOptions,
@@ -36,7 +37,13 @@ export const configureCurrenciesModule = async ({ db }: ModuleInput<Record<strin
 
   const Currencies = await CurrenciesCollection(db);
 
+  const allCurrencies = cached('currencies', async () =>
+    Currencies.find({ deleted: null }, { sort: { created: 1, _id: 1 } }).toArray(),
+  );
+
   return {
+    allCurrencies,
+
     findCurrency: async (
       params:
         | {
@@ -96,6 +103,7 @@ export const configureCurrenciesModule = async ({ db }: ModuleInput<Record<strin
         isoCode: doc.isoCode.toUpperCase(),
         isActive: true,
       });
+      await allCurrencies.invalidate();
       await emit('CURRENCY_CREATE', { currencyId });
       return currencyId;
     },
@@ -110,6 +118,7 @@ export const configureCurrenciesModule = async ({ db }: ModuleInput<Record<strin
           ...doc,
         },
       });
+      await allCurrencies.invalidate();
       await emit('CURRENCY_UPDATE', { currencyId });
       return currencyId;
     },
@@ -123,6 +132,7 @@ export const configureCurrenciesModule = async ({ db }: ModuleInput<Record<strin
           },
         },
       );
+      await allCurrencies.invalidate();
       await emit('CURRENCY_REMOVE', { currencyId });
       return deletedCount;
     },

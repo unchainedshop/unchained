@@ -1,5 +1,6 @@
 import { mongodb, type TimestampFields, type ModuleInput } from '@unchainedshop/mongodb';
 import { emit, registerEvents } from '@unchainedshop/events';
+import { cached } from '@unchainedshop/cache';
 import { generateDbFilterById, buildSortOptions, generateDbObjectId } from '@unchainedshop/mongodb';
 import { SortDirection, type SortOption } from '@unchainedshop/utils';
 import { systemLocale } from '@unchainedshop/utils';
@@ -48,7 +49,13 @@ export const configureCountriesModule = async ({
 
   const Countries = await CountriesCollection(db);
 
+  const allCountries = cached('countries', async () =>
+    Countries.find({ deleted: null }, { sort: { created: 1, _id: 1 } }).toArray(),
+  );
+
   return {
+    allCountries,
+
     count: async (query: CountryQuery): Promise<number> => {
       const countryCount = await Countries.countDocuments(buildFindSelector(query));
       return countryCount;
@@ -121,6 +128,7 @@ export const configureCountriesModule = async ({
         isoCode: doc.isoCode.toUpperCase(),
         isActive: true,
       });
+      await allCountries.invalidate();
       await emit('COUNTRY_CREATE', { countryId });
       return countryId;
     },
@@ -132,6 +140,7 @@ export const configureCountriesModule = async ({
           ...doc,
         },
       });
+      await allCountries.invalidate();
       await emit('COUNTRY_UPDATE', { countryId });
       return countryId;
     },
@@ -145,6 +154,7 @@ export const configureCountriesModule = async ({
           },
         },
       );
+      await allCountries.invalidate();
       await emit('COUNTRY_REMOVE', { countryId });
       return deletedCount;
     },

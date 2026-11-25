@@ -62,8 +62,8 @@ export const determineFallbackLocale = (
 };
 
 export const resolveBestSupported = (
-  acceptLanguage: string,
-  acceptCountry: string,
+  acceptLanguage: string | undefined,
+  acceptCountry: string | undefined,
   {
     countries = [],
     languages = [],
