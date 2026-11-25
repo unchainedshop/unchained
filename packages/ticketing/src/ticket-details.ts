@@ -1,6 +1,6 @@
 import { ProductPricingRowCategory, ProductPricingSheet, type UnchainedCore } from '@unchainedshop/core';
 import type { Order, OrderPosition } from '@unchainedshop/core-orders';
-import type { Product } from '@unchainedshop/core-products';
+import type { Product, ProductVariation, ProductVariationText } from '@unchainedshop/core-products';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { currencyDecimals, formatAmount, type Price } from '@unchainedshop/utils';
 import {
@@ -28,22 +28,34 @@ export async function findTicketCategoryTitle(
   {
     locale,
     getProxy = () => modules.products.firstActiveProductProxy(product._id),
-  }: { locale: Intl.Locale | string; getProxy?: () => Promise<Product | null> },
+    getVariation = (productId) =>
+      modules.products.variations.findProductVariationByKey({
+        productId,
+        key: TicketEventProperty.CATEGORY,
+      }),
+    getText = (productVariationId, productVariationOptionValue) =>
+      modules.products.variations.texts.findLocalizedVariationText({
+        productVariationId,
+        productVariationOptionValue,
+        locale: toLocale(locale),
+      }),
+  }: {
+    locale: Intl.Locale | string;
+    getProxy?: () => Promise<Product | null>;
+    getVariation?: (productId: string) => Promise<ProductVariation | null>;
+    getText?: (
+      productVariationId: string,
+      productVariationOptionValue: string,
+    ) => Promise<ProductVariationText | null | undefined>;
+  },
 ): Promise<string | undefined> {
   const { category } = getTicketEventDetails(product);
   if (!category) return undefined;
   const production = await getProxy();
   if (!production) return category;
-  const variation = await modules.products.variations.findProductVariationByKey({
-    productId: production._id,
-    key: TicketEventProperty.CATEGORY,
-  });
+  const variation = await getVariation(production._id);
   if (!variation) return category;
-  const text = await modules.products.variations.texts.findLocalizedVariationText({
-    productVariationId: variation._id,
-    productVariationOptionValue: category,
-    locale: toLocale(locale),
-  });
+  const text = await getText(variation._id, category);
   return text?.title || category;
 }
 

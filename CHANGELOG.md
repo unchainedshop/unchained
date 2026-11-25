@@ -36,6 +36,7 @@
 - **New carts pick their currency from the cached currency list** (`@unchainedshop/core`), the one the request currency comes from.
 - **API loaders only batch** (`@unchainedshop/api`, `@unchainedshop/ticketing`): DataLoaders pass `{ cache: false }`, which their object keys never hit anyway, and the ticketing plugin finds the production of a performance through `productProxiesLoader`, so a deleted production no longer resolves.
 - **Facet counting takes less than half the CPU** (`@unchainedshop/core`): a search narrows by the other selected filters once per filter key and counts the products in all sets instead of building a Set and an array for every filter and option; id lists are only built for filter adapters that override `aggregateProductIds`.
+- **Ticket category titles are batched** (`@unchainedshop/ticketing`): `TicketEvent.categoryTitle` loads the category variation and its texts through the API loaders like other GraphQL texts, so event lists no longer read them per event; a category without a text in the requested or system language shows its value.
 
 ### Fixed
 - **Exchange rate lookups no longer create indexes** (`@unchainedshop/core-products`): `getRate`, `getRateRange` and `updateRates` sent four `createIndex` commands to MongoDB on every call; the rates collection is now set up once when the products module starts.

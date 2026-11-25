@@ -1,6 +1,10 @@
 import type { Context } from '@unchainedshop/api';
 import type { Product } from '@unchainedshop/core-products';
-import { getTicketEventDetails, isTicketEventCancelled } from '../../../event-details.ts';
+import {
+  TicketEventProperty,
+  getTicketEventDetails,
+  isTicketEventCancelled,
+} from '../../../event-details.ts';
 import { findTicketCategoryTitle } from '../../../ticket-details.ts';
 import type { TicketingAPI } from '../../../index.ts';
 import {
@@ -50,9 +54,21 @@ export const TicketEvent = {
     getTicketEventDetails(product).doorsOpenMinutesBefore ?? null,
   category: (product: Product) => getTicketEventDetails(product).category ?? null,
   async categoryTitle(product: Product, { forceLocale }: { forceLocale?: string }, context: Context) {
+    const locale = forceLocale ? new Intl.Locale(forceLocale) : context.locale;
     const title = await findTicketCategoryTitle(product, context, {
-      locale: forceLocale ? new Intl.Locale(forceLocale) : context.locale,
+      locale,
       getProxy: () => getProduction(product, context),
+      getVariation: (productId) =>
+        context.loaders.productVariationByKeyLoader.load({
+          productId,
+          key: TicketEventProperty.CATEGORY,
+        }),
+      getText: (productVariationId, productVariationOptionValue) =>
+        context.loaders.productVariationTextLoader.load({
+          productVariationId,
+          productVariationOptionValue,
+          locale,
+        }),
     });
     return title ?? null;
   },

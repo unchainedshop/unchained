@@ -146,3 +146,34 @@ test('ticket events expose their own and their effective sale rules and the over
   assert.deepEqual(TicketEvent.overridden(event), ['location']);
   assert.deepEqual(TicketEvent.overridden(TokenizedProduct.event({ _id: 'bare' } as any)), []);
 });
+
+test('the category title of an event comes from the batching loaders, not single reads', async () => {
+  const locale = new Intl.Locale('de');
+  const context = {
+    locale: new Intl.Locale('en'),
+    loaders: {
+      productProxiesLoader: {
+        load: async () => [{ _id: 'show', proxy: { assignments: [{ productId: 'performance' }] } }],
+      },
+      productVariationByKeyLoader: {
+        load: async (query: { productId: string; key: string }) => {
+          assert.deepEqual(query, { productId: 'show', key: 'category' });
+          return { _id: 'show-category' };
+        },
+      },
+      productVariationTextLoader: {
+        load: async (query: Record<string, unknown>) => {
+          assert.deepEqual(query, {
+            productVariationId: 'show-category',
+            productVariationOptionValue: 'adult',
+            locale,
+          });
+          return { title: 'Erwachsene' };
+        },
+      },
+    },
+    modules: new Proxy({}, { get: () => assert.fail('no single module reads') }),
+  } as any;
+  const event = TokenizedProduct.event({ _id: 'performance', meta: { category: 'adult' } } as any);
+  assert.equal(await TicketEvent.categoryTitle(event, { forceLocale: 'de' }, context), 'Erwachsene');
+});
