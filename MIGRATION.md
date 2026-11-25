@@ -36,7 +36,7 @@ The filters and assortments modules no longer accept `setCachedProductIds`, `get
 
 ## Facet services
 
-`services.filters.loadFilters` returns per filter `{ definition, isSelected, productsCount(), filteredProductsCount(), options() }` instead of the `examinedProductIdSet`, `filteredByOtherFiltersSet` and `filteredByThisFilterSet` Sets, and `loadFilterOptions(filter, { searchQuery, productIdSets })` returns `{ definition, isSelected, filteredProductsCount }`. `FilterDirector.filterFacets` is removed. Facet counts still go through `aggregateProductIds`; a filter adapter that keeps the default `keepProductIds` (as `...FilterAdapter.actions(params)` does) lets them count without building id lists.
+`services.filters.loadFilters` returns per filter `{ definition, isSelected, productsCount(), filteredProductsCount(), options() }` instead of the `examinedProductIdSet`, `filteredByOtherFiltersSet` and `filteredByThisFilterSet` Sets, and `loadFilterOptions(filter, { searchQuery, productIdSets })` returns `{ definition, isSelected, filteredProductsCount }`. `FilterDirector.filterFacets` is removed. Facet counts still go through `aggregateProductIds`; a filter adapter that keeps the default `keepProductIds` (as `...FilterAdapter.actions(params)` does) lets them count without building id lists. `actions(params)` runs for every search, so an adapter that changes the ids only for some searches can return `keepProductIds` for the others, e.g. `aggregateProductIds: featuredSelected ? shuffleProductIds : keepProductIds`.
 
 ## Currency decimals
 
