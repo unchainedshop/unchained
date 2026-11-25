@@ -72,6 +72,28 @@ await startPlatform({
 
 By default the default provider is defined as first in list of providers (transformed by `filterSupportedProviders` first).
 
+## Module API
+
+Access via `modules.delivery` in the Unchained API context.
+
+### Provider Queries
+
+| Method | Arguments | Description |
+|--------|-----------|-------------|
+| `findProvider` | `{ deliveryProviderId }, options?` | Get a specific provider |
+| `findProviders` | `query?, options?` | List delivery providers |
+| `allProviders` | — | All providers that aren't deleted, cached; for whole-list use, `findProvider` for single lookups |
+| `count` | `query?` | Count providers |
+| `providerExists` | `{ deliveryProviderId }` | Check if provider exists |
+
+### Provider Mutations
+
+| Method | Arguments | Description |
+|--------|-----------|-------------|
+| `create` | `doc` | Create a delivery provider |
+| `update` | `deliveryProviderId, doc` | Update provider |
+| `delete` | `deliveryProviderId` | Delete provider |
+
 ## Events
 
 | Event | Payload | Description |

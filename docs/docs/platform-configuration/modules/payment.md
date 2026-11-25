@@ -73,6 +73,41 @@ await startPlatform({
 
 By default the default provider is defined as first in list of providers matching credentials, if no credentials: first in list of providers (transformed by `filterSupportedProviders` first).
 
+## Module API
+
+Access via `modules.payment` in the Unchained API context: providers are under `modules.payment.paymentProviders`, stored credentials under `modules.payment.paymentCredentials`.
+
+### Provider Queries
+
+| Method | Arguments | Description |
+|--------|-----------|-------------|
+| `findProvider` | `{ paymentProviderId }, options?` | Get a specific provider |
+| `findProviders` | `query?, options?` | List payment providers |
+| `allProviders` | — | All providers that aren't deleted, cached; for whole-list use, `findProvider` for single lookups |
+| `count` | `query?` | Count providers |
+| `providerExists` | `{ paymentProviderId }` | Check if provider exists |
+
+### Provider Mutations
+
+| Method | Arguments | Description |
+|--------|-----------|-------------|
+| `create` | `doc` | Create a payment provider |
+| `update` | `paymentProviderId, doc` | Update provider |
+| `delete` | `paymentProviderId` | Delete provider |
+
+### Payment Credentials
+
+| Method | Arguments | Description |
+|--------|-----------|-------------|
+| `findPaymentCredential` | `{ paymentCredentialsId? \| userId?, paymentProviderId?, isPreferred? }` | Get stored credentials |
+| `findPaymentCredentials` | `query, options?` | List stored credentials |
+| `count` | `query` | Count stored credentials |
+| `credentialsExists` | `{ paymentCredentialsId }` | Check if credentials exist |
+| `upsertCredentials` | `{ userId, paymentProviderId, _id?, token?, ...meta }` | Store or update credentials |
+| `markPreferred` | `{ userId, paymentCredentialsId }` | Make credentials the user's preferred ones |
+| `removeCredentials` | `paymentCredentialsId` | Remove credentials |
+| `deleteUserPaymentCredentials` | `userId` | Remove all credentials of a user |
+
 ## Events
 
 | Event | Payload | Description |
