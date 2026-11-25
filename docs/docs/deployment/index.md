@@ -26,7 +26,7 @@ The fastest path is the [Railway template](../quick-start/run-railway), which de
 - **Node.js 26.12.1+** - Runtime environment
 - **MongoDB** - Primary database (`MONGO_URL`; in development the engine falls back to an in-memory server when unset)
 - **File Storage** - MinIO/S3 or GridFS (MongoDB built-in) for media
-- **Redis** (optional) - For distributed events and cache invalidation across instances, see the [cache high availability guide](https://github.com/unchainedshop/unchained/blob/master/packages/cache/README.md#high-availability)
+- **Redis** (optional, required for more than one instance) - For distributed events and cache invalidation across instances, see the [cache high availability guide](https://github.com/unchainedshop/unchained/blob/master/packages/cache/README.md#high-availability)
 
 ### Environment Variables
 
