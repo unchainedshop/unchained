@@ -34,6 +34,7 @@
 - **New carts pick their currency from the cached currency list** (`@unchainedshop/core`), the one the request currency comes from.
 
 ### Fixed
+- **Exchange rate lookups no longer create indexes** (`@unchainedshop/core-products`): `getRate`, `getRateRange` and `updateRates` sent four `createIndex` commands to MongoDB on every call; the rates collection is now set up once when the products module starts.
 - **Users created without a password or passkey get the enrollment link** (`@unchainedshop/core`, `@unchainedshop/api`): `enrollUser` and the MCP user tools mailed the email verification link, the MCP `enrollUser` tool both; see MIGRATION.md for identity provider logins.
 - **Emails show amounts with the decimals of their currency** (`@unchainedshop/platform`, `@unchainedshop/ticketing`, `@unchainedshop/utils`): order emails divided by 100, so JPY 5,900 read "JPY 59", ticket cancellation emails showed the credit without its currency, and the sales report used Intl's digits. `ch.priceToString` takes `decimals`, `formatAmount` formats an amount in its currency, and the ticketing `buildSalesReportCsv(report, decimals)` and `toDecimalAmount(amount, decimals)` replace `currencyDigits`.
 - **Bulk import keeps a filter's options when an event omits them** (`@unchainedshop/core`, `@unchainedshop/admin-ui`): an `UPDATE`, or a `CREATE` that upserts an existing filter, replaced them with none, and the Admin UI CSV import sent an empty list for filters without rows in the options file.
