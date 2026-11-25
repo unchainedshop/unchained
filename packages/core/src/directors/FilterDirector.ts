@@ -32,7 +32,7 @@ export const parseQueryArray = (query?: SearchFilterQuery): Record<string, strin
   (query || []).reduce(
     (accumulator, { key, value }) => ({
       ...accumulator,
-      [key]: accumulator[key] ? accumulator[key].concat(value) : [value],
+      [key]: Object.hasOwn(accumulator, key) ? accumulator[key].concat(value) : [value],
     }),
     {},
   );

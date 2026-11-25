@@ -218,6 +218,12 @@ test.describe('Filter: faceted search on cached memberships', () => {
         color: undefined,
       });
     });
+
+    test('a key named like an object property is ignored like any unknown key', async () => {
+      const { count, products } = await search({ constructor: ['x'], 'facet-brand': ['nike'] });
+      assert.strictEqual(count, 2);
+      assert.deepStrictEqual(products, [A, C].sort());
+    });
   });
 
   test.describe('with preset filters', () => {
