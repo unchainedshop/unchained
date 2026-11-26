@@ -59,7 +59,7 @@ const platform = await startPlatform({
     },
   },
   workQueueOptions: {
-    skipInvalidationOnStartup: true,
+    skipCacheWarmingOnStartup: true,
   },
   context: (defaultResolver) => async (props, req, res) => ({
     ...(await defaultResolver(props, req, res)),

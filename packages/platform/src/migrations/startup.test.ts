@@ -75,7 +75,7 @@ describe('worker-only startup migrations', () => {
           workQueueOptions: {
             disableWorker: ${mode === 'disabled-option'},
             invalidateProviders: false,
-            skipInvalidationOnStartup: true,
+            skipCacheWarmingOnStartup: true,
             enabledQueueManagers: [{ actions: () => ({
               start() {
                 assert.deepEqual(lifecycle, ['plugin', 'api', 'migration']);

@@ -21,7 +21,7 @@ export interface SetupWorkqueueOptions extends IntervalWorkerParams, FailedResch
   providerInvalidationMaxAgeDays?: number;
   assignCartForUsers?: boolean;
   disableWorker?: boolean;
-  skipInvalidationOnStartup?: boolean;
+  skipCacheWarmingOnStartup?: boolean;
 }
 
 const {
@@ -116,7 +116,7 @@ export async function setupWorkqueue({
     );
   }
 
-  if (!workQueueOptions?.skipInvalidationOnStartup) {
+  if (!workQueueOptions?.skipCacheWarmingOnStartup) {
     warmCache('Filter', () => unchainedAPI.services.filters.warmFilterCache());
     warmCache('Assortment', () => unchainedAPI.modules.assortments.warmCache());
   }
