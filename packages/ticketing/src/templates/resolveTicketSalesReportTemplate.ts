@@ -1,6 +1,6 @@
 import type { TemplateResolver } from '@unchainedshop/core';
 import type { TicketSalesReportMessagePayload } from '../sales-report-worker.ts';
-import { formatAmount } from '@unchainedshop/utils';
+import { currencyDecimals, formatAmount } from '@unchainedshop/utils';
 
 const csvAttachment = (filename: string, csv: string) => ({
   filename,
@@ -22,7 +22,7 @@ export const resolveTicketSalesReportTemplate: TemplateResolver<
     const amount = formatAmount({
       amount: total,
       currencyCode,
-      decimals: decimals?.[currencyCode] ?? 2,
+      decimals: currencyDecimals(decimals?.[currencyCode]),
       locale,
     });
     return `${amount}: ${orders} orders, ${tickets} tickets`;
