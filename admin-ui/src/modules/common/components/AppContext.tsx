@@ -92,7 +92,8 @@ export const AppContextWrapper = ({
     languages,
     countries,
   ).filter((l) => !onlyFull || l.isoCode.includes('-'));
-  const isSystemReady = !!shopInfo?.language && !!shopInfo?.country;
+  const isSystemReady =
+    shopInfoLoading || (!!shopInfo?.language && !!shopInfo?.country);
 
   return (
     <AppContext.Provider

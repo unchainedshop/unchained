@@ -106,7 +106,8 @@ const LayoutContent = ({ children, pageHeader = '', componentName }) => {
   const { isSystemReady } = useApp();
   const { formatMessage } = useIntl();
   const { currentUser } = useCurrentUser();
-  const { configuration } = useShopConfiguration();
+  const { configuration, loading: configurationLoading } =
+    useShopConfiguration();
   const { isAdmin, hasRole } = useAuth();
   const { formatDateTime } = useFormatDateTime();
   const recentExports = useRecentExports({
@@ -144,7 +145,8 @@ const LayoutContent = ({ children, pageHeader = '', componentName }) => {
     );
   };
 
-  const showSetupLabel = !configuration.isFullyConfigured && isAdmin();
+  const showSetupLabel =
+    !configurationLoading && !configuration.isFullyConfigured && isAdmin();
 
   const { manifests } = usePlugins();
 
