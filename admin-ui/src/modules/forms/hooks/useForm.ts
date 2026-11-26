@@ -152,6 +152,8 @@ const useForm = ({
     ],
   );
 
+  const values = rhf.watch();
+
   const api: FormAPI = useMemo(
     () => ({
       setFieldError: (name: string, message: string) => {
@@ -160,12 +162,10 @@ const useForm = ({
       setFieldValue: (name: string, value: any) => {
         rhf.setValue(name, value, { shouldDirty: true, shouldTouch: true });
       },
-      setValues: (values: Record<string, any>) => {
-        rhf.reset(values, { keepDirtyValues: false, keepErrors: false });
+      setValues: (nextValues: Record<string, any>) => {
+        rhf.reset(nextValues, { keepDirtyValues: false, keepErrors: false });
       },
-      get values() {
-        return rhf.getValues();
-      },
+      values,
       get isValid() {
         return rhf.formState.isValid;
       },
@@ -196,7 +196,7 @@ const useForm = ({
         return stripToMessages(rhf.formState.errors);
       },
     }),
-    [rhf, onSubmit, initialValues],
+    [rhf, onSubmit, initialValues, values],
   );
 
   return {
