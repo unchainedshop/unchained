@@ -80,6 +80,7 @@ export const configureWarehousingModule = async ({ db }: ModuleInput<Record<stri
     WarehousingProviders.find({ deleted: null }, { sort: { created: 1, _id: 1 } }).toArray(),
   );
   const TokenSurrogates = await TokenSurrogateCollection(db);
+  const TokenSerialCounters = db.collection<{ _id: string; last: number }>('token_serial_counters');
 
   return {
     // Queries
@@ -90,10 +91,9 @@ export const configureWarehousingModule = async ({ db }: ModuleInput<Record<stri
 
     async reserveTokenSerials(contractAddress: string | undefined, quantity: number, offset: number) {
       if (!Number.isSafeInteger(quantity) || quantity < 1 || !Number.isSafeInteger(offset))
-        throw new Error('Invalid token serial range');
-      const counters = db.collection<{ _id: string; last: number }>('token_serial_counters');
+        throw new Error('Invalid token serial range', { cause: 'TOKEN_SERIAL_RANGE_INVALID' });
       const key = { _id: contractAddress || '' };
-      let counter = await counters.findOneAndUpdate(
+      let counter = await TokenSerialCounters.findOneAndUpdate(
         key,
         { $inc: { last: quantity } },
         { returnDocument: 'after' },
@@ -105,14 +105,14 @@ export const configureWarehousingModule = async ({ db }: ModuleInput<Record<stri
           { sort: { tokenSerialNumber: -1 }, collation: { locale: 'en', numericOrdering: true } },
         );
         const floor = Math.max(offset, Number(latest?.tokenSerialNumber ?? 0));
-        counter = await counters.findOneAndUpdate(
+        counter = await TokenSerialCounters.findOneAndUpdate(
           key,
           [{ $set: { last: { $add: [{ $ifNull: ['$last', floor] }, quantity] } } }],
           { upsert: true, returnDocument: 'after' },
         );
       }
       if (!counter || !Number.isSafeInteger(counter.last))
-        throw new Error('Token serial range exhausted');
+        throw new Error('Token serial range exhausted', { cause: 'TOKEN_SERIAL_RANGE_EXHAUSTED' });
       return counter.last - quantity + 1;
     },
 
