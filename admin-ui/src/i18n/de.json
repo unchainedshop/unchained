@@ -1188,5 +1188,6 @@
   "years": "Jahre",
   "pickup": "Abholung",
   "physical": "Physisch",
-  "virtual": "Virtuell"
+  "virtual": "Virtuell",
+  "toggle_theme": "Zwischen hellem und dunklem Modus wechseln"
 }

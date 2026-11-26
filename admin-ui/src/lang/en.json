@@ -2742,6 +2742,9 @@
   "to": {
     "defaultMessage": "To"
   },
+  "toggle_theme": {
+    "defaultMessage": "Switch between light and dark mode"
+  },
   "token": {
     "defaultMessage": "Token"
   },

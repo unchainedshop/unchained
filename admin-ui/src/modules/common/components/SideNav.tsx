@@ -174,7 +174,7 @@ const SideNav = ({ navigation, onClick = null, narrowView = false }) => {
               <Link
                 href={item?.href || '#'}
                 className={clsx(
-                  'group flex w-full items-center rounded-md py-2 text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-focus-ring',
+                  'group relative flex w-full items-center rounded-md py-2 text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-focus-ring',
                   router.asPath === item.href || router.pathname === item.href
                     ? 'text-text-primary bg-surface-raised'
                     : 'text-text-secondary hover:text-text-primary hover:bg-surface-raised',
@@ -201,7 +201,12 @@ const SideNav = ({ navigation, onClick = null, narrowView = false }) => {
                     />
                   )}
                   {!narrowView && <span className="flex-1">{item.name}</span>}
-                  {item.count && <Badge text={item.count} dotted />}
+                  {item.count &&
+                    (narrowView ? (
+                      <span className="absolute right-2 top-1 h-2 w-2 rounded-full bg-emerald-500" />
+                    ) : (
+                      <Badge text={item.count} dotted />
+                    ))}
                 </>
               </Link>
             </div>

@@ -1,9 +1,15 @@
 import { MoonIcon, SunIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
+import { useIntl } from 'react-intl';
 import useTheme from '../hooks/useTheme';
 
 const ThemeToggle = () => {
   const { theme, setTheme } = useTheme();
+  const { formatMessage } = useIntl();
+  const label = formatMessage({
+    id: 'toggle_theme',
+    defaultMessage: 'Switch between light and dark mode',
+  });
 
   const handleToggleTheme = () => {
     if (theme === 'dark') {
@@ -19,9 +25,9 @@ const ThemeToggle = () => {
         type="button"
         className="group hover:cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-focus-ring hover:bg-surface-raised transition-colors rounded-md p-2"
         id="theme-toggle"
-        title="Toggles light & dark"
-        aria-label="auto"
-        aria-live="polite"
+        title={label}
+        aria-label={label}
+        aria-pressed={theme === 'dark'}
         onClick={handleToggleTheme}
       >
         <SunIcon

@@ -971,6 +971,7 @@
   "title": "Title",
   "title_not_found": "Title not found",
   "to": "To",
+  "toggle_theme": "Switch between light and dark mode",
   "token": "Token",
   "token-id": "Token Serial Number {tokenSerialNumber}",
   "token-id-label": "Token Serial Number",
