@@ -14,9 +14,5 @@
     "react": "^19.0.0",
     "tsup": "^9.0.0",
     "typescript": "^6.0.3"
-  },
-  "peerDependencies": {
-    "@unchainedshop/core": "^5.0.0-alpha.14",
-    "@unchainedshop/events": "^5.0.0-alpha.14"
   }
 }
