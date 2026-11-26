@@ -22,11 +22,7 @@ import {
   type FilesModule,
   type FilesSettingsOptions,
 } from '@unchainedshop/core-files';
-import {
-  configureFiltersModule,
-  type FiltersModule,
-  type FiltersSettingsOptions,
-} from '@unchainedshop/core-filters';
+import { configureFiltersModule, type FiltersModule } from '@unchainedshop/core-filters';
 import { configureLanguagesModule, type LanguagesModule } from '@unchainedshop/core-languages';
 import {
   configureOrdersModule,
@@ -86,7 +82,6 @@ export interface ModuleOptions {
   products?: ProductsSettingsOptions;
   delivery?: DeliverySettingsOptions;
   payment?: PaymentSettingsOptions;
-  filters?: FiltersSettingsOptions;
   enrollments?: EnrollmentsSettingsOptions;
   orders?: OrdersSettingsOptions;
   quotations?: QuotationsSettingsOptions;
@@ -150,7 +145,6 @@ export default async function initModules(
   });
   const filters = await configureFiltersModule({
     db,
-    options: options.filters,
     migrationRepository,
   });
   const languages = await configureLanguagesModule({

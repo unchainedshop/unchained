@@ -10,7 +10,7 @@ import {
 import { type Filter, FiltersCollection, FilterType } from '../db/FiltersCollection.ts';
 import { configureFilterTextsModule } from './configureFilterTextsModule.ts';
 import createFilterValueParser from '../filter-value-parsers/index.ts';
-import { filtersSettings, type FiltersSettingsOptions } from '../filters-settings.ts';
+import { filtersSettings } from '../filters-settings.ts';
 import type { FilterQuery } from '../search.ts';
 import dropFilterProductIdCache from '../migrations/20261125120000-drop-filter-product-id-cache.ts';
 
@@ -40,7 +40,7 @@ export const buildFindSelector = ({
 export const configureFiltersModule = async ({
   db,
   migrationRepository,
-}: ModuleInput<FiltersSettingsOptions>) => {
+}: ModuleInput<Record<string, never>>) => {
   registerEvents(FILTER_EVENTS);
 
   dropFilterProductIdCache(migrationRepository);
