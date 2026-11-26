@@ -137,13 +137,13 @@ const exportUsersHandler = async (
   userRows.push({
     _id: user._id,
     emailAddresses: user.emails ? user.emails.map((email: any) => email.address).join('; ') : '',
-    created: new Date(user.created).getTime(),
+    created: new Date(user.created).toISOString(),
     isGuest: user.guest || false,
     tags: user.tags ? user.tags.join('; ') : '',
     roles: user.roles ? user.roles.join('; ') : '',
     username: user.username || '',
     displayName: user.profile?.displayName || '',
-    birthday: user.profile?.birthday ? new Date(user.profile?.birthday).getTime() : '',
+    birthday: user.profile?.birthday ? new Date(user.profile?.birthday).toISOString() : '',
     phoneMobile: user.profile?.phoneMobile || '',
     gender: user.profile?.gender || '',
     'address.addressLine': user.profile?.address?.addressLine || '',
@@ -179,7 +179,7 @@ const exportUsersHandler = async (
       const row: Record<string, any> = {};
       USER_CSV_SCHEMA.orderFields.forEach((field) => {
         if ((field === 'ordered' || field === 'confirmed' || field === 'fulfilled') && order[field]) {
-          row[field] = new Date(order[field]).getTime();
+          row[field] = new Date(order[field]).toISOString();
         } else if (field === 'products') {
           row[field] = positions.map((pos) => `${pos.productId}~${pos.quantity}`).join('; ');
         } else if (field === 'billingAddress' && order.billingAddress) {
@@ -203,12 +203,12 @@ const exportUsersHandler = async (
       USER_CSV_SCHEMA.reviewFields.forEach((field) => {
         if (field.startsWith('vote.')) {
           const voteField = field.split('.')[1];
-          if (voteField === 'timestamp' && review.votes[0][voteField]) {
-            row[field] = new Date(review.votes[0][voteField]).getTime();
-          } else if (voteField === 'meta' && review.votes[0][voteField]) {
+          if (voteField === 'timestamp' && review.votes[0]?.[voteField]) {
+            row[field] = new Date(review.votes[0][voteField]).toISOString();
+          } else if (voteField === 'meta' && review.votes[0]?.[voteField]) {
             row[field] = JSON.stringify(review.votes[0][voteField]);
           } else {
-            row[field] = review.votes[0][voteField] || '';
+            row[field] = review.votes[0]?.[voteField] || '';
           }
         } else {
           if (field === 'meta' && review.meta) {
@@ -236,7 +236,7 @@ const exportUsersHandler = async (
             field === 'deleted') &&
           quotation[field]
         ) {
-          row[field] = new Date(quotation[field]).getTime();
+          row[field] = new Date(quotation[field]).toISOString();
         } else if (field === 'configuration' || (field === 'meta' && quotation[field])) {
           row[field] = JSON.stringify(quotation.configuration);
         } else {
@@ -256,7 +256,7 @@ const exportUsersHandler = async (
       const row: Record<string, any> = {};
       USER_CSV_SCHEMA.enrollmentFields.forEach((field) => {
         if ((field === 'created' || field === 'deleted' || field === 'expires') && enrollment[field]) {
-          row[field] = new Date(enrollment[field]).getTime();
+          row[field] = new Date(enrollment[field]).toISOString();
         } else if (field === 'billingAddress' && enrollment[field]) {
           row[field] = JSON.stringify(enrollment[field]);
         } else if (field === 'contact.emailAddress' && enrollment.contact) {

@@ -64,7 +64,7 @@ const exportAssortmentsHandler = async (
     if (exportAssortments) {
       const texts = await fetchAssortmentTexts(modules, assortment._id);
 
-      const row: Record<string, any> = { ...assortment };
+      const row: Record<string, any> = { ...assortment, tags: assortment.tags?.join(';') ?? '' };
       locales.forEach((locale) => {
         const t = texts[locale] || {};
         ASSORTMENT_CSV_SCHEMA.textFields.forEach((field) => {
@@ -85,7 +85,7 @@ const exportAssortmentsHandler = async (
           _id,
           assortmentId: assortment._id,
           filterId,
-          tags: tags || '',
+          tags: tags?.join(';') ?? '',
           sortKey,
         })),
       );
@@ -100,7 +100,7 @@ const exportAssortmentsHandler = async (
           _id,
           assortmentId: assortment._id,
           productId,
-          tags: tags || '',
+          tags: tags?.join(';') ?? '',
           sortKey,
         })),
       );
@@ -114,7 +114,7 @@ const exportAssortmentsHandler = async (
             _id,
             assortmentId: assortment._id,
             childAssortmentId,
-            tags: tags || '',
+            tags: tags?.join(';') ?? '',
             sortKey,
           })),
       );

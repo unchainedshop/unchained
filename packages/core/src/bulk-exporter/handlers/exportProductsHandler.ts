@@ -75,16 +75,22 @@ const mapTextsToRow = (row: Record<string, any>, texts: any[], locales: string[]
 };
 
 const buildProductRow = (product: any, locales: string[]) => {
-  const row: any = {};
-  PRODUCT_CSV_SCHEMA.base.forEach((k) => (row[k] = product[k] ?? ''));
-  row['supply.weightInGram'] = product?.dimensions?.weight ?? '';
-  row['supply.heightInMillimeters'] = product?.dimensions?.height ?? '';
-  row['supply.lengthInMillimeters'] = product?.dimensions?.length ?? '';
-  row['supply.widthInMillimeters'] = product?.dimensions?.width ?? '';
-  row['meta'] =
-    typeof product?.meta === 'object'
-      ? JSON.stringify(product?.meta, Object.keys(product?.meta).sort())
-      : product?.meta;
+  const row: any = {
+    _id: product._id,
+    sku: product.warehousing?.sku ?? '',
+    baseUnit: product.warehousing?.baseUnit ?? '',
+    sequence: product.sequence ?? '',
+    status: product.status ?? '',
+    tags: product.tags?.join(';') ?? '',
+    updated: product.updated?.toISOString() ?? '',
+    published: product.published?.toISOString() ?? '',
+    type: product.type,
+    'supply.weightInGram': product.supply?.weightInGram ?? '',
+    'supply.heightInMillimeters': product.supply?.heightInMillimeters ?? '',
+    'supply.lengthInMillimeters': product.supply?.lengthInMillimeters ?? '',
+    'supply.widthInMillimeters': product.supply?.widthInMillimeters ?? '',
+    meta: product.meta ? JSON.stringify(product.meta) : '',
+  };
   mapTextsToRow(row, product.texts ?? [], locales, PRODUCT_CSV_SCHEMA.textFields);
   return row;
 };
@@ -95,8 +101,8 @@ const buildPriceRows = (productId: string, prices = []) =>
     amount: p.amount ?? '',
     isNetPrice: p.isNetPrice ?? '',
     isTaxable: p.isTaxable ?? '',
-    currencyCode: p.currency?.isoCode ?? '',
-    countryCode: p.country?.isoCode ?? '',
+    currencyCode: p.currencyCode ?? '',
+    countryCode: p.countryCode ?? '',
     minQuantity: p.minQuantity ?? '',
   }));
 
