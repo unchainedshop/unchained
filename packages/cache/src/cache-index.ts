@@ -43,7 +43,9 @@ export const setCacheAdapter = (cacheAdapter: CacheAdapter) => {
 
 export const getCacheAdapter = () => adapter;
 
-setCacheAdapter(createMemoryCache());
+const defaultAdapter = createMemoryCache();
+setCacheAdapter(defaultAdapter);
+export const isDefaultCacheAdapter = () => adapter === defaultAdapter;
 
 export const cached = <A extends unknown[], R>(
   name: string,

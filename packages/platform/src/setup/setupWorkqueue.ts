@@ -8,6 +8,7 @@ import {
   type IWorker,
   type UnchainedCore,
 } from '@unchainedshop/core';
+import { isDefaultCacheAdapter } from '@unchainedshop/cache';
 import { runMigrations } from '../migrations/runMigrations.ts';
 import type { MigrationRepository } from '@unchainedshop/mongodb';
 import { createLogger } from '@unchainedshop/logger';
@@ -54,7 +55,11 @@ export async function setupWorkqueue({
   unchainedAPI: UnchainedCore;
   migrationRepository: MigrationRepository<UnchainedCore>;
 } & SetupWorkqueueOptions) {
-  if (workQueueOptions.disableWorker || UNCHAINED_DISABLE_WORKER) return;
+  if (workQueueOptions.disableWorker || UNCHAINED_DISABLE_WORKER) {
+    if (isDefaultCacheAdapter())
+      logger.warn('Without the worker, in-memory filter and assortment product ids go stale: use Redis');
+    return;
+  }
 
   // Only worker-enabled instances migrate. A failure stops the migration sequence,
   // but must not prevent queue managers or the platform from starting.
