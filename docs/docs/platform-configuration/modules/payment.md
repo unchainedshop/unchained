@@ -99,7 +99,7 @@ Access via `modules.payment` in the Unchained API context: providers are under `
 
 | Method | Arguments | Description |
 |--------|-----------|-------------|
-| `findPaymentCredential` | `{ paymentCredentialsId? \| userId?, paymentProviderId?, isPreferred? }` | Get stored credentials |
+| `findPaymentCredential` | `{ paymentCredentialsId? \| userId?, paymentProviderId?, isPreferred?, token? }` | Get stored credentials |
 | `findPaymentCredentials` | `query, options?` | List stored credentials |
 | `count` | `query` | Count stored credentials |
 | `credentialsExists` | `{ paymentCredentialsId }` | Check if credentials exist |

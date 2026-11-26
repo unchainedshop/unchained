@@ -7,7 +7,7 @@ description: Rebuild the product ids of filters and assortments after changes
 
 # Invalidate Product ID Caches Worker
 
-Rebuilds the [product ids of all filters](../../platform-configuration/modules/filters.md#product-id-cache) when products or filters were created or changed since its last successful run, and the product ids of all assortments when assortments, their links or their product assignments were. One minute before the last run counts too, for clock skew between instances. Entries that stay the same are not written.
+Rebuilds the [product ids of all filters](../../platform-configuration/modules/filters.md#product-id-cache) when products or filters were created or changed since its last successful run, and the product ids of all assortments when assortments, their links or their product assignments were. One minute before the last run counts too, for clock skew between instances. Entries that stay the same publish no invalidation.
 
 It repairs entries whose rebuild after a change could not be stored, for example while Redis was unreachable. Removed links and product assignments leave no timestamp, so they are only repaired with the next change the worker detects.
 
