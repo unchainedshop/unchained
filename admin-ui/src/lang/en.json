@@ -674,8 +674,8 @@
   "customer_reviews": {
     "defaultMessage": "Customer Reviews"
   },
-  "customers_count": {
-    "defaultMessage": "Customers"
+  "users_count": {
+    "defaultMessage": "Users"
   },
   "dashboard": {
     "defaultMessage": "Dashboard"

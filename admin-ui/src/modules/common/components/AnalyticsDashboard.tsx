@@ -98,7 +98,6 @@ const AnalyticsDashboard: React.FC = () => {
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
-                tickFormatter={(value) => value.slice(0, 6)}
               />
               <YAxis hide />
               <ChartTooltip
@@ -114,7 +113,7 @@ const AnalyticsDashboard: React.FC = () => {
               />
               <Line
                 dataKey="sales"
-                type="natural"
+                type="monotone"
                 stroke="var(--color-sales)"
                 strokeWidth={2}
                 dot={false}
@@ -150,7 +149,6 @@ const AnalyticsDashboard: React.FC = () => {
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
-                tickFormatter={(value) => value.slice(0, 6)}
               />
               <YAxis hide />
               <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
@@ -186,7 +184,6 @@ const AnalyticsDashboard: React.FC = () => {
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
-                tickFormatter={(value) => value.slice(0, 6)}
               />
               <YAxis hide />
               <ChartTooltip
@@ -201,7 +198,7 @@ const AnalyticsDashboard: React.FC = () => {
               />
               <Line
                 dataKey="avgOrderValue"
-                type="natural"
+                type="monotone"
                 stroke="var(--color-avgOrderValue)"
                 strokeWidth={2}
                 dot={false}

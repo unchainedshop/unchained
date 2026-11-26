@@ -1,9 +1,10 @@
 import React from 'react';
 import { useIntl } from 'react-intl';
 import useShopInfo from '../hooks/useShopInfo';
+import { normalizeLanguageISOCode } from '../utils/utils';
 
 const SystemInfoPanel = () => {
-  const { formatMessage } = useIntl();
+  const { formatMessage, locale } = useIntl();
   const { shopInfo } = useShopInfo();
 
   return (
@@ -27,7 +28,10 @@ const SystemInfoPanel = () => {
             id: 'resolved_language',
             defaultMessage: 'Resolved language',
           })}
-          value={`${shopInfo?.language?.name || 'n/a'} (${shopInfo?.language?.isoCode || 'n/a'})`}
+          value={
+            normalizeLanguageISOCode(locale, shopInfo?.language?.isoCode) ||
+            'n/a'
+          }
         />
         <InfoRow
           label={formatMessage({

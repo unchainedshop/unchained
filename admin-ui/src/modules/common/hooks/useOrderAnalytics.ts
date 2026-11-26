@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { gql } from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
-import { format, parseISO, subDays, startOfDay, endOfDay } from 'date-fns';
+import { useIntl } from 'react-intl';
+import { parseISO, subDays, startOfDay, endOfDay } from 'date-fns';
 import {
   IOrderAnalyticsQuery,
   IOrderAnalyticsQueryVariables,
@@ -41,10 +42,14 @@ export interface SalesAnalyticsResult {
   error: any;
 }
 
-const initializeDailySales = (days: number, endDate: Date) => {
+const initializeDailySales = (
+  days: number,
+  endDate: Date,
+  formatDay: (date: Date) => string,
+) => {
   const map = new Map<string, { sales: number; orders: number }>();
   for (let i = 0; i < days; i++) {
-    const date = format(subDays(endDate, i), 'MMM d');
+    const date = formatDay(subDays(endDate, i));
     map.set(date, { sales: 0, orders: 0 });
   }
   return map;
@@ -69,6 +74,12 @@ const useOrderAnalytics = ({
   days?: number;
   skip?: boolean;
 }): SalesAnalyticsResult => {
+  const { locale } = useIntl();
+  const formatDay = useCallback(
+    (date: Date) =>
+      date.toLocaleDateString(locale, { month: 'short', day: 'numeric' }),
+    [locale],
+  );
   const endDate = useMemo(() => new Date(), []);
   const startDate = subDays(endDate, days);
 
@@ -103,12 +114,12 @@ const useOrderAnalytics = ({
       };
     }
 
-    const dailySales = initializeDailySales(days, endDate);
+    const dailySales = initializeDailySales(days, endDate, formatDay);
     let totalSales = 0;
     const currencyCode = stats.confirmRecords[0]?.total?.currencyCode;
     stats.confirmRecords.forEach((record) => {
       if (!record.date || !record.total?.amount || !record.count) return;
-      const date = format(parseISO(record.date), 'MMM d');
+      const date = formatDay(parseISO(record.date));
       const daily = dailySales.get(date);
       const amount = Number(record.total.amount ?? 0);
       const count = record.count ?? 0;
@@ -133,7 +144,7 @@ const useOrderAnalytics = ({
       error,
       dateRange,
     };
-  }, [data, loading, error, dateRange, days, endDate]);
+  }, [data, loading, error, dateRange, days, endDate, formatDay]);
 };
 
 export default useOrderAnalytics;

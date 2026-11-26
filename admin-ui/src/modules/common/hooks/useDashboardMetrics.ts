@@ -7,7 +7,7 @@ const useDashboardMetrics = () => {
   const { ordersCount, loading: ordersLoading } = useOrders({ limit: 1 });
   const { usersCount, loading: usersLoading } = useUsersCount();
   const { assortmentsCount, loading: assortmentsLoading } = useAssortmentsCount(
-    {},
+    { includeLeaves: true },
   );
   const { productsCount, loading: productsLoading } = useProductsCount({});
 

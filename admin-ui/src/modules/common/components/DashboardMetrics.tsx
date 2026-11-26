@@ -38,8 +38,8 @@ const DashboardMetrics: React.FC = () => {
     },
     hasRole(IRoleAction.ViewUsers) && {
       title: formatMessage({
-        id: 'customers_count',
-        defaultMessage: 'Customers',
+        id: 'users_count',
+        defaultMessage: 'Users',
       }),
       value: metrics.customers.value,
       icon: <UsersIcon className="h-6 w-6 text-text-secondary" />,
