@@ -119,7 +119,7 @@ export const AssortmentTypes = {
     requestContext: Context,
   ) =>
     requestContext.services.filters.searchProducts(
-      { ...query, assortmentId: assortment._id },
+      { ...query, assortment },
       { locale: requestContext.locale, userId: requestContext.userId },
     ),
 };

@@ -4,33 +4,37 @@ import {
   defaultSortStage,
   type SearchQuery,
 } from '@unchainedshop/core-filters';
+import type { Assortment } from '@unchainedshop/core-assortments';
 import type { Modules } from '../modules.ts';
 import { FilterDirector, type SearchProductsOptions } from '../directors/index.ts';
 
 const assortmentScope = async (
   modules: Modules,
-  assortmentId: string,
+  assortment: Assortment | null,
   ignoreChildAssortments?: boolean,
 ) => ({
-  productIds: await modules.assortments.findProductIds({
-    assortment: await modules.assortments.findAssortment({ assortmentId }),
-    ignoreChildAssortments,
-  }),
-  filterIds: await modules.assortments.filters.findFilterIds({ assortmentId }),
+  productIds: await modules.assortments.findProductIds({ assortment, ignoreChildAssortments }),
+  filterIds: assortment
+    ? await modules.assortments.filters.findFilterIds({ assortmentId: assortment._id })
+    : [],
 });
 
 export async function searchProductsService(
   this: Modules,
   {
     assortmentId,
+    assortment,
     ignoreChildAssortments,
     ...query
-  }: SearchQuery & { assortmentId?: string; ignoreChildAssortments?: boolean },
+  }: SearchQuery & { assortmentId?: string; assortment?: Assortment; ignoreChildAssortments?: boolean },
   options: { locale: Intl.Locale; userId?: string },
 ) {
-  const searchQuery: SearchQuery = assortmentId
-    ? { ...query, ...(await assortmentScope(this, assortmentId, ignoreChildAssortments)) }
-    : query;
+  const scope =
+    assortment ?? (assortmentId ? await this.assortments.findAssortment({ assortmentId }) : undefined);
+  const searchQuery: SearchQuery =
+    scope !== undefined
+      ? { ...query, ...(await assortmentScope(this, scope, ignoreChildAssortments)) }
+      : query;
   const filterActions = await FilterDirector.actions({ searchQuery }, { modules: this });
 
   const filterSelector = await filterActions.transformFilterSelector(

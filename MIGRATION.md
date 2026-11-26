@@ -34,7 +34,7 @@ Administrators who were impersonating a user at upgrade time must start a new im
 
 The filters and assortments modules no longer accept `setCachedProductIds`, `getCachedProductIds` and `purgeCachedProductIds`: their product ids live in the cache adapter, in memory or in Redis with `setCacheAdapter(createRedisCache())`, so a custom store becomes a custom `CacheAdapter`, and code that read or wrote the stored ids uses `filtersSettings.productIds` and `assortmentsSettings.productIds` (`get(id)`, `set(id, value)`, `delete(id)`); a filter's value is `[productIds, productIdMap]`. A migration drops the `filter_productId_cache` and `assortment_productId_cache` collections; worker instances build the missing entries at startup unless `workQueueOptions.skipCacheWarmingOnStartup` (formerly `skipInvalidationOnStartup`) is set, and a search that finds nothing builds the missing entry. `UNCHAINED_FILTER_CACHE_TTL_MS` is no longer read.
 
-`forceLiveCollection` is removed from `services.filters.searchProducts`, `searchAssortments`, `loadFilters`, `loadFilterOptions` and `modules.assortments.findProductIds`. To search the products of an assortment, pass `assortmentId` (and `ignoreChildAssortments`) to `services.filters.searchProducts` instead of its product and filter ids.
+`forceLiveCollection` is removed from `services.filters.searchProducts`, `searchAssortments`, `loadFilters`, `loadFilterOptions` and `modules.assortments.findProductIds`. To search the products of an assortment, pass `assortmentId`, or the `assortment` you already loaded, (and `ignoreChildAssortments`) to `services.filters.searchProducts` instead of its product and filter ids.
 
 ## Facet services
 
