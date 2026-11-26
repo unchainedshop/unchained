@@ -1,7 +1,8 @@
 import type { Context } from '../../../context.ts';
 import type { Currency } from '@unchainedshop/core-currencies';
 import { log } from '@unchainedshop/logger';
-import { CurrencyDecimalsError, CurrencyNotFoundError, InvalidIdError } from '../../../errors.ts';
+import { CurrencyNotFoundError, InvalidIdError } from '../../../errors.ts';
+import { currencyDecimalsError } from '../../currencyDecimalsError.ts';
 
 export default async function updateCurrency(
   root: never,
@@ -17,8 +18,7 @@ export default async function updateCurrency(
   try {
     await modules.currencies.update(currencyId, currency);
   } catch (error) {
-    if (!String(error.cause).startsWith('CURRENCY_DECIMALS')) throw error;
-    throw new CurrencyDecimalsError({ message: error.message, reason: error.cause });
+    throw currencyDecimalsError(error);
   }
 
   return modules.currencies.findCurrency({ currencyId });

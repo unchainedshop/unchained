@@ -1,7 +1,7 @@
 import { log } from '@unchainedshop/logger';
 import type { Currency } from '@unchainedshop/core-currencies';
 import type { Context } from '../../../context.ts';
-import { CurrencyDecimalsError } from '../../../errors.ts';
+import { currencyDecimalsError } from '../../currencyDecimalsError.ts';
 
 export default async function createCurrency(
   root: never,
@@ -15,7 +15,6 @@ export default async function createCurrency(
     });
     return await modules.currencies.findCurrency({ currencyId });
   } catch (error) {
-    if (!String(error.cause).startsWith('CURRENCY_DECIMALS')) throw error;
-    throw new CurrencyDecimalsError({ message: error.message, reason: error.cause });
+    throw currencyDecimalsError(error);
   }
 }
