@@ -17,6 +17,8 @@ export async function createUserService(
     lastLogin,
   }: { skipMessaging?: boolean; skipPasswordEnrollment?: boolean; lastLogin?: UserLastLogin } = {},
 ) {
+  if (!userData.username && !userData.email)
+    throw new Error('Username or email is required', { cause: 'USERNAME_OR_EMAIL_REQUIRED' });
   const userId = await this.users.createUser(userData);
 
   const email =

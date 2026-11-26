@@ -1,24 +1,13 @@
 import type { UserRegistrationData } from '@unchainedshop/core-users';
 import type { Context } from '../../../context.ts';
 import { log } from '@unchainedshop/logger';
-import {
-  AuthOperationFailedError,
-  EmailAlreadyExistsError,
-  UsernameAlreadyExistsError,
-  UsernameOrEmailRequiredError,
-  PasswordOrWebAuthnPublicKeyRequiredError,
-  PasswordInvalidError,
-  WebAuthnVerificationFailedError,
-} from '../../../errors.ts';
+import { PasswordOrWebAuthnPublicKeyRequiredError } from '../../../errors.ts';
+import { userCreationError } from '../../userCreationError.ts';
 
 export default async function createUser(root: never, params: UserRegistrationData, context: Context) {
   const { userId } = context;
 
   log('mutation createUser', { email: params.email, username: params.username, userId });
-
-  if (!params.username && !params.email) {
-    throw new UsernameOrEmailRequiredError({});
-  }
 
   if (!params.password && !params.webAuthnPublicKeyCredentials) {
     throw new PasswordOrWebAuthnPublicKeyRequiredError({ username: params?.username });
@@ -51,13 +40,6 @@ export default async function createUser(root: never, params: UserRegistrationDa
 
     return context.login(user);
   } catch (e) {
-    if (e.cause === 'EMAIL_INVALID') throw new EmailAlreadyExistsError({ email: params?.email });
-    else if (e.cause === 'USERNAME_INVALID')
-      throw new UsernameAlreadyExistsError({ username: params?.username });
-    else if (e.cause === 'PASSWORD_INVALID')
-      throw new PasswordInvalidError({ username: params?.username });
-    else if (e.cause === 'WEBAUTHN_INVALID')
-      throw new WebAuthnVerificationFailedError({ username: params?.username });
-    else throw new AuthOperationFailedError({ username: params?.username, email: params.email });
+    throw userCreationError(e, params);
   }
 }
