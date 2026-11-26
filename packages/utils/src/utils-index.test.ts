@@ -54,5 +54,10 @@ describe('Utils', () => {
 
       assert.equal(result, expected);
     });
+
+    it('with accented letters', () => {
+      assert.equal(slugify('Kaffeemühle'), 'kaffeemuhle');
+      assert.equal(slugify('Café Crème'), 'cafe-creme');
+    });
   });
 });
