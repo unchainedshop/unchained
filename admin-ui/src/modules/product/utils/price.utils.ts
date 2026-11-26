@@ -52,7 +52,7 @@ export interface PriceListEntry {
   minQuantity?: number | null;
 }
 
-const decimalsOf = (
+export const decimalsOf = (
   currencies: { isoCode: string; decimals?: number | null }[],
   currencyCode: string,
 ) =>

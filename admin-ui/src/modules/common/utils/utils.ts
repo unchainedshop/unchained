@@ -1,6 +1,7 @@
 import { useContext } from 'react';
 import { ISortOptionInput } from '../../../gql/types';
 import AppContext from '../components/AppContext';
+import { decimalsOf } from '../../product/utils/price.utils';
 
 const useFormatPrice = () => {
   const currencies = useContext(AppContext)?.currencies;
@@ -8,9 +9,7 @@ const useFormatPrice = () => {
     if (!price?.currencyCode) return 'n/a';
     if (price?.amount === undefined || price?.amount === null) return '';
     const { amount, currencyCode } = price;
-    const decimals =
-      currencies?.find(({ isoCode }) => isoCode === currencyCode)?.decimals ??
-      2;
+    const decimals = decimalsOf(currencies || [], currencyCode);
     const value = amount / 10 ** decimals;
     const digits = {
       minimumFractionDigits: decimals,
