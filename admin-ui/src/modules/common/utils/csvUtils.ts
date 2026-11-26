@@ -1,3 +1,5 @@
+import Papa from 'papaparse';
+
 export type CSVRow = Record<string, any>;
 
 export type RowExtractor<T> = (item: T) => CSVRow;
@@ -86,3 +88,11 @@ export const parseCSV = <T>(
 
   return rows;
 };
+
+export const parseCSVFile = async (file: File) =>
+  Papa.parse<CSVRow>(await file.text(), {
+    header: true,
+    skipEmptyLines: true,
+    transform: (value) =>
+      /^'[=+\-@\t\r]/.test(value) ? value.slice(1) : value,
+  }).data;

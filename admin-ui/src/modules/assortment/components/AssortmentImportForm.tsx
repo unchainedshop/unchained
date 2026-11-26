@@ -1,8 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import Button from '@/components/ui/Button';
-import parseCSV from 'papaparse';
 import { useIntl } from 'react-intl';
-import { CSVRow, downloadCSV } from '../../common/utils/csvUtils';
+import { CSVRow, downloadCSV, parseCSVFile } from '../../common/utils/csvUtils';
 import {
   AssortmentCSVFileKey,
   AssortmentImportPayload,
@@ -100,15 +99,6 @@ const AssortmentImportForm = ({
     },
   ];
 
-  const parseFile = async (file: File) => {
-    const text = await file.text();
-    const result = parseCSV.parse(text, {
-      header: true,
-      skipEmptyLines: true,
-    });
-    return result.data as CSVRow[];
-  };
-
   const validateCSV = (key: AssortmentCSVFileKey, rows: CSVRow[]) => {
     if (!rows.length) return false;
 
@@ -137,7 +127,7 @@ const AssortmentImportForm = ({
 
   const handleFileChange = async (key: AssortmentCSVFileKey, file?: File) => {
     if (!file) return;
-    const data = await parseFile(file);
+    const data = await parseCSVFile(file);
     const isValid = validateCSV(key, data);
 
     if (isValid) {
