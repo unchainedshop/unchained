@@ -13,7 +13,7 @@ export default async function createCurrency(
     const currencyId = await modules.currencies.create({
       ...currency,
     });
-    return modules.currencies.findCurrency({ currencyId });
+    return await modules.currencies.findCurrency({ currencyId });
   } catch (error) {
     if (!String(error.cause).startsWith('CURRENCY_DECIMALS')) throw error;
     throw new CurrencyDecimalsError({ message: error.message, reason: error.cause });
