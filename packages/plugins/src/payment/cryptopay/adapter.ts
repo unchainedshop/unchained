@@ -190,10 +190,11 @@ export const Cryptopay: IPaymentAdapter = {
 
         if (
           walletForOrderPayment &&
-          denotedDecimals(walletForOrderPayment.decimals) !== currencyDecimals(walletCurrency?.decimals)
+          walletCurrency &&
+          denotedDecimals(walletForOrderPayment.decimals) !== currencyDecimals(walletCurrency.decimals)
         ) {
           throw new Error(
-            `Cryptopay Plugin: Wallet ${walletForOrderPayment._id} counts in ${walletForOrderPayment.decimals} decimals, but ${walletForOrderPayment.currencyCode} amounts are stored with ${currencyDecimals(walletCurrency?.decimals)}`,
+            `Cryptopay Plugin: Wallet ${walletForOrderPayment._id} counts in ${walletForOrderPayment.decimals} decimals, but ${walletForOrderPayment.currencyCode} amounts are stored with ${currencyDecimals(walletCurrency.decimals)}`,
           );
         }
 
