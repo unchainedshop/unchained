@@ -507,13 +507,14 @@ See [Checkout Implementation](./checkout-implementation) for how guest login fit
 ### Format Price
 
 ```typescript
-export function formatPrice(amount: number, currency: string, decimals = 2): string {
-  return new Intl.NumberFormat('de-CH', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(amount / 10 ** decimals);
+export function formatPrice(amount: number, currency: string, decimals: number): string {
+  const digits = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
+  const value = amount / 10 ** decimals;
+  try {
+    return new Intl.NumberFormat('de-CH', { style: 'currency', currency, ...digits }).format(value);
+  } catch {
+    return `${currency} ${new Intl.NumberFormat('de-CH', digits).format(value)}`;
+  }
 }
 ```
 
