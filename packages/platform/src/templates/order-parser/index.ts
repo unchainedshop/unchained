@@ -2,6 +2,7 @@ import { getOrderPositionsData } from './getOrderPositionsData.ts';
 import { getOrderSummaryData } from './getOrderSummaryData.ts';
 import type { Order } from '@unchainedshop/core-orders';
 import type { UnchainedCore } from '@unchainedshop/core';
+import { currencyDecimals } from '@unchainedshop/utils';
 
 export const transformOrderToText = async (
   { order, locale }: { order: Order; locale: Intl.Locale },
@@ -9,8 +10,10 @@ export const transformOrderToText = async (
 ) => {
   const orderDate = new Date(order.ordered!).toLocaleString();
   const orderNumber = order.orderNumber;
-  const summary = await getOrderSummaryData(order, { locale }, context);
-  const positions = await getOrderPositionsData(order, { locale }, context);
+  const currency = await context.modules.currencies.findCurrency({ isoCode: order.currencyCode });
+  const decimals = currencyDecimals(currency?.decimals);
+  const summary = await getOrderSummaryData(order, { locale, decimals }, context);
+  const positions = await getOrderPositionsData(order, { locale, decimals }, context);
 
   const positionsText = positions
     .map((pos) => `  ${pos.quantity}x ${pos.productTexts.title} ${pos.total}`)

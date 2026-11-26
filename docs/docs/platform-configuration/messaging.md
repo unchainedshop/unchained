@@ -250,7 +250,7 @@ const positions = await parser.getOrderPositionsData(order, { locale }, api);
 // → [{ productTexts, quantity, unitPrice, total, rawPrices, configuration }, ...]
 ```
 
-Prices in `prices`/`unitPrice`/`total` are pre-formatted with `Intl.NumberFormat` in the given locale and with the decimals of the order currency (e.g. `CHF 1'234.56` for `de-CH`, `1.234,56 EUR` for `de-DE`, `JPY 5'900`). Pass a `format` function to take over formatting entirely; it gets `{ amount, currencyCode, decimals }` with the amount in minor units. Use `rawPrices` (`{ amount, currencyCode }`) when you need the numbers:
+Prices in `prices`/`unitPrice`/`total` are pre-formatted with `Intl.NumberFormat` in the given locale and with the decimals of the order currency (e.g. `CHF 1'234.56` for `de-CH`, `1.234,56 EUR` for `de-DE`, `JPY 5'900`). Pass a `format` function to take over formatting entirely; it gets `{ amount, currencyCode, decimals }` with the amount in minor units, and pass `decimals` when you have them so the parser doesn't look up the currency. Use `rawPrices` (`{ amount, currencyCode }`) when you need the numbers:
 
 ```typescript
 import { formatAmount } from '@unchainedshop/utils';

@@ -5,7 +5,7 @@ import { orderPriceFormatter, type PriceFormatter } from './orderPriceFormatter.
 
 export const getOrderPositionsData = async (
   order: Order,
-  params: { locale: Intl.Locale; useNetPrice?: boolean; format?: PriceFormatter },
+  params: { locale: Intl.Locale; useNetPrice?: boolean; format?: PriceFormatter; decimals?: number },
   context: UnchainedCore,
 ) => {
   const { modules } = context;

@@ -10,11 +10,12 @@ export type PriceFormatter = (price: {
 
 export const orderPriceFormatter = async (
   order: Order,
-  params: { locale: Intl.Locale; format?: PriceFormatter } | undefined,
+  params: { locale: Intl.Locale; format?: PriceFormatter; decimals?: number } | undefined,
   { modules }: UnchainedCore,
 ) => {
   const { format = (price) => formatAmount({ ...price, locale: params?.locale }) } = params || {};
-  const currency = await modules.currencies.findCurrency({ isoCode: order.currencyCode });
-  const decimals = currencyDecimals(currency?.decimals);
+  const decimals =
+    params?.decimals ??
+    currencyDecimals((await modules.currencies.findCurrency({ isoCode: order.currencyCode }))?.decimals);
   return (price: { amount: number; currencyCode: string }) => format({ ...price, decimals });
 };
