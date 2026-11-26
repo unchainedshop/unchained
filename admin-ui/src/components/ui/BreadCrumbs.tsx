@@ -23,6 +23,8 @@ const BreadCrumbs = ({
     enrollments: 'enrollments',
     activities: 'activities',
     works: 'work_queue',
+    management: 'manage',
+    exports: 'recent_exports',
     events: 'events',
     currency: 'currencies',
     country: 'countries',
@@ -36,9 +38,10 @@ const BreadCrumbs = ({
     edit: 'edit',
   };
   const pathArr = router.asPath
-
     ?.split('/')
     ?.filter((name, i) => router.asPath?.split('/')?.indexOf(name) === i);
+  if (!routeName && !currentPageTitle && pathArr.at(-1)?.startsWith('?'))
+    pathArr.pop();
   if (pathArr.length === 1) return null;
 
   let currentRoute = '';
@@ -47,7 +50,7 @@ const BreadCrumbs = ({
   // if current page name is provided use it as the last item of breadcrumb
   if (routeName) pathArr[pathArr.length - 1] = routeName;
 
-  const result = pathArr?.map((e) => {
+  const result = pathArr?.map((e, i) => {
     currentRoute += `${e}/`;
     if (!e) {
       return {
@@ -68,7 +71,10 @@ const BreadCrumbs = ({
 
     return {
       name: translatedName,
-      path: currentRoute.replace(/.$/, ''),
+      path:
+        i === pathArr.length - 1
+          ? router.asPath
+          : currentRoute.replace(/.$/, ''),
     };
   });
   const parent = result?.length > 1 ? result[result.length - 2] : null;
