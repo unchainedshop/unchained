@@ -13,9 +13,7 @@ export const orderPriceFormatter = async (
   params: { locale: Intl.Locale; format?: PriceFormatter } | undefined,
   { modules }: UnchainedCore,
 ) => {
-  const {
-    format = (price) => formatAmount({ ...price, locale: params?.locale, currencyDisplay: 'code' }),
-  } = params || {};
+  const { format = (price) => formatAmount({ ...price, locale: params?.locale }) } = params || {};
   const currency = await modules.currencies.findCurrency({ isoCode: order.currencyCode });
   const decimals = currencyDecimals(currency?.decimals);
   return (price: { amount: number; currencyCode: string }) => format({ ...price, decimals });

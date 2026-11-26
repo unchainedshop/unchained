@@ -118,7 +118,6 @@ export async function formatCredit(
     currencyCode,
     decimals: currencyDecimals(currency?.decimals),
     locale,
-    currencyDisplay: 'code',
   });
 }
 

@@ -10,6 +10,6 @@ export const priceToString = ({
   currencyCode: string;
   decimals?: number;
   locale?: Intl.Locale | string;
-}) => formatAmount({ amount, currencyCode, decimals, locale, currencyDisplay: 'code' });
+}) => formatAmount({ amount, currencyCode, decimals, locale });
 
 export default priceToString;

@@ -24,7 +24,6 @@ export const resolveTicketSalesReportTemplate: TemplateResolver<
       currencyCode,
       decimals: decimals?.[currencyCode] ?? 2,
       locale,
-      currencyDisplay: 'code',
     });
     return `${amount}: ${orders} orders, ${tickets} tickets`;
   });

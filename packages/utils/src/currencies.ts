@@ -46,13 +46,11 @@ export const formatAmount = ({
   currencyCode,
   decimals,
   locale,
-  currencyDisplay,
 }: {
   amount: number;
   currencyCode: string;
   decimals: number;
   locale?: Intl.Locale | string;
-  currencyDisplay?: Intl.NumberFormatOptions['currencyDisplay'];
 }) => {
   const value = amount / 10 ** decimals;
   const digits = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
@@ -60,7 +58,7 @@ export const formatAmount = ({
     return new Intl.NumberFormat(locale?.toString(), {
       style: 'currency',
       currency: currencyCode,
-      currencyDisplay,
+      currencyDisplay: 'code',
       ...digits,
     }).format(value);
   } catch {
