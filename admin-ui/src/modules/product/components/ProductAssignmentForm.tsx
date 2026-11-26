@@ -89,10 +89,16 @@ const ProductAssignmentForm = ({ proxyId, disabled = false }) => {
         _id: hash,
         product: assigned?.product,
         columns: Object.values(row),
-        columnsText: Object.values(row),
+        columnsText: Object.entries(row).map(
+          ([key, value]) =>
+            variations
+              .find((variation) => variation.key === key)
+              ?.options?.find((option) => option.value === value)?.texts
+              ?.title || value,
+        ),
       };
     });
-  }, [combinedRows, assignmentMap]);
+  }, [combinedRows, assignmentMap, variations]);
 
   const hasVariations = useMemo(() => variations.length > 0, [variations]);
   const hasVariationOptions = useMemo(
@@ -161,18 +167,21 @@ const ProductAssignmentForm = ({ proxyId, disabled = false }) => {
             </Table.Row>
 
             {rows.length > 0 &&
-              rows.map(({ _id, columns, product: variationProduct }) => (
-                <ProductAssignmentRow
-                  key={_id}
-                  columns={columns}
-                  disabled={disabled}
-                  loading={loading}
-                  product={product}
-                  variationProduct={variationProduct}
-                  columnKeys={columnKeys}
-                  proxyId={proxyId}
-                />
-              ))}
+              rows.map(
+                ({ _id, columns, columnsText, product: variationProduct }) => (
+                  <ProductAssignmentRow
+                    key={_id}
+                    columns={columns}
+                    columnsText={columnsText}
+                    disabled={disabled}
+                    loading={loading}
+                    product={product}
+                    variationProduct={variationProduct}
+                    columnKeys={columnKeys}
+                    proxyId={proxyId}
+                  />
+                ),
+              )}
           </Table>
         </>
       )}

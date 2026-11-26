@@ -25,6 +25,7 @@ import useAuth from '../../Auth/useAuth';
 
 const ProductAssignmentRow = ({
   columns,
+  columnsText,
   variationProduct,
   product,
   loading,
@@ -101,6 +102,7 @@ const ProductAssignmentRow = ({
       <ProductAssignmentScaffoldForm
         proxyProduct={product}
         vectors={vectors}
+        optionTitles={columnsText}
         onSuccess={() => {
           setModal(null);
         }}
@@ -110,8 +112,8 @@ const ProductAssignmentRow = ({
 
   return (
     <Table.Row>
-      {columns.map((columnText, index) => (
-        <Table.Cell key={`${columnText}`} className="font-medium">
+      {columnsText.map((columnText, index) => (
+        <Table.Cell key={columns[index]} className="font-medium">
           {columnText}
         </Table.Cell>
       ))}

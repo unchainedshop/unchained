@@ -5,7 +5,6 @@ import Form from '../../forms/components/Form';
 import TextField from '@/components/ui/form/TextField';
 import SubmitButton from '@/components/ui/form/SubmitButton';
 import useAuth from '../../Auth/useAuth';
-import { useMemo } from 'react';
 import useScaffoldVariationProduct from '../hooks/useScaffoldVariationProduct';
 import SelectField from '@/components/ui/form/SelectField';
 import { IProductType } from '../../../gql/types';
@@ -14,6 +13,7 @@ import useApp from '../../common/hooks/useApp';
 const ProductAssignmentScaffoldForm = ({
   proxyProduct,
   vectors,
+  optionTitles,
   onSuccess,
 }) => {
   const { formatMessage } = useIntl();
@@ -26,15 +26,9 @@ const ProductAssignmentScaffoldForm = ({
   });
   const { hasRole } = useAuth();
 
-  const variations = useMemo(
-    () => vectors.map(({ value }) => value),
-    [vectors],
-  );
-
-  const defaultTitle = useMemo(() => {
-    const baseTitle = proxyProduct?.texts?.title ?? '';
-    return `${variations.join('-')} ${baseTitle}`.trim();
-  }, [variations, proxyProduct]);
+  const defaultTitle = [proxyProduct?.texts?.title, ...optionTitles]
+    .filter(Boolean)
+    .join(' ');
 
   const onSubmit: OnSubmitType = async ({ title, type }) => {
     try {
