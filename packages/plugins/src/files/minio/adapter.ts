@@ -138,7 +138,7 @@ export const MinioAdapter: IFileAdapter = {
     const objectNames = files.map(({ path, _id }) => generateMinioPath(path, _id));
 
     const errors = await client.removeObjects(MINIO_BUCKET_NAME!, objectNames);
-    if (errors.length) throw new Error('MinIO failed to delete one or more files', { cause: errors });
+    if (errors.length) throw new AggregateError(errors, 'MinIO failed to delete one or more files');
   },
 
   async uploadFileFromStream(directoryName: string, rawFile: any) {
