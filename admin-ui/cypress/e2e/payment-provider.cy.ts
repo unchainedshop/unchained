@@ -118,16 +118,6 @@ describe('Payment Provider', () => {
       .click();
     cy.location('pathname').should('eq', '/payment-provider/new/');
 
-    cy.wait(fullAliasName(PaymentProviderOperations.GetInterfaces)).then(
-      (currentSubject) => {
-        const { request, response } = currentSubject;
-        expect(request.body.variables).to.deep.include({
-          providerType: 'INVOICE',
-        });
-        expect(response.body).to.deep.eq(PaymentProvidersInterfaceResponse);
-      },
-    );
-
     cy.get('h2').should(
       'contain.text',
       localizations.en.new_payment_provider_header,
@@ -144,16 +134,6 @@ describe('Payment Provider', () => {
       .should('contain.text', localizations.en.add)
       .click();
     cy.location('pathname').should('eq', '/payment-provider/new/');
-
-    cy.wait(fullAliasName(PaymentProviderOperations.GetInterfaces)).then(
-      (currentSubject) => {
-        const { request, response } = currentSubject;
-        expect(request.body.variables).to.deep.include({
-          providerType: 'INVOICE',
-        });
-        expect(response.body).to.deep.eq(PaymentProvidersInterfaceResponse);
-      },
-    );
 
     cy.get('h2').should(
       'contain.text',
@@ -200,16 +180,6 @@ describe('Payment Provider', () => {
       .should('contain.text', localizations.en.add)
       .click();
     cy.location('pathname').should('eq', '/payment-provider/new/');
-
-    cy.wait(fullAliasName(PaymentProviderOperations.GetInterfaces)).then(
-      (currentSubject) => {
-        const { request, response } = currentSubject;
-        expect(request.body.variables).to.deep.include({
-          providerType: 'INVOICE',
-        });
-        expect(response.body).to.deep.eq(PaymentProvidersInterfaceResponse);
-      },
-    );
 
     cy.get('h2').should(
       'contain.text',

@@ -127,16 +127,6 @@ describe('Warehousing Provider', () => {
       .should('contain.text', localizations.en.add)
       .click();
     cy.location('pathname').should('eq', '/warehousing-provider/new/');
-    cy.wait(fullAliasName(WarehousingProviderOperations.GetInterfaces)).then(
-      (currentSubject) => {
-        const { request, response } = currentSubject;
-        expect(request.body.variables).to.deep.include({
-          providerType: 'PHYSICAL',
-        });
-        expect(response.body).to.deep.eq(WarehousingProviderInterfacesResponse);
-      },
-    );
-
     cy.get('h2').should(
       'contain.text',
       localizations.en.new_warehousing_provider_header,

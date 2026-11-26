@@ -118,16 +118,6 @@ describe('Delivery Provider', () => {
       .should('contain.text', localizations.en.add)
       .click();
 
-    cy.wait(fullAliasName(DeliveryProviderOperations.GetInterfaces)).then(
-      (currentSubject) => {
-        const { request, response } = currentSubject;
-        expect(request.body.variables).to.deep.include({
-          providerType: 'SHIPPING',
-        });
-        expect(response.body).to.deep.eq(DeliveryProviderPickUpInterfaces);
-      },
-    );
-
     cy.location('pathname').should('eq', '/delivery-provider/new/');
     cy.get('h2').should('contain.text', localizations.en.new_delivery_provider);
   });
@@ -141,30 +131,18 @@ describe('Delivery Provider', () => {
     cy.get('a[href="/delivery-provider/new/"]').click();
     cy.location('pathname').should('eq', '/delivery-provider/new/');
 
+    cy.get('h2').should('contain.text', localizations.en.new_delivery_provider);
+    cy.get('select#type').select(firstType.value);
+
     cy.wait(fullAliasName(DeliveryProviderOperations.GetInterfaces)).then(
       (currentSubject) => {
         const { request, response } = currentSubject;
         expect(request.body.variables).to.deep.include({
-          providerType: 'SHIPPING',
+          providerType: firstType.value,
         });
         expect(response.body).to.deep.eq(DeliveryProviderPickUpInterfaces);
       },
     );
-
-    cy.get('h2').should('contain.text', localizations.en.new_delivery_provider);
-    cy.get('select#type').select(firstType.value);
-
-    if (firstType.value !== 'SHIPPING') {
-      cy.wait(fullAliasName(DeliveryProviderOperations.GetInterfaces)).then(
-        (currentSubject) => {
-          const { request, response } = currentSubject;
-          expect(request.body.variables).to.deep.include({
-            providerType: firstType.value,
-          });
-          expect(response.body).to.deep.eq(DeliveryProviderPickUpInterfaces);
-        },
-      );
-    }
 
     cy.get('select#adapterKey').select(firstPickUpInterface.value);
     cy.get(
@@ -196,16 +174,6 @@ describe('Delivery Provider', () => {
       .contains(localizations.en.add)
       .click();
     cy.location('pathname').should('eq', '/delivery-provider/new/');
-
-    cy.wait(fullAliasName(DeliveryProviderOperations.GetInterfaces)).then(
-      (currentSubject) => {
-        const { request, response } = currentSubject;
-        expect(request.body.variables).to.deep.include({
-          providerType: 'SHIPPING',
-        });
-        expect(response.body).to.deep.eq(DeliveryProviderPickUpInterfaces);
-      },
-    );
 
     cy.get('h2').should('contain.text', localizations.en.new_delivery_provider);
     cy.get(

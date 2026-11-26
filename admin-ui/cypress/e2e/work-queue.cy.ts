@@ -232,11 +232,11 @@ describe('WorkQueue', () => {
     cy.get('input[name="retries"]').type('1');
     cy.get('input[name="originalWorkId"]').type('allocation-test');
 
-    cy.get('input[name="scheduled"]').clear().type('1990-05-13');
+    cy.get('input[name="scheduled"]').clear().type('1990-05-13T10:00');
     cy.get('textarea[name="input"]')
       .clear()
       .type(JSON.stringify(SuccessResponse.data.work.input, null, 2));
-    cy.get('input[name="scheduled"]').clear().type('1990-05-13');
+    cy.get('input[name="scheduled"]').clear().type('1990-05-13T10:00');
     cy.get('textarea[name="input"]').click();
     cy.get(`input[type="submit"][aria-label="${localizations.en.add_work}"]`)
       .contains(localizations.en.add_work)
@@ -303,9 +303,9 @@ describe('WorkQueue', () => {
     cy.get('input[name="retries"]').type('1');
     cy.get('input[name="originalWorkId"]').type('allocation-test');
 
-    cy.get('input[name="scheduled"]').clear().type('1990-05-13');
+    cy.get('input[name="scheduled"]').clear().type('1990-05-13T10:00');
     cy.get('textarea[name="input"]').clear().type('invalid}');
-    cy.get('input[name="scheduled"]').clear().type('1990-05-13');
+    cy.get('input[name="scheduled"]').clear().type('1990-05-13T10:00');
     cy.get('textarea[name="input"]');
     cy.get(
       `input[type="submit"][aria-label="${localizations.en.add_work}"]`,
