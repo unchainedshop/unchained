@@ -9,8 +9,9 @@ export default async function enrollUser(context: Context, params: Params<'ENROL
     {
       email,
       password: password || null,
-      ...profile,
-    },
+      profile,
+      initialPassword: true,
+    } as any,
     { skipMessaging: !!password },
   );
   return { user: await getNormalizedUserDetails(user._id, context) };
