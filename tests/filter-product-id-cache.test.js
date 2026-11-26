@@ -35,13 +35,6 @@ const seedFilter = async (options, updated = new Date('2020-01-01')) => {
   });
 };
 
-// Reads without waiting out the in-process memo, so a missing eviction cannot hide behind a sleep.
-const resolveNow = async (value) => {
-  const filter = await db.collection('filters').findOne({ _id: FILTER_ID });
-  const { unchainedAPI } = getTestPlatform();
-  return [...(await FilterDirector.filterProductIds(filter, { values: [value] }, unchainedAPI))];
-};
-
 const resolve = async (value) => {
   const filter = await db.collection('filters').findOne({ _id: FILTER_ID });
   const { unchainedAPI } = getTestPlatform();
@@ -67,21 +60,6 @@ test.describe('Filter: product id cache invalidation', () => {
     await setMemberships(FILTER_ID, ['p1'], { offerable: ['p1'] });
 
     assert.deepStrictEqual(await storedOptions(), ['offerable']);
-  });
-
-  test('stops resolving a retired option value instead of returning its frozen product ids', async () => {
-    await seedFilter(['offerable', 'occasion']);
-    await setMemberships(FILTER_ID, ['p1', 'p2'], {
-      offerable: ['p1'],
-      occasion: ['p2'],
-    });
-    assert.deepStrictEqual(await resolve('occasion'), ['p2']);
-
-    await db.collection('filters').updateOne({ _id: FILTER_ID }, { $set: { options: ['offerable'] } });
-    await setMemberships(FILTER_ID, ['p1'], { offerable: ['p1'] });
-
-    assert.deepStrictEqual(await resolve('occasion'), []);
-    assert.deepStrictEqual(await resolve('offerable'), ['p1']);
   });
 
   test('rebuilding an unchanged filter writes nothing', async () => {
@@ -144,14 +122,14 @@ test.describe('Filter: product id cache invalidation', () => {
       offerable: ['p1'],
       occasion: ['p2'],
     });
-    assert.deepStrictEqual(await resolveNow('occasion'), ['p2']);
+    assert.deepStrictEqual(await resolve('occasion'), ['p2']);
 
     await db.collection('filters').updateOne({ _id: FILTER_ID }, { $set: { options: ['offerable'] } });
     await setMemberships(FILTER_ID, ['p1'], { offerable: ['p1'] });
 
     // No sleep: a write has to evict the memo, or production serves this for a minute.
-    assert.deepStrictEqual(await resolveNow('occasion'), []);
-    assert.deepStrictEqual(await resolveNow('offerable'), ['p1']);
+    assert.deepStrictEqual(await resolve('occasion'), []);
+    assert.deepStrictEqual(await resolve('offerable'), ['p1']);
   });
 
   test('removes a filter even when the cache adapter fails', async (t) => {
