@@ -6,7 +6,7 @@ import { createSecureServer, type Http2SecureServer } from 'node:http2';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
-import type { TLSSocket } from 'node:tls';
+import { getCACertificates, setDefaultCACertificates, type TLSSocket } from 'node:tls';
 import { pushToApplePushNotificationService } from './apple-wallet.ts';
 
 const PASS_TYPE = 'pass.shop.unchained.ticket';
@@ -21,8 +21,8 @@ const answers: Record<string, [number, string?]> = {
 const previousEnv = {
   PASS_CERTIFICATE_PATH: process.env.PASS_CERTIFICATE_PATH,
   PASS_CERTIFICATE_SECRET: process.env.PASS_CERTIFICATE_SECRET,
-  NODE_TLS_REJECT_UNAUTHORIZED: process.env.NODE_TLS_REJECT_UNAUTHORIZED,
 };
+const defaultCACertificates = getCACertificates('default');
 const requests: { headers: Record<string, unknown>; body: string; clientName?: string }[] = [];
 let dir: string;
 let server: Http2SecureServer;
@@ -68,10 +68,11 @@ before(async () => {
   server.listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   origin = `https://localhost:${(server.address() as { port: number }).port}`;
-  process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+  setDefaultCACertificates([...defaultCACertificates, serverCert]);
 });
 
 after(async () => {
+  setDefaultCACertificates(defaultCACertificates);
   server?.close();
   for (const [key, value] of Object.entries(previousEnv)) {
     if (value === undefined) delete process.env[key];
