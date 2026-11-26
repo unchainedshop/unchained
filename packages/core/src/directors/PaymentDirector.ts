@@ -10,6 +10,7 @@ import {
 import type { PaymentProvider } from '@unchainedshop/core-payment';
 import { type Order, type OrderPayment, OrderPaymentStatus } from '@unchainedshop/core-orders';
 import type { Modules } from '../modules.ts';
+import { createServiceError } from '../errors.ts';
 import { registryDirector } from './registryDirector.ts';
 
 const buildPaymentProviderActionsContext = (
@@ -256,7 +257,10 @@ export const PaymentDirector: IPaymentDirector = {
       requestedCredentials !== undefined &&
       (typeof requestedCredentials?.token !== 'string' || !requestedCredentials.token.trim())
     ) {
-      throw new Error('A stored payment credential token is required');
+      throw createServiceError(
+        'PaymentCredentialsInvalidError',
+        'A stored payment credential token is required',
+      );
     }
     const paymentCredentials = await modules.payment.paymentCredentials.findPaymentCredential({
       userId: order.userId,
@@ -264,7 +268,7 @@ export const PaymentDirector: IPaymentDirector = {
       ...(requestedCredentials ? { token: requestedCredentials.token } : { isPreferred: true }),
     });
     if (requestedCredentials && !paymentCredentials)
-      throw new Error('Stored payment credential not found');
+      throw createServiceError('PaymentCredentialsNotFoundError', 'Stored payment credential not found');
 
     const paymentProvider = await modules.payment.paymentProviders.findProvider({
       paymentProviderId: orderPayment.paymentProviderId,
@@ -290,7 +294,7 @@ export const PaymentDirector: IPaymentDirector = {
     if (credentials) {
       const { token, ...meta } = credentials;
       await modules.payment.paymentCredentials.upsertCredentials({
-        userId: context.userId,
+        userId: order.userId,
         paymentProviderId: orderPayment.paymentProviderId,
         token,
         ...meta,
