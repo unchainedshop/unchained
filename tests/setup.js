@@ -245,7 +245,6 @@ export async function initializeTestPlatform() {
 
   // Create Fastify instance
   fastify = Fastify({
-    disableRequestLogging: true,
     trustProxy: true,
   });
 

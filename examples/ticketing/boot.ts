@@ -1,4 +1,4 @@
-import Fastify from 'fastify';
+import Fastify, { LogController } from 'fastify';
 import { startPlatform } from '@unchainedshop/platform';
 import { registerBasePlugins } from '@unchainedshop/plugins/presets/base';
 import { SendMessagePlugin } from '@unchainedshop/plugins/delivery/send-message';
@@ -17,7 +17,7 @@ import seed from './seed.ts';
 
 const fastify = Fastify({
   loggerInstance: unchainedLogger('fastify'),
-  disableRequestLogging: true,
+  logController: new LogController({ disableRequestLogging: true }),
   trustProxy: true,
 });
 

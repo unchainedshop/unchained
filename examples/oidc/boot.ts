@@ -5,13 +5,13 @@ import { pluginRegistry } from '@unchainedshop/core';
 import { connect, unchainedLogger } from '@unchainedshop/api/fastify';
 import type { OIDCProviderConfig } from '@unchainedshop/api';
 import seed from './seed.ts';
-import Fastify from 'fastify';
+import Fastify, { LogController } from 'fastify';
 import setupZitadel, { getZitadelOIDCConfig } from './zitadel.ts';
 import setupKeycloak, { getKeycloakOIDCConfig } from './keycloak.ts';
 
 const fastify = Fastify({
   loggerInstance: unchainedLogger('fastify'),
-  disableRequestLogging: true,
+  logController: new LogController({ disableRequestLogging: true }),
   trustProxy: true,
 });
 

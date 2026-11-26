@@ -12,7 +12,7 @@ Unchained Engine supports Express, Fastify and plain Node.js, with identical fun
 ## Fastify Setup (Recommended)
 
 ```typescript
-import Fastify from 'fastify';
+import Fastify, { LogController } from 'fastify';
 import { startPlatform } from '@unchainedshop/platform';
 import { connect, unchainedLogger } from '@unchainedshop/api/fastify';
 import { registerAllPlugins } from '@unchainedshop/plugins/presets/all';
@@ -21,7 +21,7 @@ registerAllPlugins();
 
 const fastify = Fastify({
   loggerInstance: unchainedLogger('fastify'),
-  disableRequestLogging: true,
+  logController: new LogController({ disableRequestLogging: true }),
   trustProxy: true,
 });
 

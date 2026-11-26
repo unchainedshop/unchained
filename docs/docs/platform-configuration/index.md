@@ -29,7 +29,7 @@ We recommend loading at least `base`.
 A minimal Fastify boot file (`boot.ts`):
 
 ```ts
-import Fastify from "fastify";
+import Fastify, { LogController } from "fastify";
 import { startPlatform } from "@unchainedshop/platform";
 import { connect, unchainedLogger } from "@unchainedshop/api/fastify";
 import { registerAllPlugins } from "@unchainedshop/plugins/presets/all";
@@ -37,7 +37,7 @@ import { registerAllPlugins } from "@unchainedshop/plugins/presets/all";
 // Set up the Fastify web server and set the unchained default logger as request logger
 const fastify = Fastify({
   loggerInstance: unchainedLogger("fastify"),
-  disableRequestLogging: true,
+  logController: new LogController({ disableRequestLogging: true }),
   trustProxy: true,
 });
 
