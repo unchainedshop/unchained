@@ -9,7 +9,7 @@ const AnimatedCounter = ({ value, duration = 300 }: AnimatedCounterProps) => {
   const [displayValue, setDisplayValue] = useState(0);
 
   useEffect(() => {
-    if (value === 0) {
+    if (!value) {
       setDisplayValue(0);
       return;
     }
