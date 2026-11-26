@@ -88,11 +88,6 @@ export const FiltersCollection = async (db: mongodb.Db) => {
     },
   ]);
 
-  // The product id cache is the storage of one pluggable cache backend (see filtersSettings), so
-  // its collection and indexes are owned by that backend - product-cache/mongodb.ts - not by this
-  // factory. A shop running a Redis/HTTP backend must not have this Mongo collection provisioned
-  // underneath it.
-
   return {
     Filters,
     FilterTexts,

@@ -20,9 +20,9 @@ const { filters } = platform.unchainedAPI.modules;
 const availableFilters = await filters.findFilters({});
 ```
 
-Filter adapters determine product membership and search behavior. Configure cache callbacks through `options.filters` at platform startup; custom cache implementations must replace complete generations and prevent older rebuilds from overwriting newer data.
+Filter adapters determine product membership and search behavior. The product ids of each filter live in the cache adapter of `@unchainedshop/cache`, in memory or in Redis.
 
-See the [search and filtering guide](https://docs.unchained.shop/guides/search-and-filtering), [cache contract](https://docs.unchained.shop/platform-configuration/modules/filters), [public exports](src/filters-index.ts), and [module implementation](src/module/configureFiltersModule.ts).
+See the [search and filtering guide](https://docs.unchained.shop/guides/search-and-filtering), [product id cache](https://docs.unchained.shop/platform-configuration/modules/filters#product-id-cache), [public exports](src/filters-index.ts), and [module implementation](src/module/configureFiltersModule.ts).
 
 ## License
 
