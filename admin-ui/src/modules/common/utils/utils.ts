@@ -63,9 +63,10 @@ const normalizeLanguageISOCode = (locale, isoCode, showIso = true) => {
 const normalizeCurrencyISOCode = (locale, isoCode, showIso = true) => {
   if (!isoCode) return '';
   try {
-    return `${new Intl.DisplayNames([locale], { type: 'currency' }).of(
+    const name = new Intl.DisplayNames([locale], { type: 'currency' }).of(
       isoCode,
-    )} ${showIso ? `(${isoCode})` : ''}`;
+    );
+    return showIso && name !== isoCode ? `${name} (${isoCode})` : name;
   } catch {
     return isoCode;
   }

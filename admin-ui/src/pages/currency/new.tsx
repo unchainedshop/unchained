@@ -18,7 +18,7 @@ const AddCurrency = () => {
     const { data, error } = await createCurrency({
       currency: { isoCode, contractAddress, decimals },
     });
-    if (error) return false;
+    if (error) return { success: false, error };
     return { success: true, data: data?.createCurrency };
   };
   return (

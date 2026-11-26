@@ -5,6 +5,7 @@ import useAuth from '../../Auth/useAuth';
 import Toggle from '@/components/ui/Toggle';
 import Form from '../../forms/components/Form';
 
+import FormErrors from '@/components/ui/form/FormErrors';
 import SubmitButton from '@/components/ui/form/SubmitButton';
 import TextField from '@/components/ui/form/TextField';
 import SelectField from '@/components/ui/form/SelectField';
@@ -114,6 +115,7 @@ const CurrencyForm = ({
           </div>
         )}
       </div>
+      <FormErrors />
       {hasRole(IRoleAction.ManageCurrencies) && (
         <div className="border-t-slate-100 border-t border-t-border-subtle space-y-6 rounded-b-md bg-surface-subtle p-5 text-right">
           <SubmitButton
