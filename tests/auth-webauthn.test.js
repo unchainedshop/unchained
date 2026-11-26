@@ -657,6 +657,26 @@ test.describe('WebAuthn Flows', () => {
       const credential = storedUser.services.webAuthn.find(({ id }) => id === storedCredentialId);
       assert.strictEqual(credential.counter, authenticator.counter);
 
+      // A cloned authenticator signs a fresh challenge without moving the counter on
+      const { data: { createWebAuthnCredentialRequestOptions: cloneOptions } = {} } =
+        await anonymousGraphqlFetch({
+          query: /* GraphQL */ `
+            mutation CreateRequestOptions($username: String!) {
+              createWebAuthnCredentialRequestOptions(username: $username)
+            }
+          `,
+          variables: { username: testUsername },
+          headers: { origin },
+        });
+      authenticator.counter -= 1;
+      const cloneResponse = authenticator.createAuthenticationResponse(
+        cloneOptions.challenge,
+        origin,
+        rpId,
+        storedCredentialId,
+        storedPrivateKey,
+        testUsername,
+      );
       const replay = await anonymousGraphqlFetch({
         query: /* GraphQL */ `
           mutation LoginWithWebAuthn($credentials: JSON!) {
@@ -665,7 +685,7 @@ test.describe('WebAuthn Flows', () => {
             }
           }
         `,
-        variables: { credentials: authResponse },
+        variables: { credentials: { ...cloneResponse, requestId: cloneOptions.requestId } },
         headers: { origin },
       });
       assert.strictEqual(replay.errors?.[0]?.extensions?.code, 'WebAuthnDisabledError');
