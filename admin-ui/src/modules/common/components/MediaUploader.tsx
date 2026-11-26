@@ -83,7 +83,10 @@ const MediaUploader = ({
           onDragLeave={handleDragLeave}
           className="text-slate-500 dark:text-slate-300"
         >
-          <label htmlFor="file-upload" className="block">
+          <label
+            htmlFor="file-upload"
+            className="block rounded-md focus-within:ring-2 focus-within:ring-focus-ring"
+          >
             <div
               className={clsx(
                 'flex justify-center rounded-md border-1 border-dashed border-slate-300 px-6 py-10 cursor-pointer hover:border-slate-400 dark:hover:border-slate-500 dark:border-slate-600 dark:text-slate-400 transition-colors',
