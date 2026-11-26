@@ -168,7 +168,9 @@ export async function appleIAPWebhookHandler(
         code: error.code,
       }),
       {
-        status: error?.cause === 'APPLE_IAP_WEBHOOK_INVALID' ? 400 : 503,
+        status: ['APPLE_IAP_WEBHOOK_INVALID', 'ORDER_PAYMENT_CHANGED'].includes(error?.cause)
+          ? 400
+          : 503,
         headers: { 'Content-Type': 'application/json' },
       },
     );

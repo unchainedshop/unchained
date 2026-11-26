@@ -83,7 +83,7 @@ export async function saferpayWebhookHandler(
         name: error.name,
       }),
       {
-        status: 500,
+        status: error?.cause === 'ORDER_PAYMENT_CHANGED' ? 400 : 500,
         headers: { 'Content-Type': 'application/json' },
       },
     );

@@ -163,7 +163,8 @@ export const createStripeWebhookHandler =
       const message = error instanceof Error ? error.message : String(error);
       const name = error instanceof Error ? error.name : 'Error';
       logger.error('Stripe webhook processing failed', { error: message, type: event.type });
-      return jsonResponse({ success: false, message, name }, 500);
+      const paymentChanged = error instanceof Error && error.cause === 'ORDER_PAYMENT_CHANGED';
+      return jsonResponse({ success: false, message, name }, paymentChanged ? 400 : 500);
     }
   };
 
