@@ -7,13 +7,13 @@ sidebar_label: Messaging
 
 # Messaging
 
-Unchained Engine includes an event-driven messaging system that sends notifications via email or SMS. Messages are processed asynchronously through the worker queue.
+Unchained Engine includes a messaging system that sends notifications via email or SMS. Messages are processed asynchronously through the worker queue.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    E[Platform Event] -->|triggers| M[MESSAGE Work]
+    E[Core Service] -->|queues| M[MESSAGE Work]
     M -->|resolves template| T[TemplateResolver]
     T -->|creates| W1[EMAIL Work]
     T -->|creates| W2[SMS Work]
@@ -21,7 +21,7 @@ flowchart LR
     W2 -->|processed by| WK2[SMS Worker]
 ```
 
-1. A platform event (e.g., `ORDER_CONFIRMED`) triggers a `MESSAGE` work item
+1. A core service (e.g. `processOrder` confirming an order) queues a `MESSAGE` work item
 2. The Message Worker resolves the template registered for that message type
 3. The template resolver returns one or more concrete work items (EMAIL, SMS, etc.)
 4. Each work item is processed by the corresponding worker adapter
@@ -33,8 +33,8 @@ Unchained registers 7 default message templates:
 | Template | Trigger | Description |
 |----------|---------|-------------|
 | `ACCOUNT_ACTION` | User registration, password reset, email verification, login codes | Account lifecycle emails with action URLs |
-| `ORDER_CONFIRMATION` | `ORDER_CHECKOUT`, `ORDER_CONFIRMED` events | Order confirmation sent to the customer |
-| `ORDER_REJECTION` | `ORDER_REJECTED` event | Order rejection notification |
+| `ORDER_CONFIRMATION` | Checkout of a pending order and confirmation in `processOrder` | Order confirmation sent to the customer |
+| `ORDER_REJECTION` | Rejection in `processOrder` | Order rejection notification |
 | `DELIVERY` | `send-message` delivery provider sends | Forwards order details to internal recipients (warehouse, support) |
 | `QUOTATION_STATUS` | Quotation status changes | Quotation update notification |
 | `ENROLLMENT_STATUS` | Enrollment status changes | Subscription status notification |
