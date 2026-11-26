@@ -25,7 +25,7 @@ describe('Product Media', () => {
   );
   const CurrentProductResponse = {
     data: {
-      product,
+      product: { ...product, media: ProductMediaResponse.data.product.media },
     },
   };
   beforeEach(() => {

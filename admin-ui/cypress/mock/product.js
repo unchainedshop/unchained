@@ -779,7 +779,7 @@ export const UpdateProductMediaTextsResponse = {
 export const ProductMediaResponse = {
   data: {
     product: {
-      _id: 'snacks',
+      _id: 'active-product',
       media: [
         {
           _id: 'a057db39dcd83bb5795ef38f',
@@ -797,7 +797,7 @@ export const ProductMediaResponse = {
           __typename: 'ProductMedia',
         },
       ],
-      __typename: 'Product',
+      __typename: 'SimpleProduct',
     },
   },
 };
