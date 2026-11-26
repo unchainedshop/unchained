@@ -18,20 +18,7 @@ export default async function loginWithWebAuthn(
   let user = await context.modules.users.findUserByUsername(username);
   if (!user) throw new UserNotFoundError({ username });
 
-  const verification = await context.modules.users.webAuthn.verifyCredentialRequest(
-    user.services?.webAuthn,
-    user.username!,
-    params.webAuthnPublicKeyCredentials,
-  );
-
-  if (
-    !verification ||
-    !(await context.modules.users.recordWebAuthnCounter(
-      user._id,
-      params.webAuthnPublicKeyCredentials.id,
-      verification.counter,
-    ))
-  )
+  if (!(await context.modules.users.verifyWebAuthnLogin(user, params.webAuthnPublicKeyCredentials)))
     throw new WebAuthnDisabledError();
 
   user = (await context.modules.users.updateHeartbeat(user._id, {

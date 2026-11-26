@@ -600,14 +600,24 @@ export const configureUsersModule = async (moduleInput: ModuleInput<UserSettings
       );
     },
 
-    async recordWebAuthnCounter(userId: string, id: string, counter: number) {
+    async verifyWebAuthnLogin(
+      user: User,
+      credentials: Parameters<typeof webAuthn.verifyCredentialRequest>[2],
+    ) {
+      const verification = await webAuthn.verifyCredentialRequest(
+        user.services?.webAuthn,
+        user.username!,
+        credentials,
+      );
+      if (!verification) return false;
       // Counterless authenticators can report zero on every login.
+      const { counter } = verification;
       const allowedCounter = counter === 0 ? 0 : { $lt: counter };
       const result = await Users.updateOne(
         {
-          _id: userId,
+          _id: user._id,
           'services.webAuthn': {
-            $elemMatch: { id, $or: [{ counter: allowedCounter }, { counter: null }] },
+            $elemMatch: { id: credentials.id, $or: [{ counter: allowedCounter }, { counter: null }] },
           },
         },
         { $set: { 'services.webAuthn.$.counter': counter } },
