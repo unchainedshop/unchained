@@ -5,13 +5,8 @@ import useField, {
 } from '../../../modules/forms/hooks/useField';
 
 const CheckboxField = (props: CommonFieldProps) => {
-  const {
-    disabled,
-    labelClassName,
-    containerClassName,
-    inputClassName,
-    ...checkboxProps
-  } = props;
+  const { disabled, labelClassName, containerClassName, inputClassName } =
+    props;
   const field = useField({ ...props, type: 'checkbox' });
   return (
     <div
@@ -39,7 +34,6 @@ const CheckboxField = (props: CommonFieldProps) => {
           inputClassName,
           props.className,
         )}
-        {...checkboxProps}
       />
       <label
         htmlFor={field.name}

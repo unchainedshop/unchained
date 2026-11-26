@@ -149,7 +149,6 @@ const SupplyForm = ({ productId, disabled = false }) => {
                   id: 'save',
                   defaultMessage: 'Save',
                 })}
-                full
               />
             </div>
           )}
