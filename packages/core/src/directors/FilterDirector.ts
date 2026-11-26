@@ -27,14 +27,11 @@ const asSet = (productIds: string[]) => {
   return set;
 };
 
-export const parseQueryArray = (query?: SearchFilterQuery): Record<string, string[]> =>
-  (query || []).reduce(
-    (accumulator, { key, value }) => ({
-      ...accumulator,
-      [key]: Object.hasOwn(accumulator, key) ? accumulator[key].concat(value) : [value],
-    }),
-    {},
-  );
+export const parseQueryArray = (query?: SearchFilterQuery): Record<string, (string | undefined)[]> => {
+  const parsed: ReturnType<typeof parseQueryArray> = Object.create(null);
+  for (const { key, value } of query || []) (parsed[key] ||= []).push(value);
+  return parsed;
+};
 
 export type FilterDirectorActions = FilterAdapterActions & {
   countCommonProductIds: (productIdSets: ReadonlySet<string>[]) => number;

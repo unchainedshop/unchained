@@ -7,16 +7,16 @@ import { FilterAdapter } from './FilterAdapter.ts';
 describe('FilterDirector', () => {
   describe('parseQueryArray', () => {
     it('should return empty object for undefined', () => {
-      assert.deepStrictEqual(parseQueryArray(undefined), {});
+      assert.deepEqual(parseQueryArray(undefined), {});
     });
 
     it('should return empty object for empty array', () => {
-      assert.deepStrictEqual(parseQueryArray([]), {});
+      assert.deepEqual(parseQueryArray([]), {});
     });
 
     it('should parse single key-value pair', () => {
       const result = parseQueryArray([{ key: 'color', value: 'red' }]);
-      assert.deepStrictEqual(result, { color: ['red'] });
+      assert.deepEqual(result, { color: ['red'] });
     });
 
     it('should concatenate values for same key', () => {
@@ -24,7 +24,7 @@ describe('FilterDirector', () => {
         { key: 'color', value: 'red' },
         { key: 'color', value: 'blue' },
       ]);
-      assert.deepStrictEqual(result, { color: ['red', 'blue'] });
+      assert.deepEqual(result, { color: ['red', 'blue'] });
     });
 
     it('should handle multiple different keys', () => {
@@ -32,7 +32,7 @@ describe('FilterDirector', () => {
         { key: 'color', value: 'red' },
         { key: 'size', value: 'large' },
       ]);
-      assert.deepStrictEqual(result, { color: ['red'], size: ['large'] });
+      assert.deepEqual(result, { color: ['red'], size: ['large'] });
     });
 
     it('should parse keys named like object properties', () => {
@@ -40,7 +40,11 @@ describe('FilterDirector', () => {
         { key: 'constructor', value: 'a' },
         { key: 'constructor', value: 'b' },
       ]);
-      assert.deepStrictEqual(result, { constructor: ['a', 'b'] });
+      assert.deepEqual(result, { constructor: ['a', 'b'] });
+    });
+
+    it('should not select keys named like object properties that were not queried', () => {
+      assert.strictEqual(parseQueryArray([{ key: 'color', value: 'red' }]).constructor, undefined);
     });
   });
 
