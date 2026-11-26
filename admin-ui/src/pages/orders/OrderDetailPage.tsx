@@ -62,6 +62,12 @@ const OrderDetailPage = ({ orderId }) => {
       <BreadCrumbs
         currentPageTitle={order?.orderNumber ? `#${order?.orderNumber}` : ''}
       />
+      <PageHeader
+        title={formatMessage(
+          { id: 'order_title', defaultMessage: 'Order #{orderNumber}' },
+          { orderNumber: order?.orderNumber || order?._id },
+        )}
+      />
       <div className="items-center flex min-w-full justify-end gap-3 flex-wrap">
         {order &&
         isDeletable(order.status) &&
@@ -69,7 +75,7 @@ const OrderDetailPage = ({ orderId }) => {
           <Button
             variant="danger"
             icon={<XMarkIcon className="h-5 w-5" />}
-            text="Delete"
+            text={formatMessage({ id: 'delete', defaultMessage: 'Delete' })}
             onClick={handleOnClick}
           />
         ) : null}

@@ -930,7 +930,7 @@
     "defaultMessage": "Delivery provider deleted successfully"
   },
   "delivery_provider_title": {
-    "defaultMessage": "Delivery provider {id}"
+    "defaultMessage": "Delivery provider {name}"
   },
   "delivery_providers": {
     "defaultMessage": "Delivery providers"
@@ -1295,7 +1295,7 @@
     "defaultMessage": "Filter Detail"
   },
   "filter_detail_title": {
-    "defaultMessage": "Filter {id}"
+    "defaultMessage": "Filter {name}"
   },
   "filter_header": {
     "defaultMessage": "1 Filter"
@@ -1908,6 +1908,9 @@
   "order_reject_success": {
     "defaultMessage": "Order rejected successfully"
   },
+  "order_title": {
+    "defaultMessage": "Order #{orderNumber}"
+  },
   "order_status": {
     "defaultMessage": "Order status"
   },
@@ -1969,7 +1972,7 @@
     "defaultMessage": "Payment Credentials"
   },
   "payment_detail_title": {
-    "defaultMessage": "Payment provider {id}"
+    "defaultMessage": "Payment provider {name}"
   },
   "payment_processing": {
     "defaultMessage": "Payment Processing"
@@ -2920,7 +2923,7 @@
     "defaultMessage": "User deleted successfully"
   },
   "user_detail_title": {
-    "defaultMessage": "User {id}"
+    "defaultMessage": "User {name}"
   },
   "user_header": {
     "defaultMessage": "1 User"
@@ -3046,7 +3049,7 @@
     "defaultMessage": "Warehouse"
   },
   "warehouse_detail_title": {
-    "defaultMessage": "Warehouse {id}"
+    "defaultMessage": "Warehouse {name}"
   },
   "warehousing": {
     "defaultMessage": "Warehousing"

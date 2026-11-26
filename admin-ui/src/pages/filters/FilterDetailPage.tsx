@@ -72,16 +72,16 @@ const FilterDetailPage = ({ filterId }) => {
           title={formatMessage(
             {
               id: 'filter_detail_title',
-              defaultMessage: 'Filter {id}',
+              defaultMessage: 'Filter {name}',
             },
-            { id: filter?._id },
+            { name: filter?.texts?.title || filter?.key },
           )}
         />
         {hasRole(IRoleAction.ManageFilters) && (
           <Button
             variant="danger"
             icon={<XMarkIcon className="h-5 w-5" />}
-            text="Delete"
+            text={formatMessage({ id: 'delete', defaultMessage: 'Delete' })}
             onClick={onRemoveFilter}
           />
         )}

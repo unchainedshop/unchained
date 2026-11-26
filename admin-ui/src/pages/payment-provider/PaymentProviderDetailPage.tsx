@@ -87,16 +87,16 @@ const PaymentProviderDetailPage = ({ paymentProviderId }) => {
           title={formatMessage(
             {
               id: 'payment_detail_title',
-              defaultMessage: 'Payment provider {id}',
+              defaultMessage: 'Payment provider {name}',
             },
-            { id: paymentProvider?._id },
+            { name: getInterfaceLabel(paymentProvider?.interface) },
           )}
         />
         {hasRole(IRoleAction.ManagePaymentProviders) && (
           <Button
             variant="danger"
             icon={<XMarkIcon className="h-5 w-5" />}
-            text="Delete"
+            text={formatMessage({ id: 'delete', defaultMessage: 'Delete' })}
             onClick={handleOnClick}
           />
         )}

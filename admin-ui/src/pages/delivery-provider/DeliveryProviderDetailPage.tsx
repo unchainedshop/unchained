@@ -89,16 +89,16 @@ const DeliveryProviderDetailPage = ({ deliveryProviderId }) => {
           title={formatMessage(
             {
               id: 'delivery_provider_title',
-              defaultMessage: 'Delivery provider {id}',
+              defaultMessage: 'Delivery provider {name}',
             },
-            { id: deliveryProvider?._id },
+            { name: getInterfaceLabel(deliveryProvider?.interface) },
           )}
         />
         {hasRole(IRoleAction.ManageDeliveryProviders) && (
           <Button
             variant="danger"
             icon={<XMarkIcon className="h-5 w-5" />}
-            text="Delete"
+            text={formatMessage({ id: 'delete', defaultMessage: 'Delete' })}
             onClick={handleOnClick}
           />
         )}

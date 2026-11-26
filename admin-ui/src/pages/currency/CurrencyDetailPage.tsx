@@ -79,7 +79,7 @@ const CurrencyDetailPage = ({ currencyId }) => {
           <Button
             variant="danger"
             icon={<XMarkIcon className="h-5 w-5" />}
-            text="Delete"
+            text={formatMessage({ id: 'delete', defaultMessage: 'Delete' })}
             onClick={onDelete}
           />
         )}

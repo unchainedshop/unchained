@@ -88,16 +88,16 @@ const WarehousingProviderDetailPage = ({ warehousingProviderId }) => {
           title={formatMessage(
             {
               id: 'warehouse_detail_title',
-              defaultMessage: 'Warehouse {id}',
+              defaultMessage: 'Warehouse {name}',
             },
-            { id: warehousingProvider?._id },
+            { name: getInterfaceLabel(warehousingProvider?.interface) },
           )}
         />
         {hasRole(IRoleAction.ManageWarehousingProviders) && (
           <Button
             variant="danger"
             icon={<XMarkIcon className="h-5 w-5" />}
-            text="Delete"
+            text={formatMessage({ id: 'delete', defaultMessage: 'Delete' })}
             onClick={handleOnClick}
           />
         )}

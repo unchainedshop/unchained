@@ -255,7 +255,7 @@ const AssortmentDetailPage = ({ assortmentSlug }) => {
               <Button
                 variant="danger"
                 icon={<XMarkIcon className="h-5 w-5" />}
-                text="Delete"
+                text={formatMessage({ id: 'delete', defaultMessage: 'Delete' })}
                 onClick={handleDeleteAssortment}
               />
             )}

@@ -73,9 +73,9 @@ const UserDetailPage = ({ userId }) => {
         title={formatMessage(
           {
             id: 'user_detail_title',
-            defaultMessage: 'User {id}',
+            defaultMessage: 'User {name}',
           },
-          { id: user?.username },
+          { name: user?.name },
         )}
       >
         <UserExport userId={userId} disabled={!user} />
