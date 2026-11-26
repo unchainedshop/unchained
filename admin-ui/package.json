@@ -150,8 +150,6 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@eslint/js": "^10.0.1",
     "@formatjs/cli": "^6.8.1",
-    "@formatjs/intl-pluralrules": "^7.0.2",
-    "@formatjs/intl-relativetimeformat": "^13.0.1",
     "@graphql-codegen/cli": "^8.0.0",
     "@graphql-codegen/typescript-operations": "^7.0.1",
     "@headlessui/react": "^2.2.9",
@@ -176,7 +174,6 @@
     "eslint-plugin-cypress": "^7.0.1",
     "eslint-plugin-formatjs": "^8.0.5",
     "eslint-plugin-prettier": "^5.5.4",
-    "react-hook-form": "^7.81.0",
     "globals": "^17.0.0",
     "graphql": "^17.0.2",
     "intl-messageformat": "^12.1.2",
@@ -188,6 +185,7 @@
     "prettier": "^3.7.4",
     "react": "19.3",
     "react-dom": "19.3",
+    "react-hook-form": "^7.81.0",
     "react-intl": "^12.1.2",
     "react-is": "19.3",
     "react-markdown": "^10.1.0",
@@ -202,6 +200,5 @@
     "tsup": "^9.0.0",
     "typescript": "^6.0.3",
     "validator": "^13.15.23"
-  },
-  "dependencies": {}
+  }
 }
