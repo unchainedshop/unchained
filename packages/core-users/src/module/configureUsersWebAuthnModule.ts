@@ -14,6 +14,7 @@ import { WebAuthnCredentialsCreationRequestsCollection } from '../db/WebAuthnCre
 const logger = createLogger('unchained:core-users');
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const MDS_RETRY_MS = 5 * 60 * 1000;
 
 // Re-export types for consumers
 export type {
@@ -71,6 +72,7 @@ async function fetchMDSEntriesImpl(): Promise<Map<string, MDSEntry>> {
 const fetchMDSEntries = cached('webauthn-mds', fetchMDSEntriesImpl, {
   ttl: ONE_DAY_MS,
 });
+let mdsFailedAt = 0;
 
 export function toArrayBuffer(buffer: Buffer): ArrayBuffer {
   return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer;
@@ -136,10 +138,12 @@ export const configureUsersWebAuthnModule = async ({ db }: ModuleInput<Record<st
 
   return {
     findMDSMetadataForAAGUID: async (aaguid: string) => {
+      if (Date.now() - mdsFailedAt < MDS_RETRY_MS) return null;
       try {
         const mdsEntries = await fetchMDSEntries();
         return mdsEntries.get(aaguid.toLowerCase())?.metadataStatement || null;
       } catch (error) {
+        mdsFailedAt = Date.now();
         logger.warn('Error fetching MDS', { error: error.message });
         return null;
       }
