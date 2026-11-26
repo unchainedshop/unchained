@@ -63,7 +63,10 @@ describe('ETHMinter (web3 only)', () => {
   it('does not store the order id on minted tokens', async () => {
     const { context } = buildContext();
     const tokens = await ETHMinter.actions([{ key: 'chainId', value: '1' }], context).tokenize();
-    assert.deepEqual(tokens.map((token) => token.tokenSerialNumber), ['17', '18']);
+    assert.deepEqual(
+      tokens.map((token) => token.tokenSerialNumber),
+      ['17', '18'],
+    );
     for (const token of tokens) {
       assert.deepEqual(token.meta, { contractStandard: 'ERC721' });
     }
