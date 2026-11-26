@@ -8,6 +8,7 @@ import Form from '../../forms/components/Form';
 import FormErrors from '@/components/ui/form/FormErrors';
 import PasswordField from '@/components/ui/form/PasswordField';
 import TextField from '@/components/ui/form/TextField';
+import useFormContext from '../../forms/hooks/useFormContext';
 
 import useForm, {
   OnSubmitSuccessType,
@@ -21,11 +22,20 @@ import useUnchainedContext from '../../UnchainedContext/useUnchainedContext';
 
 const GetCurrentStep = ({ step }) => {
   const { formatMessage } = useIntl();
+  const { rhf } = useFormContext();
 
   switch (step) {
     case 2:
       return (
         <>
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            value={rhf?.getValues('usernameOrEmail') || ''}
+            readOnly
+            hidden
+          />
           <PasswordField
             id="password"
             name="password"
