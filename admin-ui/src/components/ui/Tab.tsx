@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { useRouter } from 'next/router';
-import React from 'react';
+import React, { useState } from 'react';
 
 import { useIntl } from 'react-intl';
 
@@ -26,10 +26,13 @@ const Tab = ({
 }: TabProps) => {
   const router = useRouter();
 
+  const [localTab, setLocalTab] = useState(defaultTab);
   const { tab = defaultTab } = router?.query || {};
-  const currentTab = Array.isArray(tab) ? tab[0] : tab;
+  const routeTab = Array.isArray(tab) ? tab[0] : tab;
+  const currentTab = updateRoute ? routeTab : localTab;
   const { formatMessage } = useIntl();
   const onTabSelected = (selectedTab: string) => {
+    setLocalTab(selectedTab);
     if (updateRoute) {
       const { sort, ...queryWithoutSort } = router?.query || {};
       router.push(
@@ -70,11 +73,13 @@ const Tab = ({
       </div>
       <div className="mt-5 hidden lg:block">
         <div className="">
-          <nav className="flex flex-wrap gap-3">
+          <nav role="tablist" className="flex flex-wrap gap-3">
             {tabItems.filter(Boolean).map((option) => (
               <a
                 id={option.id}
                 key={option.id}
+                role="tab"
+                aria-selected={currentTab === option.id}
                 tabIndex={0}
                 onClick={() => onTabSelected(option.id)}
                 onKeyDown={(e) => {

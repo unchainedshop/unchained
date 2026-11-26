@@ -18,7 +18,8 @@ const GetCurrentTab = ({ selectedView = 'edit', ...field }) => {
     return (
       <div className="prose dark:prose-invert">
         <ReactMarkdown
-          rehypePlugins={[rehypeRaw, remarkGfm, rehypeSanitize] as any}
+          remarkPlugins={[remarkGfm]}
+          rehypePlugins={[rehypeRaw, rehypeSanitize] as any}
         >
           {field.value}
         </ReactMarkdown>
@@ -78,7 +79,7 @@ const MarkdownTextAreaField = ({
       id: 'preview',
       title: formatMessage({
         id: 'preview',
-        defaultMessage: 'preview',
+        defaultMessage: 'Preview',
       }),
       Icon: <EyeIcon className="h-4 w-5" />,
     },
@@ -87,7 +88,7 @@ const MarkdownTextAreaField = ({
   return (
     <FieldWrapper {...field}>
       <div className="-mt-8">
-        <Tab tabItems={TextAreaStates} defaultTab="editor">
+        <Tab tabItems={TextAreaStates} defaultTab="editor" updateRoute={false}>
           <GetCurrentTab {...field} />
         </Tab>
       </div>
