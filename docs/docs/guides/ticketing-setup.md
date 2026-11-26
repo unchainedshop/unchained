@@ -415,7 +415,7 @@ query SalesReport {
 
 - Orders are the confirmed and fulfilled orders placed (`ordered`) from `from` on and before `to`. Tickets are the order positions of ticket events; other products count in the order totals only.
 - Amounts are gross, in the smallest unit of the currency (cents), and never summed across currencies. `discounts` are negative: on performances the discounts of the tickets themselves, on orders all order discounts.
-- `buildTicketSalesReport(unchainedAPI, { from, to, locale })` and `buildSalesReportCsv(report)` from `@unchainedshop/ticketing` build the same report and CSV files in your own code.
+- `buildTicketSalesReport(unchainedAPI, { from, to, locale })` and `buildSalesReportCsv(report, decimals)` (`decimals` maps currency codes to `Currency.decimals`) from `@unchainedshop/ticketing` build the same report and CSV files in your own code.
 
 **By e-mail.** The `TICKET_SALES_REPORT` worker builds the report of a period (`{ from, to, recipients, locale }`, default yesterday) and, if it has orders, sends it with its three CSV files to the recipients (message template `TICKET_SALES_REPORT`; register your own to change the e-mail). To send the previous day's report every morning:
 
