@@ -16,9 +16,8 @@ import useWarehousingProviderTypes from '../../modules/warehousing-providers/hoo
 import { IWarehousingProviderType } from '../../gql/types';
 
 const NewPaymentProvider = () => {
-  const [selectedType, setSelectedType] = useState<IWarehousingProviderType>(
-    IWarehousingProviderType.Physical,
-  );
+  const [selectedType, setSelectedType] =
+    useState<IWarehousingProviderType>(null);
   const { formatMessage } = useIntl();
   const { createWarehousingProvider } = useCreateWarehousingProvider();
   const { warehousingProviderType } = useWarehousingProviderTypes();

@@ -15,9 +15,7 @@ import useDeliveryProviderTypes from '../../modules/delivery-provider/hooks/useD
 import { IDeliveryProviderType } from '../../gql/types';
 
 const NewDeliveryProvider = () => {
-  const [selectedType, setSelectedType] = useState<IDeliveryProviderType>(
-    IDeliveryProviderType.Shipping,
-  );
+  const [selectedType, setSelectedType] = useState<IDeliveryProviderType>(null);
   const { formatMessage } = useIntl();
   const { createDeliveryProvider } = useCreateDeliveryProvider();
   const { deliveryProviderType } = useDeliveryProviderTypes();

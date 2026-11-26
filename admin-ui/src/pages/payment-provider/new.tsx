@@ -15,9 +15,7 @@ import usePaymentProviderTypes from '../../modules/payment-providers/hooks/usePa
 import { IPaymentProviderType } from '../../gql/types';
 
 const NewPaymentProvider = () => {
-  const [selectedType, setSelectedType] = useState<IPaymentProviderType>(
-    IPaymentProviderType.Invoice,
-  );
+  const [selectedType, setSelectedType] = useState<IPaymentProviderType>(null);
   const { formatMessage } = useIntl();
 
   const { createPaymentProvider } = useCreatePaymentProvider();
