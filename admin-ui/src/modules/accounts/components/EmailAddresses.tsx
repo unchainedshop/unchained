@@ -138,7 +138,8 @@ const EmailAddresses = ({
               </div>
               <div className="my-1 flex items-center cursor-pointer">
                 {enableVerification && !verified && canSendVerification && (
-                  <a
+                  <button
+                    type="button"
                     id="send_verification_mail"
                     onClick={async () => {
                       await onSendVerification({ email: address });
@@ -149,7 +150,7 @@ const EmailAddresses = ({
                       id: 'send_verification_mail',
                       defaultMessage: 'Send verification mail',
                     })}
-                  </a>
+                  </button>
                 )}
 
                 {canUpdate && (

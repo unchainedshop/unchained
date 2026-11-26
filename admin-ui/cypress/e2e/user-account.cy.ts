@@ -188,7 +188,7 @@ describe('User', () => {
       // eslint-disable-next-line array-callback-return
       user?.emails?.map((email) => {
         if (!email.verified) {
-          cy.get('a#send_verification_mail')
+          cy.get('button#send_verification_mail')
             .contains(localizations.en.send_verification_mail)
             .should('be.visible');
         }
@@ -198,7 +198,7 @@ describe('User', () => {
 
     it('Should [SEND VERIFICATION EMAIL] successfully', () => {
       if (!user?.emails?.every((email) => email.verified === true)) {
-        cy.get('a#send_verification_mail')
+        cy.get('button#send_verification_mail')
           .contains(localizations.en.send_verification_mail)
           .click();
 
