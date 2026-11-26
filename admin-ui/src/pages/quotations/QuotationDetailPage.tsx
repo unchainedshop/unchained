@@ -33,7 +33,11 @@ const QuotationDetailPage = ({ quotationId }) => {
           )}
         />
       </div>
-      {loading ? <Loading variant="detail" /> : <QuotationDetail quotation={quotation} />}
+      {loading ? (
+        <Loading variant="detail" />
+      ) : (
+        <QuotationDetail quotation={quotation} />
+      )}
     </div>
   );
 };

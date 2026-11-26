@@ -75,7 +75,11 @@ const TokensPage = () => {
           defaultSearchValue={queryString}
         >
           <>
-            {loading ? <Loading variant="list" /> : <TokenList tokens={tokens} />}
+            {loading ? (
+              <Loading variant="list" />
+            ) : (
+              <TokenList tokens={tokens} />
+            )}
             {!loading && !tokens?.length && (
               <NoData
                 message={formatMessage({
