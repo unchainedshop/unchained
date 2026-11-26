@@ -79,7 +79,7 @@ export const cached = <A extends unknown[], R>(
     const isCurrent = () => loading.get(key) === promise;
     const promise = (async () => {
       try {
-        const value = await fn(...args);
+        const value = await Promise.try(fn, ...args);
         if (ttl && isCurrent()) {
           const now = Date.now();
           for (const [expiredKey, expired] of entries) {
@@ -135,7 +135,7 @@ export const stored = <V>(
     if (pending) return pending;
     const promise = (async () => {
       try {
-        const value = await build();
+        const value = await Promise.try(build);
         try {
           await write(id, value, { ifMissing: true });
         } catch (error) {

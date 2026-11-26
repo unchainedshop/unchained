@@ -90,6 +90,22 @@ describe('cached', () => {
     assert.strictEqual(await flaky(), 2);
   });
 
+  it('retries after a synchronous throw', async () => {
+    let calls = 0;
+    const flaky = cached(
+      'sync-flaky',
+      (): Promise<number> => {
+        calls += 1;
+        if (calls === 1) throw new Error('boom');
+        return Promise.resolve(calls);
+      },
+      { ttl: 1000 },
+    );
+
+    await assert.rejects(flaky(), /boom/);
+    assert.strictEqual(await flaky(), 2);
+  });
+
   it('keys entries via cacheKey and invalidates one key', async () => {
     let calls = 0;
     const byId = cached(
@@ -355,6 +371,16 @@ describe('stored', () => {
     );
     assert.strictEqual(builds, 1);
     assert.deepStrictEqual(await memberships.get('f1'), ['built']);
+  });
+
+  it('builds again after a build that throws synchronously', async () => {
+    const memberships = stored<string[]>('stored-sync-throw');
+    const failing = (): Promise<string[]> => {
+      throw new Error('boom');
+    };
+
+    await assert.rejects(memberships.get('f1', failing), /boom/);
+    assert.deepStrictEqual(await memberships.get('f1', async () => ['built']), ['built']);
   });
 
   it('builds the value when the adapter cannot be read', async (t) => {
