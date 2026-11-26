@@ -116,10 +116,8 @@ export const createContextResolver =
           (!impersonator ||
             impersonator.deleted ||
             impersonatorTokenVersion !== (impersonator.tokenVersion ?? 0));
-        if ((tokenVersion !== undefined && tokenVersion !== userTokenVersion) || isImpersonatorRevoked) {
-          // Token has been revoked (tokenVersion mismatch), don't authenticate
-          // User will remain unauthenticated
-        } else {
+        const isRevoked = tokenVersion !== undefined && tokenVersion !== userTokenVersion;
+        if (!isRevoked && !isImpersonatorRevoked) {
           userContext.user = user;
           userContext.userId = user._id;
           // Only trust the impersonation claim of a token that is still valid, otherwise a
