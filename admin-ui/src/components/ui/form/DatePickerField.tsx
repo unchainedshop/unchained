@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { format } from 'date-fns';
 
 import useField, {
   FieldHookProps,
@@ -9,22 +10,26 @@ import FieldWrapper from './FieldWrapper';
 const DatePickerField = ({
   validators = [],
   className,
+  containerClassName,
+  showTimeInput = false,
   ...props
-}: FieldHookProps) => {
+}: FieldHookProps & { showTimeInput?: boolean }) => {
   const field = useField({
     validators: [...validators, validateDate],
     ...props,
   });
 
-  const formattedValue = field.value
-    ? new Date(field.value).toISOString().split('T')[0]
-    : '';
+  const toInputValue = (value) => {
+    if (!value) return '';
+    if (showTimeInput) return format(new Date(value), "yyyy-MM-dd'T'HH:mm");
+    return new Date(value).toISOString().split('T')[0];
+  };
 
   return (
-    <FieldWrapper {...field} className={props.containerClassName}>
+    <FieldWrapper {...field} className={containerClassName}>
       <input
-        type="date"
-        id={field.id}
+        type={showTimeInput ? 'datetime-local' : 'date'}
+        id={field.name}
         name={field.name}
         disabled={field.disabled}
         className={clsx(
@@ -34,12 +39,18 @@ const DatePickerField = ({
             'border-rose-700 placeholder:text-rose-300': !!field.error,
           },
         )}
-        onChange={field.onChange}
+        onChange={(event) =>
+          showTimeInput
+            ? field.setValue(
+                event.target.value ? new Date(event.target.value) : null,
+                true,
+              )
+            : field.onChange(event)
+        }
         onBlur={field.onBlur}
-        value={formattedValue}
+        value={toInputValue(field.value)}
         placeholder={field.placeholder}
         autoComplete="off"
-        {...props}
       />
     </FieldWrapper>
   );

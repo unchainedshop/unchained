@@ -19,7 +19,7 @@ const RetryForm = ({
   work: IWork;
   onSubmit: OnSubmitType;
 }) => {
-  const { formatMessage, locale } = useIntl();
+  const { formatMessage } = useIntl();
   const router = useRouter();
 
   const successMessage = formatMessage({
@@ -96,10 +96,7 @@ const RetryForm = ({
             labelClassName="text-sm font-medium text-slate-500 mb-1"
             className="w-full py-2 text-sm text-text-primary dark:bg-slate-800 rounded-md"
             containerClassName="w-full"
-            locale={locale}
             showTimeInput
-            timeFormat="p"
-            timeIntervals={15}
           />
 
           <div>
