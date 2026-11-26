@@ -194,6 +194,10 @@ const meta = {
   'theme-color': '#537bd8',
 };
 
+const engineOrigin =
+  process.env.NEXT_PUBLIC_GRAPHQL_ENDPOINT?.match(/^https?:\/\/[^/]+/)?.[0] ||
+  '';
+
 class MyDocument extends Document {
   render() {
     return (
@@ -217,7 +221,7 @@ class MyDocument extends Document {
           />
           <link
             rel="stylesheet"
-            href={`/admin-ui-theme.css?v=${process.env.npm_package_version}`}
+            href={`${engineOrigin}/admin-ui-theme.css?v=${process.env.npm_package_version}`}
             id="theme-config-style"
           />
         </Head>
