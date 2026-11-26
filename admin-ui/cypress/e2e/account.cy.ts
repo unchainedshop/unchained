@@ -265,7 +265,7 @@ describe('Account', () => {
       cy.get('#account').first().click();
     });
     it('Should [SEND VERIFICATION EMAIL] button is visible successfully', () => {
-      cy.get('a#send_verification_mail')
+      cy.get('button#send_verification_mail')
         .contains(localizations.en.send_verification_mail)
         .should('be.visible');
 
@@ -275,7 +275,7 @@ describe('Account', () => {
     it('Should [SEND VERIFICATION EMAIL] successfully', () => {
       const { me: currentUser } = CurrentUserResponse.data;
 
-      cy.get('a#send_verification_mail')
+      cy.get('button#send_verification_mail')
         .contains(localizations.en.send_verification_mail)
         .click();
 
