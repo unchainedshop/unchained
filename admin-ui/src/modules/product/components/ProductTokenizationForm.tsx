@@ -47,7 +47,7 @@ const ProductTokenizationForm = ({ productId, disabled = false }) => {
 
   const successMessage = formatMessage({
     id: 'token_updated',
-    defaultMessage: 'Token update successfully!',
+    defaultMessage: 'Token updated successfully!',
   });
 
   const form = useForm({
@@ -82,16 +82,16 @@ const ProductTokenizationForm = ({ productId, disabled = false }) => {
   return (
     <SelfDocumentingView
       documentationLabel={formatMessage({
-        id: 'texts',
-        defaultMessage: 'Texts',
+        id: 'token',
+        defaultMessage: 'Token',
       })}
       className="mt-2 lg:mt-5"
       documentation={
         <FormattedMessage
           id="tokenized_product_text_form_description"
           defaultMessage="<b>Contract standards </b> <ol> 
-          <dt><b> ERC721 </b></dt> <dd> Buying multiple Products leads to multiple Tokens (make sure to set the tokenId to 0 to make it auto generate new id's)  </dd>
-            <dt> <b> ERC1155 </b></dt> <dd> Buying multiple Products leads to a new token with balance 3 of token with tokenId assigned </dd>
+          <dt><b> ERC721 </b></dt> <dd> Buying multiple Products leads to multiple Tokens (leave the Token Serial Number at 0 so new ones are generated)  </dd>
+            <dt> <b> ERC1155 </b></dt> <dd> Buying 3 products leads to one token with balance 3 under the given Token Serial Number </dd>
             <dt> <b> Contract address </b></dt> <dd> Address of a token on a given network </dd> </ol>"
           values={{
             ol: (chunk) => <ol>{chunk} </ol>,

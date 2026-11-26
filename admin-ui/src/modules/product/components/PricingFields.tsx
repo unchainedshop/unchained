@@ -87,7 +87,7 @@ const PricingFieldArray = ({
                   disabled={!hasRole(IRoleAction.ManageProducts)}
                   label={formatMessage({
                     id: 'vat_suspect',
-                    defaultMessage: 'Vat Suspect',
+                    defaultMessage: 'Taxable',
                   })}
                   className="mr-2 h-4 w-4 rounded-sm border-border-default bg-white dark:!bg-slate-900 text-slate-950 focus:ring-focus-ring lg:items-center"
                   type="checkbox"
@@ -241,7 +241,7 @@ const PricingFields = ({
           <span className="w-full lg:ml-8">
             {formatMessage({
               id: 'vat_suspect',
-              defaultMessage: 'Vat Suspect',
+              defaultMessage: 'Taxable',
             })}
           </span>
           <span className="w-full lg:ml-12">

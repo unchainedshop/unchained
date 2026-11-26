@@ -130,7 +130,7 @@ const AssortmentTextForm = ({ assortmentId }) => {
           id="assortment_text_form_description"
           defaultMessage="<ul> <li><strong>Slug:</strong> The unique part of your category URL (e.g., 'electronics' or 'summer-collection'). Keep it short and descriptive.</li>
            <li><strong>Localization:</strong> Switch languages using the dropdown at the top left to translate content for different markets.</li>
-           <li><strong>Description:</strong> Supports Markdown and HTML formatting. Use double backslash (\\\\\\\\) for line breaks.</li>
+           <li><strong>Description:</strong> Supports Markdown and HTML formatting. End a line with a backslash (\) for a line break.</li>
            <li><strong>Category Organization:</strong> Use clear, descriptive titles that help customers navigate your product catalog. Think about how customers would search for this category.</li>
            <li><strong>SEO Tip:</strong> Well-written category descriptions help search engines understand your product organization and improve discoverability.</li>
            </ul>"

@@ -9,7 +9,7 @@
     "defaultMessage": "Account deleted successfully"
   },
   "account_notice": {
-    "defaultMessage": "This information will be displayed publicly so be careful what you share."
+    "defaultMessage": "Username, e-mail addresses, roles, password and sessions of the user."
   },
   "account_status": {
     "defaultMessage": "Account status"
@@ -111,7 +111,7 @@
     "defaultMessage": "Add address"
   },
   "add_web_auth": {
-    "defaultMessage": "Add WebAuth"
+    "defaultMessage": "Add passkey"
   },
   "add_work": {
     "defaultMessage": "Add Work"
@@ -129,7 +129,7 @@
     "defaultMessage": "Address line 2"
   },
   "address_notice": {
-    "defaultMessage": "This information will be displayed publicly so be careful what you share."
+    "defaultMessage": "Postal address of the user."
   },
   "all": {
     "defaultMessage": "All"
@@ -300,7 +300,7 @@
     "defaultMessage": "Assortment Search Results"
   },
   "assortment_text_form_description": {
-    "defaultMessage": "<ul> <li><strong>Slug:</strong> The unique part of your category URL (e.g., 'electronics' or 'summer-collection'). Keep it short and descriptive.</li> <li><strong>Localization:</strong> Switch languages using the dropdown at the top left to translate content for different markets.</li> <li><strong>Description:</strong> Supports Markdown and HTML formatting. Use double backslash (\\\\\\\\\\\\\\\\) for line breaks.</li> <li><strong>Category Organization:</strong> Use clear, descriptive titles that help customers navigate your product catalog. Think about how customers would search for this category.</li> <li><strong>SEO Tip:</strong> Well-written category descriptions help search engines understand your product organization and improve discoverability.</li> </ul>"
+    "defaultMessage": "<ul> <li><strong>Slug:</strong> The unique part of your category URL (e.g., 'electronics' or 'summer-collection'). Keep it short and descriptive.</li> <li><strong>Localization:</strong> Switch languages using the dropdown at the top left to translate content for different markets.</li> <li><strong>Description:</strong> Supports Markdown and HTML formatting. End a line with a backslash (\\) for a line break.</li> <li><strong>Category Organization:</strong> Use clear, descriptive titles that help customers navigate your product catalog. Think about how customers would search for this category.</li> <li><strong>SEO Tip:</strong> Well-written category descriptions help search engines understand your product organization and improve discoverability.</li> </ul>"
   },
   "assortments": {
     "defaultMessage": "Assortments"
@@ -342,7 +342,7 @@
     "defaultMessage": "Billing interval unit"
   },
   "billing_unit": {
-    "defaultMessage": "Billing Unit"
+    "defaultMessage": "Billing interval count"
   },
   "birthday": {
     "defaultMessage": "Birthday"
@@ -372,7 +372,7 @@
     "defaultMessage": "Bundle items"
   },
   "bundle_product_definition": {
-    "defaultMessage": "<h3>Bundle</h3> <p>As the name suggest this product type enables you to create a collection/bundle of products as one and set the price accordingly. This type of product is useful if you have christmas package for example. </p>"
+    "defaultMessage": "<h3>Bundle</h3> <p>As the name suggests this product type enables you to create a collection/bundle of products as one and set the price accordingly. This type of product is useful if you have a Christmas package for example. </p>"
   },
   "bundle_products": {
     "defaultMessage": "Bundles"
@@ -489,7 +489,7 @@
     "defaultMessage": "Component loading error. Please refresh the page."
   },
   "configurable_product_definition": {
-    "defaultMessage": "<h3>Configurable</h3> <p>Configurable Product is used to organize varieties of a product. A product might have a variation in color, size or other distinct property in that case you can use a configurable product type to organize all the variation under one category and outline-solid there difference. </p>"
+    "defaultMessage": "<h3>Configurable</h3> <p>Configurable Product is used to organize varieties of a product. A product might have a variation in color, size or other distinct property in that case you can use a configurable product type to organize all the variations under one product and outline their differences. </p>"
   },
   "configuration": {
     "defaultMessage": "Configuration"
@@ -990,7 +990,7 @@
     "defaultMessage": "Draft"
   },
   "draft_product_description": {
-    "defaultMessage": "Product will not be discoverable and can not be orderose"
+    "defaultMessage": "Product will not be discoverable and can not be ordered"
   },
   "duration": {
     "defaultMessage": "Duration"
@@ -1091,8 +1091,8 @@
   "enrollment_success_message": {
     "defaultMessage": "Subscription activation email sent"
   },
-  "enrollment_updated_successfully": {
-    "defaultMessage": "Enrollment saved successfully"
+  "plan_updated_successfully": {
+    "defaultMessage": "Plan saved successfully"
   },
   "enrollments": {
     "defaultMessage": "Enrollments"
@@ -2002,7 +2002,7 @@
     "defaultMessage": "Pick-up Locations"
   },
   "plan_product_definition": {
-    "defaultMessage": "<h3>Plan</h3> <p>Plan product is use when you have a product that is offered per subscription base. Since for this type of product the payment is usually recurring, you can adjust the interval of payment calculation. </p>"
+    "defaultMessage": "<h3>Plan</h3> <p>Plan product is used when you have a product that is offered on a subscription basis. Since for this type of product the payment is usually recurring, you can adjust the interval of payment calculation. </p>"
   },
   "postal_code": {
     "defaultMessage": "Postal/ZIP code"
@@ -2011,7 +2011,7 @@
     "defaultMessage": "Preferred"
   },
   "preview": {
-    "defaultMessage": "preview"
+    "defaultMessage": "Preview"
   },
   "previous": {
     "defaultMessage": "Previous"
@@ -2161,7 +2161,7 @@
     "defaultMessage": "<ul><li> Information that will be used to calculate price of a subscription based product </li> <li>The price specified in commerce section will be used when calculating fees on each interval. </li> <li>Price will not be included for the specified trial period </li> </ul>"
   },
   "product_text_form_description": {
-    "defaultMessage": "<ul> <li><strong>Slug:</strong> The unique part of your product URL (e.g., 'my-awesome-product'). Keep it short and descriptive.</li> <li><strong>Localization:</strong> Switch languages using the dropdown at the top left to translate content for different markets.</li> <li><strong>Description:</strong> Supports Markdown and HTML formatting. Use double backslash (\\\\\\\\) for line breaks.</li> <li><strong>Labels:</strong> Eye-catching badges that appear on your product (e.g., 'New Arrival', '50% Off', 'Limited Edition'). Perfect for promotions and highlighting special features. Each language can have unique labels.</li> <li><strong>Key Difference:</strong> Labels are customer-facing promotional badges, while Tags are internal keywords for organization and filtering.</li> </ul>"
+    "defaultMessage": "<ul> <li><strong>Slug:</strong> The unique part of your product URL (e.g., 'my-awesome-product'). Keep it short and descriptive.</li> <li><strong>Localization:</strong> Switch languages using the dropdown at the top left to translate content for different markets.</li> <li><strong>Description:</strong> Supports Markdown and HTML formatting. End a line with a backslash (\\) for a line break.</li> <li><strong>Labels:</strong> Eye-catching badges that appear on your product (e.g., 'New Arrival', '50% Off', 'Limited Edition'). Perfect for promotions and highlighting special features. Each language can have unique labels.</li> <li><strong>Key Difference:</strong> Labels are customer-facing promotional badges, while Tags are internal keywords for organization and filtering.</li> </ul>"
   },
   "product_title": {
     "defaultMessage": "Product"
@@ -2248,7 +2248,7 @@
     "defaultMessage": "Profile"
   },
   "profile_notice": {
-    "defaultMessage": "This information will be displayed publicly so be careful what you share."
+    "defaultMessage": "Name, gender, birthday and phone number of the user."
   },
   "profile_updated": {
     "defaultMessage": "Profile updated successfully!"
@@ -2767,10 +2767,10 @@
     "defaultMessage": "{count, plural, one {# Token} other {# Tokens}}"
   },
   "token_updated": {
-    "defaultMessage": "Token update successfully!"
+    "defaultMessage": "Token updated successfully!"
   },
   "tokenized_product_text_form_description": {
-    "defaultMessage": "<b>Contract standards </b> <ol> <dt><b> ERC721 </b></dt> <dd> Buying multiple Products leads to multiple Tokens (make sure to set the tokenId to 0 to make it auto generate new id's) </dd> <dt> <b> ERC1155 </b></dt> <dd> Buying multiple Products leads to a new token with balance 3 of token with tokenId assigned </dd> <dt> <b> Contract address </b></dt> <dd> Address of a token on a given network </dd> </ol>"
+    "defaultMessage": "<b>Contract standards </b> <ol> <dt><b> ERC721 </b></dt> <dd> Buying multiple Products leads to multiple Tokens (leave the Token Serial Number at 0 so new ones are generated) </dd> <dt> <b> ERC1155 </b></dt> <dd> Buying 3 products leads to one token with balance 3 under the given Token Serial Number </dd> <dt> <b> Contract address </b></dt> <dd> Address of a token on a given network </dd> </ol>"
   },
   "tokens": {
     "defaultMessage": "Tokens"
@@ -2806,7 +2806,7 @@
     "defaultMessage": "Trial interval unit"
   },
   "trial_unit": {
-    "defaultMessage": "Trial Unit"
+    "defaultMessage": "Trial interval count"
   },
   "try_again": {
     "defaultMessage": "Try Again"
@@ -2995,7 +2995,7 @@
     "defaultMessage": "Variations"
   },
   "vat_suspect": {
-    "defaultMessage": "Vat Suspect"
+    "defaultMessage": "Taxable"
   },
   "vendor": {
     "defaultMessage": "Vendor"

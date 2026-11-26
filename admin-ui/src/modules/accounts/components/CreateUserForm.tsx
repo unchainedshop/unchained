@@ -72,7 +72,7 @@ const CreateUserForm = ({ onSubmit, onSubmitSuccess }) => {
               {formatMessage({
                 id: 'profile_notice',
                 defaultMessage:
-                  'This information will be displayed publicly so be careful what you share.',
+                  'Name, gender, birthday and phone number of the user.',
               })}
             </p>
           </div>
@@ -176,8 +176,7 @@ const CreateUserForm = ({ onSubmit, onSubmitSuccess }) => {
             <p className="divide-y divide-slate-200 dark:divide-slate-700 dark:text-slate-400 mr-4">
               {formatMessage({
                 id: 'address_notice',
-                defaultMessage:
-                  'This information will be displayed publicly so be careful what you share.',
+                defaultMessage: 'Postal address of the user.',
               })}
             </p>
           </div>

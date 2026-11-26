@@ -25,8 +25,8 @@ const SubscriptionForm = ({ productId, disabled = false }) => {
   const { hasRole } = useAuth();
   const { updateProductPlan } = useUpdateProductPlan();
   const successMessage = formatMessage({
-    id: 'enrollment_updated_successfully',
-    defaultMessage: 'Enrollment saved successfully',
+    id: 'plan_updated_successfully',
+    defaultMessage: 'Plan saved successfully',
   });
 
   const onSubmit: OnSubmitType = async ({
@@ -151,11 +151,11 @@ const SubscriptionForm = ({ productId, disabled = false }) => {
                 required
                 label={formatMessage({
                   id: 'billing_unit',
-                  defaultMessage: 'Billing Unit',
+                  defaultMessage: 'Billing interval count',
                 })}
                 placeholder={formatMessage({
                   id: 'billing_unit',
-                  defaultMessage: 'Billing Unit',
+                  defaultMessage: 'Billing interval count',
                 })}
                 className="mt-1  w-full text-sm  font-medium text-slate-500 sm:ml-1"
               />
@@ -185,11 +185,11 @@ const SubscriptionForm = ({ productId, disabled = false }) => {
                 id="trialIntervalCount "
                 label={formatMessage({
                   id: 'trial_unit',
-                  defaultMessage: 'Trial Unit',
+                  defaultMessage: 'Trial interval count',
                 })}
                 placeholder={formatMessage({
                   id: 'trial_unit',
-                  defaultMessage: 'Trial Unit',
+                  defaultMessage: 'Trial interval count',
                 })}
                 required
                 className="mt-1  w-full text-sm   font-medium text-slate-500 sm:ml-1"

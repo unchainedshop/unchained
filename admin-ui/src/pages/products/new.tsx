@@ -73,7 +73,7 @@ const AddProduct = () => {
             <div className="my-2 py-2">
               <FormattedMessage
                 id="plan_product_definition"
-                defaultMessage=" <h3>Plan</h3> <p>Plan product is use when you have a product that is offered per subscription base. Since for this type of product the payment is usually recurring, you can adjust the interval of payment calculation.
+                defaultMessage=" <h3>Plan</h3> <p>Plan product is used when you have a product that is offered on a subscription basis. Since for this type of product the payment is usually recurring, you can adjust the interval of payment calculation.
 
               </p>"
                 values={{
@@ -85,7 +85,7 @@ const AddProduct = () => {
             <div className="my-2 py-2">
               <FormattedMessage
                 id="bundle_product_definition"
-                defaultMessage=" <h3>Bundle</h3> <p>As the name suggest this product type enables you to create a collection/bundle of products as one and set the price accordingly. This type of product is useful if you have christmas package for example.  </p>"
+                defaultMessage=" <h3>Bundle</h3> <p>As the name suggests this product type enables you to create a collection/bundle of products as one and set the price accordingly. This type of product is useful if you have a Christmas package for example.  </p>"
                 values={{
                   h3: (chunks) => <h3 className="font-semibold ">{chunks}</h3>,
                   p: (chunks) => <p>{chunks}</p>,
@@ -95,7 +95,7 @@ const AddProduct = () => {
             <div className="my-2 py-2">
               <FormattedMessage
                 id="configurable_product_definition"
-                defaultMessage=" <h3>Configurable</h3> <p>Configurable Product is used to organize varieties of a product. A product might have a variation in color, size or other distinct property in that case you can use a configurable product type to organize all the variation under one category and outline-solid there difference. </p>"
+                defaultMessage=" <h3>Configurable</h3> <p>Configurable Product is used to organize varieties of a product. A product might have a variation in color, size or other distinct property in that case you can use a configurable product type to organize all the variations under one product and outline their differences. </p>"
                 values={{
                   h3: (chunks) => <h3 className="font-semibold ">{chunks}</h3>,
                   p: (chunks) => <p>{chunks}</p>,

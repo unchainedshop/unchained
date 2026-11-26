@@ -44,7 +44,7 @@ const AccountView = ({
         documentation={formatMessage({
           id: 'account_notice',
           defaultMessage:
-            'This information will be displayed publicly so be careful what you share.',
+            'Username, e-mail addresses, roles, password and sessions of the user.',
         })}
       >
         <div className="overflow-hidden rounded-md p-3 shadow-sm bg-surface sm:p-6">

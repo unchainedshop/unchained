@@ -91,7 +91,7 @@ const ProductDetailPage = ({ slug }) => {
         description: formatMessage({
           id: 'draft_product_description',
           defaultMessage:
-            'Product will not be discoverable and can not be orderose',
+            'Product will not be discoverable and can not be ordered',
         }),
         current: status === 'DRAFT',
         selectedTitle: formatMessage({

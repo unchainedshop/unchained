@@ -93,7 +93,7 @@ const UserWebAuthCredentials = ({ userId }) => {
       >
         {formatMessage({
           id: 'add_web_auth',
-          defaultMessage: 'Add WebAuth',
+          defaultMessage: 'Add passkey',
         })}
       </button>
     </>

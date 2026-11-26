@@ -134,7 +134,7 @@ const ProductTextsForm = ({
           id="product_text_form_description"
           defaultMessage="<ul> <li><strong>Slug:</strong> The unique part of your product URL (e.g., 'my-awesome-product'). Keep it short and descriptive.</li>
            <li><strong>Localization:</strong> Switch languages using the dropdown at the top left to translate content for different markets.</li>
-           <li><strong>Description:</strong> Supports Markdown and HTML formatting. Use double backslash (\\\\) for line breaks.</li>
+           <li><strong>Description:</strong> Supports Markdown and HTML formatting. End a line with a backslash (\) for a line break.</li>
            <li><strong>Labels:</strong> Eye-catching badges that appear on your product (e.g., 'New Arrival', '50% Off', 'Limited Edition'). Perfect for promotions and highlighting special features. Each language can have unique labels.</li>
            <li><strong>Key Difference:</strong> Labels are customer-facing promotional badges, while Tags are internal keywords for organization and filtering.</li>
            </ul>"

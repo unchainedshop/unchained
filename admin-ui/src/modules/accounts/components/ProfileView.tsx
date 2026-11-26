@@ -144,7 +144,7 @@ const ProfileView = ({ profile, avatar, _id, viewerAllowedActions }) => {
                   {formatMessage({
                     id: 'profile_notice',
                     defaultMessage:
-                      'This information will be displayed publicly so be careful what you share.',
+                      'Name, gender, birthday and phone number of the user.',
                   })}
                 </p>
               </div>
@@ -360,8 +360,7 @@ const ProfileView = ({ profile, avatar, _id, viewerAllowedActions }) => {
                 <p className="mt-3 divide-y divide-slate-200 text-slate-600 dark:divide-slate-700 dark:text-slate-400 mr-4">
                   {formatMessage({
                     id: 'address_notice',
-                    defaultMessage:
-                      'This information will be displayed publicly so be careful what you share.',
+                    defaultMessage: 'Postal address of the user.',
                   })}
                 </p>
               </div>
