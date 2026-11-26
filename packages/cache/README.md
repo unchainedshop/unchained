@@ -28,7 +28,7 @@ await memberships.delete(assortmentId);
 
 `cached()`: concurrent calls share one load, resolved `null` is cached, rejections are not. `ttl` defaults to one minute in production and to no caching otherwise. With `cacheKey: (...args) => string` a cache keeps one entry per key and `invalidate(...args)` drops that entry. Every caller gets the cached value itself, so callers must not change it.
 
-`stored()`: values are JSON and have no expiry; each instance keeps the ones it read for `ttl` and drops them as soon as any instance writes or deletes them. `get(id, build)` builds a missing value, stores it unless another write stored one meanwhile, and returns it; concurrent calls wait for the same build. `set(id, value)` returns whether the stored value changed. A failing adapter never fails the caller: reads build the value, and writes and deletes are logged as warnings.
+`stored()`: values are JSON and have no expiry; each instance keeps the ones it read for `ttl` and drops them as soon as any instance writes or deletes them. `get(id, build)` builds a missing value, stores it unless another write stored one meanwhile, and returns it; concurrent calls wait for the same build. `set(id, value)` returns whether the stored value changed. A failing adapter never fails the caller: reads build the value, and failed `set` and `delete` calls are logged as warnings.
 
 | Export | Description |
 |--------|-------------|

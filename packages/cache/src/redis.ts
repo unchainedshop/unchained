@@ -66,10 +66,11 @@ export const createRedisCache = ({
       return await Promise.race([
         run(),
         new Promise<never>((_, reject) => {
-          timer = setTimeout(
-            () => reject(new Error(`Redis did not answer within ${timeout} ms`)),
-            timeout,
-          );
+          timer = setTimeout(() => {
+            const error = new Error(`Redis did not answer within ${timeout} ms`);
+            reportFailure(error);
+            reject(error);
+          }, timeout);
         }),
       ]);
     } finally {
