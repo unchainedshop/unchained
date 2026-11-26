@@ -41,7 +41,6 @@ const ProductForm = ({
         {
           title,
           subtitle: subtitle || '',
-          slug: title.toLowerCase().replace(/\s+/g, '-'),
           locale: selectedLocale,
         },
       ];

@@ -17,7 +17,6 @@ function useScaffoldVariationProduct({
     const texts = [
       {
         title,
-        slug: title.toLowerCase().replace(/\s+/g, '-'),
         locale,
       },
     ];
