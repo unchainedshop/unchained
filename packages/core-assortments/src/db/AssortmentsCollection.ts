@@ -111,6 +111,8 @@ export const AssortmentsCollection = async (db: mongodb.Db) => {
       { index: { productId: 1 } },
       { index: { tags: 1 } },
       { index: { assortmentId: 1, sortKey: 1 } },
+      { index: { updated: 1 } },
+      { index: { created: 1 } },
     ],
     { rebuild: false },
   );

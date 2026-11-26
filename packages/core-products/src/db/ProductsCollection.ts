@@ -171,6 +171,8 @@ export const ProductsCollection = async (db: mongodb.Db) => {
       { index: { 'warehousing.sku': 1 }, options: { sparse: true } },
       { index: { 'bundleItems.productId': 1 }, options: { sparse: true } },
       { index: { 'proxy.assignments.productId': 1 }, options: { sparse: true } },
+      { index: { updated: 1 } },
+      { index: { created: 1 } },
     ],
     { rebuild: false },
   );
