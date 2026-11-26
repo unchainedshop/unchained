@@ -7,6 +7,12 @@ const keyMappings: any = {
   UserEmail: {
     merge: true,
   },
+  UserProfile: {
+    merge: true,
+  },
+  Price: {
+    merge: true,
+  },
   Query: {
     fields: {
       assortments: {

@@ -8,6 +8,7 @@ import {
 const AssortmentPathsQuery = gql`
   query AssortmentPaths($assortmentId: ID!) {
     assortment(assortmentId: $assortmentId) {
+      _id
       assortmentPaths {
         links {
           assortmentId

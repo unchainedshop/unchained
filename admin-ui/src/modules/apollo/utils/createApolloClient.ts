@@ -69,9 +69,7 @@ const createApolloClient = ({
           )}, Path: ${path}, Extensions: ${JSON.stringify(extensions)}, Operation: ${operation.operationName}`,
         );
       });
-    }
-
-    if (error) {
+    } else if (error) {
       console.error(
         `[Network error]: ${error.message}, ${error.name} Operation: ${operation.operationName}`,
       );
