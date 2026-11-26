@@ -47,7 +47,7 @@ const ProductVariationsList = ({ productVariationId, variation }) => {
         <Variation
           onDelete={onDeleteVariation}
           variation={variation}
-          {...variation}
+          type={variation.type}
         />
       ),
       body: (
