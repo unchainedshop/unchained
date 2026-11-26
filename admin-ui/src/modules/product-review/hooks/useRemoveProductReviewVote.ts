@@ -9,7 +9,6 @@ const RemoveProductReviewVoteMutation = gql`
   mutation RemoveProductReviewVote(
     $productReviewId: ID!
     $type: ProductReviewVoteType!
-    $forceLocale: Locale
   ) {
     removeProductReviewVote(productReviewId: $productReviewId, type: $type) {
       _id

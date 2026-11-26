@@ -24,6 +24,11 @@ const ProductReviewsReport = ({ productReviews }) => {
 
   const averageDownVote = averageUpVote ? 100 - averageUpVote : 0;
 
+  const ratings = productReviews.map(({ rating }) => rating).filter(Boolean);
+  const averageRating = ratings.length
+    ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length
+    : 0;
+
   return (
     <div className="lg:col-span-4">
       <h2 className="text-2xl">
@@ -35,12 +40,12 @@ const ProductReviewsReport = ({ productReviews }) => {
 
       <div className="mt-3 flex items-center">
         <div>
-          <div title={`${averageUpVote}`} className="flex items-center">
-            {[0, 1, 2, 3, 4].map((rating) => {
-              const isFilled = averageUpVote >= rating * 20;
+          <div title={averageRating.toFixed(1)} className="flex items-center">
+            {[1, 2, 3, 4, 5].map((star) => {
+              const isFilled = Math.round(averageRating) >= star;
               return (
                 <StarIcon
-                  key={rating}
+                  key={star}
                   className={`
                         ${
                           isFilled
@@ -58,7 +63,7 @@ const ProductReviewsReport = ({ productReviews }) => {
         <div className="ml-2 text-sm">
           <FormattedMessage
             id="review_summary"
-            defaultMessage="<div> Based on <cta> {total} </cta> reviews</div>"
+            defaultMessage="<div> Based on <cta> {total} </cta> {total, plural, one {review} other {reviews}}</div>"
             values={{
               div: (chunks) => <div>{chunks}</div>,
               cta: (chunks) => <b className="font-semibold">{chunks}</b>,

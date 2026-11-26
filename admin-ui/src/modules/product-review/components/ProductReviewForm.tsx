@@ -8,6 +8,7 @@ import SubmitButton from '@/components/ui/form/SubmitButton';
 import TextField from '@/components/ui/form/TextField';
 import useForm from '../../forms/hooks/useForm';
 import TextAreaField from '@/components/ui/form/TextAreaField';
+import SelectField from '@/components/ui/form/SelectField';
 
 const ProductReviewForm = ({
   onSubmit,
@@ -34,7 +35,7 @@ const ProductReviewForm = ({
     initialValues: {
       title: '',
       review: '',
-      rating: 1,
+      rating: '5',
       ...defaultValue,
     },
   });
@@ -57,6 +58,17 @@ const ProductReviewForm = ({
               defaultMessage: 'Title',
             })}
             autoComplete="off"
+            required
+          />
+
+          <SelectField
+            name="rating"
+            disabled={!hasRole(IRoleAction.ReviewProduct)}
+            label={formatMessage({
+              id: 'rating',
+              defaultMessage: 'Rating',
+            })}
+            options={{ 5: '★★★★★', 4: '★★★★', 3: '★★★', 2: '★★', 1: '★' }}
             required
           />
 

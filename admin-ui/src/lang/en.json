@@ -2304,6 +2304,9 @@
   "quotations": {
     "defaultMessage": "Quotations"
   },
+  "rating": {
+    "defaultMessage": "Rating"
+  },
   "ready_to_import": {
     "defaultMessage": "Ready to import {products} products{prices}{bundleItems}{variations}{variationOptions}."
   },
@@ -2440,7 +2443,7 @@
     "defaultMessage": "Share your thoughts about this product..."
   },
   "review_summary": {
-    "defaultMessage": "<div> Based on <cta> {total} </cta> reviews</div>"
+    "defaultMessage": "<div> Based on <cta> {total} </cta> {total, plural, one {review} other {reviews}}</div>"
   },
   "reviews": {
     "defaultMessage": "Reviews"

@@ -29,7 +29,7 @@ const ProductReviews = ({ productId }) => {
                     productReview: {
                       title,
                       review,
-                      rating: 10,
+                      rating: Number(rating),
                     },
                   })
                 }
