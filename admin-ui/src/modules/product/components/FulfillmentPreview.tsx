@@ -8,6 +8,7 @@ import NoData from '@/components/ui/NoData';
 import HelpText from '@/components/ui/HelpText';
 import { IDeliveryProviderType } from '../../../gql/types';
 import useFormatDateTime from '../../common/utils/useFormatDateTime';
+import { humanizeEnum } from '../../common/utils/utils';
 import useProductFulfillmentSimulation from '../hooks/useProductFulfillmentSimulation';
 
 const inputClassName =
@@ -99,8 +100,8 @@ const FulfillmentPreview = ({ productId }) => {
             {Object.values(IDeliveryProviderType).map((type) => (
               <option key={type} value={type}>
                 {formatMessage({
-                  id: type,
-                  defaultMessage: type,
+                  id: type.toLowerCase(),
+                  defaultMessage: humanizeEnum(type),
                   description: 'Delivery provider type',
                 })}
               </option>

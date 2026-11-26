@@ -133,7 +133,7 @@ const Products = () => {
             </option>
             {Object.entries(IProductType).map(([label, value]) => (
               <option key={value} value={value}>
-                {label}
+                {label.replace(/Product$/, '')}
               </option>
             ))}
           </select>

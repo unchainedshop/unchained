@@ -9,6 +9,7 @@ import BreadCrumbs from '@/components/ui/BreadCrumbs';
 import NewProviderForm from '../../modules/common/components/NewProviderForm';
 import PageHeader from '@/components/ui/PageHeader';
 import convertArrayOfObjectToObject from '../../modules/common/convertArrayOfObjectToObject';
+import { humanizeEnum } from '../../modules/common/utils/utils';
 import useCreateWarehousingProvider from '../../modules/warehousing-providers/hooks/useCreateWarehousingProvider';
 import useWarehousingInterfacesByType from '../../modules/warehousing-providers/hooks/useWarehousingInterfacesByType';
 import useWarehousingProviderTypes from '../../modules/warehousing-providers/hooks/useWarehousingProviderTypes';
@@ -61,10 +62,14 @@ const NewPaymentProvider = () => {
               'label',
               'value',
             )}
-            providerTypes={convertArrayOfObjectToObject(
-              warehousingProviderType,
-              'label',
-              'value',
+            providerTypes={Object.fromEntries(
+              warehousingProviderType.map(({ value }) => [
+                value,
+                formatMessage({
+                  id: value.toLowerCase(),
+                  defaultMessage: humanizeEnum(value),
+                }),
+              ]),
             )}
             onSubmit={onSubmit}
             onSubmitSuccess={onSubmitSuccess}

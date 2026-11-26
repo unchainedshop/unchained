@@ -1,4 +1,5 @@
 import { useIntl } from 'react-intl';
+import { humanizeEnum } from '../utils/utils';
 
 const StatusFilter = ({ selectedStatuses = [], onStatusChange, statuses }) => {
   const { formatMessage } = useIntl();
@@ -8,7 +9,7 @@ const StatusFilter = ({ selectedStatuses = [], onStatusChange, statuses }) => {
     const translationKey = status.toLowerCase();
     return formatMessage({
       id: translationKey,
-      defaultMessage: status,
+      defaultMessage: humanizeEnum(status),
     });
   };
 

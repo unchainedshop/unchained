@@ -88,7 +88,10 @@ const ProductForm = ({
           required
           name="type"
           options={Object.fromEntries(
-            Object.entries(IProductType).map(([key, value]) => [value, key]),
+            Object.entries(IProductType).map(([key, value]) => [
+              value,
+              key.replace(/Product$/, ''),
+            ]),
           )}
         />
 

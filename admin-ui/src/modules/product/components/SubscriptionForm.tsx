@@ -7,7 +7,7 @@ import useAuth from '../../Auth/useAuth';
 
 import FormWrapper from '../../common/components/FormWrapper';
 import SelfDocumentingView from '../../common/components/SelfDocumentingView';
-import convertArrayOfObjectToObject from '../../common/convertArrayOfObjectToObject';
+import { humanizeEnum } from '../../common/utils/utils';
 import Form from '../../forms/components/Form';
 import SelectField from '@/components/ui/form/SelectField';
 import SubmitButton from '@/components/ui/form/SubmitButton';
@@ -24,6 +24,16 @@ const SubscriptionForm = ({ productId, disabled = false }) => {
   const { plan, loading } = useProductPlan({ productId });
   const { hasRole } = useAuth();
   const { updateProductPlan } = useUpdateProductPlan();
+  const toOptions = (enumOptions) =>
+    Object.fromEntries(
+      enumOptions.map(({ value }) => [
+        value,
+        formatMessage({
+          id: value.toLowerCase(),
+          defaultMessage: humanizeEnum(value),
+        }),
+      ]),
+    );
   const successMessage = formatMessage({
     id: 'plan_updated_successfully',
     defaultMessage: 'Plan saved successfully',
@@ -119,11 +129,7 @@ const SubscriptionForm = ({ productId, disabled = false }) => {
                 defaultMessage: 'Usage calculation type',
               })}
               name="usageCalculationType"
-              options={convertArrayOfObjectToObject(
-                usageCalculationTypes,
-                'value',
-                'value',
-              )}
+              options={toOptions(usageCalculationTypes)}
             />
             <div className="w-full items-end justify-end sm:flex">
               <SelectField
@@ -138,11 +144,7 @@ const SubscriptionForm = ({ productId, disabled = false }) => {
                   defaultMessage: 'Billing interval unit',
                 })}
                 name="billingInterval"
-                options={convertArrayOfObjectToObject(
-                  configurationIntervals,
-                  'value',
-                  'value',
-                )}
+                options={toOptions(configurationIntervals)}
               />
               <TextField
                 name="billingIntervalCount"
@@ -173,11 +175,7 @@ const SubscriptionForm = ({ productId, disabled = false }) => {
                   defaultMessage: 'Trial interval unit',
                 })}
                 name="trialInterval"
-                options={convertArrayOfObjectToObject(
-                  configurationIntervals,
-                  'value',
-                  'value',
-                )}
+                options={toOptions(configurationIntervals)}
               />
               <TextField
                 type="number"

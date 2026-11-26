@@ -33,6 +33,9 @@ const getInterfaceLabel = (obj: { label?: string; version?: string }) => {
   return obj?.label && obj?.version ? `${obj.label} ${obj.version}` : '';
 };
 
+const humanizeEnum = (value: string) =>
+  value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, ' ');
+
 const classNames = (...classes) => {
   return classes.filter(Boolean).join(' ');
 };
@@ -116,6 +119,7 @@ const getContent = (content) => {
 export {
   useFormatPrice,
   getInterfaceLabel,
+  humanizeEnum,
   classNames,
   normalizeCurrencyISOCode,
   normalizeCountryISOCode,

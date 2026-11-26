@@ -1843,7 +1843,7 @@
     "defaultMessage": "Ok"
   },
   "open": {
-    "defaultMessage": "OPEN"
+    "defaultMessage": "Open"
   },
   "open_sidebar": {
     "defaultMessage": "Open sidebar"
@@ -1987,7 +1987,7 @@
     "defaultMessage": "Payment providers"
   },
   "pending": {
-    "defaultMessage": "PENDING"
+    "defaultMessage": "Pending"
   },
   "periods": {
     "defaultMessage": "Periods"
@@ -2356,7 +2356,7 @@
     "defaultMessage": "Reject order?"
   },
   "rejected": {
-    "defaultMessage": "REJECTED"
+    "defaultMessage": "Rejected"
   },
   "reorder_original": {
     "defaultMessage": "Reorder to original location"

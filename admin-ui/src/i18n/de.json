@@ -1170,5 +1170,22 @@
   "termination_reason_expired": "Abgelaufen",
   "termination_reason_other": "Anderer Grund",
   "termination_reason_payment_failed": "Zahlung fehlgeschlagen",
-  "termination_reason_user_requested": "Auf Wunsch des Kunden"
+  "termination_reason_user_requested": "Auf Wunsch des Kunden",
+  "paused": "Pausiert",
+  "suspended": "Ausgesetzt",
+  "terminated": "Beendet",
+  "new": "Neu",
+  "allocated": "Zugewiesen",
+  "success": "Erfolgreich",
+  "failed": "Fehlgeschlagen",
+  "licensed": "Lizenziert",
+  "metered": "Nutzungsbasiert",
+  "hours": "Stunden",
+  "days": "Tage",
+  "weeks": "Wochen",
+  "months": "Monate",
+  "years": "Jahre",
+  "pickup": "Abholung",
+  "physical": "Physisch",
+  "virtual": "Virtuell"
 }

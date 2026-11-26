@@ -24,11 +24,11 @@ export const OrderStatusBadge: React.FC<OrderStatusBadgeProps> = ({
   const { formatMessage } = useIntl();
 
   const statusMessages: Record<string, string> = {
-    PENDING: formatMessage({ id: 'pending', defaultMessage: 'PENDING' }),
-    CONFIRMED: formatMessage({ id: 'confirmed', defaultMessage: 'CONFIRMED' }),
-    OPEN: formatMessage({ id: 'open', defaultMessage: 'OPEN' }),
-    FULFILLED: formatMessage({ id: 'fulfilled', defaultMessage: 'FULFILLED' }),
-    REJECTED: formatMessage({ id: 'rejected', defaultMessage: 'REJECTED' }),
+    PENDING: formatMessage({ id: 'pending', defaultMessage: 'Pending' }),
+    CONFIRMED: formatMessage({ id: 'confirmed', defaultMessage: 'Confirmed' }),
+    OPEN: formatMessage({ id: 'open', defaultMessage: 'Open' }),
+    FULFILLED: formatMessage({ id: 'fulfilled', defaultMessage: 'Fulfilled' }),
+    REJECTED: formatMessage({ id: 'rejected', defaultMessage: 'Rejected' }),
   };
 
   const message =
