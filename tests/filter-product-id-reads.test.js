@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { stored } from '@unchainedshop/cache';
 import { filtersSettings } from '@unchainedshop/core-filters';
 
 const setMemberships = (filterId, productIds, productIdMap) =>
@@ -10,11 +11,15 @@ import { SimpleProduct } from './seeds/products.js';
 
 // A store with the production TTL, which keeps every read filter in the process for the rest of
 // the search. Outside production nothing is kept between reads.
-const productionStore = async () => {
+const productionStore = async (t) => {
+  const { productIds } = filtersSettings;
+  t.after(() => {
+    filtersSettings.productIds = productIds;
+  });
   const nodeEnv = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
   try {
-    filtersSettings.configureSettings();
+    filtersSettings.productIds = stored('filter-product-ids');
   } finally {
     process.env.NODE_ENV = nodeEnv;
   }
@@ -45,8 +50,7 @@ test('the store tells missing and empty memberships apart', async () => {
 
 test('a search answers from the stored memberships of all its filters', async (t) => {
   const [db] = await setupDatabase();
-  t.after(() => filtersSettings.configureSettings());
-  await productionStore();
+  await productionStore(t);
   const ids = Array.from({ length: 97 }, (_, i) => `facet-${i}`);
   const products = [SimpleProduct._id];
   await db.collection('filters').insertMany(

@@ -6,9 +6,6 @@ export type FiltersSettingsOptions = Record<string, never>;
 
 export const filtersSettings = {
   productIds: stored<FilterProductIds>('filter-product-ids'),
-  configureSettings: () => {
-    filtersSettings.productIds = stored<FilterProductIds>('filter-product-ids');
-  },
 };
 
 export type FiltersSettings = typeof filtersSettings;

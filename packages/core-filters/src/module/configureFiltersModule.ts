@@ -43,7 +43,6 @@ export const configureFiltersModule = async ({
 }: ModuleInput<FiltersSettingsOptions>) => {
   registerEvents(FILTER_EVENTS);
 
-  filtersSettings.configureSettings();
   dropFilterProductIdCache(migrationRepository);
 
   const { Filters, FilterTexts } = await FiltersCollection(db);

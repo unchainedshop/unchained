@@ -13,7 +13,6 @@ export const assortmentsSettings = {
   slugify: defaultSlugify,
   configureSettings: ({ zipTree, slugify }: AssortmentsSettingsOptions) => {
     Object.assign(assortmentsSettings, {
-      productIds: stored<string[]>('assortment-product-ids'),
       zipTree: zipTree || zipTreeByDeepness,
       slugify: slugify || defaultSlugify,
     });
