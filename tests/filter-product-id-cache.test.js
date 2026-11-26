@@ -1,10 +1,7 @@
-import { setupDatabase, createLoggedInGraphqlFetch } from './helpers.js';
+import { setupDatabase, createLoggedInGraphqlFetch, setMemberships } from './helpers.js';
 import { getTestPlatform } from './setup.js';
 import { ADMIN_TOKEN } from './seeds/users.js';
 import { filtersSettings } from '@unchainedshop/core-filters';
-
-const setMemberships = (filterId, productIds, productIdMap) =>
-  filtersSettings.productIds.set(filterId, [productIds, productIdMap]);
 import { getCacheAdapter, setCacheAdapter } from '@unchainedshop/cache';
 import { FilterDirector } from '@unchainedshop/core';
 import assert from 'node:assert';

@@ -3,6 +3,7 @@ import { after } from 'node:test';
 import { parseSetCookie } from 'cookie';
 import { Collection } from 'mongodb';
 import { createMemoryCache, setCacheAdapter } from '@unchainedshop/cache';
+import { filtersSettings } from '@unchainedshop/core-filters';
 import {
   initializeTestPlatform,
   shutdownTestPlatform,
@@ -81,6 +82,9 @@ export const setupDatabase = async () => {
 
   return [db, null];
 };
+
+export const setMemberships = (filterId, productIds, productIdMap) =>
+  filtersSettings.productIds.set(filterId, [productIds, productIdMap]);
 
 export const createAnonymousGraphqlFetch = () => {
   return createLoggedInGraphqlFetch(null);

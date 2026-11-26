@@ -3,10 +3,7 @@ import { test } from 'node:test';
 import { FilterDirector, WorkerDirector } from '@unchainedshop/core';
 import { assortmentsSettings } from '@unchainedshop/core-assortments';
 import { filtersSettings } from '@unchainedshop/core-filters';
-
-const setMemberships = (filterId, productIds, productIdMap) =>
-  filtersSettings.productIds.set(filterId, [productIds, productIdMap]);
-import { setupDatabase } from './helpers.js';
+import { setupDatabase, setMemberships } from './helpers.js';
 import { getTestPlatform } from './setup.js';
 import { SimpleAssortment } from './seeds/assortments.js';
 import { SimpleProduct } from './seeds/products.js';

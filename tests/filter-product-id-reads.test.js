@@ -2,11 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { stored } from '@unchainedshop/cache';
 import { filtersSettings } from '@unchainedshop/core-filters';
-
-const setMemberships = (filterId, productIds, productIdMap) =>
-  filtersSettings.productIds.set(filterId, [productIds, productIdMap]);
 import { FilterDirector } from '@unchainedshop/core';
-import { createLoggedInGraphqlFetch, setupDatabase } from './helpers.js';
+import { createLoggedInGraphqlFetch, setupDatabase, setMemberships } from './helpers.js';
 import { SimpleProduct } from './seeds/products.js';
 
 // A store with the production TTL, which keeps every read filter in the process for the rest of

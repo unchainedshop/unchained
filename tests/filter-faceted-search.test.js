@@ -1,10 +1,6 @@
 import assert from 'node:assert';
 import test from 'node:test';
-import { filtersSettings } from '@unchainedshop/core-filters';
-
-const setMemberships = (filterId, productIds, productIdMap) =>
-  filtersSettings.productIds.set(filterId, [productIds, productIdMap]);
-import { createLoggedInGraphqlFetch, setupDatabase } from './helpers.js';
+import { createLoggedInGraphqlFetch, setupDatabase, setMemberships } from './helpers.js';
 import { ConfigurableProduct, PlanProduct, SimpleProduct } from './seeds/products.js';
 
 const [A, B, C] = [SimpleProduct._id, ConfigurableProduct._id, PlanProduct._id];
