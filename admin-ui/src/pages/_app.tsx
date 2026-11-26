@@ -1,5 +1,4 @@
 import { ApolloProvider } from '@apollo/client/react';
-import App from 'next/app';
 import { Router } from 'next/router';
 import { ToastContainer } from 'react-toastify';
 import React, { useEffect } from 'react';
@@ -28,7 +27,7 @@ const handleRouteChange = (url) => {
   matomo.pageView(document.location.origin + url, document.title);
 };
 
-const UnchainedAdmin = ({ Component, componentName, pageProps, router }) => {
+const UnchainedAdmin = ({ Component, pageProps, router }) => {
   const apollo = useApollo(pageProps);
   useScrollRestoration();
 
@@ -50,7 +49,7 @@ const UnchainedAdmin = ({ Component, componentName, pageProps, router }) => {
           {Component.getLayout(page)}
         </>
       )
-    : (page) => <Layout componentName={componentName}>{page}</Layout>;
+    : (page) => <Layout>{page}</Layout>;
 
   // Always start with default locale to avoid hydration mismatch
   // The actual locale will be updated after hydration in IntlWrapper
@@ -131,14 +130,6 @@ const UnchainedAdmin = ({ Component, componentName, pageProps, router }) => {
       </ErrorBoundary>
     </IntlWrapper>
   );
-};
-
-UnchainedAdmin.getInitialProps = async (appContext) => {
-  const appProps = await App.getInitialProps(appContext);
-
-  const componentName =
-    appContext.Component.displayName || appContext.Component.name || 'Unknown';
-  return { ...appProps, componentName };
 };
 
 export default UnchainedAdmin;
