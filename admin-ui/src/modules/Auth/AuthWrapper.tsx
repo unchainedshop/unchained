@@ -69,7 +69,11 @@ const AuthWrapper = ({ children }) => {
 
   return (
     <AuthContext.Provider value={ctx}>
-      {(loading && !currentUser) || awaitingRedirect ? <Loading variant="content" /> : children}
+      {(loading && !currentUser) || awaitingRedirect ? (
+        <Loading variant="content" />
+      ) : (
+        children
+      )}
     </AuthContext.Provider>
   );
 };
