@@ -263,12 +263,9 @@ const buildProductEvents = ({
       _id: product._id,
       specification: {
         ...product,
-        published: product.status === 'ACTIVE' ? now : null,
+        published:
+          product.status === 'ACTIVE' ? product.published || now : null,
         status: product.status === 'ACTIVE' ? 'ACTIVE' : null,
-        warehousing: {
-          sku: product.sku,
-          baseUnit: product.baseUnit,
-        },
         commerce: product.commerce ? { pricing: product.commerce } : undefined,
         bundleItems: product?.bundleItems,
       },

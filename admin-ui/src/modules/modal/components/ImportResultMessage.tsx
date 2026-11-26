@@ -1,23 +1,15 @@
 import React from 'react';
 import { useIntl } from 'react-intl';
-import Button from '@/components/ui/Button';
-
-interface ImportResult {
-  success: number;
-  failed: number;
-  errors: string[];
-}
+import type { ImportResult } from '../../common/hooks/useCSVImport';
 
 interface ImportResultMessageProps {
   result: ImportResult;
   title?: string;
-  entityName?: string;
 }
 
 const ImportResultMessage: React.FC<ImportResultMessageProps> = ({
   result,
   title,
-  entityName = 'items',
 }) => {
   const { formatMessage } = useIntl();
   return (
@@ -30,31 +22,29 @@ const ImportResultMessage: React.FC<ImportResultMessageProps> = ({
           })}
       </h3>
 
-      <p className="text-green-600">
-        {formatMessage(
-          {
-            id: 'items_imported',
-            defaultMessage: '{count} {entityName} imported successfully',
-          },
-          {
-            count: result?.success,
-            entityName,
-          },
-        )}
-      </p>
+      {result?.success > 0 && (
+        <p className="text-green-600">
+          {formatMessage(
+            {
+              id: 'items_queued_for_import',
+              defaultMessage:
+                '{count, plural, one {# entry} other {# entries}} queued for import, the work queue shows the outcome',
+            },
+            { count: result.success },
+          )}
+        </p>
+      )}
 
-      {result?.failed > 0 && (
+      {result?.errors?.length > 0 && (
         <div>
           <p className="text-red-600 mt-2">
             {formatMessage(
               {
-                id: 'items_failed',
-                defaultMessage: '{count} {entityName} failed to import',
+                id: 'import_problems',
+                defaultMessage:
+                  'Not imported, {count, plural, one {# problem} other {# problems}}:',
               },
-              {
-                count: result?.failed,
-                entityName,
-              },
+              { count: result.errors.length },
             )}
           </p>
           <div className="mt-2 max-h-40 overflow-y-auto">
@@ -65,7 +55,14 @@ const ImportResultMessage: React.FC<ImportResultMessageProps> = ({
             ))}
             {result.errors.length > 10 && (
               <p className="text-sm text-gray-500">
-                ... and {result.errors.length - 10} more errors
+                {formatMessage(
+                  {
+                    id: 'import_more_problems',
+                    defaultMessage:
+                      '{count, plural, one {and # more problem} other {and # more problems}}',
+                  },
+                  { count: result.errors.length - 10 },
+                )}
               </p>
             )}
           </div>

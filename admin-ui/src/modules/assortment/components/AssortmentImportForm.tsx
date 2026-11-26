@@ -250,19 +250,13 @@ const AssortmentImportForm = ({
             {
               id: 'ready_to_import_assortments',
               defaultMessage:
-                'Ready to import {assortments} assortments{products}{children}{filters}.',
+                'Ready to import {assortments, plural, one {# assortment} other {# assortments}}{products, plural, =0 {} one {, # product} other {, # products}}{children, plural, =0 {} one {, # child} other {, # children}}{filters, plural, =0 {} one {, # filter} other {, # filters}}.',
             },
             {
               assortments: fileData.assortmentCSV.length,
-              products: fileData.assortmentProductsCSV.length
-                ? ` with ${fileData.assortmentProductsCSV.length} products`
-                : '',
-              children: fileData.assortmentChildrenCSV.length
-                ? ` with ${fileData.assortmentChildrenCSV.length} children`
-                : '',
-              filters: fileData.assortmentFiltersCSV.length
-                ? ` with ${fileData.assortmentFiltersCSV.length} filters`
-                : '',
+              products: fileData.assortmentProductsCSV.length,
+              children: fileData.assortmentChildrenCSV.length,
+              filters: fileData.assortmentFiltersCSV.length,
             },
           )}
         </p>

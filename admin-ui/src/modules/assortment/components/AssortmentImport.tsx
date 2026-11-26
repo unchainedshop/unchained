@@ -31,9 +31,7 @@ const AssortmentImport = () => {
         onImport={async (normalizedProducts: AssortmentImportPayload) => {
           const result = await importItems(normalizedProducts);
           setModal(null);
-          toast(
-            <ImportResultMessage result={result} entityName="Assortments" />,
-          );
+          toast(<ImportResultMessage result={result} />);
         }}
       />,
     );

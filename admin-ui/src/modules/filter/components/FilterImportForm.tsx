@@ -210,13 +210,12 @@ const FilterImportForm = ({
           {formatMessage(
             {
               id: 'ready_to_import_filters',
-              defaultMessage: 'Ready to import {filters} filters{options}.',
+              defaultMessage:
+                'Ready to import {filters, plural, one {# filter} other {# filters}}{options, plural, =0 {} one {, # option} other {, # options}}.',
             },
             {
               filters: fileData.filtersCSV.length,
-              options: fileData.optionsCSV.length
-                ? ` with ${fileData.optionsCSV.length} options`
-                : '',
+              options: fileData.optionsCSV.length,
             },
           )}
         </p>

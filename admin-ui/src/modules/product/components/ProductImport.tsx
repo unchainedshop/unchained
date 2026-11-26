@@ -33,7 +33,7 @@ const ProductImport = () => {
         onImport={async (normalizedProducts) => {
           const result = await importItems(normalizedProducts);
           setModal(null);
-          toast(<ImportResultMessage result={result} entityName="products" />);
+          toast(<ImportResultMessage result={result} />);
         }}
       />,
     );

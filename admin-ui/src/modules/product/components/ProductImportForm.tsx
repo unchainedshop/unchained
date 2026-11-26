@@ -252,22 +252,14 @@ const ProductImportForm = ({
             {
               id: 'ready_to_import',
               defaultMessage:
-                'Ready to import {products} products{prices}{bundleItems}{variations}{variationOptions}.',
+                'Ready to import {products, plural, one {# product} other {# products}}{prices, plural, =0 {} one {, # price} other {, # prices}}{bundleItems, plural, =0 {} one {, # bundle item} other {, # bundle items}}{variations, plural, =0 {} one {, # variation} other {, # variations}}{variationOptions, plural, =0 {} one {, # variation option} other {, # variation options}}.',
             },
             {
               products: fileData.productsCSV.length,
-              prices: fileData.pricesCSV.length
-                ? ` with ${fileData.pricesCSV.length} prices`
-                : '',
-              bundleItems: fileData.bundleItemsCSV.length
-                ? ` with ${fileData.bundleItemsCSV.length} bundle items`
-                : '',
-              variations: fileData.variationsCSV.length
-                ? ` with ${fileData.variationsCSV.length} variations`
-                : '',
-              variationOptions: fileData.variationOptionsCSV.length
-                ? ` with ${fileData.variationOptionsCSV.length} variation options`
-                : '',
+              prices: fileData.pricesCSV.length,
+              bundleItems: fileData.bundleItemsCSV.length,
+              variations: fileData.variationsCSV.length,
+              variationOptions: fileData.variationOptionsCSV.length,
             },
           )}
         </p>

@@ -52,6 +52,7 @@ export const buildProductHeaders = (locales: string[]) => [
   'supply.heightInMillimeters',
   'supply.lengthInMillimeters',
   'supply.widthInMillimeters',
+  'meta',
 ];
 
 export const buildPriceHeaders = () => [...PRODUCT_CSV_SCHEMA.priceFields];

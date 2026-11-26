@@ -32,7 +32,7 @@ const FilterImport = () => {
         onImport={async (normalizedFilters) => {
           const result = await importItems(normalizedFilters);
           setModal(null);
-          toast(<ImportResultMessage result={result} entityName="Filters" />);
+          toast(<ImportResultMessage result={result} />);
         }}
       />,
     );

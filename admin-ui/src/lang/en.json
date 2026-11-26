@@ -1527,11 +1527,14 @@
   "items_created": {
     "defaultMessage": "{count} items created"
   },
-  "items_failed": {
-    "defaultMessage": "{count} {entityName} failed to import"
+  "import_more_problems": {
+    "defaultMessage": "{count, plural, one {and # more problem} other {and # more problems}}"
   },
-  "items_imported": {
-    "defaultMessage": "{count} {entityName} imported successfully"
+  "import_problems": {
+    "defaultMessage": "Not imported, {count, plural, one {# problem} other {# problems}}:"
+  },
+  "items_queued_for_import": {
+    "defaultMessage": "{count, plural, one {# entry} other {# entries}} queued for import, the work queue shows the outcome"
   },
   "items_purchased": {
     "defaultMessage": "Items purchased"
@@ -2308,13 +2311,13 @@
     "defaultMessage": "Rating"
   },
   "ready_to_import": {
-    "defaultMessage": "Ready to import {products} products{prices}{bundleItems}{variations}{variationOptions}."
+    "defaultMessage": "Ready to import {products, plural, one {# product} other {# products}}{prices, plural, =0 {} one {, # price} other {, # prices}}{bundleItems, plural, =0 {} one {, # bundle item} other {, # bundle items}}{variations, plural, =0 {} one {, # variation} other {, # variations}}{variationOptions, plural, =0 {} one {, # variation option} other {, # variation options}}."
   },
   "ready_to_import_assortments": {
-    "defaultMessage": "Ready to import {assortments} assortments{products}{children}{filters}."
+    "defaultMessage": "Ready to import {assortments, plural, one {# assortment} other {# assortments}}{products, plural, =0 {} one {, # product} other {, # products}}{children, plural, =0 {} one {, # child} other {, # children}}{filters, plural, =0 {} one {, # filter} other {, # filters}}."
   },
   "ready_to_import_filters": {
-    "defaultMessage": "Ready to import {filters} filters{options}."
+    "defaultMessage": "Ready to import {filters, plural, one {# filter} other {# filters}}{options, plural, =0 {} one {, # option} other {, # options}}."
   },
   "recent_exports": {
     "defaultMessage": "Recent exports"
