@@ -93,6 +93,7 @@ export interface AuthenticationInput {
 
 export interface AccountChangeInput {
   activity: (typeof OCSF_ACCOUNT_ACTIVITY)[keyof typeof OCSF_ACCOUNT_ACTIVITY];
+  activityName?: string;
   userId?: string;
   userName?: string;
   success?: boolean;
@@ -297,6 +298,7 @@ export class AuditLog {
       class_uid: OCSF_CLASS.ACCOUNT_CHANGE,
       type_uid: OCSF_CLASS.ACCOUNT_CHANGE * 100 + activityId,
       activity_id: activityId,
+      activity_name: activityId === OCSF_ACCOUNT_ACTIVITY.OTHER ? input.activityName : undefined,
       severity_id: input.success === false ? OCSF_SEVERITY.HIGH : OCSF_SEVERITY.INFORMATIONAL,
       status_id: input.success === false ? OCSF_STATUS.FAILURE : OCSF_STATUS.SUCCESS,
       time: Date.now(),

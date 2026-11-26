@@ -138,6 +138,26 @@ describe('AuditLog (OCSF Format)', () => {
     assert.strictEqual(roleChange.actor.user.uid, 'admin-user');
   });
 
+  it('should name Other account changes with their source activity', async () => {
+    const [other, reset] = await captureEvents(async (auditLog) => {
+      await auditLog.logAccountChange({
+        activity: OCSF_ACCOUNT_ACTIVITY.OTHER,
+        activityName: 'verify-email',
+        userId: 'target-user',
+      });
+      await auditLog.logAccountChange({
+        activity: OCSF_ACCOUNT_ACTIVITY.PASSWORD_RESET,
+        activityName: 'reset-password',
+        userId: 'target-user',
+      });
+    });
+
+    assert.strictEqual(other.type_uid, OCSF_CLASS.ACCOUNT_CHANGE * 100 + OCSF_ACCOUNT_ACTIVITY.OTHER);
+    assert.strictEqual(other.activity_name, 'verify-email');
+    assert.strictEqual(reset.activity_id, OCSF_ACCOUNT_ACTIVITY.PASSWORD_RESET);
+    assert.strictEqual(reset.activity_name, undefined);
+  });
+
   it('should name anonymous requests and the engine as users', async () => {
     const [anonymous, system] = await captureEvents(async (auditLog) => {
       await auditLog.logApiActivity({

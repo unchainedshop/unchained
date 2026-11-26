@@ -39,14 +39,15 @@ function changedFields(
 /** Extracts common audit context from any event payload */
 function extractContext(payload: Record<string, any>) {
   const reqCtx = getAuditContext();
+  const userId = payload.userId || payload.user?._id || payload.user?.id;
+  const userName =
+    payload.userName || payload.username || payload.user?.username || payload.user?.emails?.[0]?.address;
+  const isRequestUser = !userName && (!userId || userId === reqCtx?.userId);
   return {
-    userId: payload.userId || payload.user?._id || payload.user?.id || reqCtx?.userId,
-    userName:
-      payload.userName ||
-      payload.username ||
-      payload.user?.username ||
-      payload.user?.emails?.[0]?.address ||
-      reqCtx?.userName,
+    userId: isRequestUser ? reqCtx?.userId : userId,
+    userName: isRequestUser ? reqCtx?.userName : userName,
+    actorUserId: reqCtx?.userId,
+    actorUserName: reqCtx?.userName,
     remoteAddress: payload.remoteAddress || payload.ip || reqCtx?.remoteAddress,
     sessionId: payload.sessionId || reqCtx?.sessionId,
   };
@@ -60,8 +61,8 @@ const ACCOUNT_ACTION_MAP: Record<string, { activity: AccountActivity; message: s
     activity: OCSF_ACCOUNT_ACTIVITY.PASSWORD_RESET,
     message: 'Password reset requested',
   },
-  'verify-email': { activity: OCSF_ACCOUNT_ACTIVITY.ENABLE, message: 'Email verified' },
-  'enroll-account': { activity: OCSF_ACCOUNT_ACTIVITY.ENABLE, message: 'Account enrolled' },
+  'verify-email': { activity: OCSF_ACCOUNT_ACTIVITY.OTHER, message: 'Verification email requested' },
+  'enroll-account': { activity: OCSF_ACCOUNT_ACTIVITY.OTHER, message: 'Enrollment email requested' },
 };
 
 // ---------------------------------------------------------------------------
@@ -669,14 +670,16 @@ export function configureAuditIntegration(auditLog: AuditLog): void {
       activity: OCSF_ACCOUNT_ACTIVITY.OTHER,
       message: 'Account action',
     };
-    await auditLog.logAccountChange({ ...mapped, ...ctx, success: true });
+    await auditLog.logAccountChange({ ...mapped, activityName: p.action, ...ctx, success: true });
   });
 
   // --- API activity events (data-driven) ---
 
   for (const [event, mapping] of Object.entries(API_EVENT_MAP)) {
     sub(event, async (p) => {
-      const ctx = extractContext(p);
+      const ctx = extractContext(
+        mapping.useOrderUserId && p.order?.userId ? { ...p, userId: p.order.userId } : p,
+      );
 
       let message: string;
       let data: Record<string, any> | null = mapping.data?.(p) || null;
@@ -702,7 +705,6 @@ export function configureAuditIntegration(auditLog: AuditLog): void {
       await auditLog.logApiActivity({
         activity: mapping.activity,
         ...ctx,
-        userId: mapping.useOrderUserId ? p.order?.userId || ctx.userId : ctx.userId,
         success: mapping.success ?? true,
         operation: mapping.operation || p.action || 'unknown',
         message,
