@@ -3,6 +3,7 @@ import { IRoleAction } from '../../../gql/types';
 
 import { useIntl } from 'react-intl';
 import { useRouter } from 'next/router';
+import { toast } from 'react-toastify';
 import Badge from '@/components/ui/Badge';
 import MediaAvatar from '../../common/components/MediaAvatar';
 import Table from '../../common/components/Table';
@@ -59,6 +60,12 @@ const ProductListItem = ({
         onOkClick={async () => {
           setModal('');
           await removeProduct({ productId: product._id });
+          toast.success(
+            formatMessage({
+              id: 'product_deleted',
+              defaultMessage: 'Product deleted successfully',
+            }),
+          );
         }}
         okText={formatMessage({
           id: 'delete_product',

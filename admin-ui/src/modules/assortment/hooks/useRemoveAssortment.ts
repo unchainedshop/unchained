@@ -24,7 +24,13 @@ const useRemoveAssortment = () => {
   }: IRemoveAssortmentMutationVariables) => {
     return removeAssortmentMutation({
       variables: { assortmentId },
-      refetchQueries: ['Assortments', 'Assortment', 'ShopStatus', 'ShopInfo'],
+      refetchQueries: [
+        'Assortments',
+        'AssortmentsCount',
+        'Assortment',
+        'ShopStatus',
+        'ShopInfo',
+      ],
     });
   };
 

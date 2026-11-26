@@ -24,7 +24,7 @@ const useRemoveProduct = () => {
   }: IRemoveProductMutationVariables) => {
     return removeProductMutation({
       variables: { productId },
-      refetchQueries: ['Products', 'ShopStatus', 'ShopInfo'],
+      refetchQueries: ['Products', 'ProductsCount', 'ShopStatus', 'ShopInfo'],
     });
   };
 

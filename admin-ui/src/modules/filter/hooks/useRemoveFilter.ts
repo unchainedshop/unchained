@@ -22,7 +22,7 @@ const useRemoveFilter = () => {
   const removeFilter = async ({ filterId }: IRemoveFilterMutationVariables) => {
     return removeFilterMutation({
       variables: { filterId },
-      refetchQueries: ['Filters'],
+      refetchQueries: ['Filters', 'FiltersCount'],
     });
   };
 
