@@ -41,12 +41,7 @@ export const configureGridFSFileUploadModule = ({ db }) => {
       try {
         await bucket.delete(fileId);
       } catch (error) {
-        // The driver also removes orphaned chunks before reporting an absent file.
-        if (!(
-          error instanceof mongodb.MongoRuntimeError &&
-          error.message === `File not found for id ${fileId}`
-        ))
-          throw error;
+        if (await bucket.find({ _id: fileId }).hasNext()) throw error;
       }
     },
   };
