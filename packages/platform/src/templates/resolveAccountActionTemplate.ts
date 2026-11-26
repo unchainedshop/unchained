@@ -2,19 +2,6 @@ import type { TemplateResolver } from '@unchainedshop/core';
 
 const { EMAIL_FROM, EMAIL_WEBSITE_URL, EMAIL_WEBSITE_NAME } = process.env;
 
-const verifyEmailEnglishConfig = {
-  buttonText: 'Verify email address',
-  message: 'We need to ensure that this email is yours as a commercial partner.',
-  subject: `${EMAIL_WEBSITE_NAME}: Verify your email address`,
-};
-
-const passwordChangedEmailEnglishConfig = {
-  message: `
-    Your account password has been successfully changed.\n
-  `,
-  subject: `${EMAIL_WEBSITE_NAME}: Your password has been changed`,
-};
-
 const buildTextTemplate = ({
   message,
   buttonText,
@@ -41,7 +28,7 @@ const emailConfig = {
     url: (token) => `${EMAIL_WEBSITE_URL}/enroll-account?token=${token}`,
     en: {
       buttonText: 'Set password',
-      message: `${EMAIL_WEBSITE_NAME} has set up an user account for you. Please click below to set up a password and to finish the registration.`,
+      message: `${EMAIL_WEBSITE_NAME} has set up a user account for you. Please click below to set up a password and to finish the registration.`,
       subject: `${EMAIL_WEBSITE_NAME}: You got a new account`,
     },
     de: {
@@ -50,9 +37,9 @@ const emailConfig = {
       subject: `${EMAIL_WEBSITE_NAME}: Für dich wurde ein Konto eingerichtet`,
     },
     fr: {
-      buttonText: 'Set password',
-      message: `${EMAIL_WEBSITE_NAME} has set up an user account for you. Please click below to set up a password and to finish the registration.`,
-      subject: `${EMAIL_WEBSITE_NAME}: You got a new account`,
+      buttonText: 'Définir le mot de passe',
+      message: `${EMAIL_WEBSITE_NAME} a créé un compte utilisateur pour toi. Clique ci-dessous pour définir un mot de passe et terminer l’inscription.`,
+      subject: `${EMAIL_WEBSITE_NAME}: Un compte a été créé pour toi`,
     },
   },
   'reset-password': {
@@ -73,18 +60,30 @@ const emailConfig = {
       subject: `${EMAIL_WEBSITE_NAME}: Passwort zurücksetzen`,
     },
     fr: {
-      buttonText: 'Set new password',
+      buttonText: 'Définir un nouveau mot de passe',
       message: `
-        Click on „Set new password". If you don’t want to set a new password, just ignore this email.\n
+        Clique sur « Définir un nouveau mot de passe ». Si tu ne veux pas définir de nouveau mot de passe, ignore simplement cet e-mail.\n
       `,
-      subject: `${EMAIL_WEBSITE_NAME}: Set password`,
+      subject: `${EMAIL_WEBSITE_NAME}: Réinitialiser le mot de passe`,
     },
   },
   'verify-email': {
     url: (token) => `${EMAIL_WEBSITE_URL}/verify-email?token=${token}`,
-    en: verifyEmailEnglishConfig,
-    de: verifyEmailEnglishConfig,
-    fr: verifyEmailEnglishConfig,
+    en: {
+      buttonText: 'Verify email address',
+      message: 'We need to ensure that this email is yours as a commercial partner.',
+      subject: `${EMAIL_WEBSITE_NAME}: Verify your email address`,
+    },
+    de: {
+      buttonText: 'E-Mail-Adresse bestätigen',
+      message: 'Wir müssen sicherstellen, dass diese E-Mail-Adresse dir gehört.',
+      subject: `${EMAIL_WEBSITE_NAME}: Bestätige deine E-Mail-Adresse`,
+    },
+    fr: {
+      buttonText: 'Confirmer l’adresse e-mail',
+      message: 'Nous devons nous assurer que cette adresse e-mail t’appartient.',
+      subject: `${EMAIL_WEBSITE_NAME}: Confirme ton adresse e-mail`,
+    },
   },
   'login-code': {
     url: (token) => `${EMAIL_WEBSITE_URL}/login-code?token=${token}`,
@@ -106,13 +105,6 @@ const emailConfig = {
         `Ouvre le lien ci-dessous pour te connecter, ou saisis ce code : ${code}\n\n  Le lien et le code sont valables ${expiresInMinutes} minutes et ne fonctionnent qu’une fois. Si tu n’as pas demandé à te connecter, ignore simplement cet e-mail.`,
       subject: `${EMAIL_WEBSITE_NAME}: Ton lien de connexion`,
     },
-  },
-  '': {
-    // password changed!
-    url: () => null,
-    en: passwordChangedEmailEnglishConfig,
-    de: passwordChangedEmailEnglishConfig,
-    fr: passwordChangedEmailEnglishConfig,
   },
 };
 

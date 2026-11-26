@@ -49,3 +49,18 @@ describe('ACCOUNT_ACTION login-code', () => {
     assert.match((italian.input as Record<string, string>).subject, /Your login link$/);
   });
 });
+
+describe('ACCOUNT_ACTION enroll-account, reset-password and verify-email', () => {
+  it('mails German and French users in their language', async () => {
+    for (const action of ['enroll-account', 'reset-password', 'verify-email']) {
+      const message = { ...loginCodeMessage, action };
+      const [english] = await resolveAccountActionTemplate(message, createUnchainedAPI('en') as any);
+      for (const language of ['de', 'fr']) {
+        const [mail] = await resolveAccountActionTemplate(message, createUnchainedAPI(language) as any);
+        const { subject, text } = mail.input as Record<string, string>;
+        assert.notStrictEqual(subject, (english.input as Record<string, string>).subject, action);
+        assert.notStrictEqual(text, (english.input as Record<string, string>).text, action);
+      }
+    }
+  });
+});
