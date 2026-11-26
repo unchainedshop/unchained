@@ -38,7 +38,7 @@ const CreateUserForm = ({ onSubmit, onSubmitSuccess }) => {
     initialValues: {
       displayName: '',
       gender: '',
-      birthday: new Date(),
+      birthday: null,
       phoneMobile: '',
       email: '',
       password: '',
