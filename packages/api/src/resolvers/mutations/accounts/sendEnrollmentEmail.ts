@@ -5,21 +5,16 @@ import type { Context } from '../../../context.ts';
 export default async function sendEnrollmentEmail(
   root: never,
   { email }: { email: string },
-  { modules, services, userId }: Context,
+  { services, userId }: Context,
 ) {
   log('mutation sendEnrollmentEmail', { email, userId });
 
-  const user = await modules.users.findUserByEmail(email);
-  if (!user) throw new UserNotFoundError({ email });
-
+  let sent: boolean;
   try {
-    await services.users.sendResetPasswordEmail(user._id, email, true);
-    return {
-      success: true,
-    };
+    sent = await services.users.sendResetPasswordEmail(email, true);
   } catch {
-    return {
-      success: false,
-    };
+    return { success: false };
   }
+  if (!sent) throw new UserNotFoundError({ email });
+  return { success: true };
 }

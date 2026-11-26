@@ -28,9 +28,9 @@ export async function createUserService(
   if (email) {
     try {
       if (userData.password || userData.webAuthnPublicKeyCredentials) {
-        await sendVerificationEmailService.bind(this)(userId, email);
+        await sendVerificationEmailService.bind(this)(email);
       } else if (!skipPasswordEnrollment) {
-        await sendResetPasswordEmailService.bind(this)(userId, email, true);
+        await sendResetPasswordEmailService.bind(this)(email, true);
       }
     } catch {
       /**/

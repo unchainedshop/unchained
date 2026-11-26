@@ -7,6 +7,7 @@ const createModules = () => {
   const users = {
     createUser: mock.fn(async () => 'user-id'),
     findUserById: mock.fn(async () => user),
+    findUserByEmail: mock.fn(async () => user),
     updateHeartbeat: mock.fn(async (userId, lastLogin) => ({ ...user, lastLogin })),
     createResetToken: mock.fn(async (userId, address, isEnrollment) => ({
       action: isEnrollment ? 'enroll-account' : 'reset-password',
