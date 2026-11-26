@@ -433,7 +433,7 @@
   "female": "Female",
   "file": "File",
   "filer_options": "Filter options",
-  "files": "Files",
+  "files": "{count, plural, one {# file} other {# files}}",
   "filter": "Filter",
   "filter.options": "Options",
   "filter.sortKey": "Sort",

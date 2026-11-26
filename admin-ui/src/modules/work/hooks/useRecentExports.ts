@@ -63,8 +63,6 @@ const getActiveFilesAndCount = (
 
   const groupedData = workQueue
     .map((work): ExportGroup | null => {
-      const finishedTime = new Date(work.finished).getTime();
-
       const activeFiles = Object.entries(work.result?.files || {})
         .filter(([, file]) => {
           if (!file?.url) return false;
@@ -72,9 +70,9 @@ const getActiveFilesAndCount = (
           return file.expires > now;
         })
         .map(([key, file]) => ({
-          name: key.toUpperCase(),
+          name: key,
           url: file!.url,
-          expiresAt: formatTimestamp(finishedTime + file!.expires),
+          expiresAt: formatTimestamp(file!.expires),
         }));
 
       if (activeFiles.length === 0) return null;
@@ -88,12 +86,7 @@ const getActiveFilesAndCount = (
     })
     .filter((item): item is ExportGroup => item !== null);
 
-  const totalFiles = groupedData.reduce(
-    (acc, work) => acc + work.files.length,
-    0,
-  );
-
-  return { count: totalFiles, exports: groupedData };
+  return { count: groupedData.length, exports: groupedData };
 };
 
 interface UseRecentExportsParams {

@@ -1254,7 +1254,7 @@
     "defaultMessage": "Filter options"
   },
   "files": {
-    "defaultMessage": "Files"
+    "defaultMessage": "{count, plural, one {# file} other {# files}}"
   },
   "filter": {
     "defaultMessage": "Filter"

@@ -1109,7 +1109,7 @@
   "variation_options": "Variationsoptionen",
   "clear_filter": "Filter löschen",
   "exporting_message": "Ihre Exportdateien werden generiert. Dies kann einen Moment dauern…",
-  "files": "Dateien",
+  "files": "{count, plural, one {# Datei} other {# Dateien}}",
   "show_all_exports": "Alle Exporte anzeigen",
   "all_types": "Alle Typen",
   "bookmark_removed": "Lesezeichen entfernt",

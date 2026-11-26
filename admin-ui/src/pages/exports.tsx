@@ -12,10 +12,6 @@ import Button from '@/components/ui/Button';
 
 const RecentExports = () => {
   const { formatMessage } = useIntl();
-  const timeFormatOptions: Intl.DateTimeFormatOptions = {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  };
   const { formatDateTime } = useFormatDateTime();
   const router = useRouter();
   const { query, pathname } = router;
@@ -48,16 +44,19 @@ const RecentExports = () => {
           </span>
         </div>
         <div className="flex flex-col items-start text-left">
-          <span className="text-text-secondary">
-            {formatDateTime(batch.finished, timeFormatOptions)}
-          </span>
+          <span className="text-text-secondary">{batch.finished}</span>
           <span className="text-xs text-slate-400">
             {formatMessage({ id: 'exported', defaultMessage: 'Exported' })}
           </span>
         </div>
         <div className="bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400 px-3 py-1 rounded-full text-xs font-bold">
-          {batch.files.length}{' '}
-          {formatMessage({ id: 'files', defaultMessage: 'Files' })}
+          {formatMessage(
+            {
+              id: 'files',
+              defaultMessage: '{count, plural, one {# file} other {# files}}',
+            },
+            { count: batch.files.length },
+          )}
         </div>
       </div>
     ),
@@ -74,11 +73,11 @@ const RecentExports = () => {
         </Table.Row>
         {batch.files.map((file) => (
           <Table.Row key={file.url}>
-            <Table.Cell className="font-medium">
-              {file.name.replace(/([A-Z])/g, ' $1').trim()}
+            <Table.Cell className="font-medium capitalize">
+              {file.name.replace(/([A-Z])/g, ' $1')}
             </Table.Cell>
             <Table.Cell className="text-red-500 dark:text-red-400">
-              {formatDateTime(file.expiresAt, timeFormatOptions)}
+              {file.expiresAt}
             </Table.Cell>
             <Table.Cell>
               <Link
