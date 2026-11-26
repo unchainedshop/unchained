@@ -17,7 +17,7 @@ export async function validateOrderService(this: Modules, order: Order) {
     !orderDelivery ||
     !supportedDeliveryProviders.some(({ _id }) => _id === orderDelivery.deliveryProviderId)
   )
-    throw createServiceError('NoDeliveryProviderError', 'No delivery provider selected');
+    throw createServiceError('NoDeliveryProviderError', 'No supported delivery provider selected');
 
   const orderPayment =
     order.paymentId &&
@@ -27,7 +27,7 @@ export async function validateOrderService(this: Modules, order: Order) {
     !orderPayment ||
     !supportedPaymentProviders.some(({ _id }) => _id === orderPayment.paymentProviderId)
   )
-    throw createServiceError('NoPaymentProviderError', 'No payment provider selected');
+    throw createServiceError('NoPaymentProviderError', 'No supported payment provider selected');
 
   const orderPositions = await this.orders.positions.findOrderPositions({ orderId: order._id });
   if (orderPositions.length === 0) {
