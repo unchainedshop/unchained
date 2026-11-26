@@ -191,7 +191,7 @@ export const PostfinanceCheckout: IPaymentAdapter = {
         if (!order) throw new Error('No order in context, can only sign with order context');
 
         const total = await orderTotal(order, context.modules);
-        const isPaid = await orderIsPaid(total, transaction);
+        const isPaid = orderIsPaid(total, transaction);
         if (!isPaid) {
           logger.error(`Transaction #${transactionId}: Invalid state / Amount incorrect`);
           throw newError({

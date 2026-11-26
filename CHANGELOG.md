@@ -30,7 +30,7 @@
 - **Currency decimals are checked and fixed** (`@unchainedshop/core-currencies`, `@unchainedshop/api`): a new currency gets its ISO 4217 minor unit unless `decimals` is given, other codes like BTC must give it, `decimals` is an integer from 0 to 18, and updates can't change it. `createCurrency` and `updateCurrency` answer `CurrencyDecimalsError`, see MIGRATION.md.
 - **`getDecimals` is `currencyDecimals` in `@unchainedshop/utils`** (`@unchainedshop/core-products`): it still means 2 when unset and at most 9.
 - **`Currency.decimals` is the precision amounts are stored with** (`@unchainedshop/api`): 9 for a currency set to 18, also in the MCP localization tool and currencies resource.
-- **PostFinance Checkout `orderIsPaid` takes the order total** (`@unchainedshop/plugins`): `orderIsPaid(total, transaction)` with `{ currencyCode, amount, decimals }`, and `transactionIsPaid` requires the decimals, see MIGRATION.md.
+- **PostFinance Checkout `orderIsPaid` takes the order total** (`@unchainedshop/plugins`): `orderIsPaid(total, transaction)` with `{ currencyCode, amount, decimals }` answers synchronously, and `transactionIsPaid` is removed, see MIGRATION.md.
 - **The ticketing `buildSalesReportCsv(report, decimals)` and `toDecimalAmount(amount, decimals)` take the decimals** (`@unchainedshop/ticketing`): `currencyDigits` is removed, see MIGRATION.md.
 - **`services.filters.loadFilters` returns facets with count accessors** (`@unchainedshop/core`): `loadFilterOptions` takes `productIdSets` and `FilterDirector.filterFacets` is removed, see MIGRATION.md.
 
