@@ -66,7 +66,7 @@ export const TicketAccessKeyInvalidError = createError(
 
 export const InvalidTicketSaleRulesError = createError(
   'InvalidTicketSaleRulesError',
-  'Sale rules need dates for salesStart and salesEnd and a maxPerOrder of at least 0',
+  'Sale rules need a date or whole minutes before the start for salesStart and salesEnd and a maxPerOrder of at least 0',
 );
 
 export const TicketProductionNotFoundError = createError(

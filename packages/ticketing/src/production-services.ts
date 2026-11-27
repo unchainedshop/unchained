@@ -130,7 +130,12 @@ function normalizeDetails(input: TicketDetailsInput | null | undefined, cause: s
 
 function normalizeSaleRules(input?: UpdateTicketSaleRulesInput | null) {
   const saleRules = normalizeTicketSaleRulesInput(input);
-  if (!saleRules) throw fail('Invalid sale rules', 'INVALID_TICKET_SALE_RULES');
+  if (!saleRules) {
+    throw fail(
+      'Sale rules need a date or whole minutes before the start for salesStart and salesEnd and a maxPerOrder of at least 0',
+      'INVALID_TICKET_SALE_RULES',
+    );
+  }
   return saleRules;
 }
 

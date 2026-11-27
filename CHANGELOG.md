@@ -33,6 +33,7 @@
 - **PostFinance Checkout `orderIsPaid` takes the order total** (`@unchainedshop/plugins`): `orderIsPaid(total, transaction)` with `{ currencyCode, amount, decimals }` answers synchronously, and `transactionIsPaid` is removed, see MIGRATION.md.
 - **The ticketing `buildSalesReportCsv(report, decimals)` and `toDecimalAmount(amount, decimals)` take the decimals** (`@unchainedshop/ticketing`): `currencyDigits` is removed, see MIGRATION.md.
 - **`services.filters.loadFilters` returns facets with count accessors** (`@unchainedshop/core`): `loadFilterOptions` takes `productIdSets` and `FilterDirector.filterFacets` is removed, see MIGRATION.md.
+- **Ticket sale times are a date or minutes before the start** (`@unchainedshop/ticketing`): `TicketSaleRules.salesStart` and `salesEnd` and their inputs are `TicketSaleTime` (`{ at }` or `{ minutesBeforeStart }`, a `@oneOf` input) instead of `DateTime`, see MIGRATION.md.
 
 ### Improvements
 - **One cache layer** (`@unchainedshop/cache`): expiring caches stay in the memory of each instance and derived data lives in the cache adapter, in memory or in Redis with `setCacheAdapter(createRedisCache())`, which also drops changed values on all instances at once.
@@ -41,6 +42,7 @@
 - **API loaders only batch** (`@unchainedshop/api`, `@unchainedshop/ticketing`): DataLoaders pass `{ cache: false }`, which their object keys never hit anyway, and the ticketing plugin finds the production of a performance through `productProxiesLoader`, so a deleted production no longer resolves.
 - **Facet counting takes less than half the CPU** (`@unchainedshop/core`): a search narrows by the other selected filters once per filter key and counts the products in all sets instead of building a Set and an array for every filter and option; id lists are only built for filter adapters that override `aggregateProductIds`.
 - **Ticket category titles are batched** (`@unchainedshop/ticketing`): `TicketEvent.categoryTitle` loads the category variation and its texts through the API loaders like other GraphQL texts, so event lists no longer read them per event; a category without a text in the requested or system language shows its value.
+- **Ticket sales open and close relative to each date** (`@unchainedshop/ticketing`): a sale start or end can be minutes before the start of every date (negative: after it), resolved by `TicketEvent.salesStartsAt` and `salesEndsAt` and editable in the Admin UI.
 
 ### Fixed
 - **Exchange rate lookups no longer create indexes** (`@unchainedshop/core-products`): `getRate`, `getRateRange` and `updateRates` sent four `createIndex` commands to MongoDB on every call; the rates collection is now set up once when the products module starts.

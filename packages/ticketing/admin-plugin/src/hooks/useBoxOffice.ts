@@ -24,8 +24,6 @@ const BoxOfficeEventsQuery = gql`
           productionId
           available
           saleRules {
-            onSale
-            salesEnd
             maxPerOrder
           }
         }

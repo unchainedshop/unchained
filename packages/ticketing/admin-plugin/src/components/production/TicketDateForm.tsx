@@ -33,8 +33,12 @@ const fromFormValues = (values, columns: (string | null)[]): PerformanceEditForm
     doorsOpenMinutesBefore: text(values.doorsOpenMinutesBefore),
     saleRules: {
       onSale: values.onSale || 'inherit',
+      salesStartMode: values.salesStartMode,
       salesStart: text(values.salesStart),
+      salesStartMinutes: text(values.salesStartMinutes),
+      salesEndMode: values.salesEndMode,
       salesEnd: text(values.salesEnd),
+      salesEndMinutes: text(values.salesEndMinutes),
       maxPerOrder: text(values.maxPerOrder),
     },
     tickets: Object.fromEntries(

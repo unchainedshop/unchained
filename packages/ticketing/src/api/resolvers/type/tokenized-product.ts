@@ -10,7 +10,10 @@ import type { TicketingAPI } from '../../../index.ts';
 import {
   getDefaultTicketSaleRules,
   readTicketSaleRules,
+  resolveTicketSaleTime,
+  toTicketSaleTime,
   type TicketSaleRules,
+  type TicketSaleTime,
 } from '../../../sale-rules.ts';
 
 const toDate = (value: unknown) => {
@@ -20,10 +23,18 @@ const toDate = (value: unknown) => {
 };
 
 // The DateTime scalar cannot serialize unparsable dates, they are returned as null.
+const toSaleTimeOutput = (value?: TicketSaleTime | null) => {
+  const time = toTicketSaleTime(value);
+  if (!time) return null;
+  if ('minutesBeforeStart' in time) return { at: null, minutesBeforeStart: time.minutesBeforeStart };
+  const at = toDate(time.at);
+  return at && { at, minutesBeforeStart: null };
+};
+
 export const toSaleRulesOutput = ({ onSale, salesStart, salesEnd, maxPerOrder }: TicketSaleRules) => ({
   onSale: onSale ?? null,
-  salesStart: toDate(salesStart),
-  salesEnd: toDate(salesEnd),
+  salesStart: toSaleTimeOutput(salesStart),
+  salesEnd: toSaleTimeOutput(salesEnd),
   maxPerOrder: maxPerOrder ?? null,
 });
 
@@ -35,6 +46,9 @@ const getProduction = async (product: Product, context: Context) => {
     ) ?? null
   );
 };
+
+const eventSaleRules = (product: Product, context: Context) =>
+  getDefaultTicketSaleRules({ product, getProxy: () => getProduction(product, context) });
 
 export const TokenizedProduct = {
   // The ticketing values of the event are resolved from the product by the TicketEvent fields.
@@ -77,11 +91,13 @@ export const TicketEvent = {
     isTicketEventCancelled(product) ? toDate(product.meta?.cancelledDate) : null,
   ownSaleRules: (product: Product) => toSaleRulesOutput(readTicketSaleRules(product.meta)),
   async saleRules(product: Product, _params: never, context: Context) {
-    const rules = await getDefaultTicketSaleRules({
-      product,
-      getProxy: () => getProduction(product, context),
-    });
-    return toSaleRulesOutput(rules);
+    return toSaleRulesOutput(await eventSaleRules(product, context));
+  },
+  async salesStartsAt(product: Product, _params: never, context: Context) {
+    return toDate(resolveTicketSaleTime((await eventSaleRules(product, context)).salesStart, product));
+  },
+  async salesEndsAt(product: Product, _params: never, context: Context) {
+    return toDate(resolveTicketSaleTime((await eventSaleRules(product, context)).salesEnd, product));
   },
   overridden: (product: Product): string[] =>
     Array.isArray(product.meta?.overridden) ? product.meta.overridden : [],

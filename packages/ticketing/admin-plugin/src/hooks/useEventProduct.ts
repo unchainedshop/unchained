@@ -42,10 +42,18 @@ export const TicketEventDetailQuery = gql`
           durationMinutes
           doorsOpenMinutesBefore
           overridden
+          salesStartsAt
+          salesEndsAt
           ownSaleRules {
             onSale
-            salesStart
-            salesEnd
+            salesStart {
+              at
+              minutesBeforeStart
+            }
+            salesEnd {
+              at
+              minutesBeforeStart
+            }
             maxPerOrder
           }
         }
@@ -61,8 +69,14 @@ export const TicketEventDetailQuery = gql`
             ticketProduction {
               saleRules {
                 onSale
-                salesStart
-                salesEnd
+                salesStart {
+                  at
+                  minutesBeforeStart
+                }
+                salesEnd {
+                  at
+                  minutesBeforeStart
+                }
                 maxPerOrder
               }
             }

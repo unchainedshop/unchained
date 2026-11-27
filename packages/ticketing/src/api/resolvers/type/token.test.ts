@@ -138,7 +138,7 @@ test('ticket events expose their own and their effective sale rules and the over
   });
   assert.deepEqual(await TicketEvent.saleRules(event, {}, context), {
     onSale: true,
-    salesStart: new Date('2026-10-01T08:00:00.000Z'),
+    salesStart: { at: new Date('2026-10-01T08:00:00.000Z'), minutesBeforeStart: null },
     salesEnd: null,
     maxPerOrder: 2,
   });

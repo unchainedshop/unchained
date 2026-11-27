@@ -89,6 +89,7 @@ export {
   mergeTicketSaleRules,
   readTicketSaleRules,
   TICKET_SALE_RULE_KEYS,
+  type TicketSaleTime,
   type UpdateTicketSaleRulesInput,
 } from './sale-rules.ts';
 export { TICKET_PRODUCTION_TAG, isTicketProduction } from './production.ts';

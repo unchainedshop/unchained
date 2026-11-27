@@ -14,17 +14,18 @@ const shop = { locale: 'de' };
 test('the sale rules form keeps unset rules unset, inherit clears them', () => {
   const values = fromTicketSaleRules({
     onSale: false,
-    salesStart: '2026-10-01T08:00:00.000Z',
+    salesStart: { at: '2026-10-01T08:00:00.000Z', minutesBeforeStart: null },
     salesEnd: null,
     maxPerOrder: 4,
   });
   assert.equal(values.onSale, 'closed');
   assert.equal(values.maxPerOrder, '4');
+  assert.equal(values.salesEndMode, 'at');
   assert.equal(values.salesEnd, '');
   assert.deepEqual(toTicketSaleRulesInput(values), {
     input: {
       onSale: false,
-      salesStart: new Date(values.salesStart).toISOString(),
+      salesStart: { at: new Date(values.salesStart).toISOString() },
       salesEnd: null,
       maxPerOrder: 4,
     },
@@ -34,9 +35,32 @@ test('the sale rules form keeps unset rules unset, inherit clears them', () => {
     { input: { onSale: null, salesStart: null, salesEnd: null, maxPerOrder: null } },
   );
   assert.deepEqual(
-    toTicketSaleRulesInput({ onSale: 'open', salesStart: 'soon', salesEnd: '', maxPerOrder: '1.5' }),
-    { errors: ['salesStart', 'maxPerOrder'] },
+    toTicketSaleRulesInput({
+      onSale: 'open',
+      salesStart: 'soon',
+      salesEndMode: 'beforeStart',
+      salesEndMinutes: '1.5',
+      maxPerOrder: '1.5',
+    }),
+    { errors: ['salesStart', 'salesEndMinutes', 'maxPerOrder'] },
   );
+});
+
+test('a sale time relative to the start keeps its minutes, also after the start', () => {
+  const values = fromTicketSaleRules({
+    salesStart: { at: null, minutesBeforeStart: 43200 },
+    salesEnd: { at: null, minutesBeforeStart: -30 },
+  });
+  assert.equal(values.salesStartMode, 'beforeStart');
+  assert.equal(values.salesStartMinutes, '43200');
+  assert.equal(values.salesEndMinutes, '-30');
+  const result = toTicketSaleRulesInput(values);
+  assert.ok('input' in result);
+  assert.deepEqual(result.input.salesStart, { minutesBeforeStart: 43200 });
+  assert.deepEqual(result.input.salesEnd, { minutesBeforeStart: -30 });
+  assert.deepEqual(toTicketSaleRulesInput({ ...values, salesEndMinutes: '-2147483649' }), {
+    errors: ['salesEndMinutes'],
+  });
 });
 
 test('a new production is created from its title, subtitle, tags and location', () => {
@@ -75,7 +99,12 @@ test('the event form sends every detail and sale rule, blanks clear them', () =>
         location: null,
         durationMinutes: 150,
         doorsOpenMinutesBefore: null,
-        saleRules: { onSale: true, salesStart: null, salesEnd: null, maxPerOrder: 6 },
+        saleRules: {
+          onSale: true,
+          salesStart: null,
+          salesEnd: null,
+          maxPerOrder: 6,
+        },
       },
     },
   );
@@ -127,7 +156,6 @@ test('a performance form shows its own values; blank details are taken from the 
   assert.deepEqual(toTicketPerformanceInput(changed, values), {
     input: {
       location: null,
-      saleRules: { onSale: null, salesStart: null, salesEnd: null, maxPerOrder: 2 },
       tickets: [{ category: 'reduced', supply: 10 }],
     },
   });
@@ -135,7 +163,11 @@ test('a performance form shows its own values; blank details are taken from the 
   const moved = { ...values, startsAt: '2026-11-03T20:00' };
   const movedResult = toTicketPerformanceInput(moved, values);
   assert.ok('input' in movedResult);
-  assert.equal(movedResult.input.startsAt, new Date('2026-11-03T20:00').toISOString());
+  assert.deepEqual(movedResult.input, { startsAt: new Date('2026-11-03T20:00').toISOString() });
+  assert.deepEqual(
+    toTicketPerformanceInput({ ...values, saleRules: { ...values.saleRules, maxPerOrder: '' } }, values),
+    { input: { saleRules: { maxPerOrder: null } } },
+  );
 });
 
 test('a new performance sends its start and the values that differ from the categories', () => {
@@ -144,7 +176,12 @@ test('a new performance sends its start and the values that differ from the cate
   assert.deepEqual(toTicketPerformanceInput(values, null), {
     input: {
       startsAt: new Date('2026-12-01T19:00').toISOString(),
-      saleRules: { onSale: null, salesStart: null, salesEnd: null, maxPerOrder: null },
+      saleRules: {
+        onSale: null,
+        salesStart: null,
+        salesEnd: null,
+        maxPerOrder: null,
+      },
     },
   });
   assert.deepEqual(toTicketPerformanceInput({ ...values, startsAt: '' }, null), {

@@ -8,7 +8,7 @@ import { ProductType, type Product } from '@unchainedshop/core-products';
 import { createLogger } from '@unchainedshop/logger';
 import type { TicketingModule } from './module.ts';
 import { isTicketEventCancelled } from './event-details.ts';
-import { getDefaultTicketSaleRules, type TicketSaleRules } from './sale-rules.ts';
+import { getDefaultTicketSaleRules, resolveTicketSaleTime, type TicketSaleRules } from './sale-rules.ts';
 import {
   TicketEventCancelledError,
   TicketNotOnSaleError,
@@ -54,8 +54,6 @@ export interface TicketOrderPositionValidatorOptions {
       ) => TicketSaleRules | null | undefined | Promise<TicketSaleRules | null | undefined>);
 }
 
-const toDate = (value: Date | string) => (value instanceof Date ? value : new Date(value));
-
 const isSet = <T>(value: T | null | undefined): value is T => value !== undefined && value !== null;
 
 async function checkSaleRules(
@@ -67,15 +65,14 @@ async function checkSaleRules(
   if (rules.onSale === false) throw new TicketNotOnSaleError({ productId });
 
   const now = Date.now();
-  for (const [bound, value] of [
-    ['salesStart', rules.salesStart],
-    ['salesEnd', rules.salesEnd],
-  ] as const) {
-    if (!isSet(value) || value === '') continue;
-    const date = toDate(value);
+  for (const bound of ['salesStart', 'salesEnd'] as const) {
+    const date = resolveTicketSaleTime(rules[bound], product);
+    if (!date) continue;
     if (Number.isNaN(date.getTime())) {
       // Selling early by mistake is worse than not selling: an unreadable date closes the sale.
-      logger.warn(`Ticket sale rule ${bound} of product ${productId} is not a date`, { value });
+      logger.warn(`Ticket sale rule ${bound} of product ${productId} is not a date`, {
+        value: rules[bound],
+      });
       throw new TicketNotOnSaleError({ productId });
     }
     if (bound === 'salesStart' && now < date.getTime()) {

@@ -190,9 +190,15 @@ export default [
     """
     input TicketSaleRulesInput {
       onSale: Boolean
-      salesStart: DateTime
-      salesEnd: DateTime
+      salesStart: TicketSaleTimeInput
+      salesEnd: TicketSaleTimeInput
       maxPerOrder: Int
+    }
+
+    "A moment of the sale: a date, or minutes before the start of the event (negative: after it)"
+    input TicketSaleTimeInput @oneOf {
+      at: DateTime
+      minutesBeforeStart: Int
     }
 
     input UpdateTicketEventInput {
@@ -231,6 +237,10 @@ export default [
       cancelledDate: DateTime
       "The sale rules that apply: the rules of this product completed by those of its production"
       saleRules: TicketSaleRules!
+      "When the sale opens under the sale rules that apply, null when not restricted"
+      salesStartsAt: DateTime
+      "When the sale closes under the sale rules that apply, null when not restricted"
+      salesEndsAt: DateTime
       "The sale rules stored on this product"
       ownSaleRules: TicketSaleRules!
       "Details of a performance that are not taken over from its production"
@@ -306,10 +316,16 @@ export default [
     type TicketSaleRules {
       "false closes the sale"
       onSale: Boolean
-      salesStart: DateTime
-      salesEnd: DateTime
+      salesStart: TicketSaleTime
+      salesEnd: TicketSaleTime
       "The most tickets of this product one order may contain"
       maxPerOrder: Int
+    }
+
+    "A date, or minutes before the start of the event (negative: after it)"
+    type TicketSaleTime {
+      at: DateTime
+      minutesBeforeStart: Int
     }
 
     input TicketPriceInput {
