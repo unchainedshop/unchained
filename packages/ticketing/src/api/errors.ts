@@ -5,11 +5,6 @@ export const TokenAlreadyRedeemedError = createError(
   'Cannot cancel a redeemed ticket',
 );
 
-export const TicketingModuleNotFoundError = createError(
-  'TicketingModuleNotFoundError',
-  'Ticketing module (passes) is not available, please configure @unchainedshop/ticketing',
-);
-
 // Buying tickets (validateTicketOrderPosition). Cart mutations return the code in
 // extensions.code, checkoutCart as OrderCheckoutError detailCode.
 

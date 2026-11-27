@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setupDatabase, createLoggedInGraphqlFetch } from './helpers.js';
 import { ADMIN_TOKEN, USER_TOKEN } from './seeds/users.js';
-import seedTicketing, { ORGANIZER_A_MANAGER_TOKEN, buyTickets } from './seeds/ticketing.js';
+import seedTicketing, {
+  ORGANIZER_A_MANAGER_TOKEN,
+  buyTickets,
+  prepareTicketCart,
+} from './seeds/ticketing.js';
+import { ticketProtection } from './setup.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -186,6 +191,36 @@ test.describe('Ticketing: exchanging tickets between dates', () => {
     assert.equal(await statusOf(ticket._id), 'VALID');
     assert.equal(await availableOf(dateA), 2);
     assert.equal(await availableOf(dateB), 0);
+  });
+
+  test('two protected vacancies survive competing checkout and exchange', async (t) => {
+    assert.equal(await availableOf(dateA), 2);
+    const orderId = await prepareTicketCart(userFetch, {
+      orderNumber: 'claim-seat',
+      positions: [{ productId: dateA, quantity: 1 }],
+    });
+    const checkout = () =>
+      userFetch({
+        query: 'mutation C($id: ID!) { checkoutCart(orderId: $id) { status } }',
+        variables: { id: orderId },
+      });
+    ticketProtection.set(dateA, () => 2);
+    t.after(() => ticketProtection.delete(dateA));
+    assert.equal(await availableOf(dateA), 0);
+    const [purchase, exchange] = await Promise.all([
+      checkout(),
+      adminFetch({ query: EXCHANGE, variables: { tokenIds: [moved[0]._id], productId: dateA } }),
+    ]);
+    assert.equal(purchase.errors?.[0]?.extensions?.detailCode, 'TicketSoldOutError');
+    assert.equal(exchange.errors?.[0]?.extensions?.code, 'TicketSoldOutError');
+    ticketProtection.set(dateA, (candidate) => (candidate === orderId ? 1 : 2));
+    const assigned = await checkout();
+    assert.ifError(assigned.errors?.[0]);
+    assert.equal(assigned.data.checkoutCart.status, 'CONFIRMED');
+    ticketProtection.set(dateA, () => 1);
+    assert.equal(await availableOf(dateA), 0);
+    ticketProtection.delete(dateA);
+    assert.equal(await availableOf(dateA), 1);
   });
 
   test('an organizer cannot exchange tickets of another organizer', async () => {

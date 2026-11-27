@@ -43,6 +43,7 @@
 - **Facet counting takes less than half the CPU** (`@unchainedshop/core`): a search narrows by the other selected filters once per filter key and counts the products in all sets instead of building a Set and an array for every filter and option; id lists are only built for filter adapters that override `aggregateProductIds`.
 - **Ticket category titles are batched** (`@unchainedshop/ticketing`): `TicketEvent.categoryTitle` loads the category variation and its texts through the API loaders like other GraphQL texts, so event lists no longer read them per event; a category without a text in the requested or system language shows its value.
 - **Ticket sales open and close relative to each date** (`@unchainedshop/ticketing`): a sale start or end can be minutes before the start of every date (negative: after it), resolved by `TicketEvent.salesStartsAt` and `salesEndsAt` and editable in the Admin UI.
+- **Ticketing withholds protected seats** (`@unchainedshop/ticketing`): `createTicketingPlugin({ getProtectedQuantity })` subtracts the outstanding claims of a waitlist from availability, checkout and exchanges.
 
 ### Fixed
 - **Exchange rate lookups no longer create indexes** (`@unchainedshop/core-products`): `getRate`, `getRateRange` and `updateRates` sent four `createIndex` commands to MongoDB on every call; the rates collection is now set up once when the products module starts.

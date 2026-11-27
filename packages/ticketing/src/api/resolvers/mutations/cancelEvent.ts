@@ -1,17 +1,17 @@
-import type { Context, GraphQLResolveInfo } from '@unchainedshop/api';
+import type { GraphQLResolveInfo } from '@unchainedshop/api';
+import type { TicketingContext } from '../../../index.ts';
 import { log } from '@unchainedshop/logger';
 import { ProductStatus } from '@unchainedshop/core-products';
 import { InvalidIdError, ProductNotFoundError, ProductWrongStatusError } from '@unchainedshop/api';
-import { TicketingModuleNotFoundError } from '../../errors.ts';
 import { assertTicketEventInScope } from '../../roles.ts';
 
 export default async function cancelEvent(
   root: never,
   { productId, generateDiscount }: { productId: string; generateDiscount?: boolean },
-  context: Context,
+  context: TicketingContext,
   info: GraphQLResolveInfo,
 ) {
-  const { modules, services, userId, countryCode, currencyCode } = context;
+  const { modules, userId, countryCode, currencyCode } = context;
   log(`mutation cancelEvent ${productId}`, { userId });
 
   if (!productId) throw new InvalidIdError({ productId });
@@ -26,17 +26,7 @@ export default async function cancelEvent(
     throw new ProductWrongStatusError({ productId });
   }
 
-  const passes = (modules as unknown as Record<string, unknown>).passes as any;
-  if (!passes?.cancelTicket) {
-    throw new TicketingModuleNotFoundError({});
-  }
-
-  const ticketingServices = (services as unknown as any).ticketing;
-  if (!ticketingServices?.cancelTicketsForProduct) {
-    throw new TicketingModuleNotFoundError({});
-  }
-
-  const result = await ticketingServices.cancelTicketsForProduct(productId, {
+  const result = await context.services.ticketing.cancelTicketsForProduct(productId, {
     generateDiscount,
     countryCode,
     currencyCode,

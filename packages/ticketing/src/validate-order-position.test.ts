@@ -43,9 +43,9 @@ function createAPI({
       },
       passes: passes
         ? {
-            countReservedTickets: async (params: any) => {
-              calls.reserved.push(params);
-              return reserved;
+            countAvailableTickets: async (product: any, orderId: string) => {
+              calls.reserved.push({ productId: product._id, excludeOrderId: orderId });
+              return Math.max(0, product.tokenization.supply - reserved);
             },
           }
         : undefined,
@@ -162,14 +162,6 @@ test('reducing the quantity is never blocked by the supply or the sale rules', a
   const validate = createTicketOrderPositionValidator({ getSaleRules });
   const { api } = createAPI({ reserved: 20, positions: [{ productId: 'event', quantity: 3 }] });
   await validate({ order, product: ticketProduct(), quantityDiff: -1 }, api);
-});
-
-test('without the passes module the supply cannot be checked', async () => {
-  const { api } = createAPI({ passes: false });
-  await assert.rejects(
-    validateTicketOrderPosition({ order, product: ticketProduct(), quantityDiff: 1 }, api),
-    errorCode('TicketingModuleNotFoundError'),
-  );
 });
 
 test('sale rules close, open and limit the sale of an event', async () => {

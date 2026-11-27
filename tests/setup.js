@@ -148,7 +148,11 @@ export async function initializeTestPlatform() {
 
   // Ticketing without renderers (the ticketing tests register stub renderers themselves). The
   // ticket issuer only issues tickets where a test seeds its VIRTUAL provider (tests/seeds/ticketing.js).
-  pluginRegistry.register(createTicketingPlugin());
+  pluginRegistry.register(
+    createTicketingPlugin({
+      getProtectedQuantity: ({ productId, orderId }) => ticketProtection.get(productId)?.(orderId) ?? 0,
+    }),
+  );
   pluginRegistry.register(BoxOfficePlugin);
   pluginRegistry.register(
     createTicketWarehousingPlugin({
@@ -303,6 +307,8 @@ export async function shutdownTestPlatform() {
   }
   serverPort = null;
 }
+
+export const ticketProtection = new Map();
 
 export function getTestPlatform() {
   if (!platform) {

@@ -244,9 +244,9 @@ async function exchangeTickets(
     if (token.invalidatedDate || isTicketCancelled(token)) throw alreadyRedeemed(token._id);
     toMove.push(token);
   }
-  const supply = target.tokenization?.supply;
   const seats = [...toMove, ...toReplace].reduce((sum, { quantity }) => sum + quantity, 0);
-  if (supply && supply > 0 && (await passes.countReservedTickets({ productId })) + seats > supply) {
+  const available = seats ? await passes.countAvailableTickets(target) : null;
+  if (available !== null && seats > available) {
     throw new Error(`Not enough tickets left for event ${productId}`, { cause: 'TICKET_SOLD_OUT' });
   }
 

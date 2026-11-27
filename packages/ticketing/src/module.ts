@@ -25,6 +25,8 @@ const logger = createLogger('unchained:apple-wallet-webservice');
 
 export interface TicketingOptions {
   discountCode?: DiscountCodeHandlers;
+  /** Seats withheld from this request. Coordinate claim changes with orders.lockSupply. */
+  getProtectedQuantity?: (input: { productId: string; orderId?: string }) => number | Promise<number>;
 }
 
 /** The last ticket serial handed out per product. */
@@ -46,6 +48,7 @@ const isAppleWalletPassOutdated = (rawData: TokenSurrogate | undefined, token: T
 
 const configurePasses = async ({ db, options }: ModuleInput<TicketingOptions>) => {
   const discountCodeHandlers = options?.discountCode || createDefaultDiscountCodeHandlers();
+  const getProtectedQuantity = options?.getProtectedQuantity ?? (() => 0);
   const MediaObjects = await MediaObjectsCollection(db);
   const TokenSurrogates = await TokenSurrogateCollection(db);
   const Orders = await OrdersCollection(db);
@@ -377,11 +380,19 @@ const configurePasses = async ({ db, options }: ModuleInput<TicketingOptions>) =
   };
 
   /** Tickets that can still be bought, counted as checkout does: null without a capacity. */
-  const countAvailableTickets = async (product: Product): Promise<number | null> => {
+  const countAvailableTickets = async (product: Product, orderId?: string): Promise<number | null> => {
     if (isTicketEventCancelled(product)) return 0;
     const supply = product.tokenization?.supply;
     if (!supply || !(supply > 0)) return null;
-    return Math.max(0, supply - (await countReservedTickets({ productId: product._id })));
+    const productId = product._id;
+    const [reserved, protectedQuantity] = await Promise.all([
+      countReservedTickets({ productId, excludeOrderId: orderId }),
+      getProtectedQuantity({ productId, orderId }),
+    ]);
+    if (!Number.isSafeInteger(protectedQuantity) || protectedQuantity < 0) {
+      throw new Error('getProtectedQuantity must return a non-negative integer');
+    }
+    return Math.max(0, supply - reserved - protectedQuantity);
   };
 
   const findHighestTicketSerial = async (productId: string): Promise<number | null> => {

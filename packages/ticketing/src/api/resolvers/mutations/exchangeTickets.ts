@@ -1,11 +1,11 @@
-import type { Context, GraphQLResolveInfo } from '@unchainedshop/api';
+import type { GraphQLResolveInfo } from '@unchainedshop/api';
 import { InvalidIdError, ProductNotFoundError, TokenNotFoundError } from '@unchainedshop/api';
+import type { TicketingContext } from '../../../index.ts';
 import { log } from '@unchainedshop/logger';
 import {
   TicketExchangeInvalidError,
   TicketProductionLockedError,
   TicketSoldOutError,
-  TicketingModuleNotFoundError,
   TokenAlreadyRedeemedError,
 } from '../../errors.ts';
 import { assertTicketEventInScope, hasTicketEventScope } from '../../roles.ts';
@@ -21,10 +21,10 @@ const EXCHANGE_ERRORS = {
 export default async function exchangeTickets(
   _root: never,
   { tokenIds, productId }: { tokenIds: string[]; productId: string },
-  context: Context,
+  context: TicketingContext,
   info: GraphQLResolveInfo,
 ) {
-  const { modules, services, userId } = context;
+  const { modules, userId } = context;
   log(`mutation exchangeTickets ${productId}`, { userId, tokenIds });
 
   if (!productId || !tokenIds?.length) throw new InvalidIdError({ productId, tokenIds });
@@ -41,11 +41,8 @@ export default async function exchangeTickets(
     }
   }
 
-  const ticketing = (services as unknown as any).ticketing;
-  if (!ticketing?.exchangeTickets) throw new TicketingModuleNotFoundError({});
-
   try {
-    return await ticketing.exchangeTickets({ tokenIds, productId });
+    return await context.services.ticketing.exchangeTickets({ tokenIds, productId });
   } catch (error) {
     const ErrorClass = EXCHANGE_ERRORS[(error as Error)?.cause as keyof typeof EXCHANGE_ERRORS];
     if (ErrorClass) throw new ErrorClass({ productId, tokenIds, message: (error as Error).message });
