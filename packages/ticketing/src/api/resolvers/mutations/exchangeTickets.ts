@@ -5,7 +5,6 @@ import {
   TicketExchangeInvalidError,
   TicketProductionLockedError,
   TicketSoldOutError,
-  TicketingModuleNotFoundError,
   TokenAlreadyRedeemedError,
 } from '../../errors.ts';
 import { assertTicketEventInScope, hasTicketEventScope } from '../../roles.ts';
@@ -42,7 +41,6 @@ export default async function exchangeTickets(
   }
 
   const ticketing = (services as unknown as any).ticketing;
-  if (!ticketing?.exchangeTickets) throw new TicketingModuleNotFoundError({});
 
   try {
     return await ticketing.exchangeTickets({ tokenIds, productId });

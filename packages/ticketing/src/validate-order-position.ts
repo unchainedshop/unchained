@@ -16,7 +16,6 @@ import {
   TicketSaleEndedError,
   TicketSaleNotStartedError,
   TicketSoldOutError,
-  TicketingModuleNotFoundError,
 } from './api/errors.ts';
 
 const logger = createLogger('unchained:ticketing');
@@ -145,8 +144,6 @@ export function createTicketOrderPositionValidator(
 
     const supply = product.tokenization?.supply;
     if (!supply || !(supply > 0)) return;
-    if (!modules.passes?.countAvailableTickets) throw new TicketingModuleNotFoundError({});
-
     const [available, inOrder] = await Promise.all([
       modules.passes.countAvailableTickets(product, order._id),
       getQuantityInOrder(),

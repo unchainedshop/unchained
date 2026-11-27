@@ -164,14 +164,6 @@ test('reducing the quantity is never blocked by the supply or the sale rules', a
   await validate({ order, product: ticketProduct(), quantityDiff: -1 }, api);
 });
 
-test('without the passes module the supply cannot be checked', async () => {
-  const { api } = createAPI({ passes: false });
-  await assert.rejects(
-    validateTicketOrderPosition({ order, product: ticketProduct(), quantityDiff: 1 }, api),
-    errorCode('TicketingModuleNotFoundError'),
-  );
-});
-
 test('sale rules close, open and limit the sale of an event', async () => {
   const hour = 3_600_000;
   const product = ticketProduct();

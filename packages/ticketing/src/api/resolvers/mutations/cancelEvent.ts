@@ -2,7 +2,6 @@ import type { Context, GraphQLResolveInfo } from '@unchainedshop/api';
 import { log } from '@unchainedshop/logger';
 import { ProductStatus } from '@unchainedshop/core-products';
 import { InvalidIdError, ProductNotFoundError, ProductWrongStatusError } from '@unchainedshop/api';
-import { TicketingModuleNotFoundError } from '../../errors.ts';
 import { assertTicketEventInScope } from '../../roles.ts';
 
 export default async function cancelEvent(
@@ -26,16 +25,7 @@ export default async function cancelEvent(
     throw new ProductWrongStatusError({ productId });
   }
 
-  const passes = (modules as unknown as Record<string, unknown>).passes as any;
-  if (!passes?.cancelTicket) {
-    throw new TicketingModuleNotFoundError({});
-  }
-
   const ticketingServices = (services as unknown as any).ticketing;
-  if (!ticketingServices?.cancelTicketsForProduct) {
-    throw new TicketingModuleNotFoundError({});
-  }
-
   const result = await ticketingServices.cancelTicketsForProduct(productId, {
     generateDiscount,
     countryCode,

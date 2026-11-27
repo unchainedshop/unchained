@@ -1,7 +1,7 @@
 import type { Context, GraphQLResolveInfo } from '@unchainedshop/api';
 import { log } from '@unchainedshop/logger';
 import { InvalidIdError, TokenNotFoundError } from '@unchainedshop/api';
-import { TicketingModuleNotFoundError, TokenAlreadyRedeemedError } from '../../errors.ts';
+import { TokenAlreadyRedeemedError } from '../../errors.ts';
 import { assertTicketEventInScope, hasTicketEventScope } from '../../roles.ts';
 
 export default async function cancelTicket(
@@ -32,15 +32,7 @@ export default async function cancelTicket(
     throw new TokenAlreadyRedeemedError({ tokenId });
   }
 
-  const passes = (modules as unknown as Record<string, unknown>).passes as any;
-  if (!passes?.cancelTicket) {
-    throw new TicketingModuleNotFoundError({});
-  }
-
   const ticketingServices = (services as unknown as any).ticketing;
-  if (!ticketingServices?.cancelTicketWithDiscount) {
-    throw new TicketingModuleNotFoundError({});
-  }
 
   // The check above read the ticket earlier; the service refuses a ticket that a scan redeems in
   // the meantime, so it is never both admitted and reimbursed.
