@@ -3,7 +3,7 @@ export default [
     extend type Query {
       """
       List ticket productions (configurable products tagged ticket-production). Requires
-      manageProducts; an organizer scope narrows the list for everyone but administrators.
+      viewTicketProductions on each returned production.
       """
       ticketProductions(
         queryString: String
@@ -126,7 +126,8 @@ export default [
 
       """
       Change the performance starting at startsAt: its start (reschedule), details and sale rules
-      (null takes the production value back) and the supply and price per ticket category
+      (null takes the production value back) and the supply and price per ticket category.
+      Requires updateTicketPerformance.
       """
       updateTicketPerformance(
         productionId: ID!
@@ -137,10 +138,10 @@ export default [
       "Remove a performance without tickets from its production; cancel it otherwise"
       removeTicketPerformance(productionId: ID!, startsAt: DateTime!): Product!
 
-      "Publish a production with all its performances"
+      "Publish a production with all its performances. Requires publishTicketProduction."
       publishTicketProduction(productionId: ID!): Product!
 
-      "Take a production with all its performances back to draft"
+      "Take a production with all its performances back to draft. Requires unpublishTicketProduction."
       unpublishTicketProduction(productionId: ID!): Product!
 
       """

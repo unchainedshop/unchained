@@ -63,6 +63,21 @@ const allowed = (context: any, action: string, args: any[] = []) =>
 const canViewPrivateInfos = (context: any, userId: string) =>
   acl.checkAction(context, 'viewUserPrivateInfos', [{ _id: userId }, {}]);
 
+test('production actions exist; a manageProducts manager keeps them through the compatibility rule', async () => {
+  const manager = createContext({ _id: 'manager', roles: ['manager'] });
+  for (const action of [
+    'viewTicketProductions',
+    'updateTicketPerformance',
+    'publishTicketProduction',
+    'unpublishTicketProduction',
+  ]) {
+    assert.equal(await allowed(manager, action), true, action);
+  }
+  const operator = createContext({ _id: 'operator', roles: ['ticketing'] });
+  assert.equal(await allowed(operator, 'updateTicketPerformance'), false);
+  assert.equal(await allowed(operator, 'publishTicketProduction'), false);
+});
+
 test('scanners see active events and ticket holders but no private user data, and cannot export, cancel or reimburse', async () => {
   const context = createContext({ _id: 'operator', roles: ['ticketing'] });
   const advertised = await listPermissions(['ticketing', '__all__', '__loggedIn__'], permissions.roles);

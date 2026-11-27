@@ -44,7 +44,10 @@ const TicketDatesTab = ({ production }: { production: any }) => {
   const [editing, setEditing] = useState<string | null>(null);
   const { columns, rows } = buildPerformanceGrid(production);
   const canManage = hasRole('manageProducts');
+  const canEdit = hasRole('updateTicketPerformance') || canManage;
   const canCancel = hasRole('cancelTicket');
+  const editingRow = rows.find(({ startsAt }) => startsAt === editing);
+  const showDateForm = editing === 'new' ? canManage : canEdit && Boolean(editingRow);
   const categoryName = (code: string | null) =>
     production.ticketProduction.categories?.find((category) => category.code === code)?.option?.texts
       ?.title || code;
@@ -193,7 +196,7 @@ const TicketDatesTab = ({ production }: { production: any }) => {
                   </Table.Cell>
                   <Table.Cell>
                     <div className="flex justify-end gap-2">
-                      {canManage && (
+                      {canEdit && (
                         <Button
                           variant="secondary"
                           size="sm"
@@ -230,21 +233,22 @@ const TicketDatesTab = ({ production }: { production: any }) => {
       ) : (
         <NoData message={formatMessage({ id: 'performances_noun', defaultMessage: 'dates' })} />
       )}
-      {canManage &&
-        (editing ? (
-          <TicketDateForm
-            key={editing}
-            production={production}
-            row={editing === 'new' ? null : rows.find(({ startsAt }) => startsAt === editing) || null}
-            columns={columns}
-            onDone={() => setEditing(null)}
-          />
-        ) : (
+      {showDateForm ? (
+        <TicketDateForm
+          key={editing}
+          production={production}
+          row={editingRow ?? null}
+          columns={columns}
+          onDone={() => setEditing(null)}
+        />
+      ) : (
+        canManage && (
           <Button
             text={formatMessage({ id: 'performance_add', defaultMessage: 'Add date' })}
             onClick={() => setEditing('new')}
           />
-        ))}
+        )
+      )}
     </div>
   );
 };
