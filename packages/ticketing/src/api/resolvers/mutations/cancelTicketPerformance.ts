@@ -1,10 +1,10 @@
-import type { Context, GraphQLResolveInfo } from '@unchainedshop/api';
+import type { GraphQLResolveInfo } from '@unchainedshop/api';
+import type { TicketingContext } from '../../../index.ts';
 import { InvalidIdError } from '@unchainedshop/api';
 import { log } from '@unchainedshop/logger';
 import { isTicketProduction } from '../../../production.ts';
 import { findTicketPerformance } from '../../../production-services.ts';
 import { TicketProductionNotFoundError, withTicketProductionErrors } from '../../errors.ts';
-import { getProductionServices } from '../../production-access.ts';
 import { assertTicketEventInScope } from '../../roles.ts';
 
 /** Cancels the tickets of one performance in all categories, like cancelEvent per product. */
@@ -15,13 +15,13 @@ export default async function cancelTicketPerformance(
     startsAt,
     generateDiscount,
   }: { productionId: string; startsAt: Date; generateDiscount?: boolean },
-  context: Context,
+  context: TicketingContext,
   info: GraphQLResolveInfo,
 ) {
   const { modules, userId, countryCode, currencyCode } = context;
   log(`mutation cancelTicketPerformance ${productionId}`, { userId });
   if (!productionId) throw new InvalidIdError({ productionId });
-  const services = getProductionServices(context);
+  const services = context.services.ticketing;
   const production = await modules.products.findProduct({ productId: productionId });
   if (!isTicketProduction(production)) throw new TicketProductionNotFoundError({ productionId });
   // A role granted cancelTicket stays within its organizer scope.

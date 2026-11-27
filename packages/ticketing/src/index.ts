@@ -1,3 +1,4 @@
+import type { Context } from '@unchainedshop/api';
 import { type UnchainedCore } from '@unchainedshop/core';
 import ticketingModules, { type TicketingModule, type TicketingOptions } from './module.ts';
 import ticketingServices, { type TicketingServices } from './services.ts';
@@ -19,6 +20,8 @@ export type TicketingAPI = UnchainedCore & {
   modules: TicketingModule;
   services: TicketingServices;
 };
+
+export type TicketingContext = Context & TicketingAPI;
 
 export type {
   TicketingModule,

@@ -1,7 +1,6 @@
 import type { Context, GraphQLResolveInfo } from '@unchainedshop/api';
 import { InvalidIdError } from '@unchainedshop/api';
 import { isTicketProduction } from '../production.ts';
-import type { TicketingServices } from '../services.ts';
 import { TicketProductionNotFoundError } from './errors.ts';
 import { assertTicketEventInScope } from './roles.ts';
 
@@ -16,8 +15,4 @@ export async function findTicketProductionInScope(
   if (!isTicketProduction(production)) throw new TicketProductionNotFoundError({ productionId });
   await assertTicketEventInScope(production, context, 'manageProducts', info);
   return production!;
-}
-
-export function getProductionServices(context: Context): TicketingServices['ticketing'] {
-  return (context.services as unknown as Partial<TicketingServices>).ticketing!;
 }
