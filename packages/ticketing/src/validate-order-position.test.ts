@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createTicketOrderPositionValidator,
   validateTicketOrderPosition,
+  type TicketSaleRules,
 } from './validate-order-position.ts';
 
 const order = { _id: 'cart', status: null } as any;
@@ -54,6 +55,33 @@ function createAPI({
 }
 
 const errorCode = (code: string) => (error: any) => error?.extensions?.code === code;
+
+test('relative deadlines follow rescheduling and close checkout at the exact cutoff', async (t) => {
+  const now = Date.parse('2026-10-20T12:00:00Z');
+  t.mock.method(Date, 'now', () => now);
+  const week = 7 * 24 * 60;
+  const product = ticketProduct({ meta: { slot: new Date(now + week * 60_000) } });
+  const proxy = {
+    tags: ['ticket-production'],
+    meta: { saleRules: { salesEnd: { minutesBeforeStart: week } } },
+  };
+  const { api } = createAPI({ proxy });
+  const checkout = () => validateTicketOrderPosition({ order, product, quantityDiff: 0 }, api);
+  await assert.rejects(checkout(), errorCode('TicketSaleEndedError'));
+  product.meta.slot = new Date(product.meta.slot.getTime() + 1);
+  await checkout();
+  product.meta.saleRules = { salesEnd: new Date(now) };
+  await assert.rejects(checkout(), errorCode('TicketSaleEndedError'));
+  product.meta.saleRules.salesEnd = null;
+  await checkout();
+
+  // A presale that opens relative to the start, and a sale that runs past it
+  product.meta.saleRules = { salesStart: { minutesBeforeStart: week - 1 } };
+  await assert.rejects(checkout(), errorCode('TicketSaleNotStartedError'));
+  product.meta.slot = new Date(now - 30 * 60_000);
+  product.meta.saleRules = { salesEnd: { minutesBeforeStart: -60 } };
+  await checkout();
+});
 
 test('products that are not tickets only get the default check', async () => {
   const { api, calls } = createAPI();
@@ -147,7 +175,7 @@ test('without the passes module the supply cannot be checked', async () => {
 test('sale rules close, open and limit the sale of an event', async () => {
   const hour = 3_600_000;
   const product = ticketProduct();
-  const cases: [Record<string, any> | null | undefined, number, string | null][] = [
+  const cases: [TicketSaleRules | null | undefined, number, string | null][] = [
     [null, 1, null],
     [undefined, 1, null],
     [{}, 1, null],
@@ -165,11 +193,23 @@ test('sale rules close, open and limit the sale of an event', async () => {
   ];
   for (const [rules, quantityDiff, expectedCode] of cases) {
     const { api } = createAPI({ positions: [{ productId: 'event', quantity: 3 }] });
-    const validate = createTicketOrderPositionValidator({ getSaleRules: () => rules as any });
+    const validate = createTicketOrderPositionValidator({ getSaleRules: () => rules });
     const validation = validate({ order, product, quantityDiff }, api);
     const label = JSON.stringify({ rules, quantityDiff });
     if (expectedCode) await assert.rejects(validation, errorCode(expectedCode), label);
     else await assert.doesNotReject(validation, label);
+  }
+});
+
+test('a malformed stored date override closes the sale instead of falling back to production rules', async () => {
+  const proxy = { tags: ['ticket-production'], meta: { saleRules: { onSale: true } } };
+  const { api } = createAPI({ proxy });
+  for (const salesEnd of [{}, { at: new Date(), minutesBeforeStart: 60 }]) {
+    const product = ticketProduct({ meta: { saleRules: { salesEnd } } });
+    await assert.rejects(
+      validateTicketOrderPosition({ order, product, quantityDiff: 1 }, api),
+      errorCode('TicketNotOnSaleError'),
+    );
   }
 });
 

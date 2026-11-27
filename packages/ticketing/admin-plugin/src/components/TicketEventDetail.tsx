@@ -204,6 +204,16 @@ const TicketEventDetail = ({ product }) => {
         { id: 'event_ends_at', defaultMessage: 'Ends {time}' },
         { time: formatTime(product.event.endsAt) },
       ),
+    product.event?.salesStartsAt &&
+      formatMessage(
+        { id: 'sale_starts_at', defaultMessage: 'Sale starts {date}' },
+        { date: formatDate(product.event.salesStartsAt) },
+      ),
+    product.event?.salesEndsAt &&
+      formatMessage(
+        { id: 'sale_ends_at', defaultMessage: 'Sale ends {date}' },
+        { date: formatDate(product.event.salesEndsAt) },
+      ),
   ].filter(Boolean);
 
   const tabItems = [

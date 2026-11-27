@@ -7,22 +7,35 @@ type FormText = string | null | undefined;
 
 export type OnSaleValue = 'inherit' | 'open' | 'closed';
 
+/** A sale time is a date or minutes before the start; the form keeps both and a mode. */
+export type SaleTimeMode = 'at' | 'beforeStart';
+
 export interface SaleRulesFormValues {
   onSale: OnSaleValue | null;
+  salesStartMode: SaleTimeMode | null;
   salesStart: FormText;
+  salesStartMinutes: FormText;
+  salesEndMode: SaleTimeMode | null;
   salesEnd: FormText;
+  salesEndMinutes: FormText;
   maxPerOrder: FormText;
+}
+
+export interface TicketSaleTime {
+  at?: string | null;
+  minutesBeforeStart?: number | null;
 }
 
 export interface TicketSaleRules {
   onSale?: boolean | null;
-  salesStart?: string | null;
-  salesEnd?: string | null;
+  salesStart?: TicketSaleTime | null;
+  salesEnd?: TicketSaleTime | null;
   maxPerOrder?: number | null;
 }
 
 const CATEGORY_CODE = /^[a-z0-9][a-z0-9_-]*$/;
 const WHOLE = /^\d+$/;
+const MINUTES = /^-?\d+$/;
 
 const str = (value: unknown) => (value === null || value === undefined ? '' : String(value)).trim();
 
@@ -39,13 +52,20 @@ const isInvalid = (value: number) => Number.isNaN(value);
 
 const text = (value: unknown) => (value === null || value === undefined ? '' : String(value));
 
+const isMinutes = (time?: TicketSaleTime | null) =>
+  time?.minutesBeforeStart !== null && time?.minutesBeforeStart !== undefined;
+
 export function fromTicketSaleRules(rules?: TicketSaleRules | null): SaleRulesFormValues {
   const onSale: OnSaleValue =
     rules?.onSale === true ? 'open' : rules?.onSale === false ? 'closed' : 'inherit';
   return {
     onSale,
-    salesStart: toDateTimeLocalValue(rules?.salesStart),
-    salesEnd: toDateTimeLocalValue(rules?.salesEnd),
+    salesStartMode: isMinutes(rules?.salesStart) ? 'beforeStart' : 'at',
+    salesStart: toDateTimeLocalValue(rules?.salesStart?.at),
+    salesStartMinutes: text(rules?.salesStart?.minutesBeforeStart),
+    salesEndMode: isMinutes(rules?.salesEnd) ? 'beforeStart' : 'at',
+    salesEnd: toDateTimeLocalValue(rules?.salesEnd?.at),
+    salesEndMinutes: text(rules?.salesEnd?.minutesBeforeStart),
     maxPerOrder: text(rules?.maxPerOrder),
   };
 }
@@ -55,16 +75,31 @@ export function toTicketSaleRulesInput(
   values: Partial<SaleRulesFormValues>,
 ): { input: Required<TicketSaleRules> } | { errors: string[] } {
   const errors: string[] = [];
-  const date = (key: 'salesStart' | 'salesEnd') => {
-    const parsed = fromDateTimeLocalValue(str(values[key]));
-    if (parsed && Number.isNaN(parsed.getTime())) {
+  const saleTime = (key: 'salesStart' | 'salesEnd'): TicketSaleTime | null => {
+    const relative = values[`${key}Mode`] === 'beforeStart';
+    const value = str(relative ? values[`${key}Minutes`] : values[key]);
+    if (!value) return null;
+    if (relative) {
+      const minutesBeforeStart = Number(value);
+      if (
+        MINUTES.test(value) &&
+        minutesBeforeStart >= -2_147_483_648 &&
+        minutesBeforeStart <= 2_147_483_647
+      ) {
+        return { minutesBeforeStart };
+      }
+      errors.push(`${key}Minutes`);
+      return null;
+    }
+    const parsed = fromDateTimeLocalValue(value);
+    if (Number.isNaN(parsed.getTime())) {
       errors.push(key);
       return null;
     }
-    return parsed ? parsed.toISOString() : null;
+    return { at: parsed.toISOString() };
   };
-  const salesStart = date('salesStart');
-  const salesEnd = date('salesEnd');
+  const salesStart = saleTime('salesStart');
+  const salesEnd = saleTime('salesEnd');
   const maxPerOrder = toCount(values.maxPerOrder);
   if (isInvalid(maxPerOrder)) errors.push('maxPerOrder');
   if (errors.length) return { errors };
@@ -182,7 +217,7 @@ export function performanceFormValues(
 
 /**
  * The input of addTicketPerformance (without initial values) or updateTicketPerformance: the
- * start when it is new or changed, the details and tickets that changed and all sale rules.
+ * start when it is new or changed, and the details, sale rules and tickets that changed.
  */
 export function toTicketPerformanceInput(
   values: PerformanceEditFormValues,
@@ -207,7 +242,18 @@ export function toTicketPerformanceInput(
 
   const saleRules = toTicketSaleRulesInput(values.saleRules);
   if ('errors' in saleRules) errors.push(...saleRules.errors);
-  else input.saleRules = saleRules.input;
+  else {
+    const previous = initial && toTicketSaleRulesInput(initial.saleRules);
+    const changed = Object.fromEntries(
+      Object.entries(saleRules.input).filter(
+        ([key, value]) =>
+          !previous ||
+          'errors' in previous ||
+          JSON.stringify(value) !== JSON.stringify(previous.input[key as keyof TicketSaleRules]),
+      ),
+    );
+    if (Object.keys(changed).length) input.saleRules = changed;
+  }
 
   const tickets = Object.entries(values.tickets).flatMap(([code, ticket]) => {
     const before = initial?.tickets[code];

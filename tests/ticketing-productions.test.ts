@@ -18,7 +18,10 @@ const PRODUCTION_FIELDS = /* GraphQL */ `
         durationMinutes
         doorsOpenMinutesBefore
         saleRules {
-          salesStart
+          salesStart {
+            at
+            minutesBeforeStart
+          }
           maxPerOrder
         }
         categories {
@@ -59,7 +62,10 @@ const PRODUCTION_FIELDS = /* GraphQL */ `
               productionId
               overridden
               saleRules {
-                salesStart
+                salesStart {
+                  at
+                  minutesBeforeStart
+                }
                 maxPerOrder
               }
             }

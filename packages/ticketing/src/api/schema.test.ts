@@ -85,6 +85,8 @@ test('ticketing schema is optional and every plugin operation validates when ins
     'isCanceled',
     'cancelledDate',
     'saleRules',
+    'salesStartsAt',
+    'salesEndsAt',
     'ownSaleRules',
     'overridden',
     'productionId',
@@ -96,6 +98,7 @@ test('ticketing schema is optional and every plugin operation validates when ins
     'salesEnd',
     'maxPerOrder',
   ]);
+  assert.ok((extended.getType('TicketSaleTimeInput') as any).isOneOf, 'TicketSaleTimeInput is @oneOf');
   assert.ok(
     (extended.getType('UpdateTicketEventInput') as any).getFields().saleRules,
     'UpdateTicketEventInput.saleRules',

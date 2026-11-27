@@ -13,6 +13,8 @@ import { generateUniqueId, useFormatDateTime } from '../../utils/misc.ts';
 import TicketDateForm from './TicketDateForm.tsx';
 import { errorMessage } from './fields.tsx';
 
+const saleTimeFormat: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
+
 // Sold / capacity and price of one category in one date, linking to its tickets and attendees.
 const TicketCell = ({ product }) => {
   const { formatPrice } = useFormatPrice();
@@ -148,6 +150,22 @@ const TicketDatesTab = ({ production }: { production: any }) => {
                       </span>
                       {event?.location && (
                         <span className="text-xs text-text-muted">{event.location}</span>
+                      )}
+                      {event?.salesStartsAt && (
+                        <span className="text-xs text-text-muted">
+                          {formatMessage(
+                            { id: 'sale_starts_at', defaultMessage: 'Sale starts {date}' },
+                            { date: formatDateTime(event.salesStartsAt, saleTimeFormat) },
+                          )}
+                        </span>
+                      )}
+                      {event?.salesEndsAt && (
+                        <span className="text-xs text-text-muted">
+                          {formatMessage(
+                            { id: 'sale_ends_at', defaultMessage: 'Sale ends {date}' },
+                            { date: formatDateTime(event.salesEndsAt, saleTimeFormat) },
+                          )}
+                        </span>
                       )}
                     </div>
                   </Table.Cell>

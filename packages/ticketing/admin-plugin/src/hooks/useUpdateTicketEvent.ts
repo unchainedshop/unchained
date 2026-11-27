@@ -18,10 +18,18 @@ const UpdateTicketEventMutation = gql`
           durationMinutes
           doorsOpenMinutesBefore
           overridden
+          salesStartsAt
+          salesEndsAt
           ownSaleRules {
             onSale
-            salesStart
-            salesEnd
+            salesStart {
+              at
+              minutesBeforeStart
+            }
+            salesEnd {
+              at
+              minutesBeforeStart
+            }
             maxPerOrder
           }
         }

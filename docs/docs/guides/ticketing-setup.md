@@ -207,7 +207,7 @@ mutation CreateHamlet {
       tags: ["organizer-a"]
       location: "Grosse Bühne"
       durationMinutes: 150
-      saleRules: { salesStart: "2026-09-01T08:00:00Z", maxPerOrder: 6 }
+      saleRules: { salesStart: { at: "2026-09-01T08:00:00Z" }, maxPerOrder: 6 }
       categories: [
         { code: "adult", texts: [{ locale: "de", title: "Erwachsene" }], capacity: 100, pricing: [{ amount: 4500, currencyCode: "CHF", countryCode: "CH" }] }
         { code: "reduced", texts: [{ locale: "de", title: "Ermässigt" }], capacity: 20, pricing: [{ amount: 2500, currencyCode: "CHF", countryCode: "CH" }] }
@@ -268,7 +268,11 @@ Changing a production in the core product tabs (texts, tags) reaches the dates w
 3. applies the sale rules,
 4. keeps the tickets within `tokenization.supply`: issued tickets that are not cancelled, plus the tickets of `PENDING` orders, plus this order must not exceed it (`TicketSoldOutError` with `available`).
 
-The built-in sale rules are stored in `meta.saleRules` of the ticket (`onSale`, `salesStart`, `salesEnd`, `maxPerOrder`); a date of a [production](#productions) takes the rules it does not set from `meta.saleRules` of its production. Set them in the Admin UI, with `updateTicketEvent(event: { saleRules })` or `updateTicketProduction`; `TicketEvent.saleRules` returns the rules that apply and `TicketEvent.ownSaleRules` the stored ones. To read the rules from somewhere else, pass `getSaleRules` (`getSaleRules: null` switches them off) and spread `getDefaultTicketSaleRules` to keep the built-in ones:
+`salesStart` and `salesEnd` are each a date (`{ at }`) or minutes before the start of the date (`{ minutesBeforeStart }`, negative after it), so a production can open its presale 30 days before every date (`salesStart: { minutesBeforeStart: 43200 }`), close it a week before (`salesEnd: { minutesBeforeStart: 10080 }`) or sell until 30 minutes after the start (`salesEnd: { minutesBeforeStart: -30 }`). Relative times follow a rescheduled date. `TicketEvent.salesStartsAt` and `salesEndsAt` resolve them for a date; the dates tab of the Admin UI shows them.
+
+The built-in sale rules are stored in `meta.saleRules` of the ticket. A date of a [production](#productions) inherits the rules it does not set from the production. Set them in the Admin UI, with `updateTicketEvent(event: { saleRules })` or `updateTicketProduction`. `TicketEvent.saleRules` and the resolved dates show these built-in rules. `TicketEvent.ownSaleRules` shows the rules set on the ticket itself.
+
+Pass `getSaleRules` to customize validation per order. You can start with `getDefaultTicketSaleRules` and override individual rules. Return a fixed date or `{ minutesBeforeStart }` for a sale time, or set `getSaleRules: null` to disable sale-rule validation.
 
 ```ts
 import { createTicketOrderPositionValidator, getDefaultTicketSaleRules } from '@unchainedshop/ticketing';
@@ -678,9 +682,14 @@ export default [
 
     input TicketSaleRulesInput {
       onSale: Boolean
-      salesStart: DateTime
-      salesEnd: DateTime
+      salesStart: TicketSaleTimeInput
+      salesEnd: TicketSaleTimeInput
       maxPerOrder: Int
+    }
+
+    input TicketSaleTimeInput @oneOf {
+      at: DateTime
+      minutesBeforeStart: Int
     }
 
     input TicketPriceInput {
@@ -772,15 +781,22 @@ export default [
       isCanceled: Boolean!
       cancelledDate: DateTime
       saleRules: TicketSaleRules!
+      salesStartsAt: DateTime
+      salesEndsAt: DateTime
       ownSaleRules: TicketSaleRules!
       overridden: [String!]!
     }
 
     type TicketSaleRules {
       onSale: Boolean
-      salesStart: DateTime
-      salesEnd: DateTime
+      salesStart: TicketSaleTime
+      salesEnd: TicketSaleTime
       maxPerOrder: Int
+    }
+
+    type TicketSaleTime {
+      at: DateTime
+      minutesBeforeStart: Int
     }
 
     type TicketSalesReport {

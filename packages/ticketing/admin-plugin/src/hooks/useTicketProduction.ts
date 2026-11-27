@@ -31,8 +31,14 @@ const TicketProductionDetailQuery = gql`
           doorsOpenMinutesBefore
           saleRules {
             onSale
-            salesStart
-            salesEnd
+            salesStart {
+              at
+              minutesBeforeStart
+            }
+            salesEnd {
+              at
+              minutesBeforeStart
+            }
             maxPerOrder
           }
           categories {
@@ -92,10 +98,18 @@ const TicketProductionDetailQuery = gql`
                 doorsOpenMinutesBefore
                 isCanceled
                 overridden
+                salesStartsAt
+                salesEndsAt
                 ownSaleRules {
                   onSale
-                  salesStart
-                  salesEnd
+                  salesStart {
+                    at
+                    minutesBeforeStart
+                  }
+                  salesEnd {
+                    at
+                    minutesBeforeStart
+                  }
                   maxPerOrder
                 }
               }
