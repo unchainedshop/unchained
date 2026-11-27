@@ -145,16 +145,16 @@ export function createTicketOrderPositionValidator(
 
     const supply = product.tokenization?.supply;
     if (!supply || !(supply > 0)) return;
-    if (!modules.passes?.countReservedTickets) throw new TicketingModuleNotFoundError({});
+    if (!modules.passes?.countAvailableTickets) throw new TicketingModuleNotFoundError({});
 
-    const [reserved, inOrder] = await Promise.all([
-      modules.passes.countReservedTickets({ productId: product._id, excludeOrderId: order._id }),
+    const [available, inOrder] = await Promise.all([
+      modules.passes.countAvailableTickets(product, order._id),
       getQuantityInOrder(),
     ]);
-    if (reserved + inOrder + quantityDiff > supply) {
+    if (available !== null && inOrder + quantityDiff > available) {
       throw new TicketSoldOutError({
         productId: product._id,
-        available: Math.max(0, supply - reserved - inOrder),
+        available: Math.max(0, available - inOrder),
       });
     }
   };

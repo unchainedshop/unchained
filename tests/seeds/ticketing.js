@@ -176,11 +176,9 @@ const ORDER_TICKETS = /* GraphQL */ `
 `;
 
 /**
- * Buys tickets through the storefront API: a new cart with the given positions, attendee names in
- * the cart meta (read by the ticketMeta hook of tests/setup.js), checkout with the seeded invoice
- * provider. Returns the confirmed order and its tickets.
+ * Prepares a storefront cart for checkout with the seeded invoice provider and attendee metadata.
  */
-export async function buyTickets(graphqlFetch, { positions, attendees, orderNumber }) {
+export async function prepareTicketCart(graphqlFetch, { positions, attendees, orderNumber }) {
   const { data: cartData, errors: cartErrors } = await graphqlFetch({
     query: /* GraphQL */ `
       mutation CreateTicketCart($orderNumber: String!) {
@@ -237,7 +235,11 @@ export async function buyTickets(graphqlFetch, { positions, attendees, orderNumb
     },
   });
   if (updateErrors) throw new Error(JSON.stringify(updateErrors));
+  return orderId;
+}
 
+export async function buyTickets(graphqlFetch, options) {
+  const orderId = await prepareTicketCart(graphqlFetch, options);
   const { data: checkoutData, errors: checkoutErrors } = await graphqlFetch({
     query: /* GraphQL */ `
       mutation CheckoutTickets($orderId: ID) {

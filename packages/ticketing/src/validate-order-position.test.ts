@@ -43,9 +43,9 @@ function createAPI({
       },
       passes: passes
         ? {
-            countReservedTickets: async (params: any) => {
-              calls.reserved.push(params);
-              return reserved;
+            countAvailableTickets: async (product: any, orderId: string) => {
+              calls.reserved.push({ productId: product._id, excludeOrderId: orderId });
+              return Math.max(0, product.tokenization.supply - reserved);
             },
           }
         : undefined,

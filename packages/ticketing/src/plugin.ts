@@ -3,7 +3,7 @@ import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { WorkerEventTypes, type Work } from '@unchainedshop/core-worker';
 import { subscribe, type RawPayloadType } from '@unchainedshop/events';
 import { createLogger } from '@unchainedshop/logger';
-import ticketingModules from './module.ts';
+import ticketingModules, { type TicketingOptions } from './module.ts';
 import type { DiscountCodeHandlers } from './discount-codes.ts';
 import setupMagicKey from './magic-key.ts';
 import { subscribeTicketProductionSync } from './production-services.ts';
@@ -34,6 +34,8 @@ export interface TicketingPluginOptions {
   createGoogleWalletPass?: GoogleWalletPassRenderer;
   /** Reimbursement code handlers, passed to the passes module unchanged. */
   discountCode?: DiscountCodeHandlers;
+  /** Seats withheld from checkout and exchanges, passed to the passes module. */
+  getProtectedQuantity?: TicketingOptions['getProtectedQuantity'];
   /**
    * E-mails the ticket sales report of the previous day with its CSV files on a schedule. Without it
    * the TICKET_SALES_REPORT worker only runs when work is added.
@@ -70,8 +72,14 @@ const subscribeAppleWalletPassInvalidation = (unchainedAPI: TicketingAPI) => {
  * renderers that are not given. Route paths are read from the environment when this is called.
  */
 export function createTicketingPlugin(options: TicketingPluginOptions = {}): IPlugin {
-  const { renderOrderPDF, createAppleWalletPass, createGoogleWalletPass, discountCode, salesReport } =
-    options;
+  const {
+    renderOrderPDF,
+    createAppleWalletPass,
+    createGoogleWalletPass,
+    discountCode,
+    getProtectedQuantity,
+    salesReport,
+  } = options;
 
   return {
     key: 'shop.unchained.ticketing',
@@ -90,7 +98,7 @@ export function createTicketingPlugin(options: TicketingPluginOptions = {}): IPl
       return {
         passes: ticketingModules.passes.configure({
           db,
-          options: { discountCode },
+          options: { discountCode, getProtectedQuantity },
         } as PassesModuleInput),
       };
     },
