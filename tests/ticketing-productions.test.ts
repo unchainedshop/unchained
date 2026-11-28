@@ -476,11 +476,11 @@ test.describe('Ticketing: productions', () => {
       assert.ifError(errors?.[0]);
       return data.product.event;
     };
-    assert.deepEqual(await eventOf(adminFetch), { productionId, saleRules: { onSale: false } });
-    assert.equal((await eventOf(createLoggedInGraphqlFetch(USER_TOKEN))).productionId, null);
-    assert.deepEqual(await eventOf(producerFetch), { productionId: null, saleRules: { onSale: null } });
-    await products.updateOne({ _id: productionId }, { $set: { status: 'ACTIVE' } });
-    assert.equal((await eventOf(producerFetch)).productionId, productionId);
+    const buyerFetch = createLoggedInGraphqlFetch(USER_TOKEN);
+    const expected = { productionId, saleRules: { onSale: false } };
+    for (const viewer of [buyerFetch, producerFetch, adminFetch]) {
+      assert.deepEqual(await eventOf(viewer), expected);
+    }
 
     const move = await adminFetch({
       query:
@@ -488,13 +488,15 @@ test.describe('Ticketing: productions', () => {
       variables: { id: ConcertEventId, start: first.toISOString() },
     });
     assert.equal(move.errors?.[0]?.extensions?.code, 'TicketPerformanceManagedError');
-    const add = await adminFetch({
+    const add = await buyerFetch({
       query: 'mutation Add($id: ID!) { addCartProduct(productId: $id, quantity: 1) { _id } }',
       variables: { id: ConcertEventId },
     });
     assert.equal(add.errors?.[0]?.extensions?.code, 'TicketNotOnSaleError');
+    await products.updateOne({ _id: productionId }, { $set: { status: 'ACTIVE' } });
+    assert.deepEqual(await eventOf(buyerFetch), expected);
     await products.updateOne({ _id: productionId }, { $set: { status: 'DELETED' } });
-    assert.deepEqual(await eventOf(adminFetch), { productionId: null, saleRules: { onSale: null } });
+    assert.deepEqual(await eventOf(buyerFetch), { productionId: null, saleRules: { onSale: null } });
   });
 
   test('checkout applies the sale rules of the production', async () => {
