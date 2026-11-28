@@ -27,9 +27,10 @@ function createAPI({
     modules: {
       products: {
         isActive: (product: any) => product.status === 'ACTIVE',
-        firstActiveProductProxy: async () => {
+        findProducts: async ({ tags }: { tags?: string[] }) => {
           calls.proxy += 1;
-          return proxy;
+          if (!proxy || tags?.some((tag) => !proxy.tags?.includes(tag))) return [];
+          return [proxy];
         },
       },
       orders: {

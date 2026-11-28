@@ -1,11 +1,13 @@
 import type { Context } from '@unchainedshop/api';
-import type { Product } from '@unchainedshop/core-products';
+import { ProductStatus, type Product } from '@unchainedshop/core-products';
 import {
   TicketEventProperty,
   getTicketEventDetails,
   isTicketEventCancelled,
 } from '../../../event-details.ts';
 import { findTicketCategoryTitle } from '../../../ticket-details.ts';
+import { isTicketProduction } from '../../../production.ts';
+import { isTicketEventInScope } from '../../roles.ts';
 import type { TicketingAPI } from '../../../index.ts';
 import {
   getDefaultTicketSaleRules,
@@ -40,11 +42,21 @@ export const toSaleRulesOutput = ({ onSale, salesStart, salesEnd, maxPerOrder }:
 
 const getProduction = async (product: Product, context: Context) => {
   const proxies = await context.loaders.productProxiesLoader.load({ productId: product._id });
-  return (
-    proxies.find((proxy) =>
-      proxy.proxy?.assignments?.some((assignment) => assignment.productId === product._id),
-    ) ?? null
-  );
+  for (const proxy of proxies) {
+    if (!isTicketProduction(proxy)) continue;
+    if (!proxy.proxy?.assignments?.some((assignment) => assignment.productId === product._id)) continue;
+    if (proxy.status === ProductStatus.ACTIVE) return proxy;
+    if (
+      (await context.roles!.userHasPermission(context, 'viewTicketProductions', [
+        proxy,
+        { productionId: proxy._id, productId: proxy._id },
+      ])) &&
+      (await isTicketEventInScope(proxy, context))
+    ) {
+      return proxy;
+    }
+  }
+  return null;
 };
 
 const eventSaleRules = (product: Product, context: Context) =>

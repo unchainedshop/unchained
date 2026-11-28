@@ -35,7 +35,7 @@ test('event details are merged into the product meta without touching the tokeni
       modules: {
         products: {
           findProduct: async ({ productId }: any) => Products.findOne({ _id: productId }),
-          firstActiveProductProxy: async () => null,
+          findProducts: async () => [],
           update: async (productId: string, doc: any) => {
             updates.push(doc);
             await Products.updateOne({ _id: productId }, { $set: { updated: new Date(), ...doc } });
@@ -117,7 +117,7 @@ test('sale rules are merged into meta.saleRules rule by rule', async () => {
       modules: {
         products: {
           findProduct: async ({ productId }: any) => Products.findOne({ _id: productId }),
-          firstActiveProductProxy: async () => null,
+          findProducts: async () => [],
           update: async (productId: string, doc: any) => {
             await Products.updateOne({ _id: productId }, { $set: doc });
             return productId;

@@ -11,6 +11,7 @@ import {
   isTicketEventCancelled,
 } from './event-details.ts';
 import { buildTicketScanPayload } from './scan-payload.ts';
+import { findPerformanceParent } from './production.ts';
 
 type TicketDetailsAPI = Pick<UnchainedCore, 'modules'>;
 
@@ -27,7 +28,7 @@ export async function findTicketCategoryTitle(
   { modules }: TicketDetailsAPI,
   {
     locale,
-    getProxy = () => modules.products.firstActiveProductProxy(product._id),
+    getProxy = () => findPerformanceParent(modules.products, product._id),
     getVariation = (productId) =>
       modules.products.variations.findProductVariationByKey({
         productId,

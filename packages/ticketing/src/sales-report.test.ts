@@ -115,9 +115,8 @@ const api = {
       },
     },
     products: {
-      findProducts: async ({ productIds }: any) =>
+      findProducts: async ({ productIds = [] }: any) =>
         products.filter(({ _id }) => productIds.includes(_id)),
-      firstActiveProductProxy: async () => null,
       texts: {
         findLocalizedText: async ({ productId }: any) => ({ title: `Title ${productId}` }),
       },
