@@ -160,22 +160,22 @@ export const configureOrdersModuleQueries = ({ Orders }: { Orders: mongodb.Colle
     ): Promise<Order[]> => {
       const defaultSortOption: SortOption[] = [{ key: 'created', value: SortDirection.DESC }];
       const findOptions: mongodb.FindOptions = {
-        skip: offset,
-        limit,
-        sort: buildSortOptions(sort || defaultSortOption),
+        ...options,
+        skip: options?.skip ?? offset,
+        limit: options?.limit ?? limit,
+        sort: options?.sort ?? buildSortOptions(sort || defaultSortOption),
       };
       const selector = buildFindSelector({ queryString, ...query });
 
       if (queryString) {
         return Orders.find(selector, {
           ...findOptions,
-          ...options,
           projection: { score: { $meta: 'textScore' } },
           sort: { score: { $meta: 'textScore' } },
         }).toArray();
       }
 
-      return Orders.find(selector, { ...findOptions, ...options }).toArray();
+      return Orders.find(selector, findOptions).toArray();
     },
     orderExists: async ({ orderId }: { orderId: string }): Promise<boolean> => {
       const orderCount = await Orders.countDocuments(generateDbFilterById(orderId), {
