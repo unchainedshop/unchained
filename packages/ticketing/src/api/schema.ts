@@ -2,8 +2,8 @@ export default [
   /* GraphQL */ `
     extend type Query {
       """
-      List ticket productions (configurable products tagged ticket-production). Requires
-      viewTicketProductions on each returned production.
+      List ticket productions (configurable products tagged ticket-production) within the viewer's
+      organizer scope. Requires viewTicketProductions.
       """
       ticketProductions(
         queryString: String

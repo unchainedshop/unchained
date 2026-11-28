@@ -26,8 +26,10 @@ const api = {
     products: {
       findProduct: async ({ productId }: { productId: string }) =>
         productId === 'performance' ? performance : null,
-      firstActiveProductProxy: async (productId: string) =>
-        productId === 'performance' ? { _id: 'production' } : null,
+      findProducts: async ({ proxyAssignmentProductIds: [productId], tags }) => {
+        assert.deepEqual(tags, ['ticket-production']);
+        return productId === 'performance' ? [{ _id: 'production' }] : [];
+      },
       texts: {
         findLocalizedText: async () => ({ title: 'Hamlet', subtitle: 'Tragedy' }),
       },

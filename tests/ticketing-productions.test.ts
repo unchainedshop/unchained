@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setupDatabase, createLoggedInGraphqlFetch } from './helpers.js';
 import { getTestPlatform } from './setup.js';
-import { ADMIN_TOKEN } from './seeds/users.js';
+import { ADMIN_TOKEN, USER_TOKEN } from './seeds/users.js';
 import seedTicketing, { ConcertEventId, PRODUCER_B_TOKEN } from './seeds/ticketing.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -439,6 +439,64 @@ test.describe('Ticketing: productions', () => {
       [own.data.createTicketProduction._id],
     );
     assert.equal(listed.data.ticketProductionsCount, 1);
+  });
+
+  test('a catalog assignment cannot displace the production of a performance', async (t) => {
+    const products = getTestPlatform().db.collection('products');
+    const proxy = { assignments: [{ productId: ConcertEventId, vector: {} }] };
+    const productionId = 'second-parent-production';
+    const { insertedIds } = await products.insertMany([
+      {
+        _id: 'first-parent-catalog',
+        type: 'CONFIGURABLE_PRODUCT',
+        status: 'ACTIVE',
+        sequence: 1,
+        proxy,
+      },
+      {
+        _id: productionId,
+        type: 'CONFIGURABLE_PRODUCT',
+        status: null,
+        tags: ['ticket-production', 'organizer-a'],
+        sequence: 2,
+        meta: { saleRules: { onSale: false } },
+        proxy,
+      },
+    ]);
+    t.after(() => products.deleteMany({ _id: { $in: Object.values(insertedIds) } }));
+    const eventOf = async (viewer) => {
+      const { data, errors } = await viewer({
+        query: `query Event($id: ID!) {
+          product(productId: $id) {
+            ... on TokenizedProduct { event { productionId saleRules { onSale } } }
+          }
+        }`,
+        variables: { id: ConcertEventId },
+      });
+      assert.ifError(errors?.[0]);
+      return data.product.event;
+    };
+    const buyerFetch = createLoggedInGraphqlFetch(USER_TOKEN);
+    const expected = { productionId, saleRules: { onSale: false } };
+    for (const viewer of [buyerFetch, producerFetch, adminFetch]) {
+      assert.deepEqual(await eventOf(viewer), expected);
+    }
+
+    const move = await adminFetch({
+      query:
+        'mutation Move($id: ID!, $start: DateTimeISO!) { updateTicketEvent(productId: $id, event: { startsAt: $start }) { _id } }',
+      variables: { id: ConcertEventId, start: first.toISOString() },
+    });
+    assert.equal(move.errors?.[0]?.extensions?.code, 'TicketPerformanceManagedError');
+    const add = await buyerFetch({
+      query: 'mutation Add($id: ID!) { addCartProduct(productId: $id, quantity: 1) { _id } }',
+      variables: { id: ConcertEventId },
+    });
+    assert.equal(add.errors?.[0]?.extensions?.code, 'TicketNotOnSaleError');
+    await products.updateOne({ _id: productionId }, { $set: { status: 'ACTIVE' } });
+    assert.deepEqual(await eventOf(buyerFetch), expected);
+    await products.updateOne({ _id: productionId }, { $set: { status: 'DELETED' } });
+    assert.deepEqual(await eventOf(buyerFetch), { productionId: null, saleRules: { onSale: null } });
   });
 
   test('checkout applies the sale rules of the production', async () => {

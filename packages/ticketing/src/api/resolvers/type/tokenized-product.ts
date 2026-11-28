@@ -6,6 +6,7 @@ import {
   isTicketEventCancelled,
 } from '../../../event-details.ts';
 import { findTicketCategoryTitle } from '../../../ticket-details.ts';
+import { isTicketProduction } from '../../../production.ts';
 import type { TicketingAPI } from '../../../index.ts';
 import {
   getDefaultTicketSaleRules,
@@ -38,11 +39,13 @@ export const toSaleRulesOutput = ({ onSale, salesStart, salesEnd, maxPerOrder }:
   maxPerOrder: maxPerOrder ?? null,
 });
 
-const getProduction = async (product: Product, context: Context) => {
-  const proxies = await context.loaders.productProxiesLoader.load({ productId: product._id });
+const getProduction = async (product: Product, { loaders }: Context) => {
+  const parents = await loaders.productProxiesLoader.load({ productId: product._id });
   return (
-    proxies.find((proxy) =>
-      proxy.proxy?.assignments?.some((assignment) => assignment.productId === product._id),
+    parents.find(
+      (parent) =>
+        isTicketProduction(parent) &&
+        parent.proxy?.assignments?.some((assignment) => assignment.productId === product._id),
     ) ?? null
   );
 };

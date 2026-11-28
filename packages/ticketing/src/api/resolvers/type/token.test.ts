@@ -111,6 +111,8 @@ test('ticket events expose every value from the product meta as TokenizedProduct
 test('ticket events expose their own and their effective sale rules and the overridden details', async () => {
   const production = {
     _id: 'show',
+    type: 'CONFIGURABLE_PRODUCT',
+    status: 'ACTIVE',
     tags: ['ticket-production'],
     meta: { saleRules: { onSale: true, salesStart: '2026-10-01T08:00:00.000Z', maxPerOrder: 6 } },
     proxy: { assignments: [{ productId: 'performance', vector: {} }] },
@@ -120,7 +122,11 @@ test('ticket events expose their own and their effective sale rules and the over
       productProxiesLoader: {
         load: async ({ productId }: { productId: string }) => {
           assert.equal(productId, 'performance');
-          return [{ _id: 'bundle', bundleItems: [{ productId: 'performance' }] }, production];
+          return [
+            { ...production, _id: 'catalog', tags: [] },
+            { ...production, _id: 'bundle', proxy: {}, bundleItems: [{ productId: 'performance' }] },
+            production,
+          ];
         },
       },
     },
@@ -153,7 +159,15 @@ test('the category title of an event comes from the batching loaders, not single
     locale: new Intl.Locale('en'),
     loaders: {
       productProxiesLoader: {
-        load: async () => [{ _id: 'show', proxy: { assignments: [{ productId: 'performance' }] } }],
+        load: async () => [
+          {
+            _id: 'show',
+            type: 'CONFIGURABLE_PRODUCT',
+            tags: ['ticket-production'],
+            status: 'ACTIVE',
+            proxy: { assignments: [{ productId: 'performance' }] },
+          },
+        ],
       },
       productVariationByKeyLoader: {
         load: async (query: { productId: string; key: string }) => {

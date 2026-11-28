@@ -1,7 +1,7 @@
 import type { Context, GraphQLResolveInfo } from '@unchainedshop/api';
 import { InvalidIdError, ProductNotFoundError, ProductWrongTypeError } from '@unchainedshop/api';
 import { InvalidTicketSaleRulesError, TicketPerformanceManagedError } from '../../errors.ts';
-import { isTicketProduction } from '../../../production.ts';
+import { findPerformanceParent } from '../../../production.ts';
 import { ProductType } from '@unchainedshop/core-products';
 import { log } from '@unchainedshop/logger';
 import { assertTicketEventInScope } from '../../roles.ts';
@@ -71,10 +71,10 @@ export default async function updateTicketEvent(
   );
   // A performance takes its start and category from its production, and details set here are no
   // longer taken over from the production.
-  const production = await modules.products.firstActiveProductProxy(productId);
-  if (isTicketProduction(production)) {
+  const production = await findPerformanceParent(modules.products, productId);
+  if (production) {
     if (TicketEventProperty.START in changes || TicketEventProperty.CATEGORY in changes) {
-      throw new TicketPerformanceManagedError({ productId, productionId: production!._id });
+      throw new TicketPerformanceManagedError({ productId, productionId: production._id });
     }
     const detailKeys = Object.keys(changes);
     if (detailKeys.length) {

@@ -8,6 +8,7 @@ import { ProductType, type Product } from '@unchainedshop/core-products';
 import { createLogger } from '@unchainedshop/logger';
 import type { TicketingModule } from './module.ts';
 import { isTicketEventCancelled } from './event-details.ts';
+import { findPerformanceParent } from './production.ts';
 import { getDefaultTicketSaleRules, resolveTicketSaleTime, type TicketSaleRules } from './sale-rules.ts';
 import {
   TicketEventCancelledError,
@@ -26,7 +27,7 @@ export interface TicketSaleRulesInput {
   order: Order;
   /** How many tickets the cart change adds; 0 at checkout. */
   quantityDiff: number;
-  /** The configurable product this ticket is a variant of, looked up on first use. */
+  /** The ticket production or, for a standalone event, its catalog proxy. Loaded on first use. */
   getProxy: () => Promise<Product | null>;
 }
 
@@ -133,7 +134,10 @@ export function createTicketOrderPositionValidator(
           product,
           order,
           quantityDiff,
-          getProxy: () => (proxy ??= modules.products.firstActiveProductProxy(product._id)),
+          getProxy: () =>
+            (proxy ??= findPerformanceParent(modules.products, product._id, {
+              allowCatalogProxy: getSaleRules !== getDefaultTicketSaleRules,
+            })),
         },
         api,
       );
