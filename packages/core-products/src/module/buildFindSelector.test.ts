@@ -23,7 +23,7 @@ describe('Product', () => {
           slugs: { $in: ['slug-1', 'slug-2'] },
           tags: { $all: ['tag-1', 'tag-2'] },
           $text: { $search: 'hello world' },
-          status: { $in: ['ACTIVE', null] },
+          status: { $in: ['ACTIVE', null, 'DRAFT'] },
         },
       );
     });
@@ -42,7 +42,7 @@ describe('Product', () => {
           _id: { $in: ['product-1-id', 'product-id-2'] },
           slugs: { $in: ['slug-1', 'slug-2'] },
           $text: { $search: 'hello world' },
-          status: { $in: ['ACTIVE', null] },
+          status: { $in: ['ACTIVE', null, 'DRAFT'] },
         },
       );
     });
@@ -59,7 +59,7 @@ describe('Product', () => {
           type: 'SIMPLE_PRODUCT',
           _id: { $in: ['product-1-id', 'product-id-2'] },
           $text: { $search: 'hello world' },
-          status: { $in: ['ACTIVE', null] },
+          status: { $in: ['ACTIVE', null, 'DRAFT'] },
         },
       );
     });
@@ -74,7 +74,7 @@ describe('Product', () => {
         {
           type: 'SIMPLE_PRODUCT',
           _id: { $in: ['product-1-id', 'product-id-2'] },
-          status: { $in: ['ACTIVE', null] },
+          status: { $in: ['ACTIVE', null, 'DRAFT'] },
         },
       );
     });
@@ -84,9 +84,31 @@ describe('Product', () => {
         buildFindSelector({ includeDrafts: true, productIds: ['product-1-id', 'product-id-2'] } as any),
         {
           _id: { $in: ['product-1-id', 'product-id-2'] },
-          status: { $in: ['ACTIVE', null] },
+          status: { $in: ['ACTIVE', null, 'DRAFT'] },
         },
       );
+    });
+
+    it('intersects the parent relationship with the caller’s visibility selector', () => {
+      const visible = { $or: [{ tags: 'organizer-a' }, { status: 'ACTIVE' }], $and: [{ sequence: 5 }] };
+      const ids = ['child'];
+      const query = buildFindSelector({
+        includeDrafts: true,
+        productSelector: visible,
+        bundleItemProductIds: ids,
+        proxyAssignmentProductIds: ids,
+      });
+      assert.deepStrictEqual(query.$or, visible.$or);
+      assert.deepStrictEqual(query.$and, [
+        { sequence: 5 },
+        {
+          $or: [
+            { 'bundleItems.productId': { $in: ids } },
+            { 'proxy.assignments.productId': { $in: ids } },
+          ],
+        },
+      ]);
+      assert.deepStrictEqual(visible.$and, [{ sequence: 5 }]);
     });
 
     it('Return filter tags if passed as a string ', () => {
@@ -98,7 +120,7 @@ describe('Product', () => {
 
     it('includeDrafts true  should add null to status filter array as null ', () => {
       assert.deepStrictEqual(buildFindSelector({ includeDrafts: true } as any), {
-        status: { $in: ['ACTIVE', null] },
+        status: { $in: ['ACTIVE', null, 'DRAFT'] },
       });
     });
   });

@@ -74,6 +74,8 @@ const InternalProductStatus = {
 const isDraftStatus = (status: Product['status']) =>
   status === ProductStatus.DRAFT || status === InternalProductStatus.DRAFT;
 
+const activeOrDraft = [ProductStatus.ACTIVE, InternalProductStatus.DRAFT, ProductStatus.DRAFT];
+
 export const buildFindSelector = ({
   slugs,
   tags,
@@ -121,7 +123,9 @@ export const buildFindSelector = ({
     if (proxyAssignmentProductIds) {
       orConditions.push({ 'proxy.assignments.productId': { $in: proxyAssignmentProductIds } } as any);
     }
-    selector.$or = orConditions;
+    // Keep a caller's visibility $or (for example from a role rule) independent of the relation.
+    if (selector.$or) selector.$and = [...(selector.$and ?? []), { $or: orConditions }];
+    else selector.$or = orConditions;
   }
 
   if (queryString && !selector.$text) {
@@ -132,7 +136,7 @@ export const buildFindSelector = ({
     if (includeDeleted) {
       selector.status = { $exists: true };
     } else if (includeDrafts) {
-      selector.status = { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] };
+      selector.status = { $in: activeOrDraft };
     } else {
       selector.status = { $eq: ProductStatus.ACTIVE };
     }
@@ -262,9 +266,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
     const productIds = filtered.map((filteredAssignment) => filteredAssignment.productId);
     const selector: mongodb.Filter<Product> = {
       _id: { $in: productIds },
-      status: includeInactive
-        ? { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] }
-        : ProductStatus.ACTIVE,
+      status: includeInactive ? { $in: activeOrDraft } : ProductStatus.ACTIVE,
     };
     return Products.find(selector).toArray();
   };
@@ -337,7 +339,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
       const selector: mongodb.Filter<Product> = productId
         ? generateDbFilterById(productId)
         : { slugs: slug };
-      selector.status = { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] };
+      selector.status = { $in: activeOrDraft };
 
       const productCount = await Products.countDocuments(selector, { limit: 1 });
 
@@ -370,9 +372,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
       const productIds = assignments.map(({ productId }) => productId);
       const selector: mongodb.Filter<Product> = {
         _id: { $in: productIds },
-        status: includeInactive
-          ? { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] }
-          : ProductStatus.ACTIVE,
+        status: includeInactive ? { $in: activeOrDraft } : ProductStatus.ACTIVE,
       };
       const supportedProductIds = await Products.find(selector, {
         projection: { _id: 1 },
@@ -464,13 +464,13 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
     firstActiveProductProxy: async (productId: string) => {
       return Products.findOne({
         'proxy.assignments.productId': productId,
-        status: { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] },
+        status: { $in: activeOrDraft },
       });
     },
     firstActiveProductBundle: async (productId: string) => {
       return Products.findOne({
         'bundleItems.productId': productId,
-        status: { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] },
+        status: { $in: activeOrDraft },
       });
     },
     delete: async (productId: string) => {
@@ -665,7 +665,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
 
     search: {
       buildActiveDraftStatusFilter: (): mongodb.Filter<Product> => ({
-        status: { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] },
+        status: { $in: activeOrDraft },
       }),
       buildActiveStatusFilter: (): mongodb.Filter<Product> => ({
         status: { $in: [ProductStatus.ACTIVE] },
