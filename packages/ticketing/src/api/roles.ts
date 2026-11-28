@@ -246,18 +246,6 @@ export function createTicketingRoles({ canAccessEvent }: TicketingRolesOptions =
       async (product: Product | undefined, _params: never, context: Context) =>
         canWorkWithTicketEvent(product, context),
     );
-    // Roles that only grant manageProducts keep the production actions they had before those
-    // actions existed. Projects can grant the actions themselves for finer control.
-    for (const action of [
-      actions.viewTicketProductions,
-      actions.updateTicketPerformance,
-      actions.publishTicketProduction,
-      actions.unpublishTicketProduction,
-    ]) {
-      allRole.allow(action, async (root: unknown, params: unknown, context: Context | null) =>
-        Boolean(await context?.roles?.userHasPermission(context, 'manageProducts', [root, params])),
-      );
-    }
   };
   scopeOfConfigurator.set(configure, canAccessEvent);
   return configure;

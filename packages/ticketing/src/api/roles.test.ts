@@ -24,6 +24,10 @@ const permissions = configureRoles({
     ticketing: configureTicketingRoles,
     manager: (role: any, actions: Record<string, string>) =>
       role.allow(actions.manageProducts, () => true),
+    productionEditor: (role: any, actions: Record<string, string>) => {
+      role.allow(actions.viewTicketProductions, () => true);
+      role.allow(actions.updateTicketPerformance, () => true);
+    },
   },
 });
 
@@ -63,7 +67,7 @@ const allowed = (context: any, action: string, args: any[] = []) =>
 const canViewPrivateInfos = (context: any, userId: string) =>
   acl.checkAction(context, 'viewUserPrivateInfos', [{ _id: userId }, {}]);
 
-test('production actions exist; a manageProducts manager keeps them through the compatibility rule', async () => {
+test('production actions are separate grants; manageProducts no longer implies them', async () => {
   const manager = createContext({ _id: 'manager', roles: ['manager'] });
   for (const action of [
     'viewTicketProductions',
@@ -71,11 +75,13 @@ test('production actions exist; a manageProducts manager keeps them through the 
     'publishTicketProduction',
     'unpublishTicketProduction',
   ]) {
-    assert.equal(await allowed(manager, action), true, action);
+    assert.equal(await allowed(manager, action), false, action);
   }
-  const operator = createContext({ _id: 'operator', roles: ['ticketing'] });
-  assert.equal(await allowed(operator, 'updateTicketPerformance'), false);
-  assert.equal(await allowed(operator, 'publishTicketProduction'), false);
+  const editor = createContext({ _id: 'editor', roles: ['productionEditor'] });
+  assert.equal(await allowed(editor, 'viewTicketProductions'), true);
+  assert.equal(await allowed(editor, 'updateTicketPerformance'), true);
+  assert.equal(await allowed(editor, 'publishTicketProduction'), false);
+  assert.equal(await allowed(editor, 'unpublishTicketProduction'), false);
 });
 
 test('scanners see active events and ticket holders but no private user data, and cannot export, cancel or reimburse', async () => {

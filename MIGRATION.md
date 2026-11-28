@@ -10,7 +10,7 @@ In GraphQL, send `saleRules.salesStart` and `salesEnd` as `{ at: date }` or `{ m
 
 ## Ticket production actions
 
-`ticketProductions`, `ticketProductionsCount`, `updateTicketPerformance`, `publishTicketProduction` and `unpublishTicketProduction` require `viewTicketProductions`, `updateTicketPerformance`, `publishTicketProduction` and `unpublishTicketProduction`. Admins have them. Existing roles with `manageProducts` keep access through a compatibility rule; grant the new actions to split listing, rescheduling and publishing between roles.
+`ticketProductions`, `ticketProductionsCount`, `updateTicketPerformance`, `publishTicketProduction` and `unpublishTicketProduction` require `viewTicketProductions`, `updateTicketPerformance`, `publishTicketProduction` and `unpublishTicketProduction`. Admins have them. Roles that listed or edited productions with `manageProducts` must grant the new actions explicitly; `manageProducts` no longer implies them.
 
 ## Payment context
 

@@ -67,8 +67,8 @@ const TicketProductionDetail = ({ productId }: { productId: string }) => {
   });
   const mutations = useTicketProductionMutations();
   const canManage = hasRole('manageProducts');
-  const canPublish = hasRole('publishTicketProduction') || canManage;
-  const canUnpublish = hasRole('unpublishTicketProduction') || canManage;
+  const canPublish = hasRole('publishTicketProduction');
+  const canUnpublish = hasRole('unpublishTicketProduction');
   const status = production?.status || 'DRAFT';
 
   const statusOptions = useMemo(

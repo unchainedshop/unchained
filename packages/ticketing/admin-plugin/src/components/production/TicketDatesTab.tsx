@@ -44,7 +44,7 @@ const TicketDatesTab = ({ production }: { production: any }) => {
   const [editing, setEditing] = useState<string | null>(null);
   const { columns, rows } = buildPerformanceGrid(production);
   const canManage = hasRole('manageProducts');
-  const canEdit = hasRole('updateTicketPerformance') || canManage;
+  const canEdit = hasRole('updateTicketPerformance');
   const canCancel = hasRole('cancelTicket');
   const editingRow = rows.find(({ startsAt }) => startsAt === editing);
   const showDateForm = editing === 'new' ? canManage : canEdit && Boolean(editingRow);
