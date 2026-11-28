@@ -111,4 +111,8 @@ export const TicketEvent = {
     _params: never,
     context: Context & Partial<Pick<TicketingAPI, 'modules'>>,
   ) => context.modules?.passes?.countAvailableTickets(product) ?? null,
+  async soldTickets(product: Product, _params: never, context: Context & Pick<TicketingAPI, 'modules'>) {
+    if (!(await context.roles!.userHasPermission(context, 'viewTokens', [product, {}]))) return null;
+    return context.modules.passes.countIssuedTickets(product._id, { skipCancelled: true });
+  },
 };

@@ -22,7 +22,7 @@ const TicketCell = ({ product }) => {
   const supply = product.contractConfiguration?.supply;
   return (
     <Link href={`/ext/ticketing/${generateUniqueId(product)}`} className="block hover:underline">
-      <span className="font-medium text-text-primary">{product.tokensCount ?? 0}</span>
+      <span className="font-medium text-text-primary">{product.event?.soldTickets ?? '—'}</span>
       {supply > 0 && <span className="text-text-muted"> / {supply}</span>}
       {product.catalogPrice && (
         <span className="ml-2 text-xs text-text-muted">{formatPrice(product.catalogPrice)}</span>
