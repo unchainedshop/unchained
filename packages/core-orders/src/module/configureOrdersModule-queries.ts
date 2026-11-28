@@ -175,7 +175,7 @@ export const configureOrdersModuleQueries = ({ Orders }: { Orders: mongodb.Colle
         }).toArray();
       }
 
-      return Orders.find(selector, findOptions).toArray();
+      return Orders.find(selector, { ...findOptions, ...options }).toArray();
     },
     orderExists: async ({ orderId }: { orderId: string }): Promise<boolean> => {
       const orderCount = await Orders.countDocuments(generateDbFilterById(orderId), {
