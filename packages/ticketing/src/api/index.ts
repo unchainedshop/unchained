@@ -26,7 +26,7 @@ import removeTicketCategory from './resolvers/mutations/removeTicketCategory.ts'
 import { ConfigurableProduct, TicketProduction } from './resolvers/type/configurable-product.ts';
 import { Order } from './resolvers/type/order.ts';
 import { Token } from './resolvers/type/token.ts';
-import { TicketEvent, TokenizedProduct } from './resolvers/type/tokenized-product.ts';
+import { soldTickets, TicketEvent, TokenizedProduct } from './resolvers/type/tokenized-product.ts';
 import typeDefs from './schema.ts';
 import {
   ticketingActions,
@@ -71,7 +71,10 @@ const ticketingResolvers = {
     removeTicketCategory: checkResolver('manageProducts')(removeTicketCategory),
   },
   TokenizedProduct,
-  TicketEvent,
+  TicketEvent: {
+    ...TicketEvent,
+    soldTickets: checkResolver('viewTokens', { returnNullOnDenied: true })(soldTickets),
+  },
   ConfigurableProduct,
   TicketProduction,
   Token,

@@ -24,6 +24,7 @@ const SENSITIVE_ACTION_PREFIXES = [
 
 const defaultOptions = {
   showKey: true,
+  returnNullOnDenied: false,
   mapArgs: (...args) => args,
 };
 
@@ -90,7 +91,12 @@ const wrapFunction = (fn, name, action, userOptions?: any) => {
   ensureIsFunction(fn, action, options, name || fn.name);
   return async (root, params, context, info?: GraphQLResolveInfo, ...other) => {
     const args = options.mapArgs(root, params, info, ...other);
-    await checkAction(context, action, args, options.showKey ? info : undefined);
+    try {
+      await checkAction(context, action, args, options.showKey ? info : undefined);
+    } catch (error) {
+      if (options.returnNullOnDenied && error instanceof NoPermissionError) return null;
+      throw error;
+    }
     return fn(root, params, context, info, ...other);
   };
 };

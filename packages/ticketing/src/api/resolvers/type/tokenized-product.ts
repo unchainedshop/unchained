@@ -60,6 +60,9 @@ export const TokenizedProduct = {
   },
 };
 
+export const soldTickets = (product: Product, _params: never, { modules }: TicketingAPI) =>
+  modules.passes.countIssuedTickets(product._id, { skipCancelled: true });
+
 // getTicketEventDetails only returns valid dates, which the DateTime scalar can serialize.
 export const TicketEvent = {
   startsAt: (product: Product) => getTicketEventDetails(product).startsAt ?? null,
@@ -111,8 +114,4 @@ export const TicketEvent = {
     _params: never,
     context: Context & Partial<Pick<TicketingAPI, 'modules'>>,
   ) => context.modules?.passes?.countAvailableTickets(product) ?? null,
-  async soldTickets(product: Product, _params: never, context: Context & Pick<TicketingAPI, 'modules'>) {
-    if (!(await context.roles!.userHasPermission(context, 'viewTokens', [product, {}]))) return null;
-    return context.modules.passes.countIssuedTickets(product._id, { skipCancelled: true });
-  },
 };

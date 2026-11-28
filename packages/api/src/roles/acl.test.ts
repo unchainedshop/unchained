@@ -2,6 +2,7 @@ import { describe, it, beforeEach, mock } from 'node:test';
 import assert from 'node:assert';
 import { createRoles, Role } from '@unchainedshop/roles';
 import { registerEvents } from '@unchainedshop/events';
+import { NoPermissionError } from '../errors.ts';
 import {
   checkAction,
   checkResolver,
@@ -135,6 +136,27 @@ describe('acl', () => {
         },
       );
       assert.strictEqual(fn.mock.calls.length, 0);
+    });
+
+    it('returns null for a private field without resolving it when access is denied', async () => {
+      const fn = mock.fn(async () => 3);
+      const wrapped = checkResolver('testAction', { returnNullOnDenied: true })(fn);
+      const context = { userId: 'user1', user: { roles: [] }, roles };
+      assert.strictEqual(await wrapped('root', {}, context), null);
+      assert.strictEqual(fn.mock.callCount(), 0);
+    });
+
+    it('preserves errors from a permitted resolver even when the field is nullable', async () => {
+      roles.allRole!.allow('testAction', () => true);
+      const error = new NoPermissionError({ action: 'anotherAction' });
+      const wrapped = checkResolver('testAction', { returnNullOnDenied: true })(async () => {
+        throw error;
+      });
+      const context = { userId: 'user1', user: { roles: [] }, roles };
+      await assert.rejects(
+        () => wrapped('root', {}, context),
+        (actual) => actual === error,
+      );
     });
 
     it('wrapped function should name the schema coordinate when not permitted', async () => {
