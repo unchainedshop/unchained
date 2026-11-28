@@ -8,6 +8,10 @@
 
 In GraphQL, send `saleRules.salesStart` and `salesEnd` as `{ at: date }` or `{ minutesBeforeStart: n }` and select `salesStart { at minutesBeforeStart }`. Negative minutes mean after the event starts. Stored dates, TypeScript service inputs and dates returned by a custom `getSaleRules` keep working.
 
+## Ticket production actions
+
+`ticketProductions`, `ticketProductionsCount`, `updateTicketPerformance`, `publishTicketProduction` and `unpublishTicketProduction` require `viewTicketProductions`, `updateTicketPerformance`, `publishTicketProduction` and `unpublishTicketProduction`. Admins have them. Roles that listed or edited productions with `manageProducts` must grant the new actions explicitly; `manageProducts` no longer implies them.
+
 ## Payment context
 
 - `checkoutCart(paymentContext: { paymentCredentials })` uses the order owner's stored credentials for that provider whose `token` matches. Checkout rejects malformed and unknown tokens. Omit the credential selection to use the preferred credential.

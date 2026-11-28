@@ -124,7 +124,7 @@ Gate staff (`ticketing` role, action `sellAtBoxOffice`) sell tickets at the door
 
 **Ticketing → Sales Report** (action `viewTicketSalesReport`, administrators by default) shows the orders, tickets and revenue per performance and per payment provider of a period, with CSV downloads.
 
-Users with `manageProducts` see **Ticketing → Events**, including drafts, and edit the event details. Cancelling a ticket or an event, with or without a reimbursement code, requires the `cancelTicket` action (administrators by default).
+Users with `viewTicketProductions` see **Ticketing → Events**, including draft productions. Grant `updateTicketPerformance` to edit production dates and `manageProducts` to create productions and manage standalone events. Cancelling a ticket or an event, with or without a reimbursement code, requires `cancelTicket`.
 
 ### Reimbursement codes
 

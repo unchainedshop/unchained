@@ -203,6 +203,10 @@ export async function initializeTestPlatform() {
         productionManager: (role, actions) => {
           role.allow(actions.manageProducts, () => true);
           role.allow(actions.viewProducts, () => true);
+          role.allow(actions.viewTicketProductions, () => true);
+          role.allow(actions.updateTicketPerformance, () => true);
+          role.allow(actions.publishTicketProduction, () => true);
+          role.allow(actions.unpublishTicketProduction, () => true);
         },
         support: (role, actions) => {
           [

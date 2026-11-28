@@ -61,9 +61,14 @@ const TicketProductionDetail = ({ productId }: { productId: string }) => {
   const { hasRole } = useAuth();
   const { selectedLocale, shopInfo } = useApp();
   const { formatDateTime } = useFormatDateTime();
-  const { production, loading } = useTicketProduction({ productId, locale: selectedLocale });
+  const { production, loading } = useTicketProduction({
+    productId,
+    locale: selectedLocale,
+  });
   const mutations = useTicketProductionMutations();
   const canManage = hasRole('manageProducts');
+  const canPublish = hasRole('publishTicketProduction');
+  const canUnpublish = hasRole('unpublishTicketProduction');
   const status = production?.status || 'DRAFT';
 
   const statusOptions = useMemo(
@@ -78,7 +83,7 @@ const TicketProductionDetail = ({ productId }: { productId: string }) => {
         current: status === 'ACTIVE',
         selectedTitle: formatMessage({ id: 'published', defaultMessage: 'Published' }),
         bgColor: 'green',
-        disable: !canManage,
+        disable: !canPublish,
         onClick: async () => {
           try {
             await mutations.publishTicketProduction(productId);
@@ -100,7 +105,7 @@ const TicketProductionDetail = ({ productId }: { productId: string }) => {
         current: status === 'DRAFT',
         selectedTitle: formatMessage({ id: 'not_published', defaultMessage: 'Not published' }),
         bgColor: 'amber',
-        disable: !canManage,
+        disable: !canUnpublish,
         onClick: async () => {
           try {
             await mutations.unpublishTicketProduction(productId);
@@ -113,7 +118,7 @@ const TicketProductionDetail = ({ productId }: { productId: string }) => {
         },
       },
     ],
-    [status, canManage, productId],
+    [status, canPublish, canUnpublish, productId],
   );
 
   const onDelete = () =>
@@ -187,9 +192,13 @@ const TicketProductionDetail = ({ productId }: { productId: string }) => {
       id: 'event',
       title: formatMessage({ id: 'production_event_tab', defaultMessage: 'Event & sale' }),
     },
-    { id: 'texts', title: formatMessage({ id: 'texts', defaultMessage: 'Texts' }) },
-    { id: 'media', title: formatMessage({ id: 'media', defaultMessage: 'Media' }) },
   ];
+  if (canManage) {
+    tabItems.push(
+      { id: 'texts', title: formatMessage({ id: 'texts', defaultMessage: 'Texts' }) },
+      { id: 'media', title: formatMessage({ id: 'media', defaultMessage: 'Media' }) },
+    );
+  }
 
   return (
     <div className="mt-5 max-w-full">

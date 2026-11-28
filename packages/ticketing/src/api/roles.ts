@@ -9,6 +9,10 @@ export const ticketingActions = [
   'cancelTicket',
   'sellAtBoxOffice',
   'viewTicketSalesReport',
+  'viewTicketProductions',
+  'updateTicketPerformance',
+  'publishTicketProduction',
+  'unpublishTicketProduction',
 ];
 
 /**
