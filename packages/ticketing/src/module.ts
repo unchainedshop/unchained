@@ -345,18 +345,6 @@ const configurePasses = async ({ db, options }: ModuleInput<TicketingOptions>) =
     ]);
   };
 
-  /** @deprecated Use countIssuedTickets(productId, { skipCancelled }), which it now calls. */
-  const getTicketsCreated = async (
-    {
-      productId,
-    }: {
-      productId: string;
-    },
-    { skipCancelled }: { skipCancelled?: boolean } = {},
-  ): Promise<number> => {
-    return countIssuedTickets(productId, { skipCancelled });
-  };
-
   /**
    * Units of a product that are gone: issued tickets that are not cancelled, plus the positions of
    * PENDING orders, which only get their tickets once they are confirmed. Carts do not count.
@@ -514,7 +502,6 @@ const configurePasses = async ({ db, options }: ModuleInput<TicketingOptions>) =
     countReservedTickets,
     countAvailableTickets,
     reserveTicketSerials,
-    getTicketsCreated,
     generateDiscountCode: discountCodeHandlers.generate,
     verifyDiscountCode: discountCodeHandlers.verify,
     discountCodeUsageBalance,
