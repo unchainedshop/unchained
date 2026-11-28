@@ -4,6 +4,10 @@
 
 ---
 
+## Product draft status
+
+The public product status is `DRAFT`. The products module stores it as `null` on create and update. Migration `20261128130000` converts existing product records with status `"DRAFT"` to `null` on worker startup. Use `null` when writing a draft directly to the `products` collection.
+
 ## Ticket sale times
 
 In GraphQL, send `saleRules.salesStart` and `salesEnd` as `{ at: date }` or `{ minutesBeforeStart: n }` and select `salesStart { at minutesBeforeStart }`. Negative minutes mean after the event starts. Stored dates, TypeScript service inputs and dates returned by a custom `getSaleRules` keep working.

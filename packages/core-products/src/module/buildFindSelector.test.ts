@@ -89,6 +89,28 @@ describe('Product', () => {
       );
     });
 
+    it('intersects the parent relationship with the caller’s visibility selector', () => {
+      const visible = { $or: [{ tags: 'organizer-a' }, { status: 'ACTIVE' }], $and: [{ sequence: 5 }] };
+      const ids = ['child'];
+      const query = buildFindSelector({
+        includeDrafts: true,
+        productSelector: visible,
+        bundleItemProductIds: ids,
+        proxyAssignmentProductIds: ids,
+      });
+      assert.deepStrictEqual(query.$or, visible.$or);
+      assert.deepStrictEqual(query.$and, [
+        { sequence: 5 },
+        {
+          $or: [
+            { 'bundleItems.productId': { $in: ids } },
+            { 'proxy.assignments.productId': { $in: ids } },
+          ],
+        },
+      ]);
+      assert.deepStrictEqual(visible.$and, [{ sequence: 5 }]);
+    });
+
     it('Return filter tags if passed as a string ', () => {
       assert.deepStrictEqual(buildFindSelector({ tags: 'string-tag' } as any), {
         tags: 'string-tag',
@@ -96,10 +118,14 @@ describe('Product', () => {
       });
     });
 
-    it('includeDrafts true  should add null to status filter array as null ', () => {
-      assert.deepStrictEqual(buildFindSelector({ includeDrafts: true } as any), {
+    it('includes active products and null drafts', () => {
+      assert.deepStrictEqual(buildFindSelector({ includeDrafts: true }), {
         status: { $in: ['ACTIVE', null] },
       });
+    });
+
+    it('preserves an explicit draft-only status filter', () => {
+      assert.deepStrictEqual(buildFindSelector({ productSelector: { status: null } }), { status: null });
     });
   });
 });

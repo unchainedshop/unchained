@@ -9,7 +9,7 @@ import createProduct, {
   ProductSpecificationFields,
 } from './create.ts';
 import convertTagsToLowerCase from '../utils/convertTagsToLowerCase.ts';
-import { ProductStatus, type ProductTokenization } from '@unchainedshop/core-products';
+import type { ProductTokenization } from '@unchainedshop/core-products';
 
 export const ProductUpdateSpecificationSchema = z.object({
   ...ProductSpecificationFields,
@@ -23,9 +23,6 @@ export const ProductUpdatePayloadSchema = z.object({
   media: z.optional(z.array(MediaSchema)),
   variations: z.optional(z.array(ProductVariationSchema)),
 });
-
-/* See create.ts: draft is null in the database, not the string form of the enum. */
-const normalizeStatus = (status?: string | null) => (status === ProductStatus.DRAFT ? null : status);
 
 const transformSpecification = (specification: z.infer<typeof ProductUpdateSpecificationSchema>) => {
   const {
@@ -43,7 +40,6 @@ const transformSpecification = (specification: z.infer<typeof ProductUpdateSpeci
   return {
     ...productData,
     published: productData.published ? new Date(productData.published) : undefined,
-    ...(productData.status !== undefined && { status: normalizeStatus(productData.status) }),
     ...(tokenization !== undefined && { tokenization: tokenization as ProductTokenization }),
     tags,
     warehousing,

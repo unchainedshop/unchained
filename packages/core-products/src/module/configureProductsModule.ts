@@ -25,6 +25,7 @@ import { configureProductTextsModule } from './configureProductTextsModule.ts';
 import { configureProductVariationsModule } from './configureProductVariationsModule.ts';
 import { productsSettings, type ProductsSettingsOptions } from '../products-settings.ts';
 import migrateCommercePricingToMinQuantity from '../migrations/20260611120000-pricing-maxquantity-to-minquantity.ts';
+import migrateProductDraftStatus from '../migrations/20261128130000-product-draft-status.ts';
 
 export interface ProductQuery {
   queryString?: string;
@@ -66,13 +67,14 @@ const InternalProductStatus = {
   DRAFT: null,
 };
 
-/*
- * A draft is stored as null, but ProductStatus.DRAFT ('DRAFT') exists in the public enum and can
- * reach the database through the bulk importer. Both spellings have to count as a draft, or a
- * product can end up in a state that reads as a draft yet refuses to be published.
- */
-const isDraftStatus = (status: Product['status']) =>
-  status === ProductStatus.DRAFT || status === InternalProductStatus.DRAFT;
+const toStoredStatus = (status: string | null) =>
+  status === ProductStatus.DRAFT ? InternalProductStatus.DRAFT : status;
+
+const isDraft = (product: Product) => product.status === InternalProductStatus.DRAFT;
+
+const activeOrDraftStatusFilter = () => ({
+  $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT],
+});
 
 export const buildFindSelector = ({
   slugs,
@@ -121,18 +123,20 @@ export const buildFindSelector = ({
     if (proxyAssignmentProductIds) {
       orConditions.push({ 'proxy.assignments.productId': { $in: proxyAssignmentProductIds } } as any);
     }
-    selector.$or = orConditions;
+    // Keep a caller's visibility $or (for example from a role rule) independent of the relation.
+    if (selector.$or) selector.$and = [...(selector.$and ?? []), { $or: orConditions }];
+    else selector.$or = orConditions;
   }
 
   if (queryString && !selector.$text) {
     (selector as any).$text = { $search: queryString };
   }
 
-  if (!selector.status) {
+  if (selector.status === undefined) {
     if (includeDeleted) {
       selector.status = { $exists: true };
     } else if (includeDrafts) {
-      selector.status = { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] };
+      selector.status = activeOrDraftStatusFilter();
     } else {
       selector.status = { $eq: ProductStatus.ACTIVE };
     }
@@ -151,6 +155,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
   const { ProductRates } = await ProductPriceRates(db);
 
   migrateCommercePricingToMinQuantity(migrationRepository);
+  migrateProductDraftStatus(migrationRepository);
 
   /*
    * Product sub entities
@@ -186,7 +191,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
   };
 
   const publishProduct = async (product: Product): Promise<boolean> => {
-    if (isDraftStatus(product.status)) {
+    if (isDraft(product)) {
       await Products.updateOne(generateDbFilterById(product._id), {
         $set: {
           status: ProductStatus.ACTIVE,
@@ -225,8 +230,9 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
 
   const updateProduct = async (
     productId: string,
-    doc: mongodb.UpdateFilter<Product>,
+    { status, ...doc }: mongodb.UpdateFilter<Product>,
   ): Promise<string> => {
+    if (status !== undefined) doc.status = toStoredStatus(status);
     const product = await Products.findOneAndUpdate(
       generateDbFilterById(productId),
       {
@@ -262,9 +268,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
     const productIds = filtered.map((filteredAssignment) => filteredAssignment.productId);
     const selector: mongodb.Filter<Product> = {
       _id: { $in: productIds },
-      status: includeInactive
-        ? { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] }
-        : ProductStatus.ACTIVE,
+      status: includeInactive ? activeOrDraftStatusFilter() : ProductStatus.ACTIVE,
     };
     return Products.find(selector).toArray();
   };
@@ -337,7 +341,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
       const selector: mongodb.Filter<Product> = productId
         ? generateDbFilterById(productId)
         : { slugs: slug };
-      selector.status = { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] };
+      selector.status = activeOrDraftStatusFilter();
 
       const productCount = await Products.countDocuments(selector, { limit: 1 });
 
@@ -355,9 +359,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
     isActive: (product: Product) => {
       return product.status === ProductStatus.ACTIVE;
     },
-    isDraft: (product: Product) => {
-      return isDraftStatus(product.status);
-    },
+    isDraft,
     normalizedStatus: (product: Product): ProductStatus => {
       return product.status === null ? ProductStatus.DRAFT : (product.status as ProductStatus);
     },
@@ -370,9 +372,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
       const productIds = assignments.map(({ productId }) => productId);
       const selector: mongodb.Filter<Product> = {
         _id: { $in: productIds },
-        status: includeInactive
-          ? { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] }
-          : ProductStatus.ACTIVE,
+        status: includeInactive ? activeOrDraftStatusFilter() : ProductStatus.ACTIVE,
       };
       const supportedProductIds = await Products.find(selector, {
         projection: { _id: 1 },
@@ -429,6 +429,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
     create: async ({
       type,
       sequence,
+      status = InternalProductStatus.DRAFT,
       ...productData
     }: Omit<Product, '_id' | 'created' | 'updated' | 'deleted' | 'slugs' | 'sequence'> &
       Pick<
@@ -448,7 +449,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
         _id: generateDbObjectId(),
         created: new Date(),
         type,
-        status: InternalProductStatus.DRAFT,
+        status: toStoredStatus(status),
         sequence: sequence ?? (await Products.countDocuments({})) + 10,
         slugs: [],
         ...productData,
@@ -464,13 +465,13 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
     firstActiveProductProxy: async (productId: string) => {
       return Products.findOne({
         'proxy.assignments.productId': productId,
-        status: { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] },
+        status: activeOrDraftStatusFilter(),
       });
     },
     firstActiveProductBundle: async (productId: string) => {
       return Products.findOne({
         'bundleItems.productId': productId,
-        status: { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] },
+        status: activeOrDraftStatusFilter(),
       });
     },
     delete: async (productId: string) => {
@@ -513,7 +514,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
       const tagsToRemove = new Set(remove);
       return executeBulkOperation(productIds, async (productId) => {
         const product = await Products.findOne(generateDbFilterById(productId), {});
-        if (!product || (product.status !== ProductStatus.ACTIVE && !isDraftStatus(product.status))) {
+        if (!product || (product.status !== ProductStatus.ACTIVE && !isDraft(product))) {
           throw new Error('not-found');
         }
 
@@ -665,7 +666,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
 
     search: {
       buildActiveDraftStatusFilter: (): mongodb.Filter<Product> => ({
-        status: { $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT] },
+        status: activeOrDraftStatusFilter(),
       }),
       buildActiveStatusFilter: (): mongodb.Filter<Product> => ({
         status: { $in: [ProductStatus.ACTIVE] },
