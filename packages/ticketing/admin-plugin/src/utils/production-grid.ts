@@ -17,6 +17,20 @@ export interface PerformanceRow {
   products: any[];
 }
 
+/** Zero needs no confirmation. Null means the date moves but at least one sales count is private. */
+export function ticketsAffectedByReschedule(
+  row: PerformanceRow | null,
+  startsAt?: string,
+): number | null {
+  if (!row || !startsAt || Date.parse(startsAt) === Date.parse(row.startsAt)) return 0;
+  let sold = 0;
+  for (const product of row.products) {
+    if (product?.event?.soldTickets == null) return null;
+    sold += product.event.soldTickets;
+  }
+  return sold;
+}
+
 const valueOf = (assignment: GridAssignment, key: string) =>
   assignment.vectors?.find(({ variation }) => variation?.key === key)?.option?.value ?? null;
 

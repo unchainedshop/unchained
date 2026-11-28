@@ -9,7 +9,7 @@ import {
   toTicketPerformanceInput,
   type PerformanceEditFormValues,
 } from '../../utils/production-form.ts';
-import type { PerformanceRow } from '../../utils/production-grid.ts';
+import { ticketsAffectedByReschedule, type PerformanceRow } from '../../utils/production-grid.ts';
 import { DateTimeField, FormFooter, SaleRulesFields, errorMessage } from './fields.tsx';
 
 // The admin-ui form keeps flat fields; the capacity of a category is supply_<n>.
@@ -68,7 +68,6 @@ const TicketDateForm = ({
   const details = production.ticketProduction;
   const initial = performanceFormValues(row, columns);
   const invalid = formatMessage({ id: 'invalid_value', defaultMessage: 'Enter a valid value' });
-  const sold = row ? row.products.reduce((sum, product) => sum + (product?.tokensCount || 0), 0) : 0;
   const categoryName = (code: string | null) =>
     details.categories?.find((category) => category.code === code)?.option?.texts?.title || code;
   const form = useForm({
@@ -82,19 +81,24 @@ const TicketDateForm = ({
         });
         return { success: false, error: { message: '' } };
       }
+      const sold = ticketsAffectedByReschedule(row, result.input.startsAt);
       if (
-        row &&
-        result.input.startsAt &&
-        sold > 0 &&
+        sold !== 0 &&
         !window.confirm(
-          formatMessage(
-            {
-              id: 'performance_reschedule_sold',
-              defaultMessage:
-                '{sold} tickets are sold for this date. They stay valid for the new start; inform the buyers. Continue?',
-            },
-            { sold },
-          ),
+          sold === null
+            ? formatMessage({
+                id: 'performance_reschedule_unknown',
+                defaultMessage:
+                  'Tickets may already have been sold for this date. They stay valid for the new start. Inform the buyers if you reschedule. Continue?',
+              })
+            : formatMessage(
+                {
+                  id: 'performance_reschedule_sold',
+                  defaultMessage:
+                    '{sold, plural, one {One ticket has been sold} other {# tickets have been sold}} for this date. Tickets stay valid at the new time. Inform the buyers if you reschedule. Continue?',
+                },
+                { sold },
+              ),
         )
       ) {
         return { success: false, error: { message: '' } };

@@ -104,6 +104,40 @@ test.describe('Ticketing: productions', () => {
 
   let productionId: string;
 
+  test('sold tickets count issued units and require permission to view the event’s tickets', async (t) => {
+    const query = {
+      query: /* GraphQL */ `
+        query Sold($id: ID!) {
+          product(productId: $id) {
+            _id
+            ... on TokenizedProduct {
+              event {
+                soldTickets
+              }
+            }
+          }
+        }
+      `,
+      variables: { id: ConcertEventId },
+    };
+    const soldTo = async (viewer) => {
+      const { data, errors } = await viewer(query);
+      assert.ifError(errors?.[0]);
+      assert.equal(data.product._id, ConcertEventId);
+      return data.product.event.soldTickets;
+    };
+    assert.equal(await soldTo(adminFetch), 0);
+    const tokens = getTestPlatform().db.collection('token_surrogates');
+    const { insertedIds } = await tokens.insertMany([
+      { _id: 'sold-pair', productId: ConcertEventId, quantity: 2 },
+      { _id: 'sold-redeemed', productId: ConcertEventId, quantity: 1, invalidatedDate: new Date() },
+      { _id: 'sold-cancelled', productId: ConcertEventId, quantity: 4, meta: { cancelled: true } },
+    ]);
+    t.after(() => tokens.deleteMany({ _id: { $in: Object.values(insertedIds) } }));
+    assert.equal(await soldTo(adminFetch), 3);
+    assert.equal(await soldTo(producerFetch), null, 'this event belongs to another organizer');
+  });
+
   test('a production with two performances in two categories is created in one mutation', async () => {
     const { data, errors } = await adminFetch({
       query: CREATE_PRODUCTION,

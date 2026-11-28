@@ -83,7 +83,6 @@ const TicketProductionDetailQuery = gql`
                 _id
                 slug
               }
-              tokensCount
               contractConfiguration {
                 supply
               }
@@ -92,6 +91,7 @@ const TicketProductionDetailQuery = gql`
                 currencyCode
               }
               event {
+                soldTickets
                 startsAt
                 location
                 durationMinutes
