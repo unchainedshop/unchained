@@ -118,9 +118,6 @@ export const ProductCreatePayloadSchema = z.object({
   variations: z.optional(z.array(ProductVariationSchema)),
 });
 
-// Store the canonical null status when an import uses the public DRAFT value.
-const normalizeStatus = (status?: string | null) => (status === ProductStatus.DRAFT ? null : status);
-
 const transformSpecification = (specification: z.infer<typeof ProductCreateSpecificationSchema>) => {
   const {
     variationResolvers: assignments,
@@ -139,7 +136,6 @@ const transformSpecification = (specification: z.infer<typeof ProductCreateSpeci
     ...productData,
     ...(sequence != null && { sequence }),
     published: productData.published ? new Date(productData.published) : undefined,
-    ...(productData.status !== undefined && { status: normalizeStatus(productData.status) }),
     ...(tokenization !== undefined && { tokenization: tokenization as ProductTokenization }),
     tags,
     warehousing,

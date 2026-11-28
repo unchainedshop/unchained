@@ -23,7 +23,7 @@ describe('Product', () => {
           slugs: { $in: ['slug-1', 'slug-2'] },
           tags: { $all: ['tag-1', 'tag-2'] },
           $text: { $search: 'hello world' },
-          status: { $in: ['ACTIVE', null, 'DRAFT'] },
+          status: { $in: ['ACTIVE', null] },
         },
       );
     });
@@ -42,7 +42,7 @@ describe('Product', () => {
           _id: { $in: ['product-1-id', 'product-id-2'] },
           slugs: { $in: ['slug-1', 'slug-2'] },
           $text: { $search: 'hello world' },
-          status: { $in: ['ACTIVE', null, 'DRAFT'] },
+          status: { $in: ['ACTIVE', null] },
         },
       );
     });
@@ -59,7 +59,7 @@ describe('Product', () => {
           type: 'SIMPLE_PRODUCT',
           _id: { $in: ['product-1-id', 'product-id-2'] },
           $text: { $search: 'hello world' },
-          status: { $in: ['ACTIVE', null, 'DRAFT'] },
+          status: { $in: ['ACTIVE', null] },
         },
       );
     });
@@ -74,7 +74,7 @@ describe('Product', () => {
         {
           type: 'SIMPLE_PRODUCT',
           _id: { $in: ['product-1-id', 'product-id-2'] },
-          status: { $in: ['ACTIVE', null, 'DRAFT'] },
+          status: { $in: ['ACTIVE', null] },
         },
       );
     });
@@ -84,7 +84,7 @@ describe('Product', () => {
         buildFindSelector({ includeDrafts: true, productIds: ['product-1-id', 'product-id-2'] } as any),
         {
           _id: { $in: ['product-1-id', 'product-id-2'] },
-          status: { $in: ['ACTIVE', null, 'DRAFT'] },
+          status: { $in: ['ACTIVE', null] },
         },
       );
     });
@@ -118,10 +118,14 @@ describe('Product', () => {
       });
     });
 
-    it('includes active products and both stored draft values', () => {
+    it('includes active products and null drafts', () => {
       assert.deepStrictEqual(buildFindSelector({ includeDrafts: true }), {
-        status: { $in: ['ACTIVE', null, 'DRAFT'] },
+        status: { $in: ['ACTIVE', null] },
       });
+    });
+
+    it('preserves an explicit draft-only status filter', () => {
+      assert.deepStrictEqual(buildFindSelector({ productSelector: { status: null } }), { status: null });
     });
   });
 });

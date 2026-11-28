@@ -25,6 +25,7 @@ import { configureProductTextsModule } from './configureProductTextsModule.ts';
 import { configureProductVariationsModule } from './configureProductVariationsModule.ts';
 import { productsSettings, type ProductsSettingsOptions } from '../products-settings.ts';
 import migrateCommercePricingToMinQuantity from '../migrations/20260611120000-pricing-maxquantity-to-minquantity.ts';
+import migrateProductDraftStatus from '../migrations/20261128130000-product-draft-status.ts';
 
 export interface ProductQuery {
   queryString?: string;
@@ -66,12 +67,13 @@ const InternalProductStatus = {
   DRAFT: null,
 };
 
-// The importer writes null for a draft. Older documents can still contain the public enum value.
-const isDraftStatus = (status: Product['status']) =>
-  status === ProductStatus.DRAFT || status === InternalProductStatus.DRAFT;
+const toStoredStatus = (status: string | null) =>
+  status === ProductStatus.DRAFT ? InternalProductStatus.DRAFT : status;
+
+const isDraft = (product: Product) => product.status === InternalProductStatus.DRAFT;
 
 const activeOrDraftStatusFilter = () => ({
-  $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT, ProductStatus.DRAFT],
+  $in: [ProductStatus.ACTIVE, InternalProductStatus.DRAFT],
 });
 
 export const buildFindSelector = ({
@@ -130,7 +132,7 @@ export const buildFindSelector = ({
     (selector as any).$text = { $search: queryString };
   }
 
-  if (!selector.status) {
+  if (selector.status === undefined) {
     if (includeDeleted) {
       selector.status = { $exists: true };
     } else if (includeDrafts) {
@@ -153,6 +155,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
   const { ProductRates } = await ProductPriceRates(db);
 
   migrateCommercePricingToMinQuantity(migrationRepository);
+  migrateProductDraftStatus(migrationRepository);
 
   /*
    * Product sub entities
@@ -188,7 +191,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
   };
 
   const publishProduct = async (product: Product): Promise<boolean> => {
-    if (isDraftStatus(product.status)) {
+    if (isDraft(product)) {
       await Products.updateOne(generateDbFilterById(product._id), {
         $set: {
           status: ProductStatus.ACTIVE,
@@ -227,8 +230,9 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
 
   const updateProduct = async (
     productId: string,
-    doc: mongodb.UpdateFilter<Product>,
+    { status, ...doc }: mongodb.UpdateFilter<Product>,
   ): Promise<string> => {
+    if (status !== undefined) doc.status = toStoredStatus(status);
     const product = await Products.findOneAndUpdate(
       generateDbFilterById(productId),
       {
@@ -355,9 +359,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
     isActive: (product: Product) => {
       return product.status === ProductStatus.ACTIVE;
     },
-    isDraft: (product: Product) => {
-      return isDraftStatus(product.status);
-    },
+    isDraft,
     normalizedStatus: (product: Product): ProductStatus => {
       return product.status === null ? ProductStatus.DRAFT : (product.status as ProductStatus);
     },
@@ -427,6 +429,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
     create: async ({
       type,
       sequence,
+      status = InternalProductStatus.DRAFT,
       ...productData
     }: Omit<Product, '_id' | 'created' | 'updated' | 'deleted' | 'slugs' | 'sequence'> &
       Pick<
@@ -446,7 +449,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
         _id: generateDbObjectId(),
         created: new Date(),
         type,
-        status: InternalProductStatus.DRAFT,
+        status: toStoredStatus(status),
         sequence: sequence ?? (await Products.countDocuments({})) + 10,
         slugs: [],
         ...productData,
@@ -511,7 +514,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
       const tagsToRemove = new Set(remove);
       return executeBulkOperation(productIds, async (productId) => {
         const product = await Products.findOne(generateDbFilterById(productId), {});
-        if (!product || (product.status !== ProductStatus.ACTIVE && !isDraftStatus(product.status))) {
+        if (!product || (product.status !== ProductStatus.ACTIVE && !isDraft(product))) {
           throw new Error('not-found');
         }
 

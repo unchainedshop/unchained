@@ -1,6 +1,7 @@
 import { setupDatabase, createLoggedInGraphqlFetch } from './helpers.js';
 import { getTestPlatform } from './setup.js';
 import { ADMIN_TOKEN } from './seeds/users.js';
+import { configureProductsModule, productsSettings } from '@unchainedshop/core-products';
 import assert from 'node:assert';
 import test from 'node:test';
 
@@ -51,7 +52,7 @@ const productEvent = (_id, specification) => ({
   },
 });
 
-test.describe('Product draft status through bulk import', () => {
+test.describe('Product draft status', () => {
   test.before(async () => {
     [db] = await setupDatabase();
     graphqlFetch = createLoggedInGraphqlFetch(ADMIN_TOKEN);
@@ -88,31 +89,66 @@ test.describe('Product draft status through bulk import', () => {
     assert.strictEqual(data.publishProduct.status, 'ACTIVE');
   });
 
-  test('a stored string DRAFT is visible in draft queries and can be published', async () => {
-    // Documents written before the import normalisation still hold 'DRAFT'.
-    await db.collection('products').insertOne({
+  test('direct product writes store DRAFT as null and preserve status on unrelated edits', async () => {
+    const { products } = getTestPlatform().unchainedAPI.modules;
+    const draft = await products.create({ type: 'SIMPLE_PRODUCT', tags: [], status: 'DRAFT' });
+    const storedStatus = async () =>
+      (await db.collection('products').findOne({ _id: draft._id })).status;
+
+    assert.strictEqual(await storedStatus(), null);
+    assert.strictEqual(products.normalizedStatus(draft), 'DRAFT');
+    await products.update(draft._id, { status: 'ACTIVE' });
+    await products.update(draft._id, { tags: ['edited'] });
+    assert.strictEqual(await storedStatus(), 'ACTIVE');
+    await products.update(draft._id, { status: undefined });
+    assert.strictEqual(await storedStatus(), 'ACTIVE');
+    await products.update(draft._id, { status: 'DRAFT' });
+    assert.strictEqual(await storedStatus(), null);
+  });
+
+  test('a bulk update stores the public DRAFT value as null', async () => {
+    const { products } = getTestPlatform().unchainedAPI.modules;
+    const { _id } = await products.create({ type: 'SIMPLE_PRODUCT', tags: [], status: 'ACTIVE' });
+    const work = await runImport([
+      { entity: 'PRODUCT', operation: 'UPDATE', payload: { _id, specification: { status: 'DRAFT' } } },
+    ]);
+    assert.strictEqual(work.status, 'SUCCESS');
+    assert.strictEqual((await db.collection('products').findOne({ _id })).status, null);
+  });
+
+  test('the product migration converts a stored DRAFT to null before it is listed or published', async () => {
+    const legacy = {
       _id: 'legacy-draft-string',
       created: new Date(),
       type: 'SIMPLE_PRODUCT',
       status: 'DRAFT',
       sequence: 9999,
       slugs: ['legacy-draft-string'],
+    };
+    const collection = db.collection('products');
+    await collection.insertOne(legacy);
+    const migrations = new Map();
+    const products = await configureProductsModule({
+      db,
+      options: productsSettings,
+      migrationRepository: { db, register: (migration) => migrations.set(migration.id, migration) },
     });
-    const { modules } = getTestPlatform().unchainedAPI;
-    const product = await db.collection('products').findOne({ _id: 'legacy-draft-string' });
+    const migration = migrations.get(20261128130000);
+    assert.ok(migration);
+    await migration.up({});
+    const product = await collection.findOne({ _id: legacy._id });
+    assert.deepStrictEqual(product, { ...legacy, status: null });
 
     const productIds = [product._id];
-    assert.strictEqual(await modules.products.productExists({ productId: product._id }), true);
-    assert.deepStrictEqual(await modules.products.findProductIds({ productIds }), []);
+    assert.deepStrictEqual(await products.findProductIds({ productIds }), []);
     assert.deepStrictEqual(
-      await modules.products.findProductIds({ productIds, includeDrafts: true }),
+      await products.findProductIds({ productIds, includeDrafts: true }),
       productIds,
     );
-    assert.strictEqual(modules.products.isDraft(product), true);
-    assert.strictEqual(await modules.products.publish(product), true, 'isDraft and publish must agree');
+    assert.strictEqual(await products.publish(product), true);
 
-    const after = await db.collection('products').findOne({ _id: 'legacy-draft-string' });
-    assert.strictEqual(after.status, 'ACTIVE');
+    await migration.up({});
+    assert.strictEqual((await collection.findOne({ _id: legacy._id })).status, 'ACTIVE');
   });
 
   test('an unknown status value is rejected instead of silently stored', async () => {
