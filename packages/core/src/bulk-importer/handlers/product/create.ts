@@ -118,11 +118,7 @@ export const ProductCreatePayloadSchema = z.object({
   variations: z.optional(z.array(ProductVariationSchema)),
 });
 
-/*
- * Draft is stored as null; the string form of the enum is skipped by productExists and by every
- * find selector, so importing it produces a document nothing can reach and publishProduct used to
- * refuse. Accept the enum, store the representation the rest of the engine reads.
- */
+// Store the canonical null status when an import uses the public DRAFT value.
 const normalizeStatus = (status?: string | null) => (status === ProductStatus.DRAFT ? null : status);
 
 const transformSpecification = (specification: z.infer<typeof ProductCreateSpecificationSchema>) => {

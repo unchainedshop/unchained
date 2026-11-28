@@ -47,8 +47,8 @@
 - **Ticketing withholds protected seats** (`@unchainedshop/ticketing`): `createTicketingPlugin({ getProtectedQuantity })` subtracts the outstanding claims of a waitlist from availability, checkout and exchanges.
 
 ### Fixed
-- **Draft products keep their visibility and relationship filters** (`@unchainedshop/core-products`): `includeDrafts` now includes the public `DRAFT` status the bulk importer can store, and `bundleItemProductIds` / `proxyAssignmentProductIds` combine with a caller's `productSelector.$or` instead of replacing it.
 - **Exchange rate lookups no longer create indexes** (`@unchainedshop/core-products`): `getRate`, `getRateRange` and `updateRates` sent four `createIndex` commands to MongoDB on every call; the rates collection is now set up once when the products module starts.
+- **Product queries recognize older drafts and preserve relationship filters** (`@unchainedshop/core-products`). Queries that include drafts also find records with the stored status `DRAFT`. Bundle and proxy lookups apply both the relationship condition and the caller’s `productSelector.$or`.
 - **Changing the product ids of an assortment no longer changes them for other searches** (`@unchainedshop/core-assortments`): `modules.assortments.findProductIds` returned the cached array, so a filter adapter that shuffled or sorted it in place, for example in `aggregateProductIds`, reordered that assortment for every search until the entry expired. It returns a copy now.
 - **Users created without a password or passkey get the enrollment link** (`@unchainedshop/core`, `@unchainedshop/api`): `enrollUser` and the MCP user tools mailed the email verification link, the MCP `enrollUser` tool both; see MIGRATION.md for identity provider logins.
 - **The MCP `ENROLL` user action keeps the profile under `profile`** (`@unchainedshop/api`): its fields landed on the top level of the user, and the password is marked as initial like with `enrollUser`.

@@ -118,8 +118,8 @@ describe('Product', () => {
       });
     });
 
-    it('includeDrafts true  should add null to status filter array as null ', () => {
-      assert.deepStrictEqual(buildFindSelector({ includeDrafts: true } as any), {
+    it('includes active products and both stored draft values', () => {
+      assert.deepStrictEqual(buildFindSelector({ includeDrafts: true }), {
         status: { $in: ['ACTIVE', null, 'DRAFT'] },
       });
     });

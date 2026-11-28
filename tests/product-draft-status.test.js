@@ -88,7 +88,7 @@ test.describe('Product draft status through bulk import', () => {
     assert.strictEqual(data.publishProduct.status, 'ACTIVE');
   });
 
-  test('publishProduct accepts a product already carrying the string DRAFT status', async () => {
+  test('a stored string DRAFT is visible in draft queries and can be published', async () => {
     // Documents written before the import normalisation still hold 'DRAFT'.
     await db.collection('products').insertOne({
       _id: 'legacy-draft-string',
@@ -101,6 +101,13 @@ test.describe('Product draft status through bulk import', () => {
     const { modules } = getTestPlatform().unchainedAPI;
     const product = await db.collection('products').findOne({ _id: 'legacy-draft-string' });
 
+    const productIds = [product._id];
+    assert.strictEqual(await modules.products.productExists({ productId: product._id }), true);
+    assert.deepStrictEqual(await modules.products.findProductIds({ productIds }), []);
+    assert.deepStrictEqual(
+      await modules.products.findProductIds({ productIds, includeDrafts: true }),
+      productIds,
+    );
     assert.strictEqual(modules.products.isDraft(product), true);
     assert.strictEqual(await modules.products.publish(product), true, 'isDraft and publish must agree');
 
