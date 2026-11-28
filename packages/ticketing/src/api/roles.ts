@@ -3,35 +3,17 @@ import { acl, roles } from '@unchainedshop/api';
 import { ProductStatus, ProductType, type Product } from '@unchainedshop/core-products';
 import { getTicketEventStart } from '../event-details.ts';
 
-const productionActions = [
-  'viewTicketProductions',
-  'updateTicketPerformance',
-  'publishTicketProduction',
-  'unpublishTicketProduction',
-];
-
 export const ticketingActions = [
   'scanTicket',
   'gateControl',
   'cancelTicket',
   'sellAtBoxOffice',
   'viewTicketSalesReport',
-  ...productionActions,
+  'viewTicketProductions',
+  'updateTicketPerformance',
+  'publishTicketProduction',
+  'unpublishTicketProduction',
 ];
-
-const productionAccessRegistered = new WeakSet<object>();
-
-/** Existing product managers keep the production actions they had through manageProducts. */
-function configureProductionAccess() {
-  const all = roles.allRoles.ALL;
-  if (!all || productionAccessRegistered.has(all)) return;
-  productionAccessRegistered.add(all);
-  for (const action of productionActions) {
-    all.allow(action, async (root: unknown, params: unknown, context: Context | null) =>
-      Boolean(await context?.roles?.userHasPermission(context, 'manageProducts', [root, params])),
-    );
-  }
-}
 
 /**
  * Narrows the ticket events a non-admin with ticketing access may work with (organizer scope).
@@ -222,7 +204,6 @@ const isEventRoot = (root: unknown): root is Product =>
  */
 export function createTicketingRoles({ canAccessEvent }: TicketingRolesOptions = {}) {
   const configure = (role: any, actions: Record<string, string>) => {
-    configureProductionAccess();
     const { allRoles } = roles;
 
     // Assign this role to gate operators. Administrators receive all registered actions.
@@ -265,6 +246,18 @@ export function createTicketingRoles({ canAccessEvent }: TicketingRolesOptions =
       async (product: Product | undefined, _params: never, context: Context) =>
         canWorkWithTicketEvent(product, context),
     );
+    // Roles that only grant manageProducts keep the production actions they had before those
+    // actions existed. Projects can grant the actions themselves for finer control.
+    for (const action of [
+      actions.viewTicketProductions,
+      actions.updateTicketPerformance,
+      actions.publishTicketProduction,
+      actions.unpublishTicketProduction,
+    ]) {
+      allRole.allow(action, async (root: unknown, params: unknown, context: Context | null) =>
+        Boolean(await context?.roles?.userHasPermission(context, 'manageProducts', [root, params])),
+      );
+    }
   };
   scopeOfConfigurator.set(configure, canAccessEvent);
   return configure;
