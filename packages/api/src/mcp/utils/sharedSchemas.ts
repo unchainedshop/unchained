@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { SortDirection } from '@unchainedshop/utils';
 
-const sortDirectionKeys = Object.keys(SortDirection) as [string, ...string[]];
-
 export const PaginationSchema = {
   limit: z.number().int().min(1).max(100).optional().describe('Maximum number of results to return'),
   offset: z.number().int().min(0).optional().describe('Number of results to skip for pagination'),
@@ -13,7 +11,7 @@ export const SortingSchema = {
     .array(
       z.object({
         key: z.string().describe('Field to sort by'),
-        value: z.enum(sortDirectionKeys).describe('Sort direction (ASC/DESC)'),
+        value: z.enum(SortDirection).describe('Sort direction (ASC/DESC)'),
       }),
     )
     .optional()

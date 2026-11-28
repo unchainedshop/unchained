@@ -5,6 +5,7 @@ import { ADMIN_TOKEN, USER_TOKEN } from './seeds/users.js';
 import { JpegMedia, ProxyProduct, SimpleProduct } from './seeds/products.js';
 import { AssortmentProduct } from './seeds/assortments.js';
 import { MultiChoiceFilter } from './seeds/filters.js';
+import { ConfirmedOrder } from './seeds/orders.js';
 
 let baseUrl;
 let db;
@@ -242,6 +243,43 @@ test.describe('MCP server (stateless, SDK v2)', () => {
       );
     } finally {
       await currencies.deleteMany({ _id: { $in: ['mcp-token', 'mcp-legacy'] } });
+    }
+  });
+
+  test('order lists default to newest first and honor the requested sort and page', async () => {
+    const newerOrder = {
+      ...ConfirmedOrder,
+      _id: 'mcp-newer-order',
+      orderNumber: 'MCP-NEWER',
+      created: new Date(ConfirmedOrder.created.getTime() + 1000),
+    };
+    const orders = db.collection('orders');
+    await orders.insertOne(newerOrder);
+    try {
+      for (const [tool, action, scope] of [
+        ['order_management', 'LIST', {}],
+        ['users_management', 'GET_ORDERS', { userId: ConfirmedOrder.userId }],
+      ]) {
+        const listIds = async (page) => {
+          const result = await callTool(tool, action, {
+            ...scope,
+            status: ['CONFIRMED'],
+            limit: 1,
+            ...page,
+          });
+          return result.orders.map(({ _id }) => _id);
+        };
+        assert.deepStrictEqual(await listIds({}), [newerOrder._id]);
+        assert.deepStrictEqual(await listIds({ offset: 1 }), [ConfirmedOrder._id]);
+        assert.deepStrictEqual(await listIds({ sort: [{ key: 'created', value: 'ASC' }] }), [
+          ConfirmedOrder._id,
+        ]);
+        assert.deepStrictEqual(await listIds({ sort: [{ key: 'created', value: 'DESC' }] }), [
+          newerOrder._id,
+        ]);
+      }
+    } finally {
+      await orders.deleteOne({ _id: newerOrder._id });
     }
   });
 

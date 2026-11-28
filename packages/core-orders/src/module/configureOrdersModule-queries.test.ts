@@ -21,4 +21,25 @@ describe('configureOrdersModuleQueries', () => {
     });
     assert.strictEqual(toArray.mock.calls.length, 1);
   });
+
+  it('applies options when there is no queryString', async () => {
+    const toArray = mock.fn(async () => []);
+    const find = mock.fn(() => ({ toArray }));
+    const queries = configureOrdersModuleQueries({
+      Orders: { find } as any,
+    });
+
+    await queries.findOrders(
+      { limit: 5, offset: 10 },
+      { projection: { _id: 1 }, sort: undefined, skip: undefined, limit: undefined },
+    );
+
+    assert.strictEqual(find.mock.calls.length, 1);
+    const options = find.mock.calls[0].arguments[1];
+    assert.equal(options.skip, 10);
+    assert.equal(options.limit, 5);
+    assert.deepStrictEqual(options.sort, { created: -1 });
+    assert.deepStrictEqual(options.projection, { _id: 1 });
+    assert.strictEqual(toArray.mock.calls.length, 1);
+  });
 });
