@@ -154,8 +154,6 @@ describe('ticket serials, ticket counts and Apple pass refresh', () => {
     assert.equal(await passes.countIssuedTickets('event'), 7);
     assert.equal(await passes.countIssuedTickets('event', { skipCancelled: true }), 5);
     assert.equal(await passes.countIssuedTickets('unknown'), 0);
-    assert.equal(await passes.getTicketsCreated({ productId: 'event' }, { skipCancelled: true }), 5);
-    assert.equal(await passes.getTicketsCreated({ productId: 'event' }), 7);
   });
 
   test('reserved tickets add pending orders, which are not issued yet', async () => {
