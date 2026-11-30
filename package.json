@@ -99,7 +99,7 @@
     "@mongodb-js/zstd"
   ],
   "allowScripts": {
-    "mongodb-memory-server@11.3.0": true,
-    "cypress@16.2.1": true
+    "mongodb-memory-server@11.4.0": true,
+    "cypress@16.4.0": true
   }
 }
