@@ -6,12 +6,14 @@ import {
   ProductNotFoundError,
   ProductWrongStatusError,
   ProductWrongTypeError,
+  ProductSupplyBelowReservedError,
+  mapServiceError,
 } from '../../../../errors.ts';
 import { getNormalizedProductDetails } from '../../../utils/getNormalizedProductDetails.ts';
 import type { Params } from '../schemas.ts';
 
 export default async function updateProduct(context: Context, params: Params<'UPDATE'>) {
-  const { modules, loaders } = context;
+  const { modules, services, loaders } = context;
   const { productId, product } = params;
 
   const existingProduct = await modules.products.findProduct({ productId });
@@ -79,7 +81,11 @@ export default async function updateProduct(context: Context, params: Params<'UP
   }
 
   if (Object.keys(updateData).length > 0) {
-    await modules.products.update(productId, updateData);
+    try {
+      await services.products.updateProduct(productId, updateData);
+    } catch (error) {
+      throw mapServiceError(error, { ProductSupplyBelowReservedError });
+    }
   }
 
   return { product: await getNormalizedProductDetails(productId, context) };

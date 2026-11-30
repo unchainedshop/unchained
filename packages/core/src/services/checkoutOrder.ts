@@ -50,7 +50,7 @@ export async function checkoutOrderService(
     if (order.status !== null) return order;
 
     await validateOrderService.bind(this)(order);
-    await reserveOrderTokensService.call(this, order, { renew: true });
+    await reserveOrderTokensService.call(this, order, 'checkout');
     quotations = await reserveOrderQuotationsForCheckout.call(this, order);
     discounts = await reserveOrderDiscountsForCheckout.call(this, order);
     const processedOrder = await processOrderService.bind(this)(order, transactionContext);

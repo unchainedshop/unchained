@@ -15,6 +15,7 @@ import { type TokenSurrogate, TokenSurrogateCollection } from '../db/TokenSurrog
 import { TokenReservationsCollection } from '../db/TokenReservationsCollection.ts';
 import { warehousingSettings, type WarehousingSettingsOptions } from '../warehousing-settings.ts';
 import { configureTokenReservations } from './configureTokenReservations.ts';
+import countTokenReservations from '../migrations/20261130120000-token-reservations.ts';
 import { cached } from '@unchainedshop/cache';
 
 interface TokenQuery {
@@ -76,8 +77,10 @@ export const buildTokenFindSelector = ({ queryString, walletAddressExists, ...re
 
 export const configureWarehousingModule = async ({
   db,
+  migrationRepository,
   options,
 }: ModuleInput<WarehousingSettingsOptions>) => {
+  countTokenReservations(migrationRepository);
   warehousingSettings.configureSettings(options);
   registerEvents(WAREHOUSING_PROVIDER_EVENTS);
 

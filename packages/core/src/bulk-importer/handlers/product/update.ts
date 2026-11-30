@@ -53,7 +53,7 @@ export default async function updateProduct(
   { logger, updateShouldUpsertIfIDNotExists },
   unchainedAPI: { modules: Modules; services: Services },
 ) {
-  const { modules } = unchainedAPI;
+  const { modules, services } = unchainedAPI;
   const { specification, media, variations, _id } = payload;
 
   if (!(await modules.products.productExists({ productId: _id }))) {
@@ -70,9 +70,7 @@ export default async function updateProduct(
   if (specification) {
     const productData = transformSpecification(specification);
     logger.debug('update product object', productData);
-    await modules.products.update(_id, {
-      ...productData,
-    });
+    await services.products.updateProduct(_id, productData);
 
     if (specification.content) {
       logger.debug('replace localized content for product', specification.content);

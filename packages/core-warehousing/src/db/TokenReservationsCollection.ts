@@ -4,10 +4,12 @@ export interface TokenReservation {
   orderId: string;
   quantity: number;
   expires: Date | null;
+  updated: Date;
 }
 
 export interface TokenReservations {
   _id: string;
+  supply?: number | null;
   sold: number;
   reservations: TokenReservation[];
 }

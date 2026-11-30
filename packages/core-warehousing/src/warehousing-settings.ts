@@ -5,6 +5,7 @@ export type GetProtectedQuantity = (input: {
 
 export interface WarehousingSettings {
   reservationExpiresInMinutes: number;
+  paymentReservationExpiresInMinutes: number;
   getProtectedQuantity: GetProtectedQuantity;
   configureSettings: (options?: WarehousingSettingsOptions) => void;
 }
@@ -15,9 +16,15 @@ const nothingProtected: GetProtectedQuantity = () => 0;
 
 export const warehousingSettings: WarehousingSettings = {
   reservationExpiresInMinutes: 10,
+  paymentReservationExpiresInMinutes: 30,
   getProtectedQuantity: nothingProtected,
-  configureSettings({ reservationExpiresInMinutes = 10, getProtectedQuantity = nothingProtected } = {}) {
+  configureSettings({
+    reservationExpiresInMinutes = 10,
+    paymentReservationExpiresInMinutes = 30,
+    getProtectedQuantity = nothingProtected,
+  } = {}) {
     warehousingSettings.reservationExpiresInMinutes = reservationExpiresInMinutes;
+    warehousingSettings.paymentReservationExpiresInMinutes = paymentReservationExpiresInMinutes;
     warehousingSettings.getProtectedQuantity = getProtectedQuantity;
   },
 };

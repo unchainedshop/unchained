@@ -17,6 +17,7 @@ import { migrateBookmarksService } from './migrateBookmarks.ts';
 import { migrateOrderCartsService } from './migrateOrderCart.ts';
 import { nextUserCartService } from './nextUserCart.ts';
 import { removeProductService } from './removeProduct.ts';
+import { updateProductService } from './updateProduct.ts';
 import { initCartProvidersService } from './initCartProviders.ts';
 import { updateCalculationService } from './updateCalculation.ts';
 import { supportedDeliveryProvidersService } from './supportedDeliveryProviders.ts';
@@ -79,6 +80,7 @@ import { simulateConfigurablePriceRangeService } from './simulateConfigurablePri
 import { createFileDownloadURLService } from './createFileDownloadURL.ts';
 import { resolveTokenStatusService } from './resolveTokenStatus.ts';
 import { isTokenInvalidateableService } from './isTokenInvalidateable.ts';
+import { reconcileTokenReservationsService } from './reconcileTokenReservations.ts';
 import { bulkRemoveProductsService } from './bulkRemoveProducts.ts';
 import { bulkRemoveFiltersService } from './bulkRemoveFilters.ts';
 import { bulkDeleteUsersService } from './bulkDeleteUsers.ts';
@@ -182,6 +184,7 @@ export default function initServices(modules: Modules, customServices: CustomSer
         typeof simulateProductInventoryService
       >,
       removeProduct: removeProductService as Bound<typeof removeProductService>,
+      updateProduct: updateProductService as Bound<typeof updateProductService>,
       bulkRemoveProducts: bulkRemoveProductsService as Bound<typeof bulkRemoveProductsService>,
       findProductSiblings: findProductSiblingsService as Bound<typeof findProductSiblingsService>,
       simulateConfigurablePriceRange: simulateConfigurablePriceRangeService as Bound<
@@ -249,6 +252,9 @@ export default function initServices(modules: Modules, customServices: CustomSer
       ercMetadata: ercMetadataService as Bound<typeof ercMetadataService>,
       resolveTokenStatus: resolveTokenStatusService as Bound<typeof resolveTokenStatusService>,
       isTokenInvalidateable: isTokenInvalidateableService as Bound<typeof isTokenInvalidateableService>,
+      reconcileTokenReservations: reconcileTokenReservationsService as Bound<
+        typeof reconcileTokenReservationsService
+      >,
     },
     worker: {
       addMessage: addMessageService as Bound<typeof addMessageService>,

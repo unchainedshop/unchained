@@ -70,7 +70,7 @@ export default async function signPaymentProviderForCheckout(
 
   const order = await modules.orders.findOrder({ orderId: orderPayment.orderId });
   try {
-    if (order) await services.orders.reserveOrderTokens(order, { renew: true });
+    if (order) await services.orders.reserveOrderTokens(order, 'payment');
   } catch (error) {
     throw mapServiceError(error, { ProductSoldOutError });
   }

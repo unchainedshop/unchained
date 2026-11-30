@@ -1,5 +1,5 @@
 import type { mongodb } from '@unchainedshop/mongodb';
-import type { TokenReservations } from '../db/TokenReservationsCollection.ts';
+import type { TokenReservation, TokenReservations } from '../db/TokenReservationsCollection.ts';
 import { warehousingSettings } from '../warehousing-settings.ts';
 
 const isActive = { $or: [{ $eq: ['$$this.expires', null] }, { $gt: ['$$this.expires', '$$NOW'] }] };
@@ -8,30 +8,33 @@ const isOrder = (orderId: string) => ({ $eq: ['$$this.orderId', { $literal: orde
 const reservationOf = (orderId: string) => ({
   $first: { $filter: { input: '$reservations', cond: isOrder(orderId) } },
 });
+const otherReservations = (orderId: string) => ({
+  $filter: { input: '$reservations', cond: { $not: [isOrder(orderId)] } },
+});
+
+const limitOf = (supply?: number | null) => (supply && supply > 0 ? supply : null);
+const lowestLimit = (...supplies: (number | null | undefined)[]) => {
+  const limits = supplies.map(limitOf).filter((limit) => limit !== null);
+  return limits.length ? Math.min(...limits) : null;
+};
+const storedLimit = { $cond: [{ $gt: ['$supply', 0] }, '$supply', null] };
+const cartWindow = () => new Date(Date.now() + warehousingSettings.reservationExpiresInMinutes * 60000);
 
 export const configureTokenReservations = (TokenReservations: mongodb.Collection<TokenReservations>) => {
-  const capacityOf = async ({
-    productId,
-    orderId,
-    supply,
-  }: {
-    productId: string;
-    orderId?: string;
-    supply?: number | null;
-  }) => {
-    if (!supply || !(supply > 0)) return null;
-    const protectedQuantity = await warehousingSettings.getProtectedQuantity({ productId, orderId });
+  const protectedQuantityOf = async (input: { productId: string; orderId?: string }) => {
+    const protectedQuantity = await warehousingSettings.getProtectedQuantity(input);
     if (!Number.isSafeInteger(protectedQuantity) || protectedQuantity < 0) {
       throw new Error('getProtectedQuantity must return a non-negative integer');
     }
-    return supply - protectedQuantity;
+    return protectedQuantity;
   };
 
-  const countReservedTokens = async (productId: string): Promise<number> => {
-    const [result] = await TokenReservations.aggregate<{ reserved: number }>([
+  const readStock = async (productId: string) => {
+    const [stock] = await TokenReservations.aggregate<{ supply?: number | null; reserved: number }>([
       { $match: { _id: productId } },
       {
         $project: {
+          supply: 1,
           reserved: {
             $add: [
               { $ifNull: ['$sold', 0] },
@@ -41,11 +44,11 @@ export const configureTokenReservations = (TokenReservations: mongodb.Collection
         },
       },
     ]).toArray();
-    return result?.reserved ?? 0;
+    return stock ?? { reserved: 0 };
   };
 
   return {
-    countReservedTokens,
+    countReservedTokens: async (productId: string) => (await readStock(productId)).reserved,
 
     countAvailableTokens: async ({
       productId,
@@ -54,9 +57,41 @@ export const configureTokenReservations = (TokenReservations: mongodb.Collection
       productId: string;
       supply?: number | null;
     }) => {
-      const capacity = await capacityOf({ productId, supply });
-      if (capacity === null) return null;
-      return Math.max(0, capacity - (await countReservedTokens(productId)));
+      const stock = await readStock(productId);
+      const limit = lowestLimit(supply, stock.supply);
+      if (limit === null) return null;
+      return Math.max(0, limit - (await protectedQuantityOf({ productId })) - stock.reserved);
+    },
+
+    findTokenReservations: async ({ orderId, expires }: { orderId?: string; expires?: null }) => {
+      const entry = { ...(orderId !== undefined && { orderId }), ...(expires === null && { expires }) };
+      return TokenReservations.aggregate<TokenReservation & { productId: string }>([
+        { $match: { reservations: { $elemMatch: entry } } },
+        { $unwind: '$reservations' },
+        { $replaceWith: { $mergeObjects: ['$reservations', { productId: '$_id' }] } },
+        {
+          $match: {
+            ...entry,
+            $expr: { $or: [{ $eq: ['$expires', null] }, { $gt: ['$expires', '$$NOW'] }] },
+          },
+        },
+      ]).toArray();
+    },
+
+    setTokenSupply: async (productId: string, supply?: number | null) => {
+      const limit = limitOf(supply);
+      const fits = limit === null || {
+        $lte: [{ $add: ['$sold', { $sum: '$reservations.quantity' }] }, limit],
+      };
+      const stock = (await TokenReservations.findOneAndUpdate(
+        { _id: productId },
+        [
+          { $set: { sold: { $ifNull: ['$sold', 0] }, reservations: activeReservations } },
+          { $set: { supply: { $cond: [fits, limit, '$supply'] } } },
+        ],
+        { upsert: true, returnDocument: 'after' },
+      )) as TokenReservations;
+      return (stock.supply ?? null) === limit;
     },
 
     reserveTokens: async ({
@@ -64,30 +99,34 @@ export const configureTokenReservations = (TokenReservations: mongodb.Collection
       orderId,
       quantity,
       supply,
-      renew,
       expires,
     }: {
       productId: string;
       orderId: string;
       quantity: number;
       supply?: number | null;
-      renew?: boolean;
-      expires?: null;
+      expires?: Date | null;
     }): Promise<number | null> => {
-      const capacity = await capacityOf({ productId, orderId, supply });
-      const window = new Date(Date.now() + warehousingSettings.reservationExpiresInMinutes * 60000);
+      const protectedQuantity = await protectedQuantityOf({ productId, orderId });
       const reservation = {
         orderId: { $literal: orderId },
         quantity,
-        expires: expires === null ? null : renew ? window : { $ifNull: ['$$own.expires', window] },
+        expires: expires === undefined ? { $ifNull: ['$$own.expires', cartWindow()] } : expires,
+        updated: '$$NOW',
       };
-      const fits = capacity === null || {
+      const fits = {
         $or: [
           { $lte: [quantity, { $ifNull: ['$$own.quantity', 0] }] },
-          { $lte: [{ $add: ['$sold', { $sum: '$$others.quantity' }, quantity] }, capacity] },
+          { $eq: ['$$limit', null] },
+          {
+            $lte: [
+              { $add: ['$sold', { $sum: '$$others.quantity' }, quantity] },
+              { $subtract: ['$$limit', protectedQuantity] },
+            ],
+          },
         ],
       };
-      const { sold, reservations } = (await TokenReservations.findOneAndUpdate(
+      const stock = (await TokenReservations.findOneAndUpdate(
         { _id: productId },
         [
           { $set: { sold: { $ifNull: ['$sold', 0] }, reservations: activeReservations } },
@@ -97,7 +136,8 @@ export const configureTokenReservations = (TokenReservations: mongodb.Collection
                 $let: {
                   vars: {
                     own: reservationOf(orderId),
-                    others: { $filter: { input: '$reservations', cond: { $not: [isOrder(orderId)] } } },
+                    others: otherReservations(orderId),
+                    limit: { $min: [limitOf(supply), storedLimit] },
                   },
                   in: {
                     $cond: [
@@ -113,11 +153,34 @@ export const configureTokenReservations = (TokenReservations: mongodb.Collection
         ],
         { upsert: true, returnDocument: 'after' },
       )) as TokenReservations;
-      if (capacity === null) return null;
-      const reservedByOthers = reservations
+      const limit = lowestLimit(supply, stock.supply);
+      if (limit === null) return null;
+      const reservedByOthers = stock.reservations
         .filter((other) => other.orderId !== orderId)
         .reduce((sum, other) => sum + other.quantity, 0);
-      return capacity - sold - reservedByOthers;
+      return limit - protectedQuantity - stock.sold - reservedByOthers;
+    },
+
+    expireTokenReservations: async (orderId: string, { unchangedSince }: { unchangedSince: Date }) => {
+      const frozen = { orderId, expires: null, updated: { $lt: unchangedSince } };
+      await TokenReservations.updateMany(
+        { reservations: { $elemMatch: frozen } },
+        {
+          $set: {
+            'reservations.$[frozen].expires': cartWindow(),
+            'reservations.$[frozen].updated': new Date(),
+          },
+        },
+        {
+          arrayFilters: [
+            {
+              'frozen.orderId': orderId,
+              'frozen.expires': null,
+              'frozen.updated': { $lt: unchangedSince },
+            },
+          ],
+        },
+      );
     },
 
     releaseTokenReservations: async (orderId: string, keep: Record<string, number> = {}) => {
@@ -143,6 +206,7 @@ export const configureTokenReservations = (TokenReservations: mongodb.Collection
         orderId: { $literal: toOrderId },
         quantity: { $add: [{ $ifNull: ['$$from.quantity', 0] }, { $ifNull: ['$$to.quantity', 0] }] },
         expires: { $min: ['$$from.expires', '$$to.expires'] },
+        updated: '$$NOW',
       };
       const untouched = {
         $filter: {
@@ -170,20 +234,20 @@ export const configureTokenReservations = (TokenReservations: mongodb.Collection
       ]);
     },
 
-    sellTokens: async ({
-      productId,
-      orderId,
-      quantity,
-    }: {
-      productId: string;
-      orderId: string;
-      quantity: number;
-    }) => {
-      await TokenReservations.updateOne(
-        { _id: productId },
-        { $inc: { sold: quantity }, $pull: { reservations: { orderId } } },
-        { upsert: true },
-      );
+    sellTokens: async ({ productId, orderId }: { productId: string; orderId: string }) => {
+      await TokenReservations.updateOne({ _id: productId, 'reservations.orderId': orderId }, [
+        {
+          $set: {
+            sold: {
+              $add: [
+                { $ifNull: ['$sold', 0] },
+                { $let: { vars: { own: reservationOf(orderId) }, in: '$$own.quantity' } },
+              ],
+            },
+            reservations: otherReservations(orderId),
+          },
+        },
+      ]);
     },
 
     restockTokens: async ({ productId, quantity }: { productId: string; quantity: number }) => {

@@ -1,12 +1,16 @@
 import type { Order, OrderPosition } from '@unchainedshop/core-orders';
 import { type Product, ProductType } from '@unchainedshop/core-products';
+import { warehousingSettings } from '@unchainedshop/core-warehousing';
 import type { Modules } from '../modules.ts';
 import { createServiceError } from '../errors.ts';
 
-interface ReservationOptions {
-  renew?: boolean;
-  expires?: null;
-}
+const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60000);
+
+const reservationExpiry = {
+  checkout: () => inMinutes(warehousingSettings.reservationExpiresInMinutes),
+  payment: () => inMinutes(warehousingSettings.paymentReservationExpiresInMinutes),
+  confirmation: () => null,
+};
 
 export const quantitiesByProduct = (positions: Pick<OrderPosition, 'productId' | 'quantity'>[]) => {
   const quantities: Record<string, number> = {};
@@ -21,14 +25,14 @@ async function reserveProductTokens(
   order: Order,
   product: Product,
   { quantity, inOrder = quantity }: { quantity: number; inOrder?: number },
-  options: ReservationOptions = {},
+  expires?: Date | null,
 ) {
   const available = await this.warehousing.reserveTokens({
     productId: product._id,
     orderId: order._id,
     quantity,
     supply: product.tokenization?.supply,
-    ...options,
+    expires,
   });
   if (available !== null && quantity > available) {
     throw createServiceError('ProductSoldOutError', `Not enough units of ${product._id} left`, {
@@ -51,14 +55,15 @@ export async function reserveCartTokens(
 export async function reserveOrderTokensService(
   this: Modules,
   order: Order,
-  options: ReservationOptions,
+  until: keyof typeof reservationExpiry,
 ) {
   if (!this.orders.isCart(order)) return;
+  const expires = reservationExpiry[until]();
   const positions = await this.orders.positions.findOrderPositions({ orderId: order._id });
   for (const [productId, quantity] of Object.entries(quantitiesByProduct(positions))) {
     const product = await this.products.findProduct({ productId });
     if (product?.type === ProductType.TOKENIZED_PRODUCT) {
-      await reserveProductTokens.call(this, order, product, { quantity }, options);
+      await reserveProductTokens.call(this, order, product, { quantity }, expires);
     }
   }
 }

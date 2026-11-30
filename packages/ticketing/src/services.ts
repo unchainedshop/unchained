@@ -279,6 +279,7 @@ async function exchangeTickets(
     await this.warehousing.releaseTokenReservations(reservationId);
     throw error;
   }
+  await this.warehousing.sellTokens({ productId, orderId: reservationId });
 
   const offset = (await findTicketIssuerSettings(this))?.serialOffset ?? 0;
   for (const token of toReplace) {
@@ -305,7 +306,6 @@ async function exchangeTickets(
       toProductId: productId,
     });
   }
-  await this.warehousing.sellTokens({ productId, orderId: reservationId, quantity: seats });
 
   const replacementIds = (await this.warehousing.findTokens({ _id: { $in: tokenIds } })).map(
     ({ meta }) => meta?.exchangedTo,

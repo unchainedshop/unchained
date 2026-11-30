@@ -91,6 +91,12 @@ interface TicketCategoryDefaults {
 
 const fail = (message: string, cause: string) => new Error(message, { cause });
 
+const setTicketSupply = async (modules: Modules, productId: string, supply: number) => {
+  if (!(await modules.warehousing.setTokenSupply(productId, supply))) {
+    throw fail(`Supply ${supply} is below the tickets that are gone`, 'TICKET_SUPPLY_BELOW_SOLD');
+  }
+};
+
 const isPlainObject = (value: unknown): value is Record<string, any> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -572,6 +578,7 @@ async function updateTicketPerformance(
   }
 
   for (const { ticket, product } of ticketsByProduct) {
+    if (ticket.supply !== undefined) await setTicketSupply(this, product._id, ticket.supply);
     await this.products.update(product._id, {
       ...(ticket.supply !== undefined && {
         tokenization: { ...product.tokenization, supply: ticket.supply },
@@ -884,6 +891,9 @@ async function updateTicketCategory(
   }
   if (applyToPerformances) {
     for (const { product } of performances) {
+      if (effective.capacity !== undefined) {
+        await setTicketSupply(this, product._id, effective.capacity);
+      }
       await this.products.update(product._id, {
         tokenization: {
           ...product.tokenization,

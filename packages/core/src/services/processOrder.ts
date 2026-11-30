@@ -163,7 +163,7 @@ export async function processOrderService(
 
   const changeStatus = async (status: OrderStatus | null) => {
     const previousStatus = order.status;
-    if (previousStatus === null) await reserveOrderTokensService.call(this, order, { expires: null });
+    if (previousStatus === null) await reserveOrderTokensService.call(this, order, 'confirmation');
     order = (await this.orders.updateStatus(orderId, { status, info: comment })) as Order;
     if (order.status === OrderStatus.REJECTED) await this.warehousing.releaseTokenReservations(orderId);
     const template = statusMessageTemplate(order.status, previousStatus);
@@ -238,11 +238,7 @@ export async function processOrderService(
         );
 
         for (const { orderPosition, product } of tokenizedItems) {
-          await this.warehousing.sellTokens({
-            productId: product._id,
-            orderId,
-            quantity: orderPosition.quantity,
-          });
+          await this.warehousing.sellTokens({ productId: product._id, orderId });
           for (const virtualProvider of virtualProviders) {
             const adapterActions = await WarehousingDirector.actions(
               virtualProvider,

@@ -2448,6 +2448,8 @@ export type IOrder = {
   ordered?: Maybe<Scalars['DateTimeISO']['output']>;
   payment?: Maybe<IOrderPayment>;
   rejected?: Maybe<Scalars['DateTimeISO']['output']>;
+  /** When the first reservation of tokenized products in this cart expires; null without one or once the order is placed */
+  reservedUntil?: Maybe<Scalars['DateTimeISO']['output']>;
   status?: Maybe<IOrderStatus>;
   supportedDeliveryProviders: Array<IDeliveryProvider>;
   supportedPaymentProviders: Array<IPaymentProvider>;
