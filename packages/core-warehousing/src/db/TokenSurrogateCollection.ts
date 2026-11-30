@@ -12,6 +12,7 @@ export interface TokenSurrogate {
   tokenSerialNumber: string;
   productId: string;
   orderPositionId: string;
+  warehousingProviderId?: string;
   meta: any;
 }
 

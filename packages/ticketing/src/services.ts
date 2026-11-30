@@ -284,12 +284,12 @@ async function exchangeTickets(
   }
   await this.warehousing.sellTokens({ productId, orderId: reservationId });
 
-  const offset = (await findTicketIssuerSettings(this))?.serialOffset ?? 0;
   for (const token of toReplace) {
     const exchangedTo = token.meta?.exchangedTo;
     const meta = Object.fromEntries(
       Object.entries(token.meta ?? {}).filter(([key]) => !EXCHANGE_CLEARED_META.includes(key)),
     );
+    const offset = (await findTicketIssuerSettings(this, token))?.serialOffset ?? 0;
     const [tokenSerialNumber] = await passes.reserveTicketSerials(productId, 1, { offset });
     await this.warehousing.createTokens([
       {
@@ -297,6 +297,7 @@ async function exchangeTickets(
         userId: token.userId,
         productId,
         orderPositionId: token.orderPositionId,
+        warehousingProviderId: token.warehousingProviderId,
         quantity: token.quantity,
         tokenSerialNumber,
         meta: { ...meta, exchangedFrom: token._id },

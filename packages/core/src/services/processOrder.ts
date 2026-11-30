@@ -10,7 +10,7 @@ import {
 import type { Modules } from '../modules.ts';
 import { createEnrollmentFromCheckoutService } from './createEnrollmentFromCheckout.ts';
 import { type Product, ProductType } from '@unchainedshop/core-products';
-import { WarehousingProviderType } from '@unchainedshop/core-warehousing';
+import { tokenIssuersService } from './tokenIssuers.ts';
 import { WarehousingDirector, DeliveryDirector, PaymentDirector } from '../directors/index.ts';
 import { fulfillQuotationService } from './fulfillQuotation.ts';
 import { addMessageService } from './addMessage.ts';
@@ -231,32 +231,28 @@ export async function processOrderService(
         (item) => item.product?.type === ProductType.TOKENIZED_PRODUCT,
       ) as { orderPosition: OrderPosition; product: Product }[];
 
-      if (tokenizedItems.length > 0) {
-        // Give virtual warehouse a chance to instantiate new virtual objects
-        const virtualProviders = (await this.warehousing.allProviders()).filter(
-          ({ type }) => type === WarehousingProviderType.VIRTUAL,
-        );
-
-        for (const { orderPosition, product } of tokenizedItems) {
-          await this.warehousing.sellTokens({ productId: product._id, orderId });
-          for (const virtualProvider of virtualProviders) {
-            const adapterActions = await WarehousingDirector.actions(
-              virtualProvider,
-              {
-                order,
-                orderPosition,
-                product,
-                quantity: orderPosition.quantity,
-                referenceDate: order.ordered,
-              },
-              { modules: this },
-            );
-            const isActive = await adapterActions.isActive();
-            if (isActive) {
-              const tokens = await adapterActions.tokenize();
-              await this.warehousing.createTokens(tokens);
-            }
-          }
+      for (const { orderPosition, product } of tokenizedItems) {
+        await this.warehousing.sellTokens({ productId: product._id, orderId });
+        const warehousingContext = {
+          order,
+          orderPosition,
+          product,
+          quantity: orderPosition.quantity,
+          referenceDate: order.ordered,
+        };
+        const [issuer, ...skipped] = await tokenIssuersService.call(this, warehousingContext);
+        if (!issuer || skipped.length) {
+          logger.warn('A tokenized product needs exactly one virtual warehousing provider', {
+            productId: product._id,
+            issuer: issuer?._id,
+            skipped: skipped.map(({ _id }) => _id),
+          });
+        }
+        if (issuer) {
+          const adapterActions = await WarehousingDirector.actions(issuer, warehousingContext, {
+            modules: this,
+          });
+          await this.warehousing.createTokens(await adapterActions.tokenize());
         }
       }
 

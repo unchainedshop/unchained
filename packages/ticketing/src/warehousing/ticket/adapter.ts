@@ -109,13 +109,16 @@ export const readTicketConfiguration = (configuration: WarehousingConfiguration)
   };
 };
 
-/** The settings of the ticket issuer provider, null without one. */
-export async function findTicketIssuerSettings(modules: Pick<UnchainedCore['modules'], 'warehousing'>) {
-  const providers = await modules.warehousing.allProviders();
-  const issuer = providers.find(
+/** The settings of the ticket issuer that issued the token, else of the first one, null without one. */
+export async function findTicketIssuerSettings(
+  modules: Pick<UnchainedCore['modules'], 'warehousing'>,
+  token?: Pick<TokenSurrogate, 'warehousingProviderId'>,
+) {
+  const issuers = (await modules.warehousing.allProviders()).filter(
     ({ type, adapterKey }) =>
       type === WarehousingProviderType.VIRTUAL && adapterKey === TICKET_WAREHOUSING_ADAPTER_KEY,
   );
+  const issuer = issuers.find(({ _id }) => _id === token?.warehousingProviderId) ?? issuers[0];
   return issuer ? readTicketConfiguration(issuer.configuration) : null;
 }
 

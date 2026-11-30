@@ -107,7 +107,7 @@ Register the plugins before `startPlatform`. Do not also pass `modules: ticketin
 
 ## The ticket issuer
 
-Tickets are issued by a warehousing provider of type `VIRTUAL` with the adapter key `shop.unchained.warehousing.ticket`. Create exactly one: every active `VIRTUAL` provider issues tokens for a tokenized product, so an ETH minter provider next to it issues every ticket twice, and only the first provider decides whether a ticket can be redeemed.
+Tickets are issued by a warehousing provider of type `VIRTUAL` with the adapter key `shop.unchained.warehousing.ticket`. The first supported `VIRTUAL` provider issues the tickets of an event, and each ticket asks the provider that issued it whether it can be redeemed. Next to an ETH minter, route the events to the ticket issuer with [`filterSupportedProviders`](../platform-configuration/modules/warehousing.md#routing-tokenized-products).
 
 Create it in the Admin UI (**System settings → Warehousing provider**), with the `createWarehousingProvider` mutation, or in your seed:
 

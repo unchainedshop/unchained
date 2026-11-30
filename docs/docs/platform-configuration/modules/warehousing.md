@@ -16,8 +16,29 @@ The warehousing module manages inventory, stock levels, warehousing providers, a
 | `reservationExpiresInMinutes` | `10` | How long a cart reserves tokenized products; checkout renews it |
 | `paymentReservationExpiresInMinutes` | `30` | How long the reservation lasts once the payment is signed, e.g. for redirect payments |
 | `getProtectedQuantity` | `() => 0` | `({ productId, orderId }) => number`: units withheld from that order, e.g. seats offered to a waitlist |
+| `filterSupportedProviders` | all, oldest first | `({ providers, product, ... }, unchainedAPI) => providers`: the active providers that serve a product, for stock, dispatch and tokens |
 
 Pass them as `options.warehousing` to `startPlatform`.
+
+### Routing tokenized products
+
+The first supported `VIRTUAL` provider of a tokenized product issues its tokens. A token stores that provider (`warehousingProviderId`) and keeps asking it for its metadata and whether it can be redeemed. With several virtual providers, route each product to one:
+
+```typescript
+await startPlatform({
+  options: {
+    warehousing: {
+      filterSupportedProviders: async ({ providers, product }) => {
+        const isPartnerEvent = (product as Product).tags?.includes('partner-x');
+        return providers.filter(
+          ({ type, adapterKey }) =>
+            type !== 'VIRTUAL' || (adapterKey === 'shop.example.warehousing.partner-x') === isPartnerEvent,
+        );
+      },
+    },
+  },
+});
+```
 
 ## Module API
 

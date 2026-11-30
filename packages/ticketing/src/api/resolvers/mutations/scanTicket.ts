@@ -1,6 +1,7 @@
 import type { Context } from '@unchainedshop/api';
 import { InvalidIdError, TokenNotFoundError } from '@unchainedshop/api';
 import type { Product } from '@unchainedshop/core-products';
+import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { log } from '@unchainedshop/logger';
 import { timingSafeStringEqual } from '@unchainedshop/utils';
 import { isActiveTicketEvent } from '../../roles.ts';
@@ -24,9 +25,9 @@ import { findTicketIssuerSettings } from '../../../warehousing/ticket/adapter.ts
 export { TicketNotRedeemableReason };
 
 // Tells gate staff when the entrance opens or closed, as far as the ticket issuer decides it.
-async function explainRefusal(product: Product, context: Context, now: Date) {
+async function explainRefusal(product: Product, token: TokenSurrogate, context: Context, now: Date) {
   const { startsAt } = getTicketEventDetails(product);
-  const settings = await findTicketIssuerSettings(context.modules);
+  const settings = await findTicketIssuerSettings(context.modules, token);
   const refusal =
     settings &&
     explainEntryRefusal(settings, { start: getTicketEventStart(product), referenceDate: now });
@@ -103,7 +104,7 @@ export default async function scanTicket(
     throw new TicketNotRedeemableError({
       tokenId,
       productId: token.productId,
-      ...(await explainRefusal(product, context, now)),
+      ...(await explainRefusal(product, token, context, now)),
     });
   }
 

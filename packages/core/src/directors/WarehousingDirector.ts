@@ -201,6 +201,7 @@ export const WarehousingDirector: IWarehousingDirector = {
               userId: order!.userId,
               productId: orderPosition!.productId,
               orderPositionId: orderPosition!._id,
+              warehousingProviderId: warehousingProvider._id,
             };
           });
         } catch (error) {

@@ -4,6 +4,10 @@
 
 ---
 
+## Several virtual warehousing providers
+
+Only the first supported `VIRTUAL` provider of a tokenized product issues its tokens, oldest first unless `options.warehousing.filterSupportedProviders` orders them; before, every active one did. With an ETH minter next to the ticket issuer, route each product to one of them with that option.
+
 ## Payment errors
 
 `checkoutOrder` throws a service error named `OrderPaymentChangedError` instead of an `Error` with `cause: 'ORDER_PAYMENT_CHANGED'`; check `error.name` in custom payment webhooks. Payment adapters whose `confirm` can no longer capture a payment throw with `cause: PaymentError.NOT_CAPTURABLE` so clients get `OrderPaymentNotCapturableError`.

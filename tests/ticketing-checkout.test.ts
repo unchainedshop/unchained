@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { RendererTypes } from '@unchainedshop/ticketing';
+import { warehousingSettings } from '@unchainedshop/core-warehousing';
 import { registerRenderer } from '@unchainedshop/ticketing/lib/template-registry.js';
 import {
   setupDatabase,
@@ -16,6 +17,7 @@ import seedTicketing, {
   ConcertEventId,
   GATE_TOKEN,
   TheaterEventId,
+  TicketIssuerProvider,
   buyTickets,
   waitForEvents,
 } from './seeds/ticketing.js';
@@ -425,6 +427,83 @@ test.describe('Ticketing: checkout', () => {
       tickets.map(({ _id }) => _id).toSorted(),
     );
     assert.ok(events.every(({ payload }) => payload.token.productId === TheaterEventId));
+  });
+
+  test('next to an ETH minter the ticket issuer issues once, and its tickets keep asking it', async () => {
+    const { data, errors } = await adminFetch({
+      query: /* GraphQL */ `
+        mutation CreateMinter {
+          createWarehousingProvider(
+            warehousingProvider: {
+              type: VIRTUAL
+              adapterKey: "shop.unchained.warehousing.infinite-minter"
+            }
+          ) {
+            _id
+          }
+        }
+      `,
+    });
+    assert.ifError(errors?.[0]);
+    const minterId = data.createWarehousingProvider._id;
+    const { filterSupportedProviders } = warehousingSettings;
+    const theater = await db.collection('products').findOne({ _id: TheaterEventId });
+    const isInvalidateable = async (tokenId: string) => {
+      const result = await adminFetch({
+        query: /* GraphQL */ `
+          query Redeemable($tokenId: ID!) {
+            token(tokenId: $tokenId) {
+              isInvalidateable
+            }
+          }
+        `,
+        variables: { tokenId },
+      });
+      assert.ifError(result.errors?.[0]);
+      return result.data.token.isInvalidateable;
+    };
+
+    try {
+      const { order, tickets } = await buyTickets(userFetch, {
+        orderNumber: 'tickets-one-issuer',
+        positions: [{ productId: TheaterEventId, quantity: 2 }],
+      });
+      const stored = await db
+        .collection('token_surrogates')
+        .find({ orderPositionId: order.items[0]._id })
+        .toArray();
+      assert.deepEqual(
+        stored.map(({ warehousingProviderId }) => warehousingProviderId),
+        [TicketIssuerProvider._id, TicketIssuerProvider._id],
+      );
+
+      // Outside the entry window only the ticket issuer refuses, the minter would redeem
+      warehousingSettings.filterSupportedProviders = async ({ providers }) =>
+        providers.filter(({ _id }) => _id !== TicketIssuerProvider._id);
+      await db
+        .collection('products')
+        .updateOne({ _id: TheaterEventId }, { $set: { 'meta.slot': '2099-01-01T19:30:00.000Z' } });
+      assert.equal(await isInvalidateable(tickets[0]._id), false);
+      await db
+        .collection('token_surrogates')
+        .updateOne({ _id: tickets[1]._id }, { $unset: { warehousingProviderId: 1 } });
+      assert.equal(await isInvalidateable(tickets[1]._id), true);
+    } finally {
+      warehousingSettings.filterSupportedProviders = filterSupportedProviders;
+      await db
+        .collection('products')
+        .updateOne({ _id: TheaterEventId }, { $set: { 'meta.slot': theater.meta.slot } });
+      await adminFetch({
+        query: /* GraphQL */ `
+          mutation RemoveMinter($warehousingProviderId: ID!) {
+            removeWarehousingProvider(warehousingProviderId: $warehousingProviderId) {
+              _id
+            }
+          }
+        `,
+        variables: { warehousingProviderId: minterId },
+      });
+    }
   });
 
   test.describe('Order.magicKey and Order.ticketsPdfUrl', () => {

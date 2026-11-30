@@ -1,4 +1,4 @@
-import type { WarehousingProvider } from '@unchainedshop/core-warehousing';
+import { type WarehousingProvider, warehousingSettings } from '@unchainedshop/core-warehousing';
 import { createLogger } from '@unchainedshop/logger';
 import { type WarehousingContext, WarehousingDirector } from '../directors/index.ts';
 import type { Modules } from '../modules.ts';
@@ -26,5 +26,5 @@ export async function supportedWarehousingProvidersService(this: Modules, params
     )
   ).flat();
 
-  return providers;
+  return warehousingSettings.filterSupportedProviders({ providers, ...params }, { modules: this });
 }

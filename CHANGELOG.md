@@ -5,11 +5,18 @@
 ### Security
 - **Stripe pays an order with a mere authorization only under `captureMethod: manual`, and a lapsed authorization blocks the confirmation** (`@unchainedshop/plugins`): a shopper could authorize through `payment_method_options` on a provider that captures right away, and an order whose authorization had expired was confirmed without funds.
 
+### Breaking
+- **Only the first supported virtual warehousing provider tokenizes a product** (`@unchainedshop/core`): every active one did, so an ETH minter next to the ticket issuer issued every ticket twice. See MIGRATION.md.
+
+### Improvements
+- **`options.warehousing.filterSupportedProviders` routes products to warehousing providers** (`@unchainedshop/core-warehousing`, `@unchainedshop/core`), like the delivery and payment options; tokens store the provider that issued them (`warehousingProviderId`), which keeps answering for their metadata and redemption.
+
 ### Fixed
 - **Stripe signs without a transaction context, marks a lapsed authorization refunded when the order is rejected and logs what a webhook did to the order** (`@unchainedshop/plugins`): `transactionContext: null` failed, the payment of such a rejected order stayed `PAID`, and every webhook logged "checkout successful".
 - **Stripe releases a payment that can no longer pay its order** (`@unchainedshop/plugins`): a payment completed after the cart total or its payment provider changed, a second payment for an order that another payment paid, or an authorization the provider does not accept was kept; the webhook now refunds it or cancels the authorization unless the cart can still be paid with it, e.g. after a missing billing address is added.
 - **A payment that can no longer be captured fails the confirmation with `OrderPaymentNotCapturableError`** (`@unchainedshop/core`, `@unchainedshop/api`): payment adapters throw it with `cause: PaymentError.NOT_CAPTURABLE`; `confirmOrder`, `deliverOrder` and `payOrder`, also through MCP, answered "Unexpected error.".
 - **Service errors reach clients the same way everywhere** (`@unchainedshop/core`, `@unchainedshop/api`, `@unchainedshop/plugins`): `checkoutOrder` names `OrderPaymentChangedError` instead of throwing the `ORDER_PAYMENT_CHANGED` cause; `removeProduct`, the media upload preparations and `addMultipleCartProducts` map their service errors; signing for credential registration answers `OrderPaymentConfigurationError` like signing for checkout, and neither they nor `OrderCheckoutError` pass on the message of a programming or database error.
+- **`registerVirtualWarehousing` providers are active for tokenized products only** (`@unchainedshop/core`): they showed up with stock 0 in the `simulatedStocks` of every other product.
 
 ## v5.0.0-alpha.15 (2026-11-30)
 
