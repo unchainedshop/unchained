@@ -3,9 +3,10 @@ import assert from 'node:assert';
 import Stripe from 'stripe';
 import { stripeWebhookPath } from '@unchainedshop/plugins/payment/stripe';
 import { createLoggedInGraphqlFetch, disconnect, setupDatabase, getServerBaseUrl } from './helpers.js';
-import { USER_TOKEN } from './seeds/users.js';
+import { ADMIN_TOKEN, USER_TOKEN } from './seeds/users.js';
 import { SimplePaymentProvider } from './seeds/payments.js';
-import { SimpleOrder, SimplePosition, SimplePayment } from './seeds/orders.js';
+import { PickupDeliveryProvider } from './seeds/deliveries.js';
+import { SimpleOrder, SimplePosition, SimplePayment, SimpleDelivery } from './seeds/orders.js';
 
 const { STRIPE_SECRET } = process.env;
 const configuredEndpointSecret = process.env.STRIPE_ENDPOINT_SECRET;
@@ -86,6 +87,44 @@ test.describe('Plugins: Stripe Payments', async () => {
           },
         ],
       });
+
+      await db.collection('payment-providers').findOrInsertOne({
+        ...SimplePaymentProvider,
+        _id: 'stripe-manual-payment-provider',
+        adapterKey: 'shop.unchained.payment.stripe',
+        type: 'GENERIC',
+        configuration: [{ key: 'captureMethod', value: 'manual' }],
+      });
+      await db.collection('order_deliveries').findOrInsertOne({
+        ...SimpleDelivery,
+        _id: 'stripe-pickup-delivery',
+        orderId: 'stripe-order5',
+        deliveryProviderId: PickupDeliveryProvider._id,
+      });
+      for (const [index, paymentProviderId, deliveryId] of [
+        [3, 'stripe-payment-provider', SimpleOrder.deliveryId],
+        [4, 'stripe-manual-payment-provider', SimpleOrder.deliveryId],
+        [5, 'stripe-manual-payment-provider', 'stripe-pickup-delivery'],
+      ]) {
+        await db.collection('order_payments').findOrInsertOne({
+          ...SimplePayment,
+          _id: `stripe-payment${index}`,
+          paymentProviderId,
+          orderId: `stripe-order${index}`,
+        });
+        await db.collection('order_positions').findOrInsertOne({
+          ...SimplePosition,
+          _id: `stripe-order-position${index}`,
+          orderId: `stripe-order${index}`,
+        });
+        await db.collection('orders').findOrInsertOne({
+          ...SimpleOrder,
+          _id: `stripe-order${index}`,
+          orderNumber: `stripe${index}`,
+          paymentId: `stripe-payment${index}`,
+          deliveryId,
+        });
+      }
     });
 
     test.after(async () => {
@@ -315,6 +354,94 @@ test.describe('Plugins: Stripe Payments', async () => {
           .findOne({ orderId: 'stripe-order', status: 'PAID' });
         assert.strictEqual(orderPayment.transactionId, confirmedIntent.id);
         assert.ok(!JSON.stringify(orderPayment).includes('client_secret'));
+      });
+    });
+
+    test.describe('Stripe authorizations', async () => {
+      let stripe;
+      let adminGraphqlFetch;
+      test.before(() => {
+        stripe = new Stripe(STRIPE_SECRET);
+        adminGraphqlFetch = createLoggedInGraphqlFetch(ADMIN_TOKEN);
+      });
+
+      const authorize = async (orderPaymentId, transactionContext = {}) => {
+        const { data: { signPaymentProviderForCheckout } = {} } = await graphqlFetch({
+          query: /* GraphQL */ `
+            mutation signPaymentProviderForCheckout($transactionContext: JSON, $orderPaymentId: ID!) {
+              signPaymentProviderForCheckout(
+                orderPaymentId: $orderPaymentId
+                transactionContext: $transactionContext
+              )
+            }
+          `,
+          variables: { orderPaymentId, transactionContext },
+        });
+        const [paymentIntentId] = signPaymentProviderForCheckout.split('_secret_');
+        return stripe.paymentIntents.confirm(paymentIntentId, {
+          return_url: getServerBaseUrl(),
+          payment_method: 'pm_card_visa',
+        });
+      };
+
+      const checkout = async (orderId, paymentIntentId) => {
+        const { data: { checkoutCart } = {} } = await graphqlFetch({
+          query: /* GraphQL */ `
+            mutation checkout($orderId: ID, $paymentContext: JSON) {
+              checkoutCart(orderId: $orderId, paymentContext: $paymentContext) {
+                _id
+                status
+              }
+            }
+          `,
+          variables: { orderId, paymentContext: { paymentIntentId } },
+        });
+        return checkoutCart;
+      };
+
+      test('an authorization the shopper forces does not pay a provider that captures right away', async () => {
+        const paymentIntent = await authorize('stripe-payment3', {
+          payment_method_options: { card: { capture_method: 'manual' } },
+        });
+        assert.strictEqual(paymentIntent.status, 'requires_capture');
+
+        const order = await checkout('stripe-order3', paymentIntent.id);
+        assert.strictEqual(order.status, 'PENDING');
+        const orderPayment = await db.collection('order_payments').findOne({ _id: 'stripe-payment3' });
+        assert.notStrictEqual(orderPayment.status, 'PAID');
+        await stripe.paymentIntents.cancel(paymentIntent.id);
+      });
+
+      test('captureMethod manual captures the authorization when the order is confirmed', async () => {
+        const paymentIntent = await authorize('stripe-payment4');
+        assert.strictEqual(paymentIntent.status, 'requires_capture');
+
+        const order = await checkout('stripe-order4', paymentIntent.id);
+        assert.strictEqual(order.status, 'CONFIRMED');
+        const { status } = await stripe.paymentIntents.retrieve(paymentIntent.id);
+        assert.strictEqual(status, 'succeeded');
+      });
+
+      test('a lapsed authorization blocks the confirmation', async () => {
+        const paymentIntent = await authorize('stripe-payment5');
+        const order = await checkout('stripe-order5', paymentIntent.id);
+        assert.strictEqual(order.status, 'PENDING');
+        await stripe.paymentIntents.cancel(paymentIntent.id);
+
+        const { errors } = await adminGraphqlFetch({
+          query: /* GraphQL */ `
+            mutation confirmOrder($orderId: ID!) {
+              confirmOrder(orderId: $orderId) {
+                _id
+                status
+              }
+            }
+          `,
+          variables: { orderId: 'stripe-order5' },
+        });
+        assert.ok(errors?.length);
+        const { status } = await db.collection('orders').findOne({ _id: 'stripe-order5' });
+        assert.strictEqual(status, 'PENDING');
       });
     });
 

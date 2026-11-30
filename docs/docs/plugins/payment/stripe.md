@@ -60,7 +60,7 @@ Provider configuration (via `updatePaymentProvider`):
 | Key | Description |
 |-----|-------------|
 | `descriptorPrefix` | Custom prefix for statement descriptors (optional) |
-| `captureMethod` | `manual` authorizes the payment and captures it when the order is confirmed; a rejected order or sold-out reservation cancels the authorization instead of refunding. Only methods Stripe can capture later (cards, most wallets) remain available. Default: captured right away |
+| `captureMethod` | `manual` authorizes the payment and captures it when the order is confirmed; a rejected order or sold-out reservation cancels the authorization instead of refunding, and an authorization that lapsed (about seven days for cards) refuses the confirmation. Only methods Stripe can capture later (cards, most wallets) remain available. Default: captured right away |
 
 ## Configure Stripe Dashboard
 

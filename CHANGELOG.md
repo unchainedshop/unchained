@@ -1,5 +1,10 @@
 # Unchained Engine v5.0 (Breaking Changes)
 
+## Unreleased
+
+### Security
+- **Stripe pays an order with a mere authorization only under `captureMethod: manual`, and a lapsed authorization blocks the confirmation** (`@unchainedshop/plugins`): a shopper could authorize through `payment_method_options` on a provider that captures right away, and an order whose authorization had expired was confirmed without funds.
+
 ## v5.0.0-alpha.15 (2026-11-30)
 
 ### Security

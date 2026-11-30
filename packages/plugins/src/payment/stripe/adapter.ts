@@ -157,7 +157,8 @@ export const Stripe: IPaymentAdapter = {
           throw new Error('The payment intent has been refunded');
         }
 
-        if (['succeeded', 'requires_capture'].includes(paymentIntentObject.status)) {
+        const paidStatuses = captureMethod ? ['succeeded', 'requires_capture'] : ['succeeded'];
+        if (paidStatuses.includes(paymentIntentObject.status)) {
           return {
             transactionId: paymentIntentObject.id,
             status: paymentIntentObject.status,
@@ -176,7 +177,12 @@ export const Stripe: IPaymentAdapter = {
         const transactionId = context.orderPayment?.transactionId;
         if (!transactionId) return false;
         const paymentIntent = await stripe.paymentIntents.retrieve(transactionId);
-        if (paymentIntent.status !== 'requires_capture') return false;
+        if (paymentIntent.status === 'succeeded') return false;
+        if (paymentIntent.status !== 'requires_capture') {
+          throw new Error(
+            `Payment intent ${transactionId} can no longer be captured (${paymentIntent.status})`,
+          );
+        }
         await stripe.paymentIntents.capture(transactionId);
         return true;
       },
