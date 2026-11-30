@@ -17,6 +17,7 @@ npm run dev:watch    # Watch mode for TypeScript compilation across all packages
 npm run test                    # Run all tests (unit + integration)
 npm run test:run:unit       # Run unit tests only (uses node --test in packages/)
 npm run test:run:integration # Run integration tests (platform started by tests/setup.js)
+npm run test:stripe         # Run the Stripe plugin tests against the sandbox whose STRIPE_SECRET (sk_test_…) is in .env.stripe
 node --no-warnings --env-file .env.tests --env-file-if-exists=.env --test-isolation=none --test-force-exit --test-global-setup=tests/helpers.js --test --test-concurrency=1 path/to/test.ts  # Run a single integration test file (run from monorepo root directory)
 node --test path/to/test.ts # Run a single unit test file
 ```

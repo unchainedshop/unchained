@@ -4,6 +4,7 @@ tsconfig.tsbuildinfo
 .vscode
 .DS_Store
 /.env
+/.env.stripe
 .npm
 /globalConfig.json
 /docs/static/api
