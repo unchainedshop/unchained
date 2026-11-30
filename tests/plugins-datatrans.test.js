@@ -396,7 +396,8 @@ test.describe('Plugins: Datatrans', () => {
     const provider = await db.collection('payment-providers').findOne({ _id: 'd4d4d4d4d4' });
     await db.collection('payment-providers').insertOne({ ...provider, _id: 'ababababab' });
     const { data, errors } = await graphqlFetch({
-      query: 'mutation { registerPaymentCredentials(paymentProviderId: "ababababab", transactionContext: { transactionId: "card_check_authorized" }) { _id } }',
+      query:
+        'mutation { registerPaymentCredentials(paymentProviderId: "ababababab", transactionContext: { transactionId: "card_check_authorized" }) { _id } }',
     });
     assert.strictEqual(errors, undefined, JSON.stringify(errors));
     assert.strictEqual(data.registerPaymentCredentials, null);
