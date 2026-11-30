@@ -123,7 +123,14 @@ test.describe('Ticketing: exchanging tickets between dates', () => {
     assert.ifError(published.errors?.[0]);
   });
 
-  test('two seats move to another date and keep their purchase and attendees', async () => {
+  test('two seats move to another date and keep their purchase and attendees', async (t) => {
+    // A catalog product older than the production also lists the target date
+    const products = db.collection('products');
+    const catalog = { _id: 'configurable-product-id' };
+    await products.updateOne(catalog, {
+      $set: { proxy: { assignments: [{ productId: dateB, vector: {} }] } },
+    });
+    t.after(() => products.updateOne(catalog, { $unset: { proxy: 1 } }));
     ({ order } = await buyTickets(userFetch, {
       orderNumber: 'exchange-family',
       positions: [{ productId: dateA, quantity: 2 }],
@@ -271,5 +278,15 @@ test.describe('Ticketing: exchanging tickets between dates', () => {
       data.exchangeTickets.map(({ _id, product }) => [_id, product._id]),
       [['recovered-ticket', dateA]],
     );
+  });
+
+  test('a retry cannot move tickets to another date than their replacements', async () => {
+    const available = await availableOf(dateA);
+    const { errors } = await adminFetch({
+      query: EXCHANGE,
+      variables: { tokenIds: order.items[0].tokens.map(({ _id }) => _id), productId: dateA },
+    });
+    assert.equal(errors?.[0]?.extensions?.code, 'TicketExchangeInvalidError');
+    assert.equal(await availableOf(dateA), available);
   });
 });

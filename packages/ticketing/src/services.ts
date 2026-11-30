@@ -7,6 +7,7 @@ import { findTicketIssuerSettings, generateTicketId } from './warehousing/ticket
 import { TicketingMessageTypes } from './templates/index.ts';
 import { TicketingEventTypes, emitTicketingEvent } from './events.ts';
 import productionServices, { type TicketProductionServices } from './production-services.ts';
+import { findPerformanceParent } from './production.ts';
 
 type Modules = UnchainedCore['modules'];
 type TicketingModules = Modules & TicketingModule;
@@ -222,7 +223,7 @@ async function exchangeTickets(
 ): Promise<TokenSurrogate[]> {
   const { passes } = this as TicketingModules;
   const target = await this.products.findProduct({ productId });
-  const production = await this.products.firstActiveProductProxy(productId);
+  const production = await findPerformanceParent(this.products, productId);
   if (target?.status !== ProductStatus.ACTIVE || !production || isTicketEventCancelled(target)) {
     throw exchangeRefused(`Event ${productId} does not take exchanged tickets`);
   }
@@ -235,12 +236,14 @@ async function exchangeTickets(
   const toReplace: TokenSurrogate[] = [];
   for (const token of tokens) {
     if (token.meta?.exchangedTo) {
-      if (!(await this.warehousing.findToken({ tokenId: token.meta.exchangedTo }))) {
-        toReplace.push(token);
+      const replacement = await this.warehousing.findToken({ tokenId: token.meta.exchangedTo });
+      if (replacement && replacement.productId !== productId) {
+        throw exchangeRefused(`Ticket ${token._id} was exchanged to another date`);
       }
+      if (!replacement) toReplace.push(token);
       continue;
     }
-    const source = await this.products.firstActiveProductProxy(token.productId);
+    const source = await findPerformanceParent(this.products, token.productId);
     if (token.productId === productId || source?._id !== production._id) {
       throw exchangeRefused(`Ticket ${token._id} is not for another date of the production`);
     }
