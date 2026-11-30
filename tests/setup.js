@@ -14,6 +14,7 @@ import { pluginRegistry } from '@unchainedshop/core';
 import {
   createTicketingPlugin,
   validateTicketOrderPosition,
+  inTicketEventScope,
   withTicketing,
 } from '@unchainedshop/ticketing';
 import {
@@ -195,18 +196,18 @@ export async function initializeTestPlatform() {
         userRemover: (role, actions) => {
           role.allow(actions.removeUser, () => true);
         },
-        // Cancels tickets without other ticketing access; the organizer scope still applies
+        // Cancels tickets of its organizer scope without other ticketing access
         eventManager: (role, actions) => {
-          role.allow(actions.cancelTicket, () => true);
+          role.allow(actions.cancelTicket, inTicketEventScope);
         },
-        // Manages products and ticket productions; the organizer scope still applies
+        // Manages the products and ticket productions of its organizer scope
         productionManager: (role, actions) => {
-          role.allow(actions.manageProducts, () => true);
+          role.allow(actions.manageProducts, inTicketEventScope);
           role.allow(actions.viewProducts, () => true);
           role.allow(actions.viewTicketProductions, () => true);
-          role.allow(actions.updateTicketPerformance, () => true);
-          role.allow(actions.publishTicketProduction, () => true);
-          role.allow(actions.unpublishTicketProduction, () => true);
+          role.allow(actions.updateTicketPerformance, inTicketEventScope);
+          role.allow(actions.publishTicketProduction, inTicketEventScope);
+          role.allow(actions.unpublishTicketProduction, inTicketEventScope);
         },
         support: (role, actions) => {
           [

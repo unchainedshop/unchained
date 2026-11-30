@@ -373,7 +373,21 @@ const platform = await startPlatform(
 );
 ```
 
-The scope can only take access away. It is never asked for administrators, and users without ticketing access get nothing through it. It applies to `ticketEvents`, `ticketEventsCount`, `ticketLookup`, `scanTicket`, `cancelTicket`, `cancelEvent`, `updateTicketEvent`, Gate Control and the event's ticket list (`viewTokens`). A role you grant `cancelTicket` is limited to its scope as well.
+The scope can only take access away. It is never asked for administrators, and users without ticketing access get nothing through it. It narrows `ticketEvents`, `ticketEventsCount`, `ticketLookup`, Gate Control and the event's ticket list (`viewTokens`), and the `ticketing` role grants `scanTicket` within it. Grant the actions that change events and productions with `inTicketEventScope` to keep a role within the scope; a role that grants them with `() => true` is not narrowed:
+
+```ts
+import { inTicketEventScope } from '@unchainedshop/ticketing';
+
+const organizer = (role, actions) => {
+  role.allow(actions.manageProducts, inTicketEventScope);
+  role.allow(actions.cancelTicket, inTicketEventScope);
+  role.allow(actions.viewTicketProductions, () => true);
+  role.allow(actions.updateTicketPerformance, inTicketEventScope);
+  role.allow(actions.publishTicketProduction, inTicketEventScope);
+};
+```
+
+`inTicketEventScope` checks the ticket events and productions the arguments name (`productionId`, `productId`, `tokenId`, `tokenIds`), and a production with the tags it is created or retagged with, so staff cannot move a production out of their scope. Other products pass, and with `manageProducts` the core product mutations of a ticket event are narrowed as well.
 
 If you define the `ticketing` role yourself, build it with `createTicketingRoles({ canAccessEvent })` and pass nothing to `withTicketing`; passing a scope next to a different project `ticketing` role throws `TICKETING_SCOPE_CONFLICT`. The scope does not narrow project roles that grant `viewTokens`, `viewToken` or `updateToken` themselves, `Query.tokens`, or the core `invalidateToken` mutation. Scoped users' event lists are checked event by event instead of being paginated in the database, so give them a date range.
 

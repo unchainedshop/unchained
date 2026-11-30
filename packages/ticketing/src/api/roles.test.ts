@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { acl, roles } from '@unchainedshop/api';
 import { registerEvents } from '@unchainedshop/events';
 import { permissions as listPermissions } from '@unchainedshop/roles';
-import { configureTicketingRoles, createTicketingRoles, ticketingActions } from './roles.ts';
+import {
+  configureTicketingRoles,
+  createTicketingRoles,
+  inTicketEventScope,
+  ticketingActions,
+} from './roles.ts';
 import { ticketingResolvers } from './index.ts';
 
 // roles.configureRoles replaces the roles of a platform in the same process; these tests only use
@@ -194,9 +199,9 @@ function createScopedPlatform() {
     additionalRoles: {
       ticketing: createTicketingRoles({ canAccessEvent }),
       'organizer:a': (role: any, actions: Record<string, string>) =>
-        role.allow(actions.cancelTicket, () => true),
+        role.allow(actions.cancelTicket, inTicketEventScope),
       'organizer:b': (role: any, actions: Record<string, string>) =>
-        role.allow(actions.cancelTicket, () => true),
+        role.allow(actions.cancelTicket, inTicketEventScope),
       manager: (role: any, actions: Record<string, string>) =>
         role.allow(actions.manageProducts, () => true),
     },
@@ -234,8 +239,10 @@ function createScopedPlatform() {
         orders: { findOrder: async () => null },
         products: {
           findProduct: async ({ productId }: any) => products.find((p) => p._id === productId) || null,
-          findProducts: async ({ limit, offset = 0 }: any) =>
-            products.slice(offset, limit ? offset + limit : undefined),
+          findProducts: async ({ productIds, limit, offset = 0 }: any) =>
+            products
+              .filter((p) => !productIds || productIds.includes(p._id))
+              .slice(offset, limit ? offset + limit : undefined),
           count: async () => products.length,
           update: async () => undefined,
         },
@@ -244,7 +251,7 @@ function createScopedPlatform() {
           findTokens: async (selector: any) =>
             organizerTickets.filter(
               (t) =>
-                t.productId === selector.productId &&
+                (selector._id ? selector._id.$in.includes(t._id) : t.productId === selector.productId) &&
                 (!selector.tokenSerialNumber || t.tokenSerialNumber === selector.tokenSerialNumber),
             ),
           invalidateToken: async (tokenId: string) => ({

@@ -66,6 +66,7 @@ Then create one `VIRTUAL` warehousing provider with the adapter key `shop.unchai
 | `withTicketing(platformOptions, { canAccessEvent })` | Adds the GraphQL schema, services, actions and the `ticketing` role to `startPlatform` options; `canAccessEvent` limits non-admins to their events |
 | `validateTicketOrderPosition`, `createTicketOrderPositionValidator({ getSaleRules })` | `orders.validateOrderPosition` that enforces supply, cancelled events and sale rules |
 | `createTicketingRoles({ canAccessEvent })`, `configureTicketingRoles` | The `ticketing` role, for projects that build their roles themselves |
+| `inTicketEventScope` | Allow rule that keeps a role's grants of event and production actions within the organizer scope |
 | `ticketingTypeDefs`, `ticketingResolvers`, `ticketingServices`, `ticketingActions`, `ticketingModules` | The building blocks `withTicketing` uses, for custom schemas |
 | `buildTicketsPdfUrl`, `buildWalletPassUrls`, `getTicketAttachments` | Ticket links and e-mail attachments |
 | `buildTicketScanPayload`, `parseTicketScanPayload` | The QR code content of a ticket, and its parser |
