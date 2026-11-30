@@ -198,8 +198,10 @@ function createScopedPlatform() {
     additionalActions: ticketingActions,
     additionalRoles: {
       ticketing: createTicketingRoles({ canAccessEvent }),
-      'organizer:a': (role: any, actions: Record<string, string>) =>
-        role.allow(actions.cancelTicket, inTicketEventScope),
+      'organizer:a': (role: any, actions: Record<string, string>) => {
+        role.allow(actions.cancelTicket, inTicketEventScope);
+        role.allow(actions.updateToken, inTicketEventScope);
+      },
       'organizer:b': (role: any, actions: Record<string, string>) =>
         role.allow(actions.cancelTicket, inTicketEventScope),
       manager: (role: any, actions: Record<string, string>) =>
@@ -280,6 +282,8 @@ test('an organizer scope narrows gate staff to their own events', async () => {
   assert.equal(await can('gateControl', [undefined, { productId: 'foreign' }]), false);
   assert.equal(await can('viewTokens', [ownEvent, {}]), true);
   assert.equal(await can('viewTokens', [foreignEvent, {}]), false);
+  assert.equal(await can('updateToken', [undefined, { tokenId: 'own-ticket' }]), true);
+  assert.equal(await can('updateToken', [undefined, { tokenId: 'foreign-ticket' }]), false);
 
   const { Query, Mutation } = ticketingResolvers as any;
   assert.deepEqual(

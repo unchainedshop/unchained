@@ -390,9 +390,11 @@ const organizer = (role, actions) => {
 };
 ```
 
-`inTicketEventScope` checks the ticket events and productions the arguments name (`productionId`, `productId`, `tokenId`, `tokenIds`), and a production with the tags it is created or retagged with, so staff cannot move a production out of their scope. Other products pass, and with `manageProducts` the core product mutations of a ticket event are narrowed as well.
+`inTicketEventScope` checks the ticket events and productions the arguments name (`productionId`, `productId`, `tokenId`, `tokenIds`), and a production with the tags it is created or retagged with, so staff cannot move a production out of their scope. Other products pass, and with `manageProducts` the core product mutations of a ticket event are narrowed as well. Grant `viewToken` and `updateToken` with it too, and `token(tokenId)`, `invalidateToken` and `exportToken` stay within the events of the scope. Do not grant `viewTokens` to a scoped role: `Query.tokens` names no event and lists every ticket, and the ticketing rules already show staff the tickets of their events.
 
-If you define the `ticketing` role yourself, build it with `createTicketingRoles({ canAccessEvent })` and pass nothing to `withTicketing`; passing a scope next to a different project `ticketing` role throws `TICKETING_SCOPE_CONFLICT`. The scope does not narrow project roles that grant `viewTokens`, `viewToken` or `updateToken` themselves, `Query.tokens`, or the core `invalidateToken` mutation. Scoped users' event lists are checked event by event instead of being paginated in the database, so give them a date range.
+Lists and lookups (`ticketEvents`, `ticketProductions`, `ticketLookup`, Gate Control) narrow every user who is not an administrator, while changes follow the grant: a role that grants an action with `() => true` changes events its users do not see in these lists. Let `canAccessEvent` return `true` for users who work across organizers.
+
+If you define the `ticketing` role yourself, build it with `createTicketingRoles({ canAccessEvent })` and pass nothing to `withTicketing`; passing a scope next to a different project `ticketing` role throws `TICKETING_SCOPE_CONFLICT`. Scoped users' event lists are checked event by event instead of being paginated in the database, so give them a date range.
 
 ## Box office
 
