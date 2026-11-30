@@ -255,7 +255,7 @@ test.describe('Ticketing example', () => {
       { productId: event._id },
       { cookie: buyerCookie },
     );
-    assert.strictEqual(errors?.[0]?.extensions?.code, 'TicketSoldOutError');
+    assert.strictEqual(errors?.[0]?.extensions?.code, 'ProductSoldOutError');
   });
 
   test('the print link accepts the magic key as otp (404 without a PDF renderer)', async () => {

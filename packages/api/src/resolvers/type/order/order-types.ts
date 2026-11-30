@@ -57,6 +57,13 @@ export const Order = {
     return loaders.orderPaymentLoader.load({ orderPaymentId: order.paymentId });
   },
 
+  async reservedUntil(order: OrderType, _, { modules }: Context): Promise<Date | null> {
+    const expiries = (await modules.warehousing.findTokenReservations({ orderId: order._id }))
+      .map(({ expires }) => expires?.getTime())
+      .filter((expires) => expires !== undefined);
+    return expiries.length ? new Date(Math.min(...expiries)) : null;
+  },
+
   status(order: OrderType): string {
     if (order.status === null) {
       return 'OPEN';

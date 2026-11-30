@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
-import { setTimeout } from 'node:timers/promises';
-import { DeliveryDirector } from '@unchainedshop/core';
 import { RendererTypes } from '@unchainedshop/ticketing';
 import { registerRenderer } from '@unchainedshop/ticketing/lib/template-registry.js';
 import {
@@ -12,7 +10,8 @@ import {
   getServerBaseUrl,
 } from './helpers.js';
 import { ADMIN_TOKEN, USER_TOKEN } from './seeds/users.js';
-import { SimplePaymentProvider } from './seeds/payments.js';
+import { PrePaidPaymentProvider, SimplePaymentProvider } from './seeds/payments.js';
+import { getTestPlatform } from './setup.js';
 import seedTicketing, {
   ConcertEventId,
   GATE_TOKEN,
@@ -72,9 +71,7 @@ test.describe('Ticketing: checkout', () => {
     });
   };
 
-  const prepareTicketCheckout = async (orderNumber: string, productId: string) => {
-    const cartId = await createCart(orderNumber);
-    assert.ifError((await addTickets(cartId, productId, 1)).errors?.[0]);
+  const prepareCheckout = async (cartId: string, paymentProviderId = SimplePaymentProvider._id) => {
     const { errors } = await userFetch({
       query: /* GraphQL */ `
         mutation PrepareCheckout($orderId: ID, $paymentProviderId: ID) {
@@ -88,9 +85,19 @@ test.describe('Ticketing: checkout', () => {
           }
         }
       `,
-      variables: { orderId: cartId, paymentProviderId: SimplePaymentProvider._id },
+      variables: { orderId: cartId, paymentProviderId },
     });
     assert.ifError(errors?.[0]);
+  };
+
+  const prepareTicketCheckout = async (
+    orderNumber: string,
+    productId: string,
+    paymentProviderId?: string,
+  ) => {
+    const cartId = await createCart(orderNumber);
+    assert.ifError((await addTickets(cartId, productId, 1)).errors?.[0]);
+    await prepareCheckout(cartId, paymentProviderId);
     return cartId;
   };
 
@@ -175,66 +182,52 @@ test.describe('Ticketing: checkout', () => {
     assert.equal(tickets[0].attendeeName, null);
   });
 
-  test('the validator counts issued tickets and PENDING orders against the supply', async () => {
-    // Supply 5, three tickets issued; a PENDING order holds another seat
-    await db.collection('orders').insertOne({
-      _id: 'ticket-pending-order',
-      status: 'PENDING',
-      userId: 'admin',
-      currencyCode: 'CHF',
-      countryCode: 'CH',
-      created: new Date(),
+  const reservedUntilOf = async (orderId: string) => {
+    const { data, errors } = await userFetch({
+      query: `query ReservedUntil($orderId: ID!) { order(orderId: $orderId) { reservedUntil } }`,
+      variables: { orderId },
     });
-    await db.collection('order_positions').insertOne({
-      _id: 'ticket-pending-position',
-      orderId: 'ticket-pending-order',
-      productId: ConcertEventId,
-      quantity: 1,
-      created: new Date(),
-    });
+    assert.ifError(errors?.[0]);
+    return data.order.reservedUntil;
+  };
 
+  const expireReservation = (productId: string, orderId: string) =>
+    db
+      .collection('token_reservations')
+      .updateOne(
+        { _id: productId, 'reservations.orderId': orderId },
+        { $set: { 'reservations.$.expires': new Date(Date.now() - 1000) } },
+      );
+
+  test('carts reserve tickets until the reservation expires', async () => {
+    // Supply 5, three tickets sold by the tests above
     const cartId = await createCart('tickets-supply');
-    const first = await addTickets(cartId, ConcertEventId, 1);
-    assert.ifError(first.errors?.[0]);
-    assert.equal(await availableOf(ConcertEventId), 1, 'issued and pending count, the open cart not');
+    assert.ifError((await addTickets(cartId, ConcertEventId, 1)).errors?.[0]);
+    const reservedUntil = new Date(await reservedUntilOf(cartId));
+    assert.ok(reservedUntil.getTime() > Date.now() + 9 * 60_000, 'the storefront can count down');
+    assert.equal(await availableOf(ConcertEventId), 1, 'sold and reserved tickets count');
+    const soldOut = await addTickets(cartId, ConcertEventId, 2);
+    assert.equal(soldOut.errors?.[0]?.extensions?.code, 'ProductSoldOutError');
+    assert.equal(soldOut.errors?.[0]?.extensions?.available, 1);
 
-    const soldOut = await addTickets(cartId, ConcertEventId, 1);
-    assert.equal(soldOut.errors?.[0]?.extensions?.code, 'TicketSoldOutError');
-    assert.equal(soldOut.errors?.[0]?.extensions?.available, 0);
-
-    // Checkout re-checks the supply against orders that went PENDING in the meantime
-    await db
-      .collection('order_positions')
-      .updateOne({ _id: 'ticket-pending-position' }, { $set: { quantity: 2 } });
+    const otherCartId = await prepareTicketCheckout('tickets-supply-other', ConcertEventId);
     assert.equal(await availableOf(ConcertEventId), 0);
-    const { errors: checkoutErrors } = await userFetch({
-      query: /* GraphQL */ `
-        mutation Checkout($orderId: ID) {
-          checkoutCart(orderId: $orderId) {
-            _id
-          }
-        }
-      `,
-      variables: { orderId: cartId },
-    });
+    await expireReservation(ConcertEventId, otherCartId);
+    assert.equal(await availableOf(ConcertEventId), 1, 'an expired reservation frees its seat');
+    assert.ifError((await addTickets(cartId, ConcertEventId, 1)).errors?.[0]);
+    const { errors: checkoutErrors } = await checkoutTicketCart(otherCartId);
     assert.equal(checkoutErrors?.[0]?.extensions?.code, 'OrderCheckoutError');
-    assert.equal(checkoutErrors?.[0]?.extensions?.detailCode, 'TicketSoldOutError');
+    assert.equal(checkoutErrors?.[0]?.extensions?.detailCode, 'ProductSoldOutError');
 
-    // A rejected order frees its seats again
-    await db
-      .collection('orders')
-      .updateOne({ _id: 'ticket-pending-order' }, { $set: { status: 'REJECTED' } });
-    const freed = await addTickets(cartId, ConcertEventId, 1);
-    assert.ifError(freed.errors?.[0]);
-    assert.equal(await availableOf(ConcertEventId), 2);
-
-    const Tokens = db.collection('token_surrogates');
-    await Tokens.updateOne({ productId: ConcertEventId }, { $set: { 'meta.cancelled': true } });
-    assert.equal(await availableOf(ConcertEventId), 3, 'a cancelled ticket frees its seat');
-    await Tokens.updateOne(
-      { productId: ConcertEventId, 'meta.cancelled': true },
-      { $unset: { 'meta.cancelled': '' } },
-    );
+    const ticket = await db.collection('token_surrogates').findOne({ productId: ConcertEventId });
+    const { errors } = await adminFetch({
+      query: `mutation Cancel($tokenId: ID!) { cancelTicket(tokenId: $tokenId) { _id } }`,
+      variables: { tokenId: ticket._id },
+    });
+    assert.ifError(errors?.[0]);
+    assert.equal(await availableOf(ConcertEventId), 1, 'a cancelled ticket frees its seat');
+    assert.equal((await checkoutTicketCart(otherCartId)).data?.checkoutCart?.status, 'CONFIRMED');
+    assert.equal(await reservedUntilOf(otherCartId), null, 'a placed order has nothing left to expire');
 
     const theater = await db.collection('products').findOne({ _id: TheaterEventId });
     await db.collection('products').insertOne({
@@ -245,64 +238,115 @@ test.describe('Ticketing: checkout', () => {
     assert.equal(await availableOf('ticket-event-uncapped'), null, 'no capacity, no limit');
   });
 
-  test('concurrent checkouts of the last seat sell it once', async () => {
+  test('concurrent carts reserve the last seat once, and its holder checks out', async () => {
     await insertLastSeatEvent('ticket-event-last-seat');
-    const cartIds: string[] = [];
-    for (const orderNumber of ['last-seat-1', 'last-seat-2', 'last-seat-3']) {
-      cartIds.push(await prepareTicketCheckout(orderNumber, 'ticket-event-last-seat'));
-    }
-
-    const results = await Promise.all(cartIds.map(checkoutTicketCart));
-
-    assert.deepEqual(
-      results
-        .map(({ data, errors }) => data?.checkoutCart?.status ?? errors?.[0]?.extensions?.detailCode)
-        .toSorted(),
-      ['CONFIRMED', 'TicketSoldOutError', 'TicketSoldOutError'],
+    const cartIds = await Promise.all(['last-seat-1', 'last-seat-2', 'last-seat-3'].map(createCart));
+    const added = await Promise.all(
+      cartIds.map((cartId) => addTickets(cartId, 'ticket-event-last-seat', 1)),
     );
+    assert.deepEqual(added.map(({ errors }) => errors?.[0]?.extensions?.code ?? 'RESERVED').toSorted(), [
+      'ProductSoldOutError',
+      'ProductSoldOutError',
+      'RESERVED',
+    ]);
+
+    const holderId = cartIds[added.findIndex(({ errors }) => !errors)];
+    await prepareCheckout(holderId);
+    assert.equal((await checkoutTicketCart(holderId)).data?.checkoutCart?.status, 'CONFIRMED');
   });
 
-  test('a checkout of the last seat waits for the confirmation of a pending order', async (t) => {
-    await insertLastSeatEvent('ticket-event-confirming');
-    const pendingId = await prepareTicketCheckout('confirming-pending', 'ticket-event-confirming');
-    const cartId = await prepareTicketCheckout('confirming-cart', 'ticket-event-confirming');
-    await db
-      .collection('orders')
-      .updateOne({ _id: pendingId }, { $set: { status: 'PENDING', ordered: new Date() } });
+  test('a pending order keeps its seat until it is rejected', async () => {
+    await insertLastSeatEvent('ticket-event-pending');
+    const pendingId = await prepareTicketCheckout(
+      'pending-seat',
+      'ticket-event-pending',
+      PrePaidPaymentProvider._id,
+    );
+    assert.equal((await checkoutTicketCart(pendingId)).data?.checkoutCart?.status, 'PENDING');
+    const reservations = await db
+      .collection('token_reservations')
+      .findOne({ _id: 'ticket-event-pending' });
+    assert.deepEqual(
+      reservations.reservations.map(({ orderId, quantity, expires }) => ({
+        orderId,
+        quantity,
+        expires,
+      })),
+      [{ orderId: pendingId, quantity: 1, expires: null }],
+    );
 
-    // The confirmation pauses after it saved CONFIRMED and before it creates the tickets
-    const { promise: delivering, resolve: deliveryReached } = Promise.withResolvers<void>();
-    const { promise: resumed, resolve: resumeDelivery } = Promise.withResolvers<void>();
-    const sendOrderDelivery = DeliveryDirector.sendOrderDelivery;
-    t.mock.method(DeliveryDirector, 'sendOrderDelivery', async (order, ...rest) => {
-      if (order._id === pendingId) {
-        deliveryReached();
-        await resumed;
-      }
-      return sendOrderDelivery(order, ...rest);
-    });
-
-    const confirmation = adminFetch({
-      query: /* GraphQL */ `
-        mutation Confirm($orderId: ID!) {
-          confirmOrder(orderId: $orderId) {
-            status
-          }
-        }
-      `,
+    const cartId = await createCart('pending-seat-next');
+    const soldOut = await addTickets(cartId, 'ticket-event-pending', 1);
+    assert.equal(soldOut.errors?.[0]?.extensions?.code, 'ProductSoldOutError');
+    const { errors } = await adminFetch({
+      query: `mutation Reject($orderId: ID!) { rejectOrder(orderId: $orderId) { status } }`,
       variables: { orderId: pendingId },
     });
-    await delivering;
-    const checkout = checkoutTicketCart(cartId);
-    await Promise.race([checkout, setTimeout(500)]);
-    resumeDelivery();
+    assert.ifError(errors?.[0]);
+    assert.ifError((await addTickets(cartId, 'ticket-event-pending', 1)).errors?.[0]);
+  });
 
-    const [confirmed, checkedOut] = await Promise.all([confirmation, checkout]);
-    assert.equal(confirmed.data?.confirmOrder?.status, 'CONFIRMED');
-    assert.equal(checkedOut.errors?.[0]?.extensions?.detailCode, 'TicketSoldOutError');
-    assert.equal(
-      await db.collection('token_surrogates').countDocuments({ productId: 'ticket-event-confirming' }),
-      1,
+  test('the token tab cannot lower the supply below the sold and reserved tickets', async () => {
+    const setSupply = (supply: number) =>
+      adminFetch({
+        query: /* GraphQL */ `
+          mutation Supply($productId: ID!, $supply: Int!) {
+            updateProductTokenization(
+              productId: $productId
+              tokenization: { contractStandard: ERC721, supply: $supply }
+            ) {
+              _id
+            }
+          }
+        `,
+        variables: { productId: ConcertEventId, supply },
+      });
+    assert.equal(await availableOf(ConcertEventId), 0);
+    const refused = await setSupply(4);
+    assert.equal(refused.errors?.[0]?.extensions?.code, 'ProductSupplyBelowReservedError');
+    assert.ifError((await setSupply(7)).errors?.[0]);
+    assert.equal(await availableOf(ConcertEventId), 2);
+  });
+
+  test('reservations a crash left behind follow their order when an instance boots', async () => {
+    const productId = 'ticket-event-reconcile';
+    const placed = (orderId: string, quantity: number, minutesAgo = 5) => ({
+      orderId,
+      quantity,
+      expires: null,
+      updated: new Date(Date.now() - minutesAgo * 60_000),
+    });
+    await db.collection('orders').insertMany([
+      { _id: 'reconcile-cart', status: null },
+      { _id: 'reconcile-checkout', status: null },
+      { _id: 'reconcile-pending', status: 'PENDING' },
+      { _id: 'reconcile-confirmed', status: 'CONFIRMED' },
+      { _id: 'reconcile-rejected', status: 'REJECTED' },
+    ]);
+    await db.collection('token_reservations').insertOne({
+      _id: productId,
+      sold: 1,
+      reservations: [
+        placed('reconcile-cart', 1),
+        placed('reconcile-checkout', 1, 0),
+        placed('reconcile-pending', 2),
+        placed('reconcile-confirmed', 3),
+        placed('reconcile-rejected', 4),
+        placed('reconcile-deleted', 5),
+      ],
+    });
+
+    await getTestPlatform().unchainedAPI.services.warehousing.reconcileTokenReservations();
+
+    const { sold, reservations } = await db.collection('token_reservations').findOne({ _id: productId });
+    assert.equal(sold, 4, 'the confirmed order sold its units');
+    assert.deepEqual(
+      reservations.map(({ orderId, expires }) => [orderId, expires === null ? 'never' : 'expires']),
+      [
+        ['reconcile-cart', 'expires'],
+        ['reconcile-checkout', 'never'],
+        ['reconcile-pending', 'never'],
+      ],
     );
   });
 

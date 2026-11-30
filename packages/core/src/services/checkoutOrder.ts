@@ -6,7 +6,7 @@ import { processOrderService } from './processOrder.ts';
 import type { User } from '@unchainedshop/core-users';
 import { reserveOrderDiscountsForCheckout } from './reserveOrderDiscountsForCheckout.ts';
 import { reserveOrderQuotationsForCheckout } from './reserveOrderQuotationsForCheckout.ts';
-import { lockOrderSupply } from './lockOrderSupply.ts';
+import { reserveOrderTokensService } from './reserveOrderTokens.ts';
 
 /**
  * Service function to checkout an order.
@@ -49,12 +49,11 @@ export async function checkoutOrderService(
     }
     if (order.status !== null) return order;
 
-    await using supplyLocks = await lockOrderSupply.call(this, order);
     await validateOrderService.bind(this)(order);
+    await reserveOrderTokensService.call(this, order, 'checkout');
     quotations = await reserveOrderQuotationsForCheckout.call(this, order);
     discounts = await reserveOrderDiscountsForCheckout.call(this, order);
     const processedOrder = await processOrderService.bind(this)(order, transactionContext);
-    await supplyLocks[Symbol.asyncDispose]();
 
     // After checkout, store last checkout information on user
     if (processedOrder.billingAddress) {

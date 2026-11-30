@@ -6,7 +6,7 @@ import {
   WarehousingAdapter,
 } from '@unchainedshop/core';
 import { WarehousingProviderType } from '@unchainedshop/core-warehousing';
-import { ProductContractStandard, ProductType } from '@unchainedshop/core-products';
+import { ProductType } from '@unchainedshop/core-products';
 import { systemLocale } from '@unchainedshop/utils';
 import { generateDbObjectId } from '@unchainedshop/mongodb';
 import { getFileAdapter } from '@unchainedshop/core';
@@ -37,14 +37,8 @@ export const ETHMinter: IWarehousingAdapter = {
 
     const { product, orderPosition, token, modules, locale } = context as WarehousingContext &
       UnchainedCore;
-    const { contractAddress, contractStandard, tokenId, supply, ercMetadataProperties } =
+    const { contractAddress, contractStandard, tokenId, ercMetadataProperties } =
       product?.tokenization || {};
-    const getTokensCreated = () =>
-      modules.warehousing.tokensQuantity(
-        contractStandard === ProductContractStandard.ERC721
-          ? { productId: product!._id }
-          : { productId: product!._id, tokenSerialNumber: tokenId },
-      );
 
     return {
       ...WarehousingAdapter.actions(configuration, context),
@@ -61,11 +55,6 @@ export const ETHMinter: IWarehousingAdapter = {
           return WarehousingError.INCOMPLETE_CONFIGURATION;
         }
         return null;
-      },
-
-      stock: async () => {
-        const tokensCreated = await getTokensCreated();
-        return supply ? supply - tokensCreated : 0;
       },
 
       // Web3 only: ticket rules (entry window, cancellation, order reference) live in the

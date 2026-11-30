@@ -1,12 +1,18 @@
 import { log } from '@unchainedshop/logger';
 import type { Context } from '../../../context.ts';
 import { type ProductTokenization, ProductType } from '@unchainedshop/core-products';
-import { ProductNotFoundError, InvalidIdError, ProductWrongStatusError } from '../../../errors.ts';
+import {
+  ProductNotFoundError,
+  InvalidIdError,
+  ProductWrongStatusError,
+  ProductSupplyBelowReservedError,
+  mapServiceError,
+} from '../../../errors.ts';
 
 export default async function updateProductTokenization(
   root: never,
   { tokenization, productId }: { tokenization: ProductTokenization; productId: string },
-  { modules, userId }: Context,
+  { modules, services, userId }: Context,
 ) {
   log(`mutation updateProductTokenization ${productId}`, { userId });
 
@@ -21,7 +27,11 @@ export default async function updateProductTokenization(
       required: ProductType.TOKENIZED_PRODUCT,
     });
 
-  await modules.products.update(productId, { tokenization });
+  try {
+    await services.products.updateProduct(productId, { tokenization });
+  } catch (error) {
+    throw mapServiceError(error, { ProductSupplyBelowReservedError });
+  }
 
   return modules.products.findProduct({ productId });
 }

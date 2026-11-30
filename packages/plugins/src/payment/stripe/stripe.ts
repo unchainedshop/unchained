@@ -153,6 +153,7 @@ export const createOrderPaymentIntent = async (
     total,
     descriptorPrefix,
     customerId,
+    captureMethod,
   }: {
     userId: string;
     name?: string;
@@ -162,6 +163,7 @@ export const createOrderPaymentIntent = async (
     total: OrderTotal;
     descriptorPrefix?: string;
     customerId?: string;
+    captureMethod?: 'manual';
   },
   options: Record<string, any> = {},
   stripeClient: StripeClient = stripe,
@@ -173,6 +175,7 @@ export const createOrderPaymentIntent = async (
   const metadata = metadataFrom(options.metadata);
   const forwardedOptions = withoutAuthoritativeFields(options, [
     'amount',
+    'capture_method',
     'currency',
     'customer',
     'description',
@@ -187,6 +190,7 @@ export const createOrderPaymentIntent = async (
     amount: stripeAmount(total),
     currency: currencyCode.toLowerCase(),
     customer,
+    ...(captureMethod && { capture_method: captureMethod }),
     description,
     receipt_email: order.contact?.emailAddress,
     metadata: {
@@ -197,4 +201,15 @@ export const createOrderPaymentIntent = async (
       environment: stripeEnvironment,
     },
   });
+};
+
+export const releasePaymentIntent = async (
+  paymentIntent: StripeClient.PaymentIntent,
+  stripeClient: StripeClient = stripe,
+) => {
+  if (paymentIntent.status === 'succeeded') {
+    await stripeClient.refunds.create({ payment_intent: paymentIntent.id });
+  } else {
+    await stripeClient.paymentIntents.cancel(paymentIntent.id);
+  }
 };

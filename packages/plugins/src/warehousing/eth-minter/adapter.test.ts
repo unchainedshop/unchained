@@ -17,7 +17,6 @@ const product = {
 };
 
 const buildContext = (overrides: Record<string, unknown> = {}) => {
-  const tokenSelectors: any[] = [];
   const context = {
     product,
     orderPosition: { _id: 'position-1', orderId: 'order-1', quantity: 2 },
@@ -29,10 +28,6 @@ const buildContext = (overrides: Record<string, unknown> = {}) => {
           assert.equal(quantity, 2);
           return 17;
         },
-        tokensQuantity: async (selector: any) => {
-          tokenSelectors.push(selector);
-          return 3;
-        },
       },
       languages: { findLanguages: async () => [{ isoCode: 'en' }, { isoCode: 'de' }] },
       products: {
@@ -43,17 +38,10 @@ const buildContext = (overrides: Record<string, unknown> = {}) => {
     },
     ...overrides,
   } as any;
-  return { context, tokenSelectors };
+  return { context };
 };
 
 describe('ETHMinter (web3 only)', () => {
-  it('stock counts every issued token, cancelled or not', async () => {
-    const { context, tokenSelectors } = buildContext();
-    const actions = ETHMinter.actions([], context);
-    assert.equal(await actions.stock(new Date()), 10 - 3);
-    assert.deepEqual(tokenSelectors, [{ productId: 'product-1' }]);
-  });
-
   it('has no entry window around a slot', async () => {
     const { context } = buildContext({ token: { tokenSerialNumber: '1', meta: {} } });
     const actions = ETHMinter.actions([], context);

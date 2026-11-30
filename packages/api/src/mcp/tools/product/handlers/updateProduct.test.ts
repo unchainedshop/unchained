@@ -19,9 +19,9 @@ const buildContext = () => {
         // The first lookup loads the product to update, the second one (details) finds nothing
         findProduct: async () =>
           calls++ === 0 ? { _id: 'product', type: 'TOKENIZED_PRODUCT', tokenization: stored } : null,
-        update,
       },
     },
+    services: { products: { updateProduct: update } },
     loaders: {},
   } as any;
   return { context, update };

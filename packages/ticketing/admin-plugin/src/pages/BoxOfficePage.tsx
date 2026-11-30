@@ -56,7 +56,7 @@ const BoxOfficePage = () => {
   const [admitted, setAdmitted] = useState<Record<string, string>>({});
 
   const saleMessages: Record<string, string> = {
-    TicketSoldOutError: formatMessage({
+    ProductSoldOutError: formatMessage({
       id: 'box_office_sold_out',
       defaultMessage: 'Not enough tickets left for this performance.',
     }),

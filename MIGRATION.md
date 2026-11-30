@@ -4,6 +4,10 @@
 
 ---
 
+## Token reservations
+
+Tokenized products are reserved when they are added to the cart, so a sold-out add or quantity change now fails with `ProductSoldOutError` (checkout: `OrderCheckoutError` with that `detailCode`) instead of `TicketSoldOutError`. Migration `20261130120000` counts the issued, not cancelled tokens as sold and reserves the tokens of `PENDING` orders on worker startup. The token tab, MCP and bulk import refuse a supply below the sold and reserved units (`ProductSupplyBelowReservedError`); custom code that sets `tokenization.supply` calls `services.products.updateProduct`. Pass `getProtectedQuantity` as `options.warehousing.getProtectedQuantity` to `startPlatform` instead of `createTicketingPlugin`. Read stock with `modules.warehousing.countAvailableTokens` instead of `passes.countAvailableTickets` and a virtual adapter's `stock`; capacity edits no longer wait for checkouts and never answer `TicketProductionLockedError`. Stripe ignores `capture_method` in the transaction context: set the provider configuration `captureMethod: manual` and subscribe the webhook to `payment_intent.amount_capturable_updated` instead.
+
 ## Product draft status
 
 The public product status is `DRAFT`. The products module stores it as `null` on create and update. Migration `20261128130000` converts existing product records with status `"DRAFT"` to `null` on worker startup. Use `null` when writing a draft directly to the `products` collection.

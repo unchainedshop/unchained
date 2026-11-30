@@ -4,6 +4,8 @@ import { MongoClient, type Db } from 'mongodb';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { getEmitAdapter, setEmitAdapter, type EmitAdapter } from '@unchainedshop/events';
 import type { TokenSurrogate } from '../db/TokenSurrogateCollection.ts';
+import type { TokenReservations } from '../db/TokenReservationsCollection.ts';
+import { warehousingSettings } from '../warehousing-settings.ts';
 import { configureWarehousingModule, type WarehousingModule } from './configureWarehousingModule.ts';
 
 const token = (_id: string, productId: string, orderPositionId: string): TokenSurrogate => ({
@@ -82,20 +84,210 @@ describe('createTokens', () => {
     });
     assert.equal(emitted.length, 1);
   });
+});
 
-  it('sums the quantities of the tokens that match, tokensCount counts the documents', async () => {
-    await warehousing.createTokens([
-      { ...token('t1', 'product-a', 'position-1'), quantity: 2 },
-      { ...token('t2', 'product-a', 'position-1'), quantity: 3, meta: { cancelled: true } },
-      token('t3', 'product-b', 'position-2'),
-    ]);
+describe('token reservations', () => {
+  let server: MongoMemoryServer | undefined;
+  let client: MongoClient;
+  let db: Db;
+  let warehousing: WarehousingModule;
+  const migrations: { up: () => Promise<void> }[] = [];
 
-    assert.equal(await warehousing.tokensQuantity({ productId: 'product-a' }), 5);
-    assert.equal(
-      await warehousing.tokensQuantity({ productId: 'product-a', 'meta.cancelled': { $ne: true } }),
-      2,
+  const reserve = (orderId: string, quantity: number, supply: number | null = 50, options = {}) =>
+    warehousing.reserveTokens({ productId: 'event', orderId, quantity, supply, ...options });
+  const stockOf = async (productId = 'event') =>
+    db.collection<TokenReservations>('token_reservations').findOne({ _id: productId });
+  const reservationsOf = async (productId = 'event') => (await stockOf(productId))?.reservations ?? [];
+  const age = (orderId: string, field: 'expires' | 'updated', minutes: number) =>
+    db
+      .collection<TokenReservations>('token_reservations')
+      .updateMany(
+        { 'reservations.orderId': orderId },
+        { $set: { [`reservations.$.${field}`]: new Date(Date.now() - minutes * 60000) } },
+      );
+  const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60000);
+
+  before(async () => {
+    server = process.env.MONGO_URL ? undefined : await MongoMemoryServer.create();
+    client = await MongoClient.connect(process.env.MONGO_URL || server.getUri());
+    db = client.db('token-reservations-test');
+    warehousing = await configureWarehousingModule({
+      db,
+      migrationRepository: { db, register: (migration: any) => migrations.push(migration) } as any,
+    });
+  });
+
+  beforeEach(async () => {
+    await Promise.all(
+      ['token_reservations', 'token_surrogates', 'orders', 'order_positions', 'products'].map((name) =>
+        db.collection(name).deleteMany({}),
+      ),
     );
-    assert.equal(await warehousing.tokensCount({ productId: 'product-a' }), 2);
-    assert.equal(await warehousing.tokensQuantity({ productId: 'none' }), 0);
+  });
+
+  after(async () => {
+    warehousingSettings.configureSettings();
+    await client?.close();
+    await server?.stop();
+  });
+
+  it('1000 concurrent carts reserve exactly the supply, without a supply all of them', async () => {
+    const carts = Array.from({ length: 1000 }, (_, index) => `cart-${index}`);
+    const limited = await Promise.all(carts.map((orderId) => reserve(orderId, 1)));
+    assert.equal(limited.filter((available) => available! >= 1).length, 50);
+    assert.equal(await warehousing.countReservedTokens('event'), 50);
+    assert.equal(await warehousing.countAvailableTokens({ productId: 'event', supply: 50 }), 0);
+
+    const unlimited = await Promise.all(
+      carts.map((orderId) =>
+        warehousing.reserveTokens({ productId: 'open-air', orderId, quantity: 1, supply: null }),
+      ),
+    );
+    assert.ok(unlimited.every((available) => available === null));
+    assert.equal(await warehousing.countReservedTokens('open-air'), 1000);
+  });
+
+  it('a failed increase keeps the reservation, a decrease always succeeds', async () => {
+    assert.equal(await reserve('a', 2, 3), 3);
+    assert.equal(await reserve('b', 1, 3), 1);
+    assert.equal(await reserve('a', 3, 3), 2);
+    assert.deepEqual(
+      (await reservationsOf()).map(({ orderId, quantity }) => [orderId, quantity]),
+      [
+        ['a', 2],
+        ['b', 1],
+      ],
+    );
+    assert.equal(await reserve('a', 1, 1), 0, 'decreases below the new supply as well');
+    assert.equal(await warehousing.countReservedTokens('event'), 2);
+  });
+
+  it('a reservation keeps its expiry, renews at checkout and lasts once the order is placed', async () => {
+    await reserve('cart', 1);
+    const [{ expires, updated }] = await reservationsOf();
+    assert.ok(expires!.getTime() > Date.now() + 9 * 60_000);
+    assert.ok(updated instanceof Date);
+    await reserve('cart', 2);
+    assert.deepEqual((await reservationsOf())[0].expires, expires);
+    await reserve('cart', 2, 50, { expires: inMinutes(30) });
+    assert.ok((await reservationsOf())[0].expires! > inMinutes(29));
+    await reserve('cart', 2, 50, { expires: null });
+    assert.equal((await reservationsOf())[0].expires, null);
+
+    await reserve('expiring', 48, 50);
+    await age('expiring', 'expires', 1);
+    assert.equal(await warehousing.countReservedTokens('event'), 2);
+    assert.equal(await reserve('other', 48), 48, 'an expired reservation frees its units');
+  });
+
+  it('the supply stored by setTokenSupply caps reservations, together with the product supply', async () => {
+    await reserve('a', 3, 10);
+    assert.equal(await warehousing.setTokenSupply('event', 2), false, 'below the reserved units');
+    assert.equal((await stockOf())?.supply, undefined);
+    assert.equal(await warehousing.setTokenSupply('event', 4), true);
+    assert.equal(await reserve('b', 2, 10), 1, 'a stale product supply cannot exceed the stored one');
+    assert.equal(await warehousing.countAvailableTokens({ productId: 'event', supply: 10 }), 1);
+    assert.equal(await reserve('b', 1, 3), 0, 'nor can the stored one exceed the product supply');
+    assert.equal(await warehousing.setTokenSupply('event', null), true);
+    assert.equal((await stockOf())?.supply, null);
+    assert.equal(await reserve('b', 5, null), null);
+  });
+
+  it('selling moves a reservation into sold once, restocking puts units back', async () => {
+    await reserve('order', 2, 50, { expires: null });
+    await warehousing.sellTokens({ productId: 'event', orderId: 'order' });
+    await warehousing.sellTokens({ productId: 'event', orderId: 'order' });
+    assert.deepEqual(await reservationsOf(), []);
+    assert.equal((await stockOf())?.sold, 2);
+    await warehousing.restockTokens({ productId: 'event', quantity: 1 });
+    assert.equal(await warehousing.countAvailableTokens({ productId: 'event', supply: 50 }), 49);
+  });
+
+  it('releasing trims to what the cart still holds, a transfer merges carts', async () => {
+    await reserve('guest', 3);
+    await warehousing.reserveTokens({ productId: 'other', orderId: 'guest', quantity: 1, supply: 5 });
+    await warehousing.releaseTokenReservations('guest', { event: 2, other: 4 });
+    assert.equal(await warehousing.countReservedTokens('event'), 2);
+    assert.equal(await warehousing.countReservedTokens('other'), 1);
+
+    await reserve('user', 1);
+    await warehousing.transferTokenReservations('guest', 'user');
+    assert.deepEqual(
+      (await reservationsOf()).map(({ orderId, quantity }) => [orderId, quantity]),
+      [['user', 3]],
+    );
+    await warehousing.releaseTokenReservations('user');
+    assert.equal(await warehousing.countReservedTokens('event'), 0);
+  });
+
+  it('never-expiring reservations are found, and only old ones expire again', async () => {
+    await reserve('placed', 1, 50, { expires: null });
+    await reserve('crashed', 2, 50, { expires: null });
+    await reserve('cart', 1);
+    await age('crashed', 'updated', 5);
+    assert.deepEqual(
+      (await warehousing.findTokenReservations({ expires: null }))
+        .map(({ orderId, productId, quantity }) => [orderId, productId, quantity])
+        .toSorted(),
+      [
+        ['crashed', 'event', 2],
+        ['placed', 'event', 1],
+      ],
+    );
+    const unchangedSince = new Date(Date.now() - 60_000);
+    await warehousing.expireTokenReservations('placed', { unchangedSince });
+    await warehousing.expireTokenReservations('crashed', { unchangedSince });
+    assert.deepEqual(
+      (await warehousing.findTokenReservations({ expires: null })).map(({ orderId }) => orderId),
+      ['placed'],
+      'a reservation that just stopped expiring belongs to a checkout in progress',
+    );
+    assert.equal((await warehousing.findTokenReservations({ orderId: 'cart' })).length, 1);
+  });
+
+  it('protected units are withheld from every order but the exempted one', async () => {
+    warehousingSettings.configureSettings({
+      getProtectedQuantity: ({ orderId }) => (orderId === 'waitlist' ? 0 : 2),
+    });
+    try {
+      assert.equal(await reserve('cart', 4, 5), 3);
+      assert.equal(await reserve('cart', 3, 5), 3);
+      assert.equal(await reserve('waitlist', 2, 5), 2);
+      assert.equal(await warehousing.countAvailableTokens({ productId: 'event', supply: 5 }), 0);
+    } finally {
+      warehousingSettings.configureSettings();
+    }
+  });
+
+  it('the migration counts sold tokens and reserves the tokens of pending orders', async () => {
+    await db.collection<any>('token_surrogates').insertMany([
+      { _id: 't1', productId: 'event', quantity: 2, meta: {} },
+      { _id: 't2', productId: 'event', quantity: 1, meta: { cancelled: true } },
+      { _id: 't3', productId: 'nft', quantity: 5 },
+    ]);
+    await db.collection<any>('products').insertMany([
+      { _id: 'event', type: 'TOKENIZED_PRODUCT' },
+      { _id: 'shirt', type: 'SIMPLE_PRODUCT' },
+    ]);
+    await db.collection<any>('orders').insertMany([
+      { _id: 'pending', status: 'PENDING' },
+      { _id: 'confirmed', status: 'CONFIRMED' },
+    ]);
+    await db.collection<any>('order_positions').insertMany([
+      { _id: 'p1', orderId: 'pending', productId: 'event', quantity: 1 },
+      { _id: 'p2', orderId: 'pending', productId: 'event', quantity: 2 },
+      { _id: 'p3', orderId: 'pending', productId: 'shirt', quantity: 1 },
+      { _id: 'p4', orderId: 'confirmed', productId: 'event', quantity: 2 },
+    ]);
+    const [migration] = migrations;
+    await migration.up();
+    assert.equal((await stockOf('nft'))?.sold, 5);
+    const event = await stockOf('event');
+    assert.equal(event?.sold, 2);
+    assert.deepEqual(
+      event?.reservations.map(({ orderId, quantity, expires }) => [orderId, quantity, expires]),
+      [['pending', 3, null]],
+    );
+    assert.equal(await stockOf('shirt'), null);
   });
 });

@@ -148,11 +148,7 @@ export async function initializeTestPlatform() {
 
   // Ticketing without renderers (the ticketing tests register stub renderers themselves). The
   // ticket issuer only issues tickets where a test seeds its VIRTUAL provider (tests/seeds/ticketing.js).
-  pluginRegistry.register(
-    createTicketingPlugin({
-      getProtectedQuantity: ({ productId, orderId }) => ticketProtection.get(productId)?.(orderId) ?? 0,
-    }),
-  );
+  pluginRegistry.register(createTicketingPlugin());
   pluginRegistry.register(BoxOfficePlugin);
   pluginRegistry.register(
     createTicketWarehousingPlugin({
@@ -172,9 +168,13 @@ export async function initializeTestPlatform() {
   const platformOptions = {
     options: {
       orders: {
-        // Ticket supply, cancelled events and the built-in sale rules (product.meta.saleRules);
-        // other products only get core's default validation
+        // Cancelled events and the built-in sale rules (product.meta.saleRules); other products
+        // only get core's default validation
         validateOrderPosition: validateTicketOrderPosition,
+      },
+      warehousing: {
+        getProtectedQuantity: ({ productId, orderId }) =>
+          ticketProtection.get(productId)?.(orderId) ?? 0,
       },
     },
     rolesOptions: {

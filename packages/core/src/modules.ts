@@ -49,7 +49,11 @@ import {
   type UserSettingsOptions,
   type UsersModule,
 } from '@unchainedshop/core-users';
-import { configureWarehousingModule, type WarehousingModule } from '@unchainedshop/core-warehousing';
+import {
+  configureWarehousingModule,
+  type WarehousingModule,
+  type WarehousingSettingsOptions,
+} from '@unchainedshop/core-warehousing';
 import {
   configureWorkerModule,
   type WorkerModule,
@@ -88,6 +92,7 @@ export interface ModuleOptions {
   files?: FilesSettingsOptions;
   worker?: WorkerSettingsOptions;
   users?: UserSettingsOptions;
+  warehousing?: WarehousingSettingsOptions;
 }
 
 export default async function initModules(
@@ -178,6 +183,7 @@ export default async function initModules(
   });
   const warehousing = await configureWarehousingModule({
     db,
+    options: options.warehousing,
     migrationRepository,
   });
   const worker = await configureWorkerModule({

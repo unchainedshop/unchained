@@ -248,7 +248,7 @@ export default [
       overridden: [String!]!
       "The production this event is a performance of; null for a standalone event"
       productionId: ID
-      "Tickets that can still be bought, counted like checkout (issued and pending orders): null without a capacity, 0 when sold out or cancelled. A snapshot, checkout decides."
+      "Tickets neither sold nor reserved by a cart or a pending order: null without a capacity, 0 when sold out or cancelled"
       available: Int
       "Issued ticket units, including redeemed tickets and excluding cancellations. Requires viewTokens for this event."
       soldTickets: Int @cacheControl(scope: PRIVATE, maxAge: 0)

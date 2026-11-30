@@ -7,5 +7,6 @@ export async function deleteCartService(this: Modules, orderId: string) {
   await this.orders.payments.deleteOrderPayments(orderId);
   await this.orders.deliveries.deleteOrderDeliveries(orderId);
   await this.orders.discounts.deleteOrderDiscounts(orderId);
+  await this.warehousing.releaseTokenReservations(orderId);
   return this.orders.delete(orderId);
 }

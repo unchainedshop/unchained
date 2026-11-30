@@ -56,8 +56,8 @@ export const findBoxOfficeProvider = (
 ) => providers.find((provider) => provider.interface?._id === BOX_OFFICE_PAYMENT_ADAPTER_KEY) || null;
 
 /**
- * The ticket sale error code of a failed cart mutation (TicketSoldOutError, …): cart mutations
- * answer it in extensions.code, checkoutCart in extensions.detailCode.
+ * The ticket sale error code of a failed cart mutation (ProductSoldOutError, TicketSaleEndedError, …):
+ * cart mutations answer it in extensions.code, checkoutCart in extensions.detailCode.
  */
 export function saleErrorCode(error: unknown): string | null {
   const e = error as {
@@ -66,7 +66,7 @@ export function saleErrorCode(error: unknown): string | null {
   };
   for (const { extensions } of e?.errors ?? e?.graphQLErrors ?? []) {
     const code = extensions?.detailCode || extensions?.code;
-    if (code?.startsWith('Ticket')) return code;
+    if (code?.startsWith('Ticket') || code === 'ProductSoldOutError') return code;
   }
   return null;
 }

@@ -51,7 +51,7 @@ try {
     withTicketing({
       options: {
         orders: {
-          // Keeps ticket sales within the supply and refuses tickets of cancelled events
+          // Refuses tickets of cancelled events and applies the sale rules; carts reserve the supply
           validateOrderPosition: validateTicketOrderPosition,
         },
       },

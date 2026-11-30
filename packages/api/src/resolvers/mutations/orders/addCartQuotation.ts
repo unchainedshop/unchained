@@ -7,6 +7,7 @@ import {
   OrderQuantityTooLowError,
   InvalidIdError,
   ProductNotFoundError,
+  ProductSoldOutError,
   QuotationItemConfigurationError,
   QuotationInvalidError,
   OrderItemNotFoundError,
@@ -59,6 +60,7 @@ export default async function addCartQuotation(
       QuotationWrongStatusError,
       QuotationInvalidError,
       ProductNotFoundError,
+      ProductSoldOutError,
       QuotationItemConfigurationError,
       OrderItemNotFoundError,
     });

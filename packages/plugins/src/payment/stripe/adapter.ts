@@ -1,5 +1,11 @@
 import { createLogger } from '@unchainedshop/logger';
-import { stripe, createOrderPaymentIntent, createRegistrationIntent, stripeAmount } from './stripe.ts';
+import {
+  stripe,
+  createOrderPaymentIntent,
+  createRegistrationIntent,
+  releasePaymentIntent,
+  stripeAmount,
+} from './stripe.ts';
 import { type IPaymentAdapter, PaymentAdapter, PaymentError } from '@unchainedshop/core';
 import { orderTotal } from '../order-total.ts';
 
@@ -20,6 +26,8 @@ export const Stripe: IPaymentAdapter = {
     const { modules } = context;
 
     const descriptorPrefix = config.find(({ key }) => key === 'descriptorPrefix')?.value || '';
+    const captureMethod =
+      config.find(({ key }) => key === 'captureMethod')?.value === 'manual' ? 'manual' : undefined;
 
     const assertUserData = async (forcedUserId) => {
       const userId = forcedUserId || context?.userId;
@@ -87,7 +95,7 @@ export const Stripe: IPaymentAdapter = {
           if (!order) throw new Error('order not found in context');
           const total = await orderTotal(order, modules);
           const paymentIntent = await createOrderPaymentIntent(
-            { userId, name, email, order, orderPayment, total, descriptorPrefix },
+            { userId, name, email, order, orderPayment, total, descriptorPrefix, captureMethod },
             transactionContext,
           );
           return paymentIntent.client_secret;
@@ -114,7 +122,7 @@ export const Stripe: IPaymentAdapter = {
         const total = await orderTotal(order, modules);
 
         const paymentIntentObject = paymentIntentId
-          ? await stripe.paymentIntents.retrieve(paymentIntentId)
+          ? await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ['latest_charge'] })
           : await createOrderPaymentIntent(
               {
                 userId,
@@ -125,6 +133,7 @@ export const Stripe: IPaymentAdapter = {
                 total,
                 descriptorPrefix,
                 customerId: paymentCredentials.meta?.customer,
+                captureMethod,
               },
               {
                 confirm: true,
@@ -143,8 +152,12 @@ export const Stripe: IPaymentAdapter = {
         if (paymentIntentObject.metadata?.orderPaymentId !== orderPayment?._id) {
           throw new Error('The order payment is different from the initiating intent');
         }
+        const latestCharge = paymentIntentObject.latest_charge;
+        if (typeof latestCharge === 'object' && latestCharge?.amount_refunded) {
+          throw new Error('The payment intent has been refunded');
+        }
 
-        if (paymentIntentObject.status === 'succeeded') {
+        if (['succeeded', 'requires_capture'].includes(paymentIntentObject.status)) {
           return {
             transactionId: paymentIntentObject.id,
             status: paymentIntentObject.status,
@@ -157,6 +170,24 @@ export const Stripe: IPaymentAdapter = {
         });
 
         return false;
+      },
+
+      confirm: async () => {
+        const transactionId = context.orderPayment?.transactionId;
+        if (!transactionId) return false;
+        const paymentIntent = await stripe.paymentIntents.retrieve(transactionId);
+        if (paymentIntent.status !== 'requires_capture') return false;
+        await stripe.paymentIntents.capture(transactionId);
+        return true;
+      },
+
+      cancel: async () => {
+        const transactionId = context.orderPayment?.transactionId;
+        if (!transactionId) return false;
+        const paymentIntent = await stripe.paymentIntents.retrieve(transactionId);
+        if (!['succeeded', 'requires_capture'].includes(paymentIntent.status)) return false;
+        await releasePaymentIntent(paymentIntent);
+        return true;
       },
     };
 

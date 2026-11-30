@@ -80,11 +80,13 @@ export const TicketEvent = {
     Array.isArray(product.meta?.overridden) ? product.meta.overridden : [],
   productionId: async (product: Product, _params: never, context: Context) =>
     (await getProduction(product, context))?._id ?? null,
-  available: (
-    product: Product,
-    _params: never,
-    context: Context & Partial<Pick<TicketingAPI, 'modules'>>,
-  ) => context.modules?.passes?.countAvailableTickets(product) ?? null,
+  available: (product: Product, _params: never, { modules }: Context) =>
+    isTicketEventCancelled(product)
+      ? 0
+      : modules.warehousing.countAvailableTokens({
+          productId: product._id,
+          supply: product.tokenization?.supply,
+        }),
   soldTickets: checkTypeResolver(
     roles.actions.viewTokens,
     (product: Product, _params: never, { modules }: TicketingAPI) =>

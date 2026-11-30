@@ -10,7 +10,7 @@ description: NFT tokenization adapter for Web3 products
 Virtual warehousing for tokenized (NFT) products. Creates token records for ERC-721 and ERC-1155 contracts and serves ERC-compatible token metadata.
 
 :::note Not for event tickets
-The ETH minter knows nothing about events: no entry window, cancelled tokens still count against the supply. For tickets use the ticket issuer of `@unchainedshop/ticketing` ([Event Ticketing](../../guides/ticketing-setup.md#the-ticket-issuer)). Only run one active `VIRTUAL` provider per tokenized product: every active one issues tokens.
+The ETH minter knows nothing about events: there is no entry window. For tickets use the ticket issuer of `@unchainedshop/ticketing` ([Event Ticketing](../../guides/ticketing-setup.md#the-ticket-issuer)). Only run one active `VIRTUAL` provider per tokenized product: every active one issues tokens.
 :::
 
 :::info Included in Crypto Preset
@@ -96,7 +96,7 @@ mutation ConfigureTokenization {
 ## Behavior
 
 - `isActive()` returns `true` only for `TOKENIZED_PRODUCT` products.
-- `stock()` returns `supply - tokensCreated` (or `0` when no supply is set). Cancelled tokens count as created.
+- The supply is kept by the [token reservations](../../platform-configuration/modules/warehousing.md#token-reservations) of the cart, not by the adapter.
 - `tokenize()` creates the token records described above when an order position is fulfilled — actual on-chain minting is up to you. Tokens store `meta: { contractStandard }`.
 - `isInvalidateable()` allows invalidating a token until it is invalidated; there is no time window.
 - `tokenMetadata(tokenSerialNumber)` returns EIP-721/EIP-1155-compatible JSON built from the localized product texts, the first product media file, and `ercMetadataProperties`:
@@ -145,11 +145,6 @@ import { registerVirtualWarehousing } from '@unchainedshop/core';
 
 registerVirtualWarehousing({
   adapterId: 'custom-minter',
-  stock: async () => {
-    const totalSupply = await contract.totalSupply();
-    const maxSupply = await contract.maxSupply();
-    return maxSupply - totalSupply;
-  },
   tokenize: async (configuration, { product, orderPosition }) => {
     const tx = await contract.mint(orderPosition.quantity);
     const receipt = await tx.wait();

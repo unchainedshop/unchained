@@ -11,7 +11,13 @@ The warehousing module manages inventory, stock levels, warehousing providers, a
 
 ## Configuration Options
 
-The warehousing module has no configuration options.
+| Option | Default | Description |
+|--------|---------|-------------|
+| `reservationExpiresInMinutes` | `10` | How long a cart reserves tokenized products; checkout renews it |
+| `paymentReservationExpiresInMinutes` | `30` | How long the reservation lasts once the payment is signed, e.g. for redirect payments |
+| `getProtectedQuantity` | `() => 0` | `({ productId, orderId }) => number`: units withheld from that order, e.g. seats offered to a waitlist |
+
+Pass them as `options.warehousing` to `startPlatform`.
 
 ## Module API
 
@@ -49,6 +55,23 @@ For tokenized products (NFTs, digital assets):
 | `updateTokenOwnership` | `{ tokenId, userId } \| { tokenId, walletAddress }` | Transfer token ownership |
 | `invalidateToken` | `tokenId` | Revoke a token |
 | `buildAccessKeyFromToken` | `token` | Generate an access key for a token |
+
+### Token Reservations
+
+Every `TOKENIZED_PRODUCT` with a `tokenization.supply` above 0 sells at most that many units; without one there is no limit. Cart services reserve the units of an order when it adds them, checkout keeps them until the order is confirmed (sold) or rejected (released), and a cart that does not check out in time loses them. Each call is one atomic write on the product's `token_reservations` document, so no lock or transaction is involved. Supply changes go through `services.products.updateProduct`, which refuses a supply below the sold and reserved units (`ProductSupplyBelowReservedError`). When a worker instance starts, `services.warehousing.reconcileTokenReservations` settles the reservations a crash left behind: a cart gets an expiry again, a confirmed order sells, a rejected or deleted one releases. A migration counts the tokens sold before reservations existed.
+
+| Method | Arguments | Description |
+|--------|-----------|-------------|
+| `reserveTokens` | `{ productId, orderId, quantity, supply, expires? }` | Reserves `quantity` for the order if it fits the lower of `supply` and the stored supply, keeps the reservation otherwise; returns how many it could hold (`null` without a supply). Without `expires` a reservation keeps its expiry, `null` never expires |
+| `setTokenSupply` | `productId, supply` | Stores the supply unless the sold and reserved units exceed it; returns whether it did |
+| `releaseTokenReservations` | `orderId, keep?` | Lowers the reservations of an order to the `keep` quantities per product, all of them without |
+| `transferTokenReservations` | `fromOrderId, toOrderId` | Moves reservations to another cart, e.g. on login |
+| `sellTokens` | `{ productId, orderId }` | Moves the reservation of the order into the sold units, once |
+| `restockTokens` | `{ productId, quantity }` | Puts sold units back on sale, e.g. a cancelled ticket |
+| `countReservedTokens` | `productId` | Sold and reserved units |
+| `countAvailableTokens` | `{ productId, supply }` | Units left, `null` without a supply |
+| `findTokenReservations` | `{ orderId?, expires?: null }` | Reservations that have not expired, with their `productId` |
+| `expireTokenReservations` | `orderId, { unchangedSince }` | Gives never-expiring reservations of the order an expiry again, if unchanged since then |
 
 ### Usage
 

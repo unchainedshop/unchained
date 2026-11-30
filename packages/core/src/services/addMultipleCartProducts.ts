@@ -1,6 +1,7 @@
 import { ordersSettings, type Order, type OrderPosition } from '@unchainedshop/core-orders';
 import type { Modules } from '../modules.ts';
 import { createServiceError } from '../errors.ts';
+import { reserveCartTokens } from './reserveOrderTokens.ts';
 
 interface CartProductItem {
   productId: string;
@@ -35,6 +36,7 @@ export async function addMultipleCartProductsService(
       { order, product, configuration, quantityDiff: quantity },
       { ...unchainedAPI, modules: this },
     );
+    await reserveCartTokens.call(this, { order, product, quantityDiff: quantity });
     positions.push(
       await this.orders.positions.addProductItem({
         orderId: order._id,

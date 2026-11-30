@@ -112,7 +112,7 @@ mutation AddTickets {
 }
 ```
 
-`validateTicketOrderPosition` refuses more tickets than the supply (`TicketSoldOutError`) and tickets of cancelled events.
+The cart reserves the tickets within the supply for 10 minutes and refuses more (`ProductSoldOutError`); `validateTicketOrderPosition` refuses tickets of cancelled events and applies the sale rules.
 
 ### Gate access
 

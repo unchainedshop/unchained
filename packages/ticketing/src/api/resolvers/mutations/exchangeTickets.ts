@@ -4,7 +4,6 @@ import type { TicketingContext } from '../../../index.ts';
 import { log } from '@unchainedshop/logger';
 import {
   TicketExchangeInvalidError,
-  TicketProductionLockedError,
   TicketSoldOutError,
   TokenAlreadyRedeemedError,
 } from '../../errors.ts';
@@ -15,7 +14,6 @@ const EXCHANGE_ERRORS = {
   TICKET_EXCHANGE_INVALID: TicketExchangeInvalidError,
   TICKET_ALREADY_REDEEMED: TokenAlreadyRedeemedError,
   TICKET_SOLD_OUT: TicketSoldOutError,
-  LOCKED: TicketProductionLockedError,
 };
 
 export default async function exchangeTickets(

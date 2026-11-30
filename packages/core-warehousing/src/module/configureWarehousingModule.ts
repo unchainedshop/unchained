@@ -12,6 +12,10 @@ import {
   WarehousingProvidersCollection,
 } from '../db/WarehousingProvidersCollection.ts';
 import { type TokenSurrogate, TokenSurrogateCollection } from '../db/TokenSurrogateCollection.ts';
+import { TokenReservationsCollection } from '../db/TokenReservationsCollection.ts';
+import { warehousingSettings, type WarehousingSettingsOptions } from '../warehousing-settings.ts';
+import { configureTokenReservations } from './configureTokenReservations.ts';
+import countTokenReservations from '../migrations/20261130120000-token-reservations.ts';
 import { cached } from '@unchainedshop/cache';
 
 interface TokenQuery {
@@ -71,7 +75,13 @@ export const buildTokenFindSelector = ({ queryString, walletAddressExists, ...re
   return selector;
 };
 
-export const configureWarehousingModule = async ({ db }: ModuleInput<Record<string, never>>) => {
+export const configureWarehousingModule = async ({
+  db,
+  migrationRepository,
+  options,
+}: ModuleInput<WarehousingSettingsOptions>) => {
+  countTokenReservations(migrationRepository);
+  warehousingSettings.configureSettings(options);
   registerEvents(WAREHOUSING_PROVIDER_EVENTS);
 
   const WarehousingProviders = await WarehousingProvidersCollection(db);
@@ -81,8 +91,11 @@ export const configureWarehousingModule = async ({ db }: ModuleInput<Record<stri
   );
   const TokenSurrogates = await TokenSurrogateCollection(db);
   const TokenSerialCounters = db.collection<{ _id: string; last: number }>('token_serial_counters');
+  const TokenReservations = await TokenReservationsCollection(db);
 
   return {
+    ...configureTokenReservations(TokenReservations),
+
     // Queries
     count: async (query: WarehousingProviderQuery = {}): Promise<number> => {
       const providerCount = await WarehousingProviders.countDocuments(buildFindSelector(query));
@@ -141,14 +154,6 @@ export const configureWarehousingModule = async ({ db }: ModuleInput<Record<stri
     tokensCount: async (selector: any = {}): Promise<number> => {
       const tokenCount = await TokenSurrogates.countDocuments(buildTokenFindSelector(selector));
       return tokenCount;
-    },
-
-    tokensQuantity: async (selector: any = {}): Promise<number> => {
-      const [result] = await TokenSurrogates.aggregate<{ quantity: number }>([
-        { $match: buildTokenFindSelector(selector) },
-        { $group: { _id: null, quantity: { $sum: '$quantity' } } },
-      ]).toArray();
-      return result?.quantity ?? 0;
     },
 
     findTokensForUser: async (

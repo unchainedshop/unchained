@@ -143,7 +143,6 @@ Tokenized / NFT products. `tokenize` is required.
 |---|---|---|---|
 | `adapterId` | `string` | ✅ | key `shop.unchained.warehousing.virtual.<adapterId>` |
 | `tokenize` | `(config, context) => Promise<Omit<TokenSurrogate, 'userId' \| 'productId' \| 'orderPositionId'>[]>` | ✅ | mint tokens for a checked-out position |
-| `stock` | `number \| fn` | | |
 | `tokenMetadata` | `(serial, date, config, context) => Promise<Metadata>` | | ERC metadata |
 | `isInvalidateable` | `(serial, date, config, context) => Promise<boolean>` | | |
 | `orderIndex` | `number` | | default `0` |

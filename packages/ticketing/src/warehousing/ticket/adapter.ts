@@ -130,10 +130,9 @@ export const generateTicketId = () =>
 
 /**
  * The ticket issuer: a VIRTUAL warehousing adapter for TOKENIZED_PRODUCT events that issues one
- * off-chain ticket per seat. Stock is shown from `tokenization.supply` minus the tickets that are
- * not cancelled (display only; validateTicketOrderPosition enforces the supply). Tickets can be
- * redeemed within the entry window around the event start, unless they or their event were
- * cancelled. Needs the passes module of createTicketingPlugin().
+ * off-chain ticket per seat. Tickets can be redeemed within the entry window around the event
+ * start, unless they or their event were cancelled. Needs the passes module of
+ * createTicketingPlugin().
  */
 export function createTicketWarehousingAdapter(
   options: TicketWarehousingOptions = {},
@@ -198,13 +197,6 @@ export function createTicketWarehousingAdapter(
             return WarehousingError.INCOMPLETE_CONFIGURATION;
           }
           return null;
-        },
-
-        stock: async () => {
-          const supply = product?.tokenization?.supply;
-          if (!product || !supply || !(supply > 0) || isTicketEventCancelled(product)) return 0;
-          const issued = await modules.passes.countIssuedTickets(product._id, { skipCancelled: true });
-          return Math.max(0, supply - issued);
         },
 
         async isInvalidateable(_tokenSerialNumber, referenceDate) {

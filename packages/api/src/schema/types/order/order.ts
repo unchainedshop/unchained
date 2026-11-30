@@ -74,6 +74,10 @@ export default [
       ordered: DateTime
       orderNumber: String
       payment: OrderPayment
+      """
+      When the first reservation of tokenized products in this cart expires; null without one or once the order is placed
+      """
+      reservedUntil: DateTime
       status: OrderStatus
       supportedDeliveryProviders: [DeliveryProvider!]!
       supportedPaymentProviders: [PaymentProvider!]!

@@ -1,5 +1,10 @@
 import type { IBaseDirector } from '@unchainedshop/utils';
-import type { WarehousingProvider, TokenSurrogate } from '@unchainedshop/core-warehousing';
+import {
+  type WarehousingProvider,
+  type TokenSurrogate,
+  WarehousingProviderType,
+} from '@unchainedshop/core-warehousing';
+import { ProductType } from '@unchainedshop/core-products';
 import { createLogger } from '@unchainedshop/logger';
 
 const logger = createLogger('unchained:core');
@@ -110,6 +115,17 @@ export const WarehousingDirector: IWarehousingDirector = {
 
       estimatedStock: async () => {
         try {
+          const { product } = context;
+          if (
+            warehousingProvider.type === WarehousingProviderType.VIRTUAL &&
+            product?.type === ProductType.TOKENIZED_PRODUCT
+          ) {
+            const quantity = await unchainedAPI.modules.warehousing.countAvailableTokens({
+              productId: product._id,
+              supply: product.tokenization?.supply,
+            });
+            return quantity === null ? null : { quantity };
+          }
           const referenceDate = getReferenceDate(context);
           const quantity = await adapter.stock(referenceDate);
           return {

@@ -395,7 +395,7 @@ test.describe('Ticketing: productions', () => {
     assert.equal(product.data.product?.status ?? 'DELETED', 'DELETED');
   });
 
-  test('capacity changes and removals wait for running checkouts of a date', async () => {
+  test('capacity changes and removals count the seats that carts reserve', async () => {
     const productionOf = async () =>
       (
         await adminFetch({
@@ -414,10 +414,8 @@ test.describe('Ticketing: productions', () => {
     const before = await productionOf();
     const [ticket] = before.assignments.filter((assignment) => vectorOf(assignment).slot === startsAt);
 
-    const lock = await getTestPlatform().unchainedAPI.modules.orders.acquireLock(
-      ticket.product._id,
-      'supply',
-    );
+    const { warehousing } = getTestPlatform().unchainedAPI.modules;
+    await warehousing.reserveTokens({ productId: ticket.product._id, orderId: 'cart', quantity: 4 });
     try {
       const updated = await adminFetch({
         query: /* GraphQL */ `
@@ -441,7 +439,7 @@ test.describe('Ticketing: productions', () => {
           performance: { tickets: [{ category: vectorOf(ticket).category, supply: 3 }] },
         },
       });
-      assert.equal(updated.errors?.[0]?.extensions?.code, 'TicketProductionLockedError');
+      assert.equal(updated.errors?.[0]?.extensions?.code, 'TicketSupplyBelowSoldError');
       const removed = await adminFetch({
         query: /* GraphQL */ `
           mutation Remove($productionId: ID!, $startsAt: DateTimeISO!) {
@@ -452,9 +450,9 @@ test.describe('Ticketing: productions', () => {
         `,
         variables: { productionId, startsAt },
       });
-      assert.equal(removed.errors?.[0]?.extensions?.code, 'TicketProductionLockedError');
+      assert.equal(removed.errors?.[0]?.extensions?.code, 'TicketPerformanceHasTicketsError');
     } finally {
-      await lock.release();
+      await warehousing.releaseTokenReservations('cart');
     }
     assert.deepEqual((await productionOf()).assignments, before.assignments, 'nothing changed');
   });

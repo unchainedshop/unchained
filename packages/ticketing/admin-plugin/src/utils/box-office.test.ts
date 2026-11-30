@@ -47,9 +47,9 @@ test('the box office provider and sale errors are found', () => {
   assert.equal(findBoxOfficeProvider([]), null);
   assert.equal(
     saleErrorCode({
-      errors: [{ extensions: { code: 'OrderCheckoutError', detailCode: 'TicketSoldOutError' } }],
+      errors: [{ extensions: { code: 'OrderCheckoutError', detailCode: 'ProductSoldOutError' } }],
     }),
-    'TicketSoldOutError',
+    'ProductSoldOutError',
   );
   assert.equal(saleErrorCode({ errors: [{ extensions: { code: 'NoPermissionError' } }] }), null);
 });

@@ -47,6 +47,15 @@ const warmCache = async (name: string, warm: () => Promise<void>) => {
   }
 };
 
+const reconcileTokenReservations = async ({ services }: UnchainedCore) => {
+  try {
+    await services.warehousing.reconcileTokenReservations();
+    logger.info('Token reservations reconciled');
+  } catch (error) {
+    logger.warn(`Token reservation reconciliation failed: ${error.message}`);
+  }
+};
+
 export async function setupWorkqueue({
   unchainedAPI,
   migrationRepository,
@@ -70,6 +79,8 @@ export async function setupWorkqueue({
       error: error instanceof Error ? error.message : String(error),
     });
   }
+
+  reconcileTokenReservations(unchainedAPI);
 
   // Start queue managers
   (workQueueOptions?.enabledQueueManagers || defaultQueueManagers).forEach((f) => {
