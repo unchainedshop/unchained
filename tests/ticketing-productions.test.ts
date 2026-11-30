@@ -551,6 +551,34 @@ test.describe('Ticketing: productions', () => {
       [own.data.createTicketProduction._id],
     );
     assert.equal(listed.data.ticketProductionsCount, 1);
+
+    const retag = (tags) =>
+      producerFetch({
+        query: /* GraphQL */ `
+          mutation Retag($productionId: ID!, $production: UpdateTicketProductionInput!) {
+            updateTicketProduction(productionId: $productionId, production: $production) {
+              tags
+            }
+          }
+        `,
+        variables: { productionId: own.data.createTicketProduction._id, production: { tags } },
+      });
+    for (const tags of [['organizer-a'], []]) {
+      assert.match((await retag(tags)).errors?.[0]?.message ?? '', /permission/i);
+    }
+    const retagged = await retag(['organizer-b', 'premiere']);
+    assert.ifError(retagged.errors?.[0]);
+    assert.deepEqual(retagged.data.updateTicketProduction.tags, [
+      'ticket-production',
+      'organizer-b',
+      'premiere',
+    ]);
+
+    const corePublish = await producerFetch({
+      query: 'mutation P($productId: ID!) { publishProduct(productId: $productId) { _id } }',
+      variables: { productId: productionId },
+    });
+    assert.equal(corePublish.errors?.[0]?.extensions?.code, 'NoPermissionError');
   });
 
   test('a catalog assignment cannot displace the production of a performance', async (t) => {

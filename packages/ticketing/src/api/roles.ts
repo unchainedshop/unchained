@@ -1,7 +1,8 @@
-import type { Context, GraphQLResolveInfo } from '@unchainedshop/api';
-import { acl, roles } from '@unchainedshop/api';
+import type { Context } from '@unchainedshop/api';
+import { roles } from '@unchainedshop/api';
 import { ProductStatus, ProductType, type Product } from '@unchainedshop/core-products';
 import { getTicketEventStart } from '../event-details.ts';
+import { isTicketProduction, TICKET_PRODUCTION_TAG } from '../production.ts';
 
 export const ticketingActions = [
   'scanTicket',
@@ -113,7 +114,8 @@ export function hasTicketEventScope(context: Context | null): boolean {
 
 /**
  * Whether the organizer scope lets the viewer work with this event. True without a scope and for
- * administrators; false for a missing event when a scope applies. Evaluated once per request and event.
+ * administrators; false for a missing event when a scope applies. Evaluated once per request, event
+ * and tags.
  */
 export async function isTicketEventInScope(
   event: Product | null | undefined,
@@ -123,9 +125,10 @@ export async function isTicketEventInScope(
   if (!event?._id) return false;
   if (!scopeByRequest.has(context!)) scopeByRequest.set(context!, new Map());
   const decisions = scopeByRequest.get(context!)!;
-  if (!decisions.has(event._id)) {
+  const key = JSON.stringify([event._id, event.tags]);
+  if (!decisions.has(key)) {
     decisions.set(
-      event._id,
+      key,
       (async () => {
         for (const canAccessEvent of getEventScopes(context)!) {
           if (!(await canAccessEvent(event, context!))) return false;
@@ -134,18 +137,64 @@ export async function isTicketEventInScope(
       })(),
     );
   }
-  return decisions.get(event._id)!;
+  return decisions.get(key)!;
 }
 
-/** Denies the action like a failed permission check when the event is outside the viewer's organizer scope. */
-export async function assertTicketEventInScope(
-  event: Product | null | undefined,
-  context: Context,
-  action: string,
-  info: GraphQLResolveInfo,
-): Promise<void> {
-  if (await isTicketEventInScope(event, context)) return;
-  await acl.denyAction(context, action, info);
+interface TicketScopeParams {
+  productionId?: string;
+  productId?: string;
+  tokenId?: string;
+  tokenIds?: string[];
+  production?: { tags?: string[] | null };
+}
+
+// The ticket events and productions the arguments name, a production with the tags it gets.
+async function findScopeTargets(
+  { modules }: Context,
+  { productionId, productId, tokenId, tokenIds = [], production }: TicketScopeParams,
+) {
+  const ticketIds = [tokenId, ...tokenIds].filter(Boolean);
+  const tickets = ticketIds.length
+    ? await modules.warehousing.findTokens({ _id: { $in: ticketIds } }, { projection: { productId: 1 } })
+    : [];
+  const productIds = [
+    ...new Set([productionId, productId, ...tickets.map((ticket) => ticket.productId)]),
+  ].filter(Boolean) as string[];
+  const named = productIds.length
+    ? await modules.products.findProducts({ productIds, includeDeleted: true, sort: [] })
+    : [];
+  const targets = named.filter((product) => isTicketEvent(product) || isTicketProduction(product));
+  if (!production?.tags) return targets;
+  const stored = targets.find(({ _id }) => _id === productionId);
+  const tags = [TICKET_PRODUCTION_TAG, ...production.tags];
+  return [
+    ...targets,
+    stored
+      ? { ...stored, tags }
+      : ({
+          _id: `new-ticket-production-${crypto.randomUUID()}`,
+          type: ProductType.CONFIGURABLE_PRODUCT,
+          tags,
+        } as Product),
+  ];
+}
+
+/**
+ * The organizer scope as an allow rule: grant manageProducts, cancelTicket, scanTicket or the
+ * production actions with it to keep a role to the ticket events and productions of its scope.
+ */
+export async function inTicketEventScope(
+  _root: unknown,
+  params: TicketScopeParams | undefined,
+  context: Context | null,
+): Promise<boolean> {
+  if (context === null) return true;
+  if (!isAuthenticated(context)) return false;
+  if (!hasTicketEventScope(context)) return true;
+  for (const target of await findScopeTargets(context, params ?? {})) {
+    if (!(await isTicketEventInScope(target, context))) return false;
+  }
+  return true;
 }
 
 /**
@@ -230,11 +279,7 @@ export function createTicketingRoles({ canAccessEvent }: TicketingRolesOptions =
 
     // Assign this role to gate operators. Administrators receive all registered actions.
     // User.allowedActions evaluates role rules with a null context to enumerate capabilities.
-    role.allow(
-      actions.scanTicket,
-      (_root: never, _params: never, context: Context | null) =>
-        context === null || isAuthenticated(context),
-    );
+    role.allow(actions.scanTicket, inTicketEventScope);
     // Box office staff sell tickets on their own account, paid at the counter (box office payment
     // provider). The sales report stays with administrators unless a project role grants it.
     role.allow(
