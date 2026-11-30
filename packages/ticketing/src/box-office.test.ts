@@ -71,3 +71,30 @@ test('the box office adapter charges only for staff', async (t) => {
   assert.ok(await charge('staff'));
   await assert.rejects(charge('customer'), { cause: 'BOX_OFFICE_NOT_ALLOWED' });
 });
+
+test('the provider filter and charge apply the seller grant to the whole order', async (t) => {
+  t.after(roles.snapshotConfiguredRoles());
+  const scoped = { canAccessEvent: (product) => product._id === 'mine' };
+  roles.configureRoles((withTicketing({}, scoped) as any).rolesOptions);
+  const api = {
+    ...modules,
+    orders: {
+      positions: {
+        findOrderPositions: async ({ orderId }) =>
+          (orderId === 'mixed' ? ['mine', 'other'] : ['mine']).map((productId) => ({ productId })),
+      },
+    },
+    products: {
+      findProducts: async ({ productIds }) =>
+        productIds.map((_id) => ({ _id, type: 'TOKENIZED_PRODUCT', status: 'ACTIVE' })),
+    },
+  };
+  for (const id of ['mine', 'mixed']) {
+    const order = { _id: id, userId: 'staff' } as any;
+    const offered = await withBoxOfficePaymentProviders()({ providers, order }, { modules: api });
+    assert.equal(offered.includes(providers[1]), id === 'mine');
+    const charge = BoxOffice.actions([], { order, modules: api } as any).charge();
+    if (id === 'mine') assert.ok(await charge);
+    else await assert.rejects(charge, { cause: 'BOX_OFFICE_NOT_ALLOWED' });
+  }
+});

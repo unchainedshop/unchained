@@ -21,19 +21,27 @@ interface User {
  * (userHasPermission). Used outside of a GraphQL request, where the payment provider filter and the
  * adapter only know the user of the order; the rules get { userId, user, modules } as context.
  */
-export async function canSellAtBoxOffice(user: User | null | undefined, modules: Modules) {
+export async function canSellAtBoxOffice(
+  user: User | null | undefined,
+  modules: Modules,
+  orderId?: string,
+) {
   const configuredRoles = roles.getConfiguredRoles();
   if (!user || !configuredRoles) return false;
   return configuredRoles.userHasPermission(
     { userId: user._id, user, modules } as Parameters<typeof configuredRoles.userHasPermission>[0],
     SELL_AT_BOX_OFFICE_ACTION,
-    [],
+    [undefined, { orderId }],
   );
 }
 
-export async function canUserSellAtBoxOffice(userId: string | undefined, modules: Modules) {
+export async function canUserSellAtBoxOffice(
+  userId: string | undefined,
+  modules: Modules,
+  orderId?: string,
+) {
   if (!userId) return false;
-  return canSellAtBoxOffice(await modules.users.findUserById(userId), modules);
+  return canSellAtBoxOffice(await modules.users.findUserById(userId), modules, orderId);
 }
 
 export const isBoxOfficeProvider = (provider: Pick<PaymentProvider, 'adapterKey'>) =>
@@ -61,7 +69,7 @@ export function withBoxOfficePaymentProviders(
     const boxOffice = providers.filter(isBoxOfficeProvider);
     const others = providers.filter((provider) => !isBoxOfficeProvider(provider));
     const allowed =
-      boxOffice.length && (await canUserSellAtBoxOffice(order.userId, unchainedAPI.modules))
+      boxOffice.length && (await canUserSellAtBoxOffice(order.userId, unchainedAPI.modules, order._id))
         ? [...boxOffice, ...others]
         : others;
     return filterSupportedProviders

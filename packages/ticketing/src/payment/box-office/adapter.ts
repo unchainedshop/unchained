@@ -29,8 +29,8 @@ export const BoxOffice: IPaymentAdapter = {
 
     // Checkout does not filter the providers again, so the permission is checked here
     charge: async () => {
-      const userId = context.userId ?? context.order?.userId;
-      if (!(await canUserSellAtBoxOffice(userId, context.modules))) {
+      const userId = context.order?.userId ?? context.userId;
+      if (!(await canUserSellAtBoxOffice(userId, context.modules, context.order?._id))) {
         throw new Error('Only box office staff may check out with the box office payment provider', {
           cause: 'BOX_OFFICE_NOT_ALLOWED',
         });

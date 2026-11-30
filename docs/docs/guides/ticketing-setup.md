@@ -379,6 +379,8 @@ If you define the `ticketing` role yourself, build it with `createTicketingRoles
 
 ## Box office
 
+With an organizer scope, the counter payment provider checks every distinct product in the cart. It is available for an empty staff cart and for carts containing only active tickets in that organizer’s scope. Both provider selection and charge evaluate the grant for the order owner with `{ orderId }`. A project role can grant `sellAtBoxOffice` with `createBoxOfficeSaleRule(canAccessEvent)` to use the same check.
+
 Staff sell tickets at the door in **Ticketing → Box Office**: pick an upcoming performance, the number of tickets per category (with price and remaining tickets), optional attendee names per seat and optional buyer details (name, e-mail, phone), and sell. The page then lists the tickets with **Admit now** (redeems them like the gate) and, with a PDF renderer, a link to print them.
 
 1. Register `BoxOfficePlugin` from `@unchainedshop/ticketing/payment/box-office`.
