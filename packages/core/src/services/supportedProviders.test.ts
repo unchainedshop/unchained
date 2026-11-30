@@ -2,11 +2,15 @@ import assert from 'node:assert/strict';
 import { afterEach, before, describe, it } from 'node:test';
 import { paymentSettings, type PaymentProvider } from '@unchainedshop/core-payment';
 import { deliverySettings, type DeliveryProvider } from '@unchainedshop/core-delivery';
+import { warehousingSettings, type WarehousingProvider } from '@unchainedshop/core-warehousing';
+import type { Product } from '@unchainedshop/core-products';
 import { pluginRegistry } from '../plugins/PluginRegistry.ts';
 import { PaymentAdapter } from '../directors/PaymentAdapter.ts';
 import { DeliveryAdapter } from '../directors/DeliveryAdapter.ts';
+import { WarehousingAdapter } from '../directors/WarehousingAdapter.ts';
 import { supportedPaymentProvidersService } from './supportedPaymentProviders.ts';
 import { supportedDeliveryProvidersService } from './supportedDeliveryProviders.ts';
+import { supportedWarehousingProvidersService } from './supportedWarehousingProviders.ts';
 import type { Modules } from '../modules.ts';
 
 // Providers are filtered per buyer with an async filterSupportedProviders, isActive stays sync
@@ -21,14 +25,17 @@ describe('supported providers', () => {
   // providers): restore them instead of resetting them to the defaults
   let previousPaymentSettings: typeof paymentSettings;
   let previousDeliverySettings: typeof deliverySettings;
+  let previousWarehousingSettings: typeof warehousingSettings;
   before(() => {
     previousPaymentSettings = { ...paymentSettings };
     previousDeliverySettings = { ...deliverySettings };
+    previousWarehousingSettings = { ...warehousingSettings };
   });
   afterEach(() => {
     pluginRegistry.clear();
     Object.assign(paymentSettings, previousPaymentSettings);
     Object.assign(deliverySettings, previousDeliverySettings);
+    Object.assign(warehousingSettings, previousWarehousingSettings);
   });
 
   it('payment providers are filtered by an async filterSupportedProviders', async () => {
@@ -104,5 +111,48 @@ describe('supported providers', () => {
       other.map(({ _id }) => _id),
       ['post'],
     );
+  });
+
+  it('warehousing providers are filtered per product by an async filterSupportedProviders', async () => {
+    pluginRegistry.register({
+      key: 'shop.unchained.tests.warehousing',
+      label: 'Warehousing',
+      version: '1.0.0',
+      adapters: [
+        {
+          ...WarehousingAdapter,
+          key: 'shop.unchained.tests.warehousing',
+          label: 'Warehousing',
+          version: '1.0.0',
+          actions: (config, context) => ({
+            ...WarehousingAdapter.actions(config, context),
+            isActive: () => true,
+          }),
+        },
+      ],
+    });
+    warehousingSettings.filterSupportedProviders = async ({ providers, product }) => {
+      await new Promise((resolve) => setImmediate(resolve));
+      const isPartnerProduct = !!(product as Product).tags?.includes('partner');
+      return providers.filter(({ _id }) => (_id === 'partner-tickets') === isPartnerProduct);
+    };
+    const providers = ['own-tickets', 'partner-tickets'].map(
+      (_id) =>
+        ({
+          _id,
+          adapterKey: 'shop.unchained.tests.warehousing',
+          configuration: [],
+        }) as WarehousingProvider,
+    );
+    const modules = { warehousing: { allProviders: async () => providers } } as unknown as Modules;
+    const supportedFor = async (tags: string[]) =>
+      (
+        await supportedWarehousingProvidersService.call(modules, {
+          product: { _id: 'event', tags } as Product,
+        })
+      ).map(({ _id }) => _id);
+
+    assert.deepEqual(await supportedFor(['partner']), ['partner-tickets']);
+    assert.deepEqual(await supportedFor([]), ['own-tickets']);
   });
 });

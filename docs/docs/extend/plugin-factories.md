@@ -137,7 +137,7 @@ Stock and timing for physical goods.
 
 ### `registerVirtualWarehousing`
 
-Tokenized / NFT products. `tokenize` is required.
+Tokenized / NFT products, active for `TOKENIZED_PRODUCT` only. `tokenize` is required.
 
 | Option | Type | Required | Notes |
 |---|---|---|---|

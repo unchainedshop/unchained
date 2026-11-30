@@ -3,6 +3,7 @@ import {
   type WarehousingConfiguration,
   WarehousingProviderType,
 } from '@unchainedshop/core-warehousing';
+import { ProductType } from '@unchainedshop/core-products';
 import {
   WarehousingAdapter,
   type WarehousingContext,
@@ -58,7 +59,7 @@ export default function registerVirtualWarehousing<Metadata = Record<string, any
         ...WarehousingAdapter.actions(configuration, context),
 
         isActive() {
-          return true;
+          return context.product?.type === ProductType.TOKENIZED_PRODUCT;
         },
 
         configurationError() {

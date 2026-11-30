@@ -10,7 +10,7 @@ description: NFT tokenization adapter for Web3 products
 Virtual warehousing for tokenized (NFT) products. Creates token records for ERC-721 and ERC-1155 contracts and serves ERC-compatible token metadata.
 
 :::note Not for event tickets
-The ETH minter knows nothing about events: there is no entry window. For tickets use the ticket issuer of `@unchainedshop/ticketing` ([Event Ticketing](../../guides/ticketing-setup.md#the-ticket-issuer)). Only run one active `VIRTUAL` provider per tokenized product: every active one issues tokens.
+The ETH minter knows nothing about events: there is no entry window. For tickets use the ticket issuer of `@unchainedshop/ticketing` ([Event Ticketing](../../guides/ticketing-setup.md#the-ticket-issuer)). With several `VIRTUAL` providers, the first supported one issues the tokens of a product; route products with [`filterSupportedProviders`](../../platform-configuration/modules/warehousing.md#routing-tokenized-products).
 :::
 
 :::info Included in Crypto Preset
