@@ -2,6 +2,7 @@ import { describe, it, beforeEach, mock } from 'node:test';
 import assert from 'node:assert';
 import { createRoles, Role } from '@unchainedshop/roles';
 import { registerEvents } from '@unchainedshop/events';
+import { NoPermissionError } from '../errors.ts';
 import {
   checkAction,
   checkResolver,
@@ -178,6 +179,26 @@ describe('acl', () => {
       const context = { userId: 'user1', user: { roles: ['admin'] }, roles };
       const result = await resolver({ getName: () => 'Alice' }, {}, context);
       assert.strictEqual(result, 'Alice');
+    });
+
+    it('checks the source and arguments before resolving a computed field', async () => {
+      const source = { _id: 'event' };
+      const params = { includeCancelled: false };
+      const context = { userId: 'user1', user: { roles: [] }, roles };
+      const info = { parentType: { name: 'TicketEvent' }, fieldName: 'soldTickets' } as any;
+      roles.allRole!.allow('testAction', (obj, args) => obj === source && args === params);
+      const field = mock.fn(() => 0);
+      const resolve = checkTypeResolver('testAction', field);
+      assert.strictEqual(await resolve(source, params, context, info), 0);
+      assert.deepStrictEqual(field.mock.calls[0].arguments, [source, params, context, info]);
+    });
+
+    it('rejects a denied computed field before calling its resolver', async () => {
+      const field = mock.fn(async () => 3);
+      const resolve = checkTypeResolver('testAction', field);
+      const context = { userId: 'user1', user: { roles: [] }, roles };
+      await assert.rejects(() => resolve('root', {}, context), NoPermissionError);
+      assert.strictEqual(field.mock.callCount(), 0);
     });
 
     it('should throw when not permitted', async () => {

@@ -100,13 +100,15 @@ const checkResolver = (action, userOptions?: any) => {
   return (fn: any, name?: string) => wrapFunction(fn, name, action, userOptions);
 };
 
-const checkTypeResolver = (action, key) =>
+const checkTypeResolver = (
+  action: string,
+  field: string | ((obj: any, params: any, context: any, info?: GraphQLResolveInfo) => unknown),
+) =>
   async function _checkTypeResolver(obj, params, context, info?: GraphQLResolveInfo) {
     await checkAction(context, action, [obj, params], info);
-    if (typeof obj[key] === 'function') {
-      return obj[key](params, context);
-    }
-    return obj[key];
+    if (typeof field === 'function') return field(obj, params, context, info);
+    if (typeof obj[field] === 'function') return obj[field](params, context);
+    return obj[field];
   };
 
 const resolverDecorator = function resolverDecorator(action, userOptions?: any) {

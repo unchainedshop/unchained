@@ -250,7 +250,7 @@ export default [
       productionId: ID
       "Tickets that can still be bought, counted like checkout (issued and pending orders): null without a capacity, 0 when sold out or cancelled. A snapshot, checkout decides."
       available: Int
-      "Issued ticket units, including redeemed tickets and excluding cancellations. Null when the viewer cannot see this event's tickets."
+      "Issued ticket units, including redeemed tickets and excluding cancellations. Requires viewTokens for this event."
       soldTickets: Int @cacheControl(scope: PRIVATE, maxAge: 0)
     }
 

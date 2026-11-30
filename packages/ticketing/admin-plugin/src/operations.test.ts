@@ -133,8 +133,17 @@ test('a gate for several events loads them and their tickets in one request', ()
 });
 
 test('productions are listed and shown without loading tickets', () => {
-  const assignments = findField(operations.get('TicketProductionDetail')!, 'assignments');
+  const detail = operations.get('TicketProductionDetail')!;
+  const assignments = findField(detail, 'assignments');
   assert.ok(selects(assignments, 'soldTickets'));
+  assert.equal(print(findField(detail, 'soldTickets')), 'soldTickets @include(if: $withSoldTickets)');
+  const scopedEvents = findField(detail, 'ticketEvents');
+  assert.equal(print(scopedEvents.directives![0]), '@include(if: $withScopedSoldTickets)');
+  assert.deepEqual(
+    scopedEvents.arguments!.map((arg) => print(arg)),
+    ['productionId: $productId', 'limit: 0'],
+  );
+  assert.ok(selects(scopedEvents, 'soldTickets'));
   assert.equal(selects(assignments, 'tokensCount'), false);
   for (const name of ['TicketProductions', 'TicketProductionDetail']) {
     const operation = operations.get(name)!;
