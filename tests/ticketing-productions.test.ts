@@ -138,6 +138,50 @@ test.describe('Ticketing: productions', () => {
     assert.equal(await soldTo(producerFetch), null, 'this event belongs to another organizer');
   });
 
+  test('sale rules expose fixed and relative times and return null for an invalid stored date', async (t) => {
+    const products = getTestPlatform().db.collection('products');
+    const event = { _id: ConcertEventId };
+    t.after(() => products.updateOne(event, { $unset: { 'meta.saleRules': 1 } }));
+    const readRules = async (saleRules) => {
+      await products.updateOne(event, { $set: { 'meta.saleRules': saleRules } });
+      const { data, errors } = await adminFetch({
+        query: `query SaleRules($id: ID!) {
+          product(productId: $id) {
+            ... on TokenizedProduct {
+              event {
+                ownSaleRules {
+                  onSale
+                  maxPerOrder
+                  salesStart { at minutesBeforeStart }
+                  salesEnd { at minutesBeforeStart }
+                }
+              }
+            }
+          }
+        }`,
+        variables: { id: ConcertEventId },
+      });
+      assert.ifError(errors?.[0]);
+      return data.product.event.ownSaleRules;
+    };
+    const at = first.toISOString();
+    assert.deepEqual(
+      await readRules({ onSale: false, salesStart: at, salesEnd: { minutesBeforeStart: 0 } }),
+      {
+        onSale: false,
+        maxPerOrder: null,
+        salesStart: { at, minutesBeforeStart: null },
+        salesEnd: { at: null, minutesBeforeStart: 0 },
+      },
+    );
+    assert.deepEqual(await readRules({ maxPerOrder: 0, salesStart: 'invalid date' }), {
+      onSale: null,
+      maxPerOrder: 0,
+      salesStart: null,
+      salesEnd: null,
+    });
+  });
+
   test('a production with two performances in two categories is created in one mutation', async () => {
     const { data, errors } = await adminFetch({
       query: CREATE_PRODUCTION,

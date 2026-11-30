@@ -24,7 +24,6 @@ const SENSITIVE_ACTION_PREFIXES = [
 
 const defaultOptions = {
   showKey: true,
-  returnNullOnDenied: false,
   mapArgs: (...args) => args,
 };
 
@@ -91,12 +90,7 @@ const wrapFunction = (fn, name, action, userOptions?: any) => {
   ensureIsFunction(fn, action, options, name || fn.name);
   return async (root, params, context, info?: GraphQLResolveInfo, ...other) => {
     const args = options.mapArgs(root, params, info, ...other);
-    try {
-      await checkAction(context, action, args, options.showKey ? info : undefined);
-    } catch (error) {
-      if (options.returnNullOnDenied && error instanceof NoPermissionError) return null;
-      throw error;
-    }
+    await checkAction(context, action, args, options.showKey ? info : undefined);
     return fn(root, params, context, info, ...other);
   };
 };
@@ -106,13 +100,22 @@ const checkResolver = (action, userOptions?: any) => {
   return (fn: any, name?: string) => wrapFunction(fn, name, action, userOptions);
 };
 
-const checkTypeResolver = (action, key) =>
+const checkTypeResolver = (
+  action: string,
+  field: string | ((obj: any, params: any, context: any, info?: GraphQLResolveInfo) => unknown),
+  { returnNullOnDenied = false } = {},
+) =>
   async function _checkTypeResolver(obj, params, context, info?: GraphQLResolveInfo) {
-    await checkAction(context, action, [obj, params], info);
-    if (typeof obj[key] === 'function') {
-      return obj[key](params, context);
+    try {
+      await checkAction(context, action, [obj, params], info);
+    } catch (error) {
+      if (returnNullOnDenied && error instanceof NoPermissionError) return null;
+      throw error;
     }
-    return obj[key];
+
+    if (typeof field === 'function') return field(obj, params, context, info);
+    if (typeof obj[field] === 'function') return obj[field](params, context);
+    return obj[field];
   };
 
 const resolverDecorator = function resolverDecorator(action, userOptions?: any) {

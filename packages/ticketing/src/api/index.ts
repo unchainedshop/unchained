@@ -23,10 +23,13 @@ import cancelTicketPerformance from './resolvers/mutations/cancelTicketPerforman
 import addTicketCategory from './resolvers/mutations/addTicketCategory.ts';
 import updateTicketCategory from './resolvers/mutations/updateTicketCategory.ts';
 import removeTicketCategory from './resolvers/mutations/removeTicketCategory.ts';
-import { ConfigurableProduct, TicketProduction } from './resolvers/type/configurable-product.ts';
+import { ConfigurableProduct } from './resolvers/type/configurable-product.ts';
 import { Order } from './resolvers/type/order.ts';
+import { TicketEvent } from './resolvers/type/ticket-event.ts';
+import { TicketProduction } from './resolvers/type/ticket-production.ts';
+import { TicketSaleRules } from './resolvers/type/ticket-sale-rules.ts';
 import { Token } from './resolvers/type/token.ts';
-import { soldTickets, TicketEvent, TokenizedProduct } from './resolvers/type/tokenized-product.ts';
+import { TokenizedProduct } from './resolvers/type/tokenized-product.ts';
 import typeDefs from './schema.ts';
 import {
   ticketingActions,
@@ -71,12 +74,10 @@ const ticketingResolvers = {
     removeTicketCategory: checkResolver('manageProducts')(removeTicketCategory),
   },
   TokenizedProduct,
-  TicketEvent: {
-    ...TicketEvent,
-    soldTickets: checkResolver('viewTokens', { returnNullOnDenied: true })(soldTickets),
-  },
+  TicketEvent,
   ConfigurableProduct,
   TicketProduction,
+  TicketSaleRules,
   Token,
   Order,
 };
