@@ -12,7 +12,7 @@ export const TicketProduction = {
     detail(product, TicketEventProperty.DOORS_OPEN_MINUTES_BEFORE),
   saleRules: (product: Product) => readTicketSaleRules(product.meta),
   async categories(product: Product, _params: never, context: Context) {
-    const variation = await context.modules.products.variations.findProductVariationByKey({
+    const variation = await context.loaders.productVariationByKeyLoader.load({
       productId: product._id,
       key: TicketEventProperty.CATEGORY,
     });
