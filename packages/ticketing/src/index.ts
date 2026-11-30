@@ -96,6 +96,7 @@ export {
   type UpdateTicketSaleRulesInput,
 } from './sale-rules.ts';
 export { TICKET_PRODUCTION_TAG, isTicketProduction } from './production.ts';
+export { createBoxOfficeSaleRule } from './api/roles.ts';
 export {
   findTicketCategoryTitle,
   findTicketPrice,

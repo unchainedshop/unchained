@@ -46,6 +46,28 @@ export function isActiveTicketEvent(product?: Product | null): product is Produc
 const isAuthenticated = (context: Context | null) =>
   Boolean(context?.userId && context.user && !context.user.guest);
 
+/** A counter sale must be allowed for every distinct product in the order. */
+export function createBoxOfficeSaleRule(canAccessEvent: CanAccessTicketEvent) {
+  return async (_root: unknown, params: { orderId?: string } | undefined, context: Context | null) => {
+    if (context === null) return true;
+    if (!isAuthenticated(context) || !params?.orderId) return false;
+    const { orders, products } = context.modules;
+    const positions = await orders.positions.findOrderPositions({ orderId: params.orderId });
+    const productIds = [...new Set(positions.map((position) => position.productId))];
+    if (!productIds.length) return true;
+    const events = await products.findProducts({
+      productIds,
+      type: ProductType.TOKENIZED_PRODUCT,
+      sort: [],
+    });
+    if (events.length !== productIds.length) return false;
+    for (const event of events) {
+      if (!(await canAccessEvent(event, context))) return false;
+    }
+    return true;
+  };
+}
+
 /** The roles package itself treats the role named admin as the administrator. */
 export const isAdministrator = (context: Context | null) =>
   Boolean(context?.user?.roles?.includes('admin'));
@@ -217,8 +239,10 @@ export function createTicketingRoles({ canAccessEvent }: TicketingRolesOptions =
     // provider). The sales report stays with administrators unless a project role grants it.
     role.allow(
       actions.sellAtBoxOffice,
-      (_root: never, _params: never, context: Context | null) =>
-        context === null || isAuthenticated(context),
+      canAccessEvent
+        ? createBoxOfficeSaleRule(canAccessEvent)
+        : (_root: never, _params: never, context: Context | null) =>
+            context === null || isAuthenticated(context),
     );
     // E-mail and phone of the holders of tickets of the gate period, not the other private data.
     role.allow(

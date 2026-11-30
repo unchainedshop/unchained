@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setupDatabase, createLoggedInGraphqlFetch } from './helpers.js';
 import { ADMIN_TOKEN, USER_TOKEN } from './seeds/users.js';
-import seedTicketing, { ConcertEventId, GATE_TOKEN, TheaterEventId } from './seeds/ticketing.js';
+import seedTicketing, {
+  ConcertEventId,
+  GATE_TOKEN,
+  ORGANIZER_A_GATE_TOKEN,
+  TheaterEventId,
+} from './seeds/ticketing.js';
 
 const BoxOfficeProvider = {
   _id: 'box-office',
@@ -108,6 +113,29 @@ test.describe('Ticketing: box office', () => {
       variables: { orderId: cart._id, paymentProviderId: BoxOfficeProvider._id },
     });
     assert.notEqual(updated?.updateCart?.payment?.provider?._id, BoxOfficeProvider._id);
+  });
+
+  test('a scoped clerk only sees counter payment when every cart item belongs to their organizer', async () => {
+    const clerk = createLoggedInGraphqlFetch(ORGANIZER_A_GATE_TOKEN);
+    const add = (productId: string, orderId?: string) =>
+      clerk({
+        query: ADD_ITEMS,
+        variables: { orderId, items: [{ productId, quantity: 1 }] },
+      });
+    const own = await add(ConcertEventId);
+    assert.ifError(own.errors?.[0]);
+    assert.ok(
+      own.data.addMultipleCartProducts.supportedPaymentProviders.some(
+        ({ _id }) => _id === BoxOfficeProvider._id,
+      ),
+    );
+    const mixed = await add(TheaterEventId, own.data.addMultipleCartProducts._id);
+    assert.ifError(mixed.errors?.[0]);
+    assert.ok(
+      !mixed.data.addMultipleCartProducts.supportedPaymentProviders.some(
+        ({ _id }) => _id === BoxOfficeProvider._id,
+      ),
+    );
   });
 
   test('staff sell tickets paid at the counter, with attendee names per seat', async () => {
