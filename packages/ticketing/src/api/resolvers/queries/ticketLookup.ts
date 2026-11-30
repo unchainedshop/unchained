@@ -27,10 +27,19 @@ export default async function ticketLookup(
 
   // A token id identifies exactly one ticket, whatever else the code might match.
   const payload = parseTicketScanPayload(text);
-  const ticket = payload && (await modules.warehousing.findToken({ tokenId: payload.tokenId }));
+  const ticket =
+    payload &&
+    (await modules.warehousing.findToken(
+      { tokenId: payload.tokenId },
+      { projection: { productId: 1 } },
+    ));
   if (ticket) {
     const event = await loaders.productLoader.load({ productId: ticket.productId });
-    return (await canReadGateEvent(event, context)) ? [ticket] : [];
+    if (!(await canReadGateEvent(event, context))) return [];
+    return modules.warehousing.findTokens(
+      { _id: ticket._id, productId: ticket.productId },
+      { limit: 1 },
+    );
   }
 
   const candidates: TokenSurrogate[] = [];

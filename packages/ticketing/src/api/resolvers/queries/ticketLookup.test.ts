@@ -139,3 +139,19 @@ test('lookup limits apply to returned tickets after checking their current event
     else assert.ok(options.limit > 0 && options.limit <= 100);
   }
 });
+
+test('a direct lookup only reads ticket details for the authorized event', async () => {
+  const { context, tokenQueries } = createContext();
+  context.modules.warehousing.findToken = async (_id, options) => {
+    assert.deepEqual(options.projection, { productId: 1 });
+    return { _id: 'a1b2c3', productId: 'event' };
+  };
+  const result = await ticketLookup(undefined as never, { code: 'a1b2c3' }, context);
+  assert.deepEqual(
+    result.map((token) => token._id),
+    ['a1b2c3'],
+  );
+  assert.deepEqual(tokenQueries, [
+    { selector: { _id: 'a1b2c3', productId: 'event' }, options: { limit: 1 } },
+  ]);
+});
