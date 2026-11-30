@@ -237,10 +237,16 @@ export function createTicketingRoles({ canAccessEvent }: TicketingRolesOptions =
 
     allRole.allow(
       actions.gateControl,
-      async (event: unknown, params: { productIds?: string[] } | undefined, context: Context) => {
+      async (
+        event: unknown,
+        params: { productId?: string | null; productIds?: string[] } | undefined,
+        context: Context,
+      ) => {
         if (isEventRoot(event)) return canWorkWithTicketEvent(event, context);
-        if (!params?.productIds?.length) return Boolean(await resolveTicketingAccess(context));
-        const productIds = [...new Set(params.productIds)];
+        const productIds = [
+          ...new Set([params?.productId, ...(params?.productIds ?? [])].filter(Boolean)),
+        ] as string[];
+        if (!productIds.length) return Boolean(await resolveTicketingAccess(context));
         const events = await context.modules.products.findProducts({
           productIds,
           includeDrafts: true,

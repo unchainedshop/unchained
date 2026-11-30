@@ -178,10 +178,10 @@ test.describe('Ticketing: exchanging tickets between dates', () => {
     const gate = createLoggedInGraphqlFetch(ORGANIZER_A_GATE_TOKEN);
     const lookup = async (limit: number) => {
       const { data, errors } = await gate({
-        query: `query Lookup($code: String!, $gate: ID!, $limit: Int!) {
-          ticketLookup(code: $code, productId: $gate, limit: $limit) { _id }
+        query: `query Lookup($code: String!, $limit: Int!) {
+          ticketLookup(code: $code, limit: $limit) { _id }
         }`,
-        variables: { code: order.orderNumber, gate: dateA, limit },
+        variables: { code: order.orderNumber, limit },
       });
       assert.ifError(errors?.[0]);
       return data.ticketLookup.map(({ _id }) => _id);

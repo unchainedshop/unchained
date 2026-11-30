@@ -124,7 +124,6 @@ test('serials and attendee names are searched within the event, order numbers ac
 
 test('gate staff only find tickets of active events, product managers those of drafts as well', async () => {
   assert.deepEqual(await lookup({ code: 'j1k2l3' }), []);
-  assert.deepEqual(await lookup({ code: '12', productId: 'draft' }), []);
   assert.deepEqual(await lookup({ code: 'j1k2l3' }, true), ['j1k2l3']);
   assert.deepEqual(await lookup({ code: '12', productId: 'draft' }, true), ['j1k2l3']);
   assert.deepEqual(await lookup({ code: 'R-1001' }, true), ['a1b2c3', 'd4e5f6', 'g7h8i9', 'j1k2l3']);

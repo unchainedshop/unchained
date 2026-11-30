@@ -271,6 +271,8 @@ test('an organizer scope narrows gate staff to their own events', async () => {
   assert.equal(await can('gateControl', [undefined, { productIds: ['own'] }]), true);
   assert.equal(await can('gateControl', [undefined, { productIds: ['own', 'foreign'] }]), false);
   assert.equal(await can('gateControl', [undefined, { productIds: ['own', 'missing'] }]), false);
+  assert.equal(await can('gateControl', [undefined, { productId: 'own' }]), true);
+  assert.equal(await can('gateControl', [undefined, { productId: 'foreign' }]), false);
   assert.equal(await can('viewTokens', [ownEvent, {}]), true);
   assert.equal(await can('viewTokens', [foreignEvent, {}]), false);
 
@@ -289,9 +291,9 @@ test('an organizer scope narrows gate staff to their own events', async () => {
     ['own-ticket'],
   );
   assert.deepEqual(await Query.ticketLookup(undefined, { code: 'foreign-ticket' }, staff), []);
-  assert.deepEqual(
-    await Query.ticketLookup(undefined, { code: '1', productId: foreignEvent._id }, staff),
-    [],
+  await assert.rejects(
+    Query.ticketLookup(undefined, { code: '1', productId: foreignEvent._id }, staff),
+    /permission/i,
   );
 
   await assert.rejects(

@@ -12,7 +12,8 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
  * Resolves a code typed or scanned at the gate to tickets: a token id (bare or inside a ticket QR
  * code), a serial or an attendee name within productId, or an order number. Serials repeat across
  * events and names are only meaningful within one, so both need productId. Cancelled and redeemed
- * tickets are returned as well; only tickets of events the viewer may work with are queried.
+ * tickets are returned as well. gateControl decides on productId; token ids and order numbers
+ * only query the tickets of events the viewer may work with.
  */
 export default async function ticketLookup(
   _root: never,
@@ -34,8 +35,7 @@ export default async function ticketLookup(
   if (ticket) return (await isVisible(ticket.productId)) ? [ticket] : [];
 
   const candidates: TokenSurrogate[] = [];
-  const atGate = Boolean(productId && (await isVisible(productId)));
-  if (atGate) {
+  if (productId) {
     candidates.push(
       ...(await modules.warehousing.findTokens(
         { productId, tokenSerialNumber: text.replace(/^#/, '') },
@@ -63,7 +63,7 @@ export default async function ticketLookup(
       );
     }
   }
-  if (atGate) {
+  if (productId) {
     // The attendee name is what the ticket issuer's ticketMeta hook stored, never user data.
     candidates.push(
       ...(await modules.warehousing.findTokens(
