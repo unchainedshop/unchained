@@ -81,7 +81,7 @@ npx --package @unchainedshop/platform unchained download-llm-docs
 Requires Git. Downloads docs into `.unchained-docs/` for the installed platform
 version's tag, falling back to `master` when the tag is unavailable. Updates a
 managed file index in existing `CLAUDE.md` and `AGENTS.md` files (legacy `agents.md`
-is also supported), or creates `CLAUDE.md` if none exists. Re-running replaces the
+is also supported), or creates `AGENTS.md` if none exists. Re-running replaces the
 downloaded docs and index while preserving surrounding instructions. Add
 `.unchained-docs/` to your project's `.gitignore`.
 

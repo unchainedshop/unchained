@@ -1,80 +1,236 @@
 # AGENTS.md
 
-Instructions for AI coding agents working in this repository (Unchained Engine — open-source, headless e-commerce framework for Node.js). Claude Code users: CLAUDE.md is the canonical, more detailed version of this file; keep the two in sync when editing conventions.
+Instructions for AI coding agents working in this repository (Unchained Engine, an open-source headless e-commerce framework for Node.js). Docs: https://docs.unchained.shop (all docs in one file: https://docs.unchained.shop/llms-full.txt).
 
-## Project overview
+## Essential Commands
 
-Unchained Engine is a modular e-commerce platform built as an npm-workspaces monorepo. It exposes a GraphQL API (primary interface), an MCP server for AI agents, and ships an Admin UI. Docs: https://docs.unchained.shop (full docs as one markdown file: https://docs.unchained.shop/llms-full.txt).
-
-Package layers (higher may depend on lower, never the reverse):
-
+### Development
+```bash
+npm install          # Install all dependencies (uses npm workspaces)
+npm run dev          # Start development with hot-reload (runs kitchensink example + admin-ui + watches packages)
+npm run build        # Clean/rebuild TypeScript projects (including examples) and build the Admin UI
+npm run dev:watch    # Watch mode for TypeScript compilation across all packages
 ```
-platform → api → core → core-* (domain modules) → infrastructure (mongodb, events, logger, utils, roles)
+
+### Testing
+```bash
+npm run test                    # Run all tests (unit + integration)
+npm run test:run:unit       # Run unit tests only (uses node --test in packages/)
+npm run test:run:integration # Run integration tests (platform started by tests/setup.js)
+node --no-warnings --env-file .env.tests --env-file-if-exists=.env --test-isolation=none --test-force-exit --test-global-setup=tests/helpers.js --test --test-concurrency=1 path/to/test.ts  # Run a single integration test file (run from monorepo root directory)
+node --test path/to/test.ts # Run a single unit test file
 ```
 
-- `@unchainedshop/platform` — main entry point, bundles everything
-- `@unchainedshop/api` — GraphQL API, Express/Fastify adapters, MCP server
-- `@unchainedshop/core` — orchestrates all core-* modules
-- `core-*` — domain modules (orders, products, users, payment, delivery, …)
-- `@unchainedshop/plugins` — payment/delivery/pricing/warehousing adapters
+### Package-Level Commands
+Package scripts vary; check the package's `package.json`. Typical commands are:
+```bash
+cd packages/[package-name]
+npm run build       # Build specific package
+npm run clean       # Clean build artifacts
+node --test src/path/to/test.test.ts        # Run a unit test directly
+node --test --watch src/path/to/test.test.ts # Watch a unit test
+```
 
-## Essential commands
+### Code Quality
+```bash
+npm run lint     # Lint and fix code (ESLint + Prettier)
+npx eslint .     # Run ESLint without fixing
+```
+
+## Import Conventions
+
+### Relative Imports
+- **MUST** use `.ts` file extensions for all relative imports
+- **MUST NOT** omit file extensions in relative imports
+
+```typescript
+// ✓ Correct
+import { PaymentCredentialsCollection } from '../db/PaymentCredentialsCollection.ts';
+import seed from './seed.ts';
+
+// ✗ Incorrect
+import { PaymentCredentialsCollection } from '../db/PaymentCredentialsCollection';
+```
+
+### Package Imports
+- **MUST** use package name without extensions for workspace packages
+- **MAY** import from package subpaths using package.json exports
+
+```typescript
+// ✓ Package imports
+import { createLogger } from '@unchainedshop/logger';
+import { startPlatform } from '@unchainedshop/platform';
+```
+
+### Rationale
+- Native Node.js 26+ ESM TypeScript execution
+- TypeScript config: `"allowImportingTsExtensions": true`, `"module": "NodeNext"`
+- No compilation required for development/testing: `node --watch src/file.ts`, `node --test path/to/test.ts`
+
+## Code Modification Practices
+
+### Script Usage Constraints
+- **DO NOT** create standalone scripts (e.g., Python, Node.js, custom executables) to modify code files
+- **DO** use find-and-replace patterns that can be executed directly as sh/bash commands
 
 ```bash
-npm install                  # install all workspaces
-npm run dev                  # kitchensink example + admin-ui + watch packages
-npm run build                # clean/rebuild TypeScript projects and build the Admin UI
-npm run lint                 # ESLint + Prettier (fixes)
-npm run test                 # all tests (unit + integration)
-npm run test:run:unit        # unit tests only
-npm run test:run:integration # integration tests (platform started by tests/setup.js)
-node --test path/to/test.ts  # single unit test file
-# Single integration test (from repo root):
-node --no-warnings --env-file .env.tests --env-file-if-exists=.env --test-isolation=none --test-force-exit --test-global-setup=tests/helpers.js --test --test-concurrency=1 path/to/test.ts
+# ✓ Acceptable - Direct bash/sh commands for find and replace
+sed -i '' 's/oldPattern/newPattern/g' file.ts
+find packages/ -name "*.ts" -exec sed -i '' 's/oldImport/newImport/g' {} +
+grep -rl "pattern" packages/ | xargs sed -i '' 's/pattern/replacement/g'
+
+# ✗ Not acceptable - Standalone scripts to modify code
+node transform-code.js
+python refactor.py
+./custom-migration-script.sh
 ```
 
-Requirements: Node.js 26+ (see .nvmrc), MongoDB (or MongoDB Memory Server for tests).
+### Rationale
+- Keeps modifications transparent and auditable
+- Avoids introducing one-off tooling dependencies
+- Ensures changes can be reviewed and understood at a glance
+- Standard shell tools (sed, grep, find, awk) are universally available
 
-## Import conventions (strict)
+### Type Definition Patterns
+- **DO NOT** create standalone `types.ts` files for shared TypeScript types
+- **DO** place types in the most coherent implementation file that can be accessed by all callers
+- **EXCEPTION**: External API contract types (like payment gateway APIs) may use a dedicated types file within their module
 
-- Relative imports MUST include the `.ts` extension: `import seed from './seed.ts'` — never extensionless.
-- Workspace packages are imported by package name (optionally subpaths via package.json exports): `import { startPlatform } from '@unchainedshop/platform'`.
-- TypeScript runs natively on Node (NodeNext modules, `allowImportingTsExtensions`); no build step needed for dev/tests.
+```typescript
+// ✓ Correct - Types defined in implementation file
+// packages/core-orders/src/orders.ts
+export interface Order { ... }
+export type OrderStatus = 'pending' | 'confirmed' | 'shipped';
 
-## Architectural constraints (strict)
+// ✗ Incorrect - Separate types file for internal types
+// packages/core-orders/src/types.ts
+export interface Order { ... }
+```
 
-- Do NOT import `@unchainedshop/mongodb` outside core-* and infrastructure packages. The API layer uses only types and module APIs from core packages; MongoDB logic belongs exclusively in core-* modules. Exception: a plugin `module` factory receives a `mongodb.Db` and may use `@unchainedshop/mongodb` for the plugin's own collections.
-- Do NOT create standalone `types.ts` files for internal types — place types in the most coherent implementation file. Exception: external API contract types (e.g. payment gateway APIs).
-- Do NOT create standalone scripts (Node/Python) to modify code; use direct shell find-and-replace (sed/grep/find) so changes are auditable.
+## Architecture Overview
 
-## Plugin system
+Unchained Engine is a modular e-commerce platform built as a monorepo with npm workspaces.
 
-Adapters are held by `pluginRegistry` (`@unchainedshop/core`); directors look them up there by `adapterType` (Director/Adapter pattern). Importing a plugin never registers it: plugins must be registered explicitly before platform start. Many plugins read their `process.env` configuration at import time, so load env first. Presets cannot exclude single plugins; register plugins individually for a custom set. Use the named preset registration functions. `startPlatform` needs no `modules` argument for built-ins:
+### Package Hierarchy
+```
+platform     → Highest level orchestration, combines all packages
+    ↓
+api          → GraphQL API layer with Express/Fastify adapters, GraphQL Yoga, MCP server
+    ↓
+core         → Business logic coordination, integrates all core-* modules
+    ↓
+core-*       → Domain-specific modules (users, products, orders, payments, delivery, etc.)
+    ↓
+infrastructure → Base utilities (mongodb, events, cache, logger, utils, roles)
+```
+
+### Key Packages
+- **@unchainedshop/platform**: Complete engine bundle - the main entry point bundling api, core, plugins, and infrastructure
+- **@unchainedshop/api**: GraphQL API with server adapters (Express, Fastify), MCP server integration, and stateless JWT authentication
+- **@unchainedshop/core**: Orchestrates all core-* modules and provides cross-module services
+- **@unchainedshop/plugins**: Built-in plugins (adapters, webhook routes, plugin DB modules) and the preset registration functions; directors and the plugin registry live in `@unchainedshop/core`
+- **@unchainedshop/ticketing**: Event ticketing functionality
+- **Infrastructure packages**: mongodb, events, cache, logger, utils, roles - foundational utilities used across all layers
+
+### Plugin Architecture
+The plugin system uses a Director/Adapter pattern:
+- **Plugin registry** (`pluginRegistry` in `@unchainedshop/core`) holds all registered plugins and their adapters
+- **Directors** (e.g., PaymentDirector, DeliveryDirector) select and invoke adapters; they look them up in the registry by the adapter's `adapterType`
+- **Adapters** implement specific behaviors (e.g., Stripe payment adapter, GridFS file storage)
+- **Explicit registration**: Plugins must be explicitly registered before platform startup; importing a plugin file never registers anything
+- **Env at import time**: many plugins read their `process.env` configuration when their module is imported, so load environment variables before importing plugins
+
+#### Plugin Registration Pattern
+Plugins are registered explicitly before starting the platform. Use the named preset registration functions. `startPlatform` needs no `modules` argument for built-ins (core modules are defaulted internally):
 
 ```typescript
 import { registerAllPlugins } from '@unchainedshop/plugins/presets/all';
 import { startPlatform } from '@unchainedshop/platform';
 
-registerAllPlugins(); // or registerBasePlugins() / registerCryptoPlugins()
+// Register all plugins before starting platform
+registerAllPlugins();
+
 const platform = await startPlatform({});
 ```
 
-Import preset and plugin subpaths WITHOUT a file extension — the package `exports` map appends `.js` itself (`presets/all.js` would resolve to `all.js.js` and fail).
+Note: import preset and plugin subpaths WITHOUT a file extension — the package `exports` map (`"./presets/*": "./lib/presets/*.js"`) appends `.js` itself, so `presets/all.js` would resolve to `all.js.js` and fail.
 
-Cherry-picking individual plugins (v5: `Director.registerAdapter()` is removed; built-in plugins export an `IPlugin` object registered via `pluginRegistry`):
+#### Available Presets
+- **base**: Essential plugins (Invoice payment, Post delivery, core pricing, workers) and the in-memory event emitter
+  - Use `registerBasePlugins()` from `@unchainedshop/plugins/presets/base`
+- **all**: base + crypto + Swiss tax presets plus the remaining payment gateways, filters and workers; needs the optional crypto peers (`@scure/*`, `@noble/*`)
+  - Use `registerAllPlugins()` from `@unchainedshop/plugins/presets/all`
+- **crypto**: Cryptocurrency plugins (Cryptopay, token minting, rate conversion)
+  - Use `registerCryptoPlugins()` from `@unchainedshop/plugins/presets/crypto`
+- **countries**: opt-in tax presets `registerSwissTaxPlugins`, `registerEuTaxPlugins`, `registerUkTaxPlugins`, `registerUsSalesTaxPlugins` from `@unchainedshop/plugins/presets/countries/{ch,eu,uk,us}`
+
+Presets cannot exclude individual plugins; for a custom set, register the plugins individually (below).
+
+#### Registering Individual Plugins
+`Director.registerAdapter()` is removed in v5. Built-in plugins export an `IPlugin` object (named `XPlugin` and as default export) that bundles the adapter with its HTTP routes and DB module; the raw adapters are not exported — register it via `pluginRegistry`:
 
 ```typescript
 import { pluginRegistry } from '@unchainedshop/core';
 import { StripePlugin } from '@unchainedshop/plugins/payment/stripe';
+import { HalfPriceManualPlugin } from '@unchainedshop/plugins/pricing/discount-half-price-manual';
 
 pluginRegistry.register(StripePlugin);
+pluginRegistry.register(HalfPriceManualPlugin);
 ```
+
+Event emitters (`@unchainedshop/plugins/events/*`) are not `IPlugin`s: register them with `setEmitAdapter()` from `@unchainedshop/events` (the base preset sets the in-memory Node emitter).
 
 Custom adapters are authored with the typed `registerX()` factories re-exported from `@unchainedshop/core` (e.g. `registerPaymentProvider`, `registerProductPricing`, `registerWorker`) — see `packages/core/src/factory/`.
 
-## Repository layout
+### Core Module Pattern
+Each core-* module follows a consistent pattern:
+- **Database collections and schemas**: MongoDB collections with typed interfaces
+- **Business logic services**: Module-specific operations and queries
+- **Configuration options**: Customizable settings passed during module initialization
+- **TypeScript compilation**: Each package builds independently with project references
 
-- `packages/` — all workspace packages (most development happens here; unit tests live alongside source)
-- `examples/` — kitchensink, kitchensink-express, minimal, oidc, ticketing
-- `tests/` — end-to-end integration tests
-- `admin-ui/` — React back-office
+Example modules: core-orders, core-products, core-users, core-payment, core-delivery, core-assortments, core-filters, core-quotations, core-bookmarks, core-enrollments, core-warehousing, core-worker, core-files, core-events, core-countries, core-currencies, core-languages
+
+### Architectural Constraints
+**IMPORTANT**: Respect layer boundaries when working with packages:
+- **DO NOT import `@unchainedshop/mongodb` outside of core-* and infrastructure packages** (exception: a plugin `module` factory receives a `mongodb.Db` and may use `@unchainedshop/mongodb` for the plugin's own collections, as gridfs, apple-iap, cryptopay, saferpay and ticketing do)
+- The API layer (`@unchainedshop/api`) should only use types from core packages, never direct MongoDB imports
+- Database queries and MongoDB-specific logic belong exclusively in core-* modules
+- Higher-level packages (api, platform) should use the module APIs exposed by core packages
+
+### Permission Checks
+- Resolvers never check permissions in their body and never call `context.roles.userHasPermission`: wrap them with `acl.checkResolver(action)`, fields with `acl.checkTypeResolver(action, …)`
+- The decision lives in the `.allow` rules of the roles that grant the action. A rule gets `[root, params]` and decides from them, like `role.allow(actions.viewOrder, isOwnedOrder)` in `packages/api/src/roles/loggedIn.ts`
+- Allow rules only add up, so a restriction is the rule a role grants the action with, instead of `() => true`
+- Lists query only what the viewer may see instead of loading rows and checking each one
+- A denied field raises `NoPermissionError` and never returns `null`
+
+### TypeScript Configuration
+- Uses TypeScript project references for incremental builds
+- **MUST** use `"module": "NodeNext"` and `"moduleResolution": "NodeNext"` (native ESM)
+- **MUST** enable `"allowImportingTsExtensions": true` for .ts imports
+- Packages build to `lib/` with declaration files
+- Individual packages extend shared base configs
+
+### API Structure
+The HTTP endpoints besides GraphQL (MCP, chat, plugin routes, back-channel logout, Admin UI) are WHATWG handlers defined once in `packages/api/src/http/createEndpoints.ts`. The Express and Fastify adapters mount them as native routes, the fetch handler and the Node adapter dispatch them. Keep endpoint logic in the handlers, not in an adapter:
+- **Fetch handler**: Import `createFetchHandler` from `@unchainedshop/api/fetch` (Bun, Deno)
+- **Node.js**: Import from `@unchainedshop/api/node`
+- **Express**: Import from `@unchainedshop/api/express`
+- **Fastify**: Import from `@unchainedshop/api/fastify`
+- **GraphQL Yoga**: Core GraphQL server implementation
+- **MCP Server**: Model Context Protocol server for AI integrations
+
+### Development Workflow
+1. Most development happens in `packages/` directory
+2. Examples in `examples/` demonstrate different use cases (kitchensink, minimal, oidc, ticketing)
+3. Integration tests in `tests/` directory validate end-to-end functionality
+4. Unit tests live within each package alongside source files
+5. The `npm run dev` command runs admin-ui, kitchensink example, and watches all packages
+
+### Environment Configuration
+- Use `.env` files for local configuration
+- Default values in `.env.defaults`
+- Integration tests load `.env.tests`, then optional `.env` overrides; already-set environment variables take precedence
+- Node.js 26.12.1+ required (see .nvmrc)
+- MongoDB required (or use MongoDB Memory Server for testing)
