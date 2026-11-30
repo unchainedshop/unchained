@@ -5,7 +5,7 @@ import {
   OrderWrongDeliveryStatusError,
   OrderWrongStatusError,
   OrderDeliveryNotFoundError,
-  OrderLockedError,
+  mapOrderTransitionError,
 } from '../../../../errors.ts';
 import { getNormalizedOrderDetails } from '../../../utils/getNormalizedOrderDetails.ts';
 import type { Params } from '../schemas.ts';
@@ -40,7 +40,7 @@ export default async function deliverOrder(context: Context, params: Params<'DEL
   try {
     await services.orders.deliverOrder(order);
   } catch (error) {
-    throw error.cause === 'LOCKED' ? new OrderLockedError({ orderId }) : error;
+    throw mapOrderTransitionError(error, orderId);
   }
   return { order: await getNormalizedOrderDetails({ orderId }, context) };
 }

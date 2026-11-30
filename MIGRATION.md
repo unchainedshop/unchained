@@ -4,6 +4,10 @@
 
 ---
 
+## Payment errors
+
+`checkoutOrder` throws a service error named `OrderPaymentChangedError` instead of an `Error` with `cause: 'ORDER_PAYMENT_CHANGED'`; check `error.name` in custom payment webhooks. Payment adapters whose `confirm` can no longer capture a payment throw with `cause: PaymentError.NOT_CAPTURABLE` so clients get `OrderPaymentNotCapturableError`.
+
 ## Organizer scope in the role grants
 
 The ticketing mutations no longer check `canAccessEvent` themselves. Roles that grant `manageProducts`, `cancelTicket`, `updateTicketPerformance`, `publishTicketProduction` or `unpublishTicketProduction` to organizer staff grant them with `inTicketEventScope` from `@unchainedshop/ticketing` instead of `() => true` to stay within the scope; the `ticketing` role does so for `scanTicket`.

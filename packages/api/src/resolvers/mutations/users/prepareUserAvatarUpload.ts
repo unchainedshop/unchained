@@ -1,5 +1,6 @@
 import type { Context } from '../../../context.ts';
 import { log } from '@unchainedshop/logger';
+import { SignedURLPreparationError, mapServiceError } from '../../../errors.ts';
 
 export default async function prepareUserAvatarUpload(
   root: never,
@@ -14,9 +15,13 @@ export default async function prepareUserAvatarUpload(
     userId,
   });
 
-  return services.files.createSignedURL({
-    directoryName: 'user-avatars',
-    fileName: params.mediaName,
-    meta: { userId: normalizedUserId },
-  });
+  try {
+    return await services.files.createSignedURL({
+      directoryName: 'user-avatars',
+      fileName: params.mediaName,
+      meta: { userId: normalizedUserId },
+    });
+  } catch (error) {
+    throw mapServiceError(error, { SignedURLPreparationError });
+  }
 }

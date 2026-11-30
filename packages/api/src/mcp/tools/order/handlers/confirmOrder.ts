@@ -1,6 +1,10 @@
 import { OrderStatus } from '@unchainedshop/core-orders';
 import type { Context } from '../../../../context.ts';
-import { OrderNotFoundError, OrderWrongStatusError, OrderLockedError } from '../../../../errors.ts';
+import {
+  OrderNotFoundError,
+  OrderWrongStatusError,
+  mapOrderTransitionError,
+} from '../../../../errors.ts';
 import { getNormalizedOrderDetails } from '../../../utils/getNormalizedOrderDetails.ts';
 import type { Params } from '../schemas.ts';
 
@@ -16,7 +20,7 @@ export default async function confirmOrder(context: Context, params: Params<'CON
   try {
     await services.orders.confirmOrder(order, transactionContext);
   } catch (error) {
-    throw error.cause === 'LOCKED' ? new OrderLockedError({ orderId }) : error;
+    throw mapOrderTransitionError(error, orderId);
   }
   return { order: await getNormalizedOrderDetails({ orderId }, context) };
 }

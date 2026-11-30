@@ -13,6 +13,7 @@ export const PaymentError = {
   NOT_IMPLEMENTED: 'NOT_IMPLEMENTED',
   INCOMPLETE_CONFIGURATION: 'INCOMPLETE_CONFIGURATION',
   WRONG_CREDENTIALS: 'WRONG_CREDENTIALS',
+  NOT_CAPTURABLE: 'NOT_CAPTURABLE',
 } as const;
 
 export type PaymentError = (typeof PaymentError)[keyof typeof PaymentError];

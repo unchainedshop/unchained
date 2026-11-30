@@ -123,7 +123,7 @@ Pass `false` (not a function) for providers where payment is collected out of ba
 
 ### `cancel` / `confirm`
 
-`cancel` refunds/voids a payment (called on order rejection); `confirm` captures a previously-authorized payment (called on `CONFIRMED`).
+`cancel` refunds/voids a payment (called on order rejection); `confirm` captures a previously-authorized payment (called on `CONFIRMED`). When the authorization can no longer be captured, `confirm` throws an `Error` with `cause: PaymentError.NOT_CAPTURABLE`: the order stays `PENDING` and clients get `OrderPaymentNotCapturableError`.
 
 ### `configurationError`
 

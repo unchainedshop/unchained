@@ -1,4 +1,5 @@
 import { GraphQLError } from 'graphql';
+import { PaymentError } from '@unchainedshop/core';
 
 export const createError = (code: string, message: string): any =>
   class extends GraphQLError {
@@ -19,6 +20,20 @@ export const mapServiceError = (
   const APIError = apiErrors[error.name];
   return APIError ? new APIError(error.details) : error;
 };
+
+export const mapOrderTransitionError = (error: Error, orderId: string) => {
+  if (error?.cause === 'LOCKED') return new OrderLockedError({ orderId });
+  if (error?.cause === PaymentError.NOT_CAPTURABLE)
+    return new OrderPaymentNotCapturableError({ orderId });
+  return error;
+};
+
+const programmingErrors = [TypeError, ReferenceError, RangeError, SyntaxError];
+
+export const publicMessage = (error: Error) =>
+  programmingErrors.some((type) => error instanceof type) || error?.name?.startsWith('Mongo')
+    ? undefined
+    : error?.message;
 
 export const PermissionSystemError = createError('PermissionSystemError', 'Permission System Error');
 export const NoPermissionError = createError('NoPermissionError', 'Not authorized');
@@ -187,6 +202,10 @@ export const OrderLockedError = createError(
 export const OrderCheckoutError = createError(
   'OrderCheckoutError',
   'A problem occured while processing the order',
+);
+export const OrderPaymentNotCapturableError = createError(
+  'OrderPaymentNotCapturableError',
+  'The payment can no longer be captured, e.g. because its authorization expired',
 );
 export const OrderPaymentConfigurationError = createError(
   'OrderPaymentConfigurationError',
@@ -377,6 +396,10 @@ export const ProductVariationVectorInvalid = createError(
 );
 
 export const FileNotFoundError = createError('FileNotFoundError', 'File not found');
+export const SignedURLPreparationError = createError(
+  'SignedURLPreparationError',
+  'The file adapter could not prepare the upload',
+);
 
 export const FileUploadExpiredError = createError('FileUploadExpired', 'File upload has expired');
 

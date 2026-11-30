@@ -88,7 +88,7 @@ export const Stripe: IPaymentAdapter = {
         return null;
       },
 
-      sign: async (transactionContext = {}) => {
+      sign: async (transactionContext) => {
         const { orderPayment, order, paymentProvider } = context;
         const { userId, name, email } = await assertUserData(order?.userId);
         if (orderPayment) {
@@ -96,14 +96,14 @@ export const Stripe: IPaymentAdapter = {
           const total = await orderTotal(order, modules);
           const paymentIntent = await createOrderPaymentIntent(
             { userId, name, email, order, orderPayment, total, descriptorPrefix, captureMethod },
-            transactionContext,
+            transactionContext ?? {},
           );
           return paymentIntent.client_secret;
         }
 
         const paymentIntent = await createRegistrationIntent(
           { userId, name, email, paymentProviderId: paymentProvider._id, descriptorPrefix },
-          transactionContext,
+          transactionContext ?? {},
         );
         return paymentIntent.client_secret;
       },
@@ -157,7 +157,8 @@ export const Stripe: IPaymentAdapter = {
           throw new Error('The payment intent has been refunded');
         }
 
-        if (['succeeded', 'requires_capture'].includes(paymentIntentObject.status)) {
+        const paidStatuses = captureMethod ? ['succeeded', 'requires_capture'] : ['succeeded'];
+        if (paidStatuses.includes(paymentIntentObject.status)) {
           return {
             transactionId: paymentIntentObject.id,
             status: paymentIntentObject.status,
@@ -176,7 +177,13 @@ export const Stripe: IPaymentAdapter = {
         const transactionId = context.orderPayment?.transactionId;
         if (!transactionId) return false;
         const paymentIntent = await stripe.paymentIntents.retrieve(transactionId);
-        if (paymentIntent.status !== 'requires_capture') return false;
+        if (paymentIntent.status === 'succeeded') return false;
+        if (paymentIntent.status !== 'requires_capture') {
+          throw new Error(
+            `Payment intent ${transactionId} can no longer be captured (${paymentIntent.status})`,
+            { cause: PaymentError.NOT_CAPTURABLE },
+          );
+        }
         await stripe.paymentIntents.capture(transactionId);
         return true;
       },
@@ -185,6 +192,7 @@ export const Stripe: IPaymentAdapter = {
         const transactionId = context.orderPayment?.transactionId;
         if (!transactionId) return false;
         const paymentIntent = await stripe.paymentIntents.retrieve(transactionId);
+        if (paymentIntent.status === 'canceled') return true;
         if (!['succeeded', 'requires_capture'].includes(paymentIntent.status)) return false;
         await releasePaymentIntent(paymentIntent);
         return true;

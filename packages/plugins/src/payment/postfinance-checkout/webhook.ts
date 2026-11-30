@@ -61,7 +61,7 @@ export async function postfinanceCheckoutWebhookHandler(
         message: error.message,
       }),
       {
-        status: error?.cause === 'ORDER_PAYMENT_CHANGED' ? 400 : 500,
+        status: error?.name === 'OrderPaymentChangedError' ? 400 : 500,
         headers: { 'Content-Type': 'application/json' },
       },
     );

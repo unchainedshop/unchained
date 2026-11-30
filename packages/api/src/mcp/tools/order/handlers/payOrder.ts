@@ -5,7 +5,7 @@ import {
   OrderPaymentNotFoundError,
   OrderWrongPaymentStatusError,
   OrderWrongStatusError,
-  OrderLockedError,
+  mapOrderTransitionError,
 } from '../../../../errors.ts';
 import { getNormalizedOrderDetails } from '../../../utils/getNormalizedOrderDetails.ts';
 import type { Params } from '../schemas.ts';
@@ -38,7 +38,7 @@ export default async function payOrder(context: Context, params: Params<'PAY_ORD
   try {
     await services.orders.payOrder(order);
   } catch (error) {
-    throw error.cause === 'LOCKED' ? new OrderLockedError({ orderId }) : error;
+    throw mapOrderTransitionError(error, orderId);
   }
   return { order: await getNormalizedOrderDetails({ orderId }, context) };
 }

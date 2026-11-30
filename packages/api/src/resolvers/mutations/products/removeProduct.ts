@@ -7,6 +7,8 @@ import {
   ProductLinkedToActiveBundleError,
   ProductLinkedToEnrollmentError,
   ProductLinkedToQuotationError,
+  ProductWrongStatusError,
+  mapServiceError,
 } from '../../../errors.ts';
 
 export default async function removeProduct(
@@ -36,7 +38,11 @@ export default async function removeProduct(
   if (openEnrollment)
     throw new ProductLinkedToEnrollmentError({ productId, enrollmentId: openEnrollment?._id });
 
-  await services.products.removeProduct({ productId });
+  try {
+    await services.products.removeProduct({ productId });
+  } catch (error) {
+    throw mapServiceError(error, { ProductWrongStatusError });
+  }
 
   return modules.products.findProduct({ productId });
 }
