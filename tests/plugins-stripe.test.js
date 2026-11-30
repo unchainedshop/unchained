@@ -567,8 +567,7 @@ test.describe('Plugins: Stripe Payments', async () => {
         assert.strictEqual(status, 200);
         assert.deepStrictEqual(body, {
           success: false,
-          name: 'ProductSoldOutError',
-          message: 'payment released, sold out',
+          message: `payment released: Not enough units of ${productId} left`,
         });
         assert.strictEqual(await orderStatus(orderId), null);
         return stripe.paymentIntents.retrieve(paymentIntentId, { expand: ['latest_charge'] });
@@ -586,7 +585,7 @@ test.describe('Plugins: Stripe Payments', async () => {
         assert.notStrictEqual(orderPayment.status, 'PAID');
 
         const { body } = await deliver('payment_intent.amount_capturable_updated', paymentIntent);
-        assert.strictEqual(body.name, 'PAYMENT_NOT_ACCEPTED');
+        assert.match(body.message, /^payment released: it did not pay order /);
         assert.strictEqual((await stripe.paymentIntents.retrieve(paymentIntent.id)).status, 'canceled');
       });
 
@@ -607,8 +606,7 @@ test.describe('Plugins: Stripe Payments', async () => {
         await stripe.paymentIntents.cancel(paymentIntent.id);
 
         const { errors } = await confirmOrder('stripe-order5');
-        assert.strictEqual(errors?.[0]?.extensions?.code, 'OrderPaymentConfirmationError');
-        assert.match(errors[0].extensions.reason, /can no longer be captured \(canceled\)/);
+        assert.strictEqual(errors?.[0]?.extensions?.code, 'OrderPaymentNotCapturableError');
         assert.strictEqual(await orderStatus('stripe-order5'), 'PENDING');
         assert.deepStrictEqual(await rejectOrder('stripe-order5'), {
           status: 'REJECTED',
@@ -748,7 +746,10 @@ test.describe('Plugins: Stripe Payments', async () => {
         });
 
         const { body } = await deliver('payment_intent.succeeded', await pay(paymentIntentId));
-        assert.strictEqual(body.name, 'ORDER_TOTAL_CHANGED');
+        assert.strictEqual(
+          body.message,
+          'payment released: The price has changed since the intent has been created',
+        );
         assert.ok(await isRefunded(paymentIntentId));
         assert.strictEqual(await orderStatus('stripe-order13'), null);
       });
@@ -762,7 +763,7 @@ test.describe('Plugins: Stripe Payments', async () => {
         );
 
         const { body } = await deliver('payment_intent.succeeded', await pay(second));
-        assert.strictEqual(body.name, 'ORDER_PAID_WITH_ANOTHER_PAYMENT');
+        assert.strictEqual(body.message, 'payment released: it did not pay order stripe-order14');
         assert.ok(await isRefunded(second));
         assert.ok(!(await isRefunded(first)));
       });
@@ -781,7 +782,7 @@ test.describe('Plugins: Stripe Payments', async () => {
         });
 
         const { body } = await deliver('payment_intent.succeeded', await pay(paymentIntentId));
-        assert.strictEqual(body.name, 'ORDER_PAYMENT_CHANGED');
+        assert.strictEqual(body.message, 'payment released: The selected order payment has changed');
         assert.ok(await isRefunded(paymentIntentId));
       });
     });

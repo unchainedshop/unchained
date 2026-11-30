@@ -25,14 +25,6 @@ const buildPaymentProviderActionsContext = (
   },
 });
 
-const failingAs = async <T>(name: string, orderPaymentId: string, action: () => Promise<T>) => {
-  try {
-    return await action();
-  } catch (error) {
-    throw createServiceError(name, error.message, { orderPaymentId, reason: error.message });
-  }
-};
-
 export type IPaymentDirector = IBaseDirector<IPaymentAdapter> & {
   confirmOrderPayment: (
     order: Order,
@@ -183,11 +175,7 @@ export const PaymentDirector: IPaymentDirector = {
       unchainedAPI,
     );
 
-    const arbitraryResponseData = await failingAs(
-      'OrderPaymentConfirmationError',
-      orderPayment._id,
-      actions.confirm,
-    );
+    const arbitraryResponseData = await actions.confirm();
 
     if (arbitraryResponseData) {
       return modules.orders.payments.updateStatus(orderPayment._id, {
@@ -229,11 +217,7 @@ export const PaymentDirector: IPaymentDirector = {
       buildPaymentProviderActionsContext(orderPayment, paymentContext),
       unchainedAPI,
     );
-    const arbitraryResponseData = await failingAs(
-      'OrderPaymentCancellationError',
-      orderPayment._id,
-      actions.cancel,
-    );
+    const arbitraryResponseData = await actions.cancel();
 
     if (arbitraryResponseData) {
       return modules.orders.payments.updateStatus(orderPayment._id, {

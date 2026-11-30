@@ -5,9 +5,7 @@ import {
   InvalidIdError,
   OrderNotFoundError,
   OrderWrongStatusError,
-  OrderLockedError,
-  OrderPaymentCancellationError,
-  mapServiceError,
+  mapOrderTransitionError,
 } from '../../../errors.ts';
 
 export default async function rejectOrder(
@@ -36,8 +34,6 @@ export default async function rejectOrder(
   try {
     return await services.orders.rejectOrder(order, transactionContext);
   } catch (error) {
-    throw error.cause === 'LOCKED'
-      ? new OrderLockedError({ orderId })
-      : mapServiceError(error, { OrderPaymentCancellationError });
+    throw mapOrderTransitionError(error, orderId);
   }
 }

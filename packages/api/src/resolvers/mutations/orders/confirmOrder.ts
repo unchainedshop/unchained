@@ -5,9 +5,7 @@ import {
   InvalidIdError,
   OrderNotFoundError,
   OrderWrongStatusError,
-  OrderLockedError,
-  OrderPaymentConfirmationError,
-  mapServiceError,
+  mapOrderTransitionError,
 } from '../../../errors.ts';
 
 export default async function confirmOrder(
@@ -37,8 +35,6 @@ export default async function confirmOrder(
   try {
     return await services.orders.confirmOrder(order, transactionContext);
   } catch (error) {
-    throw error.cause === 'LOCKED'
-      ? new OrderLockedError({ orderId })
-      : mapServiceError(error, { OrderPaymentConfirmationError });
+    throw mapOrderTransitionError(error, orderId);
   }
 }

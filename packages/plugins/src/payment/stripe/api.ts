@@ -2,17 +2,10 @@ import type StripeClient from 'stripe';
 import { createLogger } from '@unchainedshop/logger';
 import type { UnchainedCore } from '@unchainedshop/core';
 import { OrderPaymentStatus, OrderStatus } from '@unchainedshop/core-orders';
-import { releasePaymentIntent, stripe } from './stripe.ts';
+import { releasePaymentIntent, stripe, stripeAmount } from './stripe.ts';
+import { orderTotal } from '../order-total.ts';
 
 const logger = createLogger('unchained:stripe:handler');
-
-const releaseReasons: Record<string, string> = {
-  ProductSoldOutError: 'sold out',
-  ORDER_PAYMENT_CHANGED: 'the order payment changed',
-  ORDER_TOTAL_CHANGED: 'the order total changed',
-  ORDER_PAID_WITH_ANOTHER_PAYMENT: 'the order was paid with another payment',
-  PAYMENT_NOT_ACCEPTED: 'the payment provider does not accept it',
-};
 
 export const WebhookEventTypes = {
   PAYMENT_INTENT_SUCCEEDED: 'payment_intent.succeeded',
@@ -69,11 +62,20 @@ const processWebhookEvent = async (
     await modules.orders.payments.logEvent(orderPaymentId, { id: event.id, type: event.type });
     const previousStatus = (await modules.orders.findOrder({ orderId: orderPayment.orderId }))?.status;
 
-    const release = async (name: string) => {
+    const release = async (reason: string) => {
       await releasePaymentIntent(paymentIntent, stripeClient);
-      const message = `payment released, ${releaseReasons[name]}`;
-      logger.warn(`Stripe ${message}`, { orderPaymentId });
-      return jsonResponse({ success: false, name, message });
+      logger.warn(`Stripe payment released: ${reason}`, { orderPaymentId });
+      return jsonResponse({ success: false, message: `payment released: ${reason}` });
+    };
+
+    const cartCanStillBePaidWithIt = async () => {
+      const cart = await modules.orders.findOrder({ orderId: orderPayment.orderId });
+      if (!cart || !modules.orders.isCart(cart) || cart.paymentId !== orderPayment._id) return false;
+      const total = await orderTotal(cart, modules);
+      return (
+        paymentIntent.currency === total.currencyCode.toLowerCase() &&
+        paymentIntent.amount === stripeAmount(total)
+      );
     };
 
     const paymentContext = { paymentIntentId: paymentIntent.id };
@@ -88,25 +90,18 @@ const processWebhookEvent = async (
           ? await services.orders.processOrder(checkedOutOrder, { paymentContext })
           : checkedOutOrder;
     } catch (error) {
-      const name = [error?.name, error?.cause].find((key) => key in releaseReasons);
-      if (!name) throw error;
-      return release(name);
+      if (error?.name !== 'ProductSoldOutError' && (await cartCanStillBePaidWithIt())) throw error;
+      return release(error.message);
     }
     if (!order) throw new Error(`Order with id ${orderPayment.orderId} not found`);
 
     const { status: paymentStatus, transactionId } =
       (await modules.orders.payments.findOrderPayment({ orderPaymentId })) ?? {};
-    if (
-      paymentStatus === OrderPaymentStatus.PAID &&
-      transactionId &&
-      transactionId !== paymentIntent.id
-    ) {
-      return release('ORDER_PAID_WITH_ANOTHER_PAYMENT');
-    }
-    const processedWithIt = previousStatus === null || previousStatus === OrderStatus.PENDING;
-    if (processedWithIt && paymentStatus !== OrderPaymentStatus.PAID) {
-      return release('PAYMENT_NOT_ACCEPTED');
-    }
+    const paidWithIt = paymentStatus === OrderPaymentStatus.PAID && transactionId === paymentIntent.id;
+    const confirmedWithoutPayment =
+      paymentStatus !== OrderPaymentStatus.PAID &&
+      (order.status === OrderStatus.CONFIRMED || order.status === OrderStatus.FULFILLED);
+    if (!paidWithIt && !confirmedWithoutPayment) return release(`it did not pay order ${order._id}`);
 
     const message =
       order.status === previousStatus ? `order already ${order.status}` : `order ${order.status}`;
@@ -201,8 +196,7 @@ export const createStripeWebhookHandler =
       const message = error instanceof Error ? error.message : String(error);
       const name = error instanceof Error ? error.name : 'Error';
       logger.error('Stripe webhook processing failed', { error: message, type: event.type });
-      const paymentChanged = error instanceof Error && error.cause === 'ORDER_PAYMENT_CHANGED';
-      return jsonResponse({ success: false, message, name }, paymentChanged ? 400 : 500);
+      return jsonResponse({ success: false, message, name }, 500);
     }
   };
 

@@ -1,4 +1,5 @@
 import { GraphQLError } from 'graphql';
+import { PaymentError } from '@unchainedshop/core';
 
 export const createError = (code: string, message: string): any =>
   class extends GraphQLError {
@@ -18,6 +19,13 @@ export const mapServiceError = (
 ) => {
   const APIError = apiErrors[error.name];
   return APIError ? new APIError(error.details) : error;
+};
+
+export const mapOrderTransitionError = (error: Error, orderId: string) => {
+  if (error?.cause === 'LOCKED') return new OrderLockedError({ orderId });
+  if (error?.cause === PaymentError.NOT_CAPTURABLE)
+    return new OrderPaymentNotCapturableError({ orderId });
+  return error;
 };
 
 export const PermissionSystemError = createError('PermissionSystemError', 'Permission System Error');
@@ -188,13 +196,9 @@ export const OrderCheckoutError = createError(
   'OrderCheckoutError',
   'A problem occured while processing the order',
 );
-export const OrderPaymentConfirmationError = createError(
-  'OrderPaymentConfirmationError',
-  'The payment provider could not confirm the payment',
-);
-export const OrderPaymentCancellationError = createError(
-  'OrderPaymentCancellationError',
-  'The payment provider could not cancel the payment',
+export const OrderPaymentNotCapturableError = createError(
+  'OrderPaymentNotCapturableError',
+  'The payment can no longer be captured, e.g. because its authorization expired',
 );
 export const OrderPaymentConfigurationError = createError(
   'OrderPaymentConfigurationError',

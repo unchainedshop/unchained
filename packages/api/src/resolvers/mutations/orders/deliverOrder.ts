@@ -7,7 +7,7 @@ import {
   OrderWrongStatusError,
   InvalidIdError,
   OrderDeliveryNotFoundError,
-  OrderLockedError,
+  mapOrderTransitionError,
 } from '../../../errors.ts';
 
 export default async function deliverOrder(
@@ -47,6 +47,6 @@ export default async function deliverOrder(
   try {
     return await services.orders.deliverOrder(order);
   } catch (error) {
-    throw error.cause === 'LOCKED' ? new OrderLockedError({ orderId }) : error;
+    throw mapOrderTransitionError(error, orderId);
   }
 }
