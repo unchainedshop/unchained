@@ -149,7 +149,7 @@ test.describe('Ticketing: gate control', () => {
         ticketAttendees(productIds: $ids, queryString: $queryString, limit: 2, offset: $offset) {
           tickets { _id attendeeName product { _id } } hasMore
         }
-        product(productId: $concert) { ... on TokenizedProduct { event { attendees { _id } admissions { tickets active redeemed cancelled } } } }
+        product(productId: $concert) { ... on TokenizedProduct { event { admissions { tickets active redeemed cancelled } } } }
       }`,
         variables: {
           ids: [ConcertEventId, TheaterEventId],
@@ -166,16 +166,11 @@ test.describe('Ticketing: gate control', () => {
       redeemed: 0,
       cancelled: 0,
     });
-    assert.deepEqual(
-      first.data.product.event.attendees.map(({ _id }) => _id).sort(),
-      concertTickets.map(({ _id }) => _id).sort(),
-    );
     const denied = await userFetch({
-      query: `query Roster($id: ID!) { product(productId: $id) { ... on TokenizedProduct { event { attendees { _id } admissions { tickets } } } } }`,
+      query: `query Roster($id: ID!) { product(productId: $id) { ... on TokenizedProduct { event { admissions { tickets } } } } }`,
       variables: { id: ConcertEventId },
     });
-    assert.ifError(denied.errors?.[0]);
-    assert.deepEqual(denied.data.product.event, { attendees: null, admissions: null });
+    assert.equal(denied.errors?.[0]?.extensions?.code, 'NoPermissionError');
     assert.equal(first.data.ticketAttendees.tickets.length, 2);
     assert.equal(first.data.ticketAttendees.hasMore, true);
     const second = (await request(undefined, 2)).data.ticketAttendees;

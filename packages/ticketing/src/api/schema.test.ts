@@ -93,7 +93,6 @@ test('ticketing schema is optional and every plugin operation validates when ins
     'productionId',
     'available',
     'soldTickets',
-    'attendees',
     'admissions',
   ]);
   assert.deepEqual(Object.keys((extended.getType('TicketSaleRules') as GraphQLObjectType).getFields()), [

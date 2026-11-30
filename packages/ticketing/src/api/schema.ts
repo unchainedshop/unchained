@@ -260,9 +260,7 @@ export default [
       available: Int
       "Issued ticket units, including redeemed tickets and excluding cancellations. Requires viewTokens for this event."
       soldTickets: Int @cacheControl(scope: PRIVATE, maxAge: 0)
-      "All tickets for this event, or null without permission to read its attendees."
-      attendees: [Token!] @cacheControl(scope: PRIVATE, maxAge: 0)
-      "Admission totals for all tickets of this event, or null without permission to read the roster."
+      "Admission totals of all tickets of this event. Requires viewTokens for this event."
       admissions: TicketAdmissions @cacheControl(scope: PRIVATE, maxAge: 0)
     }
 

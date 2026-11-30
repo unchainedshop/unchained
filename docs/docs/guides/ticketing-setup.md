@@ -319,7 +319,7 @@ Gate staff get their own user account with the `ticketing` role (it grants `scan
 | `cancelEvent(productId, generateDiscount)` | `cancelTicket` | Cancels an event and all its tickets; returns the number of cancelled tokens. |
 | `updateTicketEvent(productId, event)` | `manageProducts` | Changes event details. |
 
-The gate station refreshes admission totals separately from the open attendee page. `TicketEvent.admissions` counts ticket records, issued units still active (including redeemed units), redeemed units and cancelled units. `TicketEvent.attendees` returns all tickets for a single event. Both fields return null when the viewer lacks `viewTokens` for that event. CSV export reads all eligible pages. Staff with `scanTicket` can also redeem tickets.
+The gate station refreshes admission totals separately from the open attendee page. `TicketEvent.admissions` counts ticket records, issued units still active (including redeemed units), redeemed units and cancelled units. It requires `viewTokens` for that event, like `soldTickets`. CSV export reads all eligible pages. Staff with `scanTicket` can also redeem tickets.
 
 `scanTicket` answers with the redeemed ticket or refuses with one of these codes, in this order:
 
@@ -794,7 +794,6 @@ export default [
       salesEndsAt: DateTime
       ownSaleRules: TicketSaleRules!
       overridden: [String!]!
-      attendees: [Token!] @cacheControl(scope: PRIVATE, maxAge: 0)
       admissions: TicketAdmissions @cacheControl(scope: PRIVATE, maxAge: 0)
     }
 
