@@ -7,6 +7,7 @@
 
 ### Fixed
 - **Stripe signs without a transaction context, marks a lapsed authorization refunded when the order is rejected and logs what a webhook did to the order** (`@unchainedshop/plugins`): `transactionContext: null` failed, the payment of such a rejected order stayed `PAID`, and every webhook logged "checkout successful".
+- **Stripe releases a payment that can no longer pay its order** (`@unchainedshop/plugins`): a payment completed after the cart total or its payment provider changed, a second payment for an order that another payment paid, or an authorization the provider does not accept was kept; the webhook now refunds it or cancels the authorization. Checkout errors the shopper can fix, such as a missing billing address, keep the payment.
 - **Confirming or rejecting an order names the reason it failed** (`@unchainedshop/api`): failures of the payment or delivery provider reach clients as `OrderStatusChangeError` with the provider's message instead of "Unexpected error.".
 
 ## v5.0.0-alpha.15 (2026-11-30)

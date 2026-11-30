@@ -147,7 +147,9 @@ export const Stripe: IPaymentAdapter = {
           paymentIntentObject.currency !== total.currencyCode.toLowerCase() ||
           paymentIntentObject.amount !== stripeAmount(total)
         ) {
-          throw new Error('The price has changed since the intent has been created');
+          throw new Error('The price has changed since the intent has been created', {
+            cause: 'ORDER_TOTAL_CHANGED',
+          });
         }
         if (paymentIntentObject.metadata?.orderPaymentId !== orderPayment?._id) {
           throw new Error('The order payment is different from the initiating intent');

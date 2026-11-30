@@ -1,10 +1,18 @@
 import type StripeClient from 'stripe';
 import { createLogger } from '@unchainedshop/logger';
 import type { UnchainedCore } from '@unchainedshop/core';
-import { OrderStatus } from '@unchainedshop/core-orders';
+import { OrderPaymentStatus, OrderStatus } from '@unchainedshop/core-orders';
 import { releasePaymentIntent, stripe } from './stripe.ts';
 
 const logger = createLogger('unchained:stripe:handler');
+
+const releaseReasons: Record<string, string> = {
+  ProductSoldOutError: 'sold out',
+  ORDER_PAYMENT_CHANGED: 'the order payment changed',
+  ORDER_TOTAL_CHANGED: 'the order total changed',
+  ORDER_PAID_WITH_ANOTHER_PAYMENT: 'the order was paid with another payment',
+  PAYMENT_NOT_ACCEPTED: 'the payment provider does not accept it',
+};
 
 export const WebhookEventTypes = {
   PAYMENT_INTENT_SUCCEEDED: 'payment_intent.succeeded',
@@ -61,24 +69,44 @@ const processWebhookEvent = async (
     await modules.orders.payments.logEvent(orderPaymentId, { id: event.id, type: event.type });
     const previousStatus = (await modules.orders.findOrder({ orderId: orderPayment.orderId }))?.status;
 
+    const release = async (name: string) => {
+      await releasePaymentIntent(paymentIntent, stripeClient);
+      const message = `payment released, ${releaseReasons[name]}`;
+      logger.warn(`Stripe ${message}`, { orderPaymentId });
+      return jsonResponse({ success: false, name, message });
+    };
+
     const paymentContext = { paymentIntentId: paymentIntent.id };
-    let checkedOutOrder;
+    let order;
     try {
-      checkedOutOrder = await services.orders.checkoutOrder(orderPayment.orderId, {
+      const checkedOutOrder = await services.orders.checkoutOrder(orderPayment.orderId, {
         expectedPaymentId: orderPayment._id,
         paymentContext,
       });
+      order =
+        checkedOutOrder?.status === OrderStatus.PENDING
+          ? await services.orders.processOrder(checkedOutOrder, { paymentContext })
+          : checkedOutOrder;
     } catch (error) {
-      if (error?.name !== 'ProductSoldOutError') throw error;
-      await releasePaymentIntent(paymentIntent, stripeClient);
-      logger.warn('Stripe payment released, its reserved units sold out', { orderPaymentId });
-      return jsonResponse({ success: false, name: error.name, message: 'payment released, sold out' });
+      const name = [error?.name, error?.cause].find((key) => key in releaseReasons);
+      if (!name) throw error;
+      return release(name);
     }
-    const order =
-      checkedOutOrder?.status === OrderStatus.PENDING
-        ? await services.orders.processOrder(checkedOutOrder, { paymentContext })
-        : checkedOutOrder;
     if (!order) throw new Error(`Order with id ${orderPayment.orderId} not found`);
+
+    const { status: paymentStatus, transactionId } =
+      (await modules.orders.payments.findOrderPayment({ orderPaymentId })) ?? {};
+    if (
+      paymentStatus === OrderPaymentStatus.PAID &&
+      transactionId &&
+      transactionId !== paymentIntent.id
+    ) {
+      return release('ORDER_PAID_WITH_ANOTHER_PAYMENT');
+    }
+    const processedWithIt = previousStatus === null || previousStatus === OrderStatus.PENDING;
+    if (processedWithIt && paymentStatus !== OrderPaymentStatus.PAID) {
+      return release('PAYMENT_NOT_ACCEPTED');
+    }
 
     const message =
       order.status === previousStatus ? `order already ${order.status}` : `order ${order.status}`;

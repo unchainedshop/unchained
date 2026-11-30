@@ -22,17 +22,24 @@ const deliverPaymentIntentSucceeded = async (
     status = 'succeeded',
     checkout = async () => orderAfterCheckout,
     previousStatus = null,
+    paidWith = 'pi_1',
   }: {
     type?: string;
     status?: string;
     checkout?: () => Promise<unknown>;
     previousStatus?: string | null;
+    paidWith?: string | null;
   } = {},
 ) => {
   const delivered = { ...event, type, data: { object: { ...event.data.object, status } } };
   const constructEvent = mock.fn(() => delivered);
   const logEvent = mock.fn();
-  const findOrderPayment = mock.fn(async () => ({ _id: 'payment-1', orderId: 'order-1' }));
+  const findOrderPayment = mock.fn(async () => ({
+    _id: 'payment-1',
+    orderId: 'order-1',
+    status: paidWith ? 'PAID' : 'OPEN',
+    transactionId: paidWith,
+  }));
   const findOrder = mock.fn(async () => ({ _id: 'order-1', status: previousStatus }));
   const checkoutOrder = mock.fn(checkout);
   const processOrder = mock.fn(async () => ({ ...orderAfterCheckout, status: 'CONFIRMED' }));
@@ -170,5 +177,59 @@ describe('Stripe webhook handler with reservations', () => {
     assert.equal(response.status, 200);
     assert.deepEqual(refund.mock.calls[0].arguments, [{ payment_intent: 'pi_1' }]);
     assert.equal(cancel.mock.callCount(), 0);
+  });
+});
+
+describe('Stripe webhook handler with payments that can no longer pay their order', () => {
+  const failingWith = (cause: string) => async () => {
+    throw new Error('checkout failed', { cause });
+  };
+
+  for (const [cause, message] of [
+    ['ORDER_PAYMENT_CHANGED', 'payment released, the order payment changed'],
+    ['ORDER_TOTAL_CHANGED', 'payment released, the order total changed'],
+  ]) {
+    it(`refunds the payment on ${cause}`, async () => {
+      const { response, refund } = await deliverPaymentIntentSucceeded(
+        { _id: 'order-1', status: 'OPEN' },
+        { checkout: failingWith(cause) },
+      );
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.json(), { success: false, name: cause, message });
+      assert.deepEqual(refund.mock.calls[0].arguments, [{ payment_intent: 'pi_1' }]);
+    });
+  }
+
+  it('refunds a second payment for an order another payment paid', async () => {
+    const { response, refund } = await deliverPaymentIntentSucceeded(
+      { _id: 'order-1', status: 'CONFIRMED' },
+      { previousStatus: 'CONFIRMED', paidWith: 'pi_other' },
+    );
+    assert.equal((await response.json()).name, 'ORDER_PAID_WITH_ANOTHER_PAYMENT');
+    assert.deepEqual(refund.mock.calls[0].arguments, [{ payment_intent: 'pi_1' }]);
+  });
+
+  it('cancels an authorization the payment provider does not accept', async () => {
+    const { response, cancel } = await deliverPaymentIntentSucceeded(
+      { _id: 'order-1', status: 'PENDING' },
+      { type: 'payment_intent.amount_capturable_updated', status: 'requires_capture', paidWith: null },
+    );
+    assert.equal((await response.json()).name, 'PAYMENT_NOT_ACCEPTED');
+    assert.deepEqual(cancel.mock.calls[0].arguments, ['pi_1']);
+  });
+
+  it('keeps the payment when the checkout fails for a reason the shopper can fix', async () => {
+    const { response, cancel, refund } = await deliverPaymentIntentSucceeded(
+      { _id: 'order-1', status: 'OPEN' },
+      {
+        checkout: async () => {
+          throw Object.assign(new Error('Billing address not provided'), {
+            name: 'BillingAddressMissingError',
+          });
+        },
+      },
+    );
+    assert.equal(response.status, 500);
+    assert.equal(cancel.mock.callCount() + refund.mock.callCount(), 0);
   });
 });

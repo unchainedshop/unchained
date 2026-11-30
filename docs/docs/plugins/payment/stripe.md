@@ -75,7 +75,7 @@ Follows the standard [checkout flow](./index.md#checkout-flow). Stripe specifics
 
 1. `signPaymentProviderForCheckout(orderPaymentId: "...")` creates a payment intent and returns its client secret.
 2. Confirm the payment client-side with [Stripe.js](https://docs.stripe.com/js) (`stripe.confirmPayment({ clientSecret, ... })`).
-3. On `payment_intent.succeeded` (or `payment_intent.amount_capturable_updated` when capturing manually), the webhook checks out the cart server-side. If the reserved tokens of the cart sold out in the meantime, it cancels the authorization or refunds the payment.
+3. On `payment_intent.succeeded` (or `payment_intent.amount_capturable_updated` when capturing manually), the webhook checks out the cart server-side. A payment that can no longer pay its order is released (authorization cancelled, payment refunded): the reserved tokens sold out, the cart total or its payment provider changed, another payment already paid the order, or the provider does not accept an authorization. Checkout errors the shopper can fix, such as a missing billing address, keep the payment.
 4. Fallback — checkout with the payment intent id:
 
 ```graphql

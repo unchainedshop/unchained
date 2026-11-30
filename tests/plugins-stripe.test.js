@@ -108,6 +108,9 @@ test.describe('Plugins: Stripe Payments', async () => {
         [10, 'stripe-payment-provider'],
         [11, 'stripe-manual-payment-provider'],
         [12, 'stripe-payment-provider'],
+        [13, 'stripe-payment-provider'],
+        [14, 'stripe-payment-provider'],
+        [15, 'stripe-payment-provider'],
       ]) {
         const orderId = `stripe-order${index}`;
         const deliveryId = pickUp ? `stripe-pickup-delivery${index}` : SimpleOrder.deliveryId;
@@ -581,7 +584,10 @@ test.describe('Plugins: Stripe Payments', async () => {
         assert.strictEqual(order.status, 'PENDING');
         const orderPayment = await db.collection('order_payments').findOne({ _id: 'stripe-payment3' });
         assert.notStrictEqual(orderPayment.status, 'PAID');
-        await stripe.paymentIntents.cancel(paymentIntent.id);
+
+        const { body } = await deliver('payment_intent.amount_capturable_updated', paymentIntent);
+        assert.strictEqual(body.name, 'PAYMENT_NOT_ACCEPTED');
+        assert.strictEqual((await stripe.paymentIntents.retrieve(paymentIntent.id)).status, 'canceled');
       });
 
       test('captureMethod manual captures the authorization when the order is confirmed', async () => {
@@ -600,7 +606,9 @@ test.describe('Plugins: Stripe Payments', async () => {
         assert.strictEqual(order.status, 'PENDING');
         await stripe.paymentIntents.cancel(paymentIntent.id);
 
-        assert.ok((await confirmOrder('stripe-order5')).errors?.length);
+        const { errors } = await confirmOrder('stripe-order5');
+        assert.strictEqual(errors?.[0]?.extensions?.code, 'OrderStatusChangeError');
+        assert.match(errors[0].message, /can no longer be captured \(canceled\)/);
         assert.strictEqual(await orderStatus('stripe-order5'), 'PENDING');
         assert.deepStrictEqual(await rejectOrder('stripe-order5'), {
           status: 'REJECTED',
@@ -717,6 +725,64 @@ test.describe('Plugins: Stripe Payments', async () => {
           'payment_intent.amount_capturable_updated',
         );
         assert.strictEqual(paymentIntent.status, 'canceled');
+      });
+
+      const isRefunded = async (paymentIntentId) => {
+        const { amount, latest_charge: charge } = await stripe.paymentIntents.retrieve(paymentIntentId, {
+          expand: ['latest_charge'],
+        });
+        return charge.amount_refunded === amount;
+      };
+
+      test('a payment for a cart whose total changed meanwhile is refunded', async () => {
+        const paymentIntentId = await sign('stripe-payment13');
+        await graphqlFetch({
+          query: /* GraphQL */ `
+            mutation addCartProduct($orderId: ID!, $productId: ID!) {
+              addCartProduct(orderId: $orderId, productId: $productId) {
+                _id
+              }
+            }
+          `,
+          variables: { orderId: 'stripe-order13', productId: SimpleProduct._id },
+        });
+
+        const { body } = await deliver('payment_intent.succeeded', await pay(paymentIntentId));
+        assert.strictEqual(body.name, 'ORDER_TOTAL_CHANGED');
+        assert.ok(await isRefunded(paymentIntentId));
+        assert.strictEqual(await orderStatus('stripe-order13'), null);
+      });
+
+      test('a second payment for an order that is already paid is refunded', async () => {
+        const first = await sign('stripe-payment14');
+        const second = await sign('stripe-payment14');
+        assert.strictEqual(
+          (await deliver('payment_intent.succeeded', await pay(first))).body.message,
+          'order CONFIRMED',
+        );
+
+        const { body } = await deliver('payment_intent.succeeded', await pay(second));
+        assert.strictEqual(body.name, 'ORDER_PAID_WITH_ANOTHER_PAYMENT');
+        assert.ok(await isRefunded(second));
+        assert.ok(!(await isRefunded(first)));
+      });
+
+      test('a payment for a cart that switched its payment provider is refunded', async () => {
+        const paymentIntentId = await sign('stripe-payment15');
+        await graphqlFetch({
+          query: /* GraphQL */ `
+            mutation updateCart($orderId: ID!, $paymentProviderId: ID!) {
+              updateCart(orderId: $orderId, paymentProviderId: $paymentProviderId) {
+                _id
+              }
+            }
+          `,
+          variables: { orderId: 'stripe-order15', paymentProviderId: SimplePaymentProvider._id },
+        });
+
+        const { body } = await deliver('payment_intent.succeeded', await pay(paymentIntentId));
+        assert.strictEqual(body.name, 'ORDER_PAYMENT_CHANGED');
+        assert.ok(await isRefunded(paymentIntentId));
       });
     });
 
