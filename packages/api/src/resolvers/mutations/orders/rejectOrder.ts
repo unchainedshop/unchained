@@ -1,8 +1,14 @@
 import type { Context } from '../../../context.ts';
 import { OrderStatus } from '@unchainedshop/core-orders';
 import { log } from '@unchainedshop/logger';
-import { InvalidIdError, OrderNotFoundError, OrderWrongStatusError } from '../../../errors.ts';
-import { orderStatusChangeError } from '../../orderStatusChangeError.ts';
+import {
+  InvalidIdError,
+  OrderNotFoundError,
+  OrderWrongStatusError,
+  OrderLockedError,
+  OrderPaymentCancellationError,
+  mapServiceError,
+} from '../../../errors.ts';
 
 export default async function rejectOrder(
   root: never,
@@ -30,6 +36,8 @@ export default async function rejectOrder(
   try {
     return await services.orders.rejectOrder(order, transactionContext);
   } catch (error) {
-    throw orderStatusChangeError(error, orderId);
+    throw error.cause === 'LOCKED'
+      ? new OrderLockedError({ orderId })
+      : mapServiceError(error, { OrderPaymentCancellationError });
   }
 }

@@ -188,9 +188,13 @@ export const OrderCheckoutError = createError(
   'OrderCheckoutError',
   'A problem occured while processing the order',
 );
-export const OrderStatusChangeError = createError(
-  'OrderStatusChangeError',
-  'The status of the order could not be changed',
+export const OrderPaymentConfirmationError = createError(
+  'OrderPaymentConfirmationError',
+  'The payment provider could not confirm the payment',
+);
+export const OrderPaymentCancellationError = createError(
+  'OrderPaymentCancellationError',
+  'The payment provider could not cancel the payment',
 );
 export const OrderPaymentConfigurationError = createError(
   'OrderPaymentConfigurationError',

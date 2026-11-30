@@ -607,8 +607,8 @@ test.describe('Plugins: Stripe Payments', async () => {
         await stripe.paymentIntents.cancel(paymentIntent.id);
 
         const { errors } = await confirmOrder('stripe-order5');
-        assert.strictEqual(errors?.[0]?.extensions?.code, 'OrderStatusChangeError');
-        assert.match(errors[0].message, /can no longer be captured \(canceled\)/);
+        assert.strictEqual(errors?.[0]?.extensions?.code, 'OrderPaymentConfirmationError');
+        assert.match(errors[0].extensions.reason, /can no longer be captured \(canceled\)/);
         assert.strictEqual(await orderStatus('stripe-order5'), 'PENDING');
         assert.deepStrictEqual(await rejectOrder('stripe-order5'), {
           status: 'REJECTED',
