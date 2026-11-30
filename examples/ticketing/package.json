@@ -2,7 +2,7 @@
   "name": "@unchainedshop/example-ticketing",
   "description": "Event ticketing example for Unchained Engine",
   "private": true,
-  "version": "5.0.0-alpha.14",
+  "version": "5.0.0-alpha.15",
   "license": "EUPL-1.2",
   "type": "module",
   "homepage": "https://unchained.shop",
@@ -36,15 +36,15 @@
     "test:integration:run": "node --no-warnings --test --test-concurrency=1 tests/*.test.*"
   },
   "dependencies": {
-    "@unchainedshop/api": "^5.0.0-alpha.14",
-    "@unchainedshop/core": "^5.0.0-alpha.14",
-    "@unchainedshop/core-delivery": "^5.0.0-alpha.14",
-    "@unchainedshop/core-payment": "^5.0.0-alpha.14",
-    "@unchainedshop/core-products": "^5.0.0-alpha.14",
-    "@unchainedshop/core-warehousing": "^5.0.0-alpha.14",
-    "@unchainedshop/platform": "^5.0.0-alpha.14",
-    "@unchainedshop/plugins": "^5.0.0-alpha.14",
-    "@unchainedshop/ticketing": "^5.0.0-alpha.14",
+    "@unchainedshop/api": "^5.0.0-alpha.15",
+    "@unchainedshop/core": "^5.0.0-alpha.15",
+    "@unchainedshop/core-delivery": "^5.0.0-alpha.15",
+    "@unchainedshop/core-payment": "^5.0.0-alpha.15",
+    "@unchainedshop/core-products": "^5.0.0-alpha.15",
+    "@unchainedshop/core-warehousing": "^5.0.0-alpha.15",
+    "@unchainedshop/platform": "^5.0.0-alpha.15",
+    "@unchainedshop/plugins": "^5.0.0-alpha.15",
+    "@unchainedshop/ticketing": "^5.0.0-alpha.15",
     "fastify": "^5.10.0"
   },
   "devDependencies": {

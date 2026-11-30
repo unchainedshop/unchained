@@ -1,6 +1,6 @@
 # Unchained Engine v5.0 (Breaking Changes)
 
-## Unreleased
+## v5.0.0-alpha.15 (2026-11-30)
 
 ### Security
 - **Checkout charges only stored payment credentials of the order owner** (`@unchainedshop/core`): a `paymentCredentials` object in the payment context now selects the owner's stored credentials with that token instead of reaching the adapter as sent.

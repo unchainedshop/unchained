@@ -1,7 +1,7 @@
 {
   "name": "@unchainedshop/core-payment",
   "description": "Payment provider management module for the Unchained Engine",
-  "version": "5.0.0-alpha.14",
+  "version": "5.0.0-alpha.15",
   "files": [
     "lib"
   ],
@@ -38,14 +38,14 @@
   },
   "homepage": "https://github.com/unchainedshop/unchained#readme",
   "dependencies": {
-    "@unchainedshop/mongodb": "^5.0.0-alpha.14"
+    "@unchainedshop/mongodb": "^5.0.0-alpha.15"
   },
   "devDependencies": {
     "@types/node": "^26.2.0",
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
-    "@unchainedshop/cache": "^5.0.0-alpha.14",
-    "@unchainedshop/events": "^5.0.0-alpha.14"
+    "@unchainedshop/cache": "^5.0.0-alpha.15",
+    "@unchainedshop/events": "^5.0.0-alpha.15"
   }
 }

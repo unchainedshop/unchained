@@ -1,7 +1,7 @@
 {
   "name": "@unchainedshop/cache",
   "description": "Cache layer for the Unchained Engine with in-memory and Redis adapters",
-  "version": "5.0.0-alpha.14",
+  "version": "5.0.0-alpha.15",
   "files": [
     "lib"
   ],
@@ -47,7 +47,7 @@
   },
   "homepage": "https://github.com/unchainedshop/unchained#readme",
   "dependencies": {
-    "@unchainedshop/logger": "^5.0.0-alpha.14"
+    "@unchainedshop/logger": "^5.0.0-alpha.15"
   },
   "peerDependencies": {
     "@redis/client": ">= 5 < 7"
