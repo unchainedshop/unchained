@@ -156,8 +156,8 @@ if (agentsExists) upsertIndex(agentsMdPath);
 if (legacyAgentsExists) upsertIndex(legacyAgentsMdPath);
 
 if (!claudeExists && !agentsExists && !legacyAgentsExists) {
-  writeFileSync(claudeMdPath, `${indexSnippet}\n`);
-  console.log('Created CLAUDE.md with docs index.');
+  writeFileSync(agentsMdPath, `${indexSnippet}\n`);
+  console.log('Created AGENTS.md with docs index.');
 }
 
 // Remind about .gitignore
