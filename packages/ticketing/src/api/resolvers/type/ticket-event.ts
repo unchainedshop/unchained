@@ -89,6 +89,5 @@ export const TicketEvent = {
     roles.actions.viewTokens,
     (product: Product, _params: never, { modules }: TicketingAPI) =>
       modules.passes.countIssuedTickets(product._id, { skipCancelled: true }),
-    { returnNullOnDenied: true },
   ),
 };

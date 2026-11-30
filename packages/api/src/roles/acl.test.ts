@@ -193,25 +193,12 @@ describe('acl', () => {
       assert.deepStrictEqual(field.mock.calls[0].arguments, [source, params, context, info]);
     });
 
-    it('returns null for a private field without resolving it when access is denied', async () => {
+    it('rejects a denied computed field before calling its resolver', async () => {
       const field = mock.fn(async () => 3);
-      const resolve = checkTypeResolver('testAction', field, { returnNullOnDenied: true });
+      const resolve = checkTypeResolver('testAction', field);
       const context = { userId: 'user1', user: { roles: [] }, roles };
-      assert.strictEqual(await resolve('root', {}, context), null);
+      await assert.rejects(() => resolve('root', {}, context), NoPermissionError);
       assert.strictEqual(field.mock.callCount(), 0);
-    });
-
-    it('preserves errors from a permitted resolver even when the field is nullable', async () => {
-      roles.allRole!.allow('testAction', () => true);
-      const error = new NoPermissionError({ action: 'anotherAction' });
-      const resolve = checkTypeResolver('testAction', () => Promise.reject(error), {
-        returnNullOnDenied: true,
-      });
-      const context = { userId: 'user1', user: { roles: [] }, roles };
-      await assert.rejects(
-        () => resolve('root', {}, context),
-        (actual) => actual === error,
-      );
     });
 
     it('should throw when not permitted', async () => {

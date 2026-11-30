@@ -103,16 +103,9 @@ const checkResolver = (action, userOptions?: any) => {
 const checkTypeResolver = (
   action: string,
   field: string | ((obj: any, params: any, context: any, info?: GraphQLResolveInfo) => unknown),
-  { returnNullOnDenied = false } = {},
 ) =>
   async function _checkTypeResolver(obj, params, context, info?: GraphQLResolveInfo) {
-    try {
-      await checkAction(context, action, [obj, params], info);
-    } catch (error) {
-      if (returnNullOnDenied && error instanceof NoPermissionError) return null;
-      throw error;
-    }
-
+    await checkAction(context, action, [obj, params], info);
     if (typeof field === 'function') return field(obj, params, context, info);
     if (typeof obj[field] === 'function') return obj[field](params, context);
     return obj[field];

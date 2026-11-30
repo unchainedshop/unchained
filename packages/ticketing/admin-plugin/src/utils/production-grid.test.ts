@@ -13,6 +13,7 @@ test('a rescheduled date has a known sales total only when every category provid
   assert.equal(ticketsAffectedByReschedule(row(0, 0), moved), 0);
   assert.equal(ticketsAffectedByReschedule(row(1, 2), moved), 3);
   assert.equal(ticketsAffectedByReschedule(row(3, null), moved), null);
+  assert.equal(ticketsAffectedByReschedule({ ...row(), products: [{ event: {} }] }, moved), null);
   assert.equal(ticketsAffectedByReschedule(row(null), moved), null);
   assert.equal(ticketsAffectedByReschedule(row(null), startsAt), 0);
   assert.equal(ticketsAffectedByReschedule(row(3), '2030-01-01T20:00:00+01:00'), 0);
