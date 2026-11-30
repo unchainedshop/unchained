@@ -4,7 +4,7 @@ import type { Context } from '@unchainedshop/api';
 import { ProductType } from '@unchainedshop/core-products';
 import { TICKET_PRODUCTION_TAG } from '../../../production.ts';
 import { hasTicketEventScope, resolveTicketingAccess } from '../../roles.ts';
-import { findCheckedTicketEvents, type TicketEventQuery } from './ticketEvents.ts';
+import { findCheckedTicketEvents, stableSort, type TicketEventQuery } from './ticketEvents.ts';
 
 export interface TicketProductionQuery {
   queryString?: string;
@@ -54,5 +54,5 @@ export default async function ticketProductions(
     return findCheckedTicketProductions(params, { limit, offset, sort }, context);
   }
   const query = await buildTicketProductionQuery(params, context);
-  return context.modules.products.findProducts({ ...query, sort, limit, offset });
+  return context.modules.products.findProducts({ ...query, sort: stableSort(sort), limit, offset });
 }
