@@ -66,7 +66,7 @@ export default [
       """
       ticketLookup(code: String!, productId: ID, limit: Int = 10): [Token!]!
 
-      "A page of tickets across events the viewer may staff and read. Search by attendee, buyer display name, ticket ID or serial."
+      "A page of the tickets of these events, searched by attendee, buyer display name, ticket ID or serial. Requires gateControl for every event."
       ticketAttendees(
         productIds: [ID!]!
         queryString: String

@@ -161,11 +161,11 @@ describe('ticket serials, ticket counts and Apple pass refresh', () => {
     );
   });
 
-  test('buyer display names only contribute matches when the viewer can read each name', async () => {
+  test('the roster search matches buyer display names and attendee names', async () => {
     const { db, passes } = await configure('ticket-attendee-search');
     await db.collection<any>('users').insertMany([
       { _id: 'a', profile: { displayName: 'Alex Example' } },
-      { _id: 'b', profile: { displayName: 'Alex Example' } },
+      { _id: 'b', profile: { displayName: 'Bea Beispiel' } },
     ]);
     await db
       .collection<any>('token_surrogates')
@@ -174,7 +174,7 @@ describe('ticket serials, ticket counts and Apple pass refresh', () => {
         ticket('two', { userId: 'b' }),
         ticket('three', { userId: 'b', meta: { attendeeName: 'Alex Example' } }),
       ]);
-    const page = await passes.findAttendees(['event'], 'Alex', 10, 0, async (id) => id === 'a');
+    const page = await passes.findAttendees(['event'], 'Alex', 10, 0);
     assert.deepEqual(
       page.tickets.map(({ _id }) => _id),
       ['one', 'three'],

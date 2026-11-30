@@ -235,10 +235,24 @@ export function createTicketingRoles({ canAccessEvent }: TicketingRolesOptions =
     if (rulesRegistered.has(allRole)) return;
     rulesRegistered.add(allRole);
 
-    allRole.allow(actions.gateControl, async (event: unknown, _params: never, context: Context) => {
-      if (!isEventRoot(event)) return Boolean(await resolveTicketingAccess(context));
-      return canWorkWithTicketEvent(event, context);
-    });
+    allRole.allow(
+      actions.gateControl,
+      async (event: unknown, params: { productIds?: string[] } | undefined, context: Context) => {
+        if (isEventRoot(event)) return canWorkWithTicketEvent(event, context);
+        if (!params?.productIds?.length) return Boolean(await resolveTicketingAccess(context));
+        const productIds = [...new Set(params.productIds)];
+        const events = await context.modules.products.findProducts({
+          productIds,
+          includeDrafts: true,
+          sort: [],
+        });
+        if (events.length !== productIds.length) return false;
+        const allowed = await Promise.all(
+          events.map((product) => canWorkWithTicketEvent(product, context)),
+        );
+        return allowed.every(Boolean);
+      },
+    );
     // Gate staff and event managers see an event's tickets. Token.user then only exposes the
     // ticket holder's public profile (viewUserPublicInfos); private fields stay admin-only.
     allRole.allow(

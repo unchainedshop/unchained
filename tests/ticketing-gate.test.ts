@@ -143,7 +143,7 @@ test.describe('Ticketing: gate control', () => {
       { $set: { 'profile.displayName': 'Roster Buyer' } },
     );
     t.after(() => users.updateOne({ _id: buyer._id }, { $set: { profile: buyer.profile } }));
-    const request = (queryString?: string, offset = 0) =>
+    const request = (queryString?: string, offset = 0, ids = [ConcertEventId]) =>
       organizerAGateFetch({
         query: `query Roster($ids: [ID!]!, $concert: ID!, $queryString: String, $offset: Int!) {
         ticketAttendees(productIds: $ids, queryString: $queryString, limit: 2, offset: $offset) {
@@ -151,13 +151,10 @@ test.describe('Ticketing: gate control', () => {
         }
         product(productId: $concert) { ... on TokenizedProduct { event { admissions { tickets active redeemed cancelled } } } }
       }`,
-        variables: {
-          ids: [ConcertEventId, TheaterEventId],
-          concert: ConcertEventId,
-          queryString,
-          offset,
-        },
+        variables: { ids, concert: ConcertEventId, queryString, offset },
       });
+    const foreign = await request(undefined, 0, [ConcertEventId, TheaterEventId]);
+    assert.equal(foreign.errors?.[0]?.extensions?.code, 'NoPermissionError');
     const first = await request();
     assert.ifError(first.errors?.[0]);
     assert.deepEqual(first.data.product.event.admissions, {

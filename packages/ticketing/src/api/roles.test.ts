@@ -234,8 +234,10 @@ function createScopedPlatform() {
         orders: { findOrder: async () => null },
         products: {
           findProduct: async ({ productId }: any) => products.find((p) => p._id === productId) || null,
-          findProducts: async ({ limit, offset = 0 }: any) =>
-            products.slice(offset, limit ? offset + limit : undefined),
+          findProducts: async ({ productIds, limit, offset = 0 }: any) =>
+            products
+              .filter((p) => !productIds || productIds.includes(p._id))
+              .slice(offset, limit ? offset + limit : undefined),
           count: async () => products.length,
           update: async () => undefined,
         },
@@ -266,6 +268,9 @@ test('an organizer scope narrows gate staff to their own events', async () => {
   assert.equal(await can('gateControl'), true, 'Gate Control stays reachable');
   assert.equal(await can('gateControl', [ownEvent, {}]), true);
   assert.equal(await can('gateControl', [foreignEvent, {}]), false);
+  assert.equal(await can('gateControl', [undefined, { productIds: ['own'] }]), true);
+  assert.equal(await can('gateControl', [undefined, { productIds: ['own', 'foreign'] }]), false);
+  assert.equal(await can('gateControl', [undefined, { productIds: ['own', 'missing'] }]), false);
   assert.equal(await can('viewTokens', [ownEvent, {}]), true);
   assert.equal(await can('viewTokens', [foreignEvent, {}]), false);
 

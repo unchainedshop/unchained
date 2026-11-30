@@ -357,19 +357,12 @@ const configurePasses = async ({ db, options }: ModuleInput<TicketingOptions>) =
     return totals ?? { tickets: 0, active: 0, redeemed: 0, cancelled: 0 };
   };
 
-  const findAttendees = async (
-    productIds: string[],
-    text: string,
-    limit: number,
-    offset: number,
-    canReadBuyer: (userId: string) => Promise<boolean>,
-  ) => {
+  const findAttendees = async (productIds: string[], text: string, limit: number, offset: number) => {
     const selector: mongodb.Filter<TokenSurrogate> = { productId: { $in: productIds } };
     if (text.startsWith('#') && text.length > 1) {
       selector.tokenSerialNumber = text.slice(1);
     } else if (text && text !== '#') {
       const match = new RegExp(RegExp.escape(text), 'i');
-      // Only consider buyers of tickets in the viewer's events and apply the same permission as User.name.
       const buyers = await TokenSurrogates.aggregate<{ _id: string }>([
         { $match: selector },
         { $group: { _id: '$userId' } },
@@ -385,13 +378,11 @@ const configurePasses = async ({ db, options }: ModuleInput<TicketingOptions>) =
         { $match: { 'buyer.0': { $exists: true } } },
         { $project: { _id: 1 } },
       ]).toArray();
-      const readable = await Promise.all(buyers.map(({ _id }) => canReadBuyer(_id)));
-      const ids = buyers.filter((_, index) => readable[index]).map(({ _id }) => _id);
       selector.$or = [
         { _id: match },
         { tokenSerialNumber: match },
         { 'meta.attendeeName': match },
-        { userId: { $in: ids } },
+        { userId: { $in: buyers.map(({ _id }) => _id) } },
       ];
     }
     const tickets = await TokenSurrogates.find(selector, {
