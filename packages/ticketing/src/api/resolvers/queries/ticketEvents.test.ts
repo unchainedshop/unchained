@@ -175,10 +175,10 @@ test('onlyInvalidateable stops scanning events and tickets once the requested pa
         findTokens: async (selector: any, options: any) => {
           tokenQueries.push({ selector, options });
           const tickets = Array.from({ length: 45 }, (_, index) => ({
-            _id: `${selector.productId}-${index}`,
+            _id: `${selector.productId}-${String(index).padStart(2, '0')}`,
             productId: selector.productId,
           }));
-          return tickets.slice(options.skip || 0, (options.skip || 0) + options.limit);
+          return tickets.filter(({ _id }) => _id > selector._id.$gt).slice(0, options.limit);
         },
       },
     },
@@ -206,11 +206,43 @@ test('onlyInvalidateable stops scanning events and tickets once the requested pa
   ]);
   assert.equal(productQueries[0].productSelector['meta.cancelled'].$ne, true);
   // Tickets are fetched page by page: a redeemable event needs one page, an ended one all pages.
-  for (const { options } of tokenQueries) assert.ok(options.limit > 0 && options.limit <= 20);
+  for (const { options } of tokenQueries) {
+    assert.ok(options.limit > 0 && options.limit <= 20 && options.skip === undefined);
+  }
   const pagesOf = (productId: string) =>
     tokenQueries.filter(({ selector }) => selector.productId === productId).length;
   assert.equal(pagesOf('event-0'), 1);
   assert.equal(pagesOf('event-1'), 3);
 
   assert.equal(await ticketEventsCount(undefined as never, { onlyInvalidateable: true }, context), 60);
+});
+
+test('lists paged by the database break ties by _id', async () => {
+  const sorts: any[] = [];
+  const context = {
+    userId: 'manager',
+    user: { _id: 'manager' },
+    roles: { userHasPermission: async (_context: any, action: string) => action === 'manageProducts' },
+    modules: {
+      products: {
+        findProducts: async ({ sort }: any) => {
+          sorts.push(sort);
+          return [];
+        },
+      },
+    },
+  } as any;
+  await ticketEvents(undefined as never, { limit: 10 }, context);
+  await ticketEvents(undefined as never, { sort: [{ key: 'meta.slot', value: 'DESC' }] }, context);
+  assert.deepEqual(sorts, [
+    [
+      { key: 'sequence', value: 'ASC' },
+      { key: 'published', value: 'DESC' },
+      { key: '_id', value: 'ASC' },
+    ],
+    [
+      { key: 'meta.slot', value: 'DESC' },
+      { key: '_id', value: 'ASC' },
+    ],
+  ]);
 });

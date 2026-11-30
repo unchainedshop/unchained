@@ -49,11 +49,15 @@ function buildSlotRangeSelector(slotFrom?: Date | string | null, slotTo?: Date |
 async function findPerformanceIds(context: Context, productionId?: string | null) {
   const productions = productionId
     ? [await context.modules.products.findProduct({ productId: productionId })]
-    : await context.modules.products.findProducts({
-        type: ProductType.CONFIGURABLE_PRODUCT,
-        tags: [TICKET_PRODUCTION_TAG],
-        includeDrafts: true,
-      });
+    : await context.modules.products.findProducts(
+        {
+          type: ProductType.CONFIGURABLE_PRODUCT,
+          tags: [TICKET_PRODUCTION_TAG],
+          includeDrafts: true,
+          sort: [],
+        },
+        { projection: { type: 1, tags: 1, 'proxy.assignments.productId': 1 } },
+      );
   return productions
     .filter(isTicketProduction)
     .flatMap((production) => (production!.proxy?.assignments ?? []).map(({ productId }) => productId));
@@ -96,24 +100,30 @@ export async function buildTicketEventQuery(
 const REDEEMABLE_CHECK_BATCH = 20;
 
 async function hasRedeemableTicket(product: Product, context: Context): Promise<boolean> {
-  for (let skip = 0; ; skip += REDEEMABLE_CHECK_BATCH) {
+  for (let after = ''; ;) {
     // Redeemed or cancelled tickets never become redeemable again; skip their adapter round trips.
     const tokens = await context.modules.warehousing.findTokens(
-      { productId: product._id, invalidatedDate: null, 'meta.cancelled': null },
-      { limit: REDEEMABLE_CHECK_BATCH, skip, sort: { _id: 1 } },
+      { productId: product._id, invalidatedDate: null, 'meta.cancelled': null, _id: { $gt: after } },
+      { limit: REDEEMABLE_CHECK_BATCH, sort: { _id: 1 } },
     );
     const redeemable = await Promise.all(
       tokens.map((token) => context.services.warehousing.isTokenInvalidateable({ token, product })),
     );
     if (redeemable.some(Boolean)) return true;
     if (tokens.length < REDEEMABLE_CHECK_BATCH) return false;
+    after = tokens.at(-1)!._id;
   }
 }
 
-// Mirrors the default order of findProducts; _id makes it total so batches never overlap.
-const DEFAULT_SORT: SortOption[] = [
-  { key: 'sequence', value: SortDirection.ASC },
-  { key: 'published', value: SortDirection.DESC },
+// The default order of findProducts, made total by _id so pages and batches never overlap.
+export const stableSort = (sort?: SortOption[]): SortOption[] => [
+  ...(sort?.length
+    ? sort
+    : [
+        { key: 'sequence', value: SortDirection.ASC },
+        { key: 'published', value: SortDirection.DESC },
+      ]),
+  { key: '_id', value: SortDirection.ASC },
 ];
 const EVENT_BATCH = 50;
 const EVENT_CHECK_CHUNK = 10;
@@ -136,12 +146,11 @@ export async function findCheckedTicketEvents(
     (!onlyInvalidateable || (await hasRedeemableTicket(product, context)));
 
   const wanted = limit > 0 ? offset + limit : Infinity;
-  const stableSort = [...(sort?.length ? sort : DEFAULT_SORT), { key: '_id', value: SortDirection.ASC }];
   const matches: Product[] = [];
   for (let skip = 0; matches.length < wanted; skip += EVENT_BATCH) {
     const batch = await context.modules.products.findProducts({
       ...query,
-      sort: stableSort,
+      sort: stableSort(sort),
       limit: EVENT_BATCH,
       offset: skip,
     });
@@ -179,5 +188,5 @@ export default async function ticketEvents(
     return findCheckedTicketEvents({ ...params, onlyInvalidateable }, { limit, offset, sort }, context);
   }
   const query = await buildTicketEventQuery(params, context);
-  return context.modules.products.findProducts({ ...query, sort, limit, offset });
+  return context.modules.products.findProducts({ ...query, sort: stableSort(sort), limit, offset });
 }
