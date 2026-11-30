@@ -1,5 +1,10 @@
 import type { Context } from '../../../context.ts';
-import { OrderCheckoutError, OrderLockedError, OrderNotFoundError } from '../../../errors.ts';
+import {
+  OrderCheckoutError,
+  OrderLockedError,
+  OrderNotFoundError,
+  publicMessage,
+} from '../../../errors.ts';
 import { createLogger, log } from '@unchainedshop/logger';
 
 const logger = createLogger('unchained:api');
@@ -42,7 +47,7 @@ export default async function checkoutCart(
       // `extensions.code`. Prefer that so the business code is not flattened to
       // "GraphQLError"; fall back to `.name` (createServiceError) / `.code`.
       detailCode: error.extensions?.code || error.name || error.code,
-      detailMessage: error.message,
+      detailMessage: publicMessage(error),
     });
   }
 }

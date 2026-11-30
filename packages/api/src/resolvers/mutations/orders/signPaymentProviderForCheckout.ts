@@ -1,4 +1,4 @@
-import { log } from '@unchainedshop/logger';
+import { createLogger, log } from '@unchainedshop/logger';
 import type { Context } from '../../../context.ts';
 import { PaymentProviderType } from '@unchainedshop/core-payment';
 import { OrderPaymentStatus } from '@unchainedshop/core-orders';
@@ -11,8 +11,11 @@ import {
   ProductSoldOutError,
   UserNoCartError,
   mapServiceError,
+  publicMessage,
 } from '../../../errors.ts';
 import { PaymentDirector } from '@unchainedshop/core';
+
+const logger = createLogger('unchained:api');
 
 export default async function signPaymentProviderForCheckout(
   root: never,
@@ -89,6 +92,7 @@ export default async function signPaymentProviderForCheckout(
 
     return sign;
   } catch (error) {
-    throw new OrderPaymentConfigurationError(error);
+    logger.error(error, { userId, orderPaymentId });
+    throw new OrderPaymentConfigurationError({ orderPaymentId, message: publicMessage(error) });
   }
 }

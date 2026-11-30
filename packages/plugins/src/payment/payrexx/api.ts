@@ -161,7 +161,10 @@ export async function payrexxWebhookHandler(
         name: error.name,
       }),
       {
-        status: ['PAYREXX_WEBHOOK_INVALID', 'ORDER_PAYMENT_CHANGED'].includes(error?.cause) ? 400 : 500,
+        status:
+          error?.cause === 'PAYREXX_WEBHOOK_INVALID' || error?.name === 'OrderPaymentChangedError'
+            ? 400
+            : 500,
         headers: { 'Content-Type': 'application/json' },
       },
     );

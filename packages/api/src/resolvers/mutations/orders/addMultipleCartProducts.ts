@@ -36,7 +36,11 @@ export default async function addMultipleCartProducts(
   try {
     await services.orders.addMultipleCartProducts({ order, items }, context);
   } catch (error) {
-    throw mapServiceError(error, { ProductSoldOutError });
+    throw mapServiceError(error, {
+      ProductSoldOutError,
+      ProductNotFoundError,
+      InvalidQuantityError: OrderQuantityTooLowError,
+    });
   }
 
   return await services.orders.updateCalculation(order._id);

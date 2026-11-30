@@ -28,6 +28,13 @@ export const mapOrderTransitionError = (error: Error, orderId: string) => {
   return error;
 };
 
+const programmingErrors = [TypeError, ReferenceError, RangeError, SyntaxError];
+
+export const publicMessage = (error: Error) =>
+  programmingErrors.some((type) => error instanceof type) || error?.name?.startsWith('Mongo')
+    ? undefined
+    : error?.message;
+
 export const PermissionSystemError = createError('PermissionSystemError', 'Permission System Error');
 export const NoPermissionError = createError('NoPermissionError', 'Not authorized');
 export const ProductNotFoundError = createError('ProductNotFoundError', 'Product not found');
@@ -389,6 +396,10 @@ export const ProductVariationVectorInvalid = createError(
 );
 
 export const FileNotFoundError = createError('FileNotFoundError', 'File not found');
+export const SignedURLPreparationError = createError(
+  'SignedURLPreparationError',
+  'The file adapter could not prepare the upload',
+);
 
 export const FileUploadExpiredError = createError('FileUploadExpired', 'File upload has expired');
 

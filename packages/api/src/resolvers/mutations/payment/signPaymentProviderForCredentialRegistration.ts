@@ -1,7 +1,14 @@
-import { log } from '@unchainedshop/logger';
+import { createLogger, log } from '@unchainedshop/logger';
 import type { Context } from '../../../context.ts';
-import { PaymentProviderNotFoundError, InvalidIdError } from '../../../errors.ts';
+import {
+  PaymentProviderNotFoundError,
+  InvalidIdError,
+  OrderPaymentConfigurationError,
+  publicMessage,
+} from '../../../errors.ts';
 import { PaymentDirector } from '@unchainedshop/core';
+
+const logger = createLogger('unchained:api');
 
 export default async function signPaymentProviderForCredentialRegistration(
   root: never,
@@ -20,13 +27,18 @@ export default async function signPaymentProviderForCredentialRegistration(
   });
   if (!provider) throw new PaymentProviderNotFoundError({ paymentProviderId });
 
-  const actions = await PaymentDirector.actions(
-    provider,
-    {
-      userId,
-      transactionContext,
-    },
-    context,
-  );
-  return actions.sign();
+  try {
+    const actions = await PaymentDirector.actions(
+      provider,
+      {
+        userId,
+        transactionContext,
+      },
+      context,
+    );
+    return await actions.sign();
+  } catch (error) {
+    logger.error(error, { userId, paymentProviderId });
+    throw new OrderPaymentConfigurationError({ paymentProviderId, message: publicMessage(error) });
+  }
 }

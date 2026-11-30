@@ -140,7 +140,7 @@ export async function datatransWebhookHandler(
         message: e.message,
       }),
       {
-        status: e.cause === 'ORDER_PAYMENT_CHANGED' ? 400 : 500,
+        status: e.name === 'OrderPaymentChangedError' ? 400 : 500,
         headers: { 'Content-Type': 'application/json' },
       },
     );

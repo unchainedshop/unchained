@@ -1,5 +1,6 @@
 import { OrderStatus } from '@unchainedshop/core-orders';
 import type { Modules } from '../modules.ts';
+import { createServiceError } from '../errors.ts';
 import { nextUserCartService } from './nextUserCart.ts';
 import { validateOrderService } from './validateOrder.ts';
 import { processOrderService } from './processOrder.ts';
@@ -45,7 +46,7 @@ export async function checkoutOrderService(
       transactionContext.expectedPaymentId !== undefined &&
       order.paymentId !== transactionContext.expectedPaymentId
     ) {
-      throw new Error('The selected order payment has changed', { cause: 'ORDER_PAYMENT_CHANGED' });
+      throw createServiceError('OrderPaymentChangedError', 'The selected order payment has changed');
     }
     if (order.status !== null) return order;
 

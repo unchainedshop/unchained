@@ -1,5 +1,6 @@
 import { log } from '@unchainedshop/logger';
 import type { Context } from '../../../context.ts';
+import { SignedURLPreparationError, mapServiceError } from '../../../errors.ts';
 
 export default async function prepareAssortmentMediaUpload(
   root: never,
@@ -9,11 +10,13 @@ export default async function prepareAssortmentMediaUpload(
   const { services, userId } = context;
   log('mutation prepareAssortmentMediaUpload', { mediaName, userId });
 
-  const preparedFile = await services.files.createSignedURL({
-    directoryName: 'assortment-media',
-    fileName: mediaName,
-    meta: { assortmentId },
-  });
-
-  return preparedFile;
+  try {
+    return await services.files.createSignedURL({
+      directoryName: 'assortment-media',
+      fileName: mediaName,
+      meta: { assortmentId },
+    });
+  } catch (error) {
+    throw mapServiceError(error, { SignedURLPreparationError });
+  }
 }

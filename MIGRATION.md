@@ -6,7 +6,7 @@
 
 ## Payment errors
 
-Payment adapters whose `confirm` can no longer capture a payment throw with `cause: PaymentError.NOT_CAPTURABLE` so clients get `OrderPaymentNotCapturableError`.
+`checkoutOrder` throws a service error named `OrderPaymentChangedError` instead of an `Error` with `cause: 'ORDER_PAYMENT_CHANGED'`; check `error.name` in custom payment webhooks. Payment adapters whose `confirm` can no longer capture a payment throw with `cause: PaymentError.NOT_CAPTURABLE` so clients get `OrderPaymentNotCapturableError`.
 
 ## Organizer scope in the role grants
 
