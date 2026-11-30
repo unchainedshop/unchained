@@ -67,6 +67,7 @@ const useScanTicket = () => {
     accessKey?: string | null;
   }) => {
     const { data } = await scanTicketMutation({
+      refetchQueries: ['GateEventDetail', 'TicketEventDetail'],
       variables: {
         tokenId,
         productId: productId || null,

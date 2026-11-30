@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
-import { useLocalStorage } from '@unchainedshop/admin-ui/hooks';
+import { useAuth, useLocalStorage } from '@unchainedshop/admin-ui/hooks';
 import { Button, Table, Toggle } from '@unchainedshop/admin-ui/ui';
 import { EmptyNotice } from './Notice.tsx';
 import useGateCheck from '../hooks/useGateCheck.ts';
@@ -23,7 +23,9 @@ const GateStation = ({ events }: { events: any[] }) => {
   const [feedback, setFeedback] = useLocalStorage('unchained-ticketing-gate-feedback', true);
   const [autoRedeem, setAutoRedeem] = useLocalStorage('unchained-ticketing-gate-auto-redeem', false);
   const eventIds = events.map(({ _id }) => _id);
-  const gate = useGateCheck({ eventIds, autoRedeem, feedback });
+  const eventsWithAttendees = events.filter((event) => event.event?.admissions != null);
+  const canRedeem = useAuth().hasRole('scanTicket');
+  const gate = useGateCheck({ eventIds, autoRedeem: canRedeem && autoRedeem, feedback });
   const guest = formatMessage({ id: 'gate_guest', defaultMessage: 'Guest' });
 
   const onSubmit = async (e) => {
@@ -74,14 +76,16 @@ const GateStation = ({ events }: { events: any[] }) => {
           />
         </form>
         <div className="flex flex-col gap-3">
-          <Toggle
-            active={Boolean(autoRedeem)}
-            onToggle={() => setAutoRedeem(!autoRedeem)}
-            toggleText={formatMessage({
-              id: 'gate_auto_redeem',
-              defaultMessage: 'Redeem valid ticket QR codes right after scanning',
-            })}
-          />
+          {canRedeem && (
+            <Toggle
+              active={Boolean(autoRedeem)}
+              onToggle={() => setAutoRedeem(!autoRedeem)}
+              toggleText={formatMessage({
+                id: 'gate_auto_redeem',
+                defaultMessage: 'Redeem valid ticket QR codes right after scanning',
+              })}
+            />
+          )}
           <Toggle
             active={Boolean(feedback)}
             onToggle={() => setFeedback(!feedback)}
@@ -156,7 +160,7 @@ const GateStation = ({ events }: { events: any[] }) => {
             outcome={outcome}
             eventIds={eventIds}
             busy={gate.busy}
-            onRedeem={onRedeem}
+            onRedeem={canRedeem ? onRedeem : undefined}
             onDismiss={() => {
               gate.clear();
               inputRef.current?.focus();
@@ -173,9 +177,15 @@ const GateStation = ({ events }: { events: any[] }) => {
         )}
       </div>
 
-      <div className="lg:col-span-2">
-        <GateAttendeeList events={events} busy={gate.busy} onRedeem={onRedeem} />
-      </div>
+      {eventsWithAttendees.length > 0 && (
+        <div className="lg:col-span-2">
+          <GateAttendeeList
+            events={eventsWithAttendees}
+            busy={gate.busy}
+            onRedeem={canRedeem ? onRedeem : undefined}
+          />
+        </div>
+      )}
     </div>
   );
 };

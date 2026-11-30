@@ -7,7 +7,7 @@ import {
 } from '../../../event-details.ts';
 import { findTicketCategoryTitle } from '../../../ticket-details.ts';
 import { isTicketProduction } from '../../../production.ts';
-import type { TicketingAPI } from '../../../index.ts';
+import type { TicketingAPI, TicketingContext } from '../../../index.ts';
 import {
   getDefaultTicketSaleRules,
   readTicketSaleRules,
@@ -92,4 +92,12 @@ export const TicketEvent = {
     (product: Product, _params: never, { modules }: TicketingAPI) =>
       modules.passes.countIssuedTickets(product._id, { skipCancelled: true }),
   ),
+  async attendees(product: Product, _params: never, context: Context) {
+    if (!(await context.roles!.userHasPermission(context, 'viewTokens', [product, {}]))) return null;
+    return context.modules.warehousing.findTokens({ productId: product._id });
+  },
+  async admissions(product: Product, _params: never, context: TicketingContext) {
+    if (!(await context.roles!.userHasPermission(context, 'viewTokens', [product, {}]))) return null;
+    return context.modules.passes.ticketAdmissions(product._id);
+  },
 };

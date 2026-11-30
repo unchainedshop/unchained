@@ -1,12 +1,9 @@
 import { gql } from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
-import { useAuth } from '@unchainedshop/admin-ui/hooks';
 import { parseUniqueId } from '../utils/misc.ts';
 
-// Attendee names come from the ticket (issued with the ticketMeta hook), the buyer only shows
-// the public User.name: no private user data and no per-ticket redeemability check.
 export const TicketEventDetailQuery = gql`
-  query TicketEventDetail($productId: ID!, $withContacts: Boolean = false) {
+  query TicketEventDetail($productId: ID!) {
     product(productId: $productId) {
       _id
       status
@@ -30,7 +27,6 @@ export const TicketEventDetailQuery = gql`
         contractConfiguration {
           supply
         }
-        tokensCount
         event {
           isCanceled
           startsAt
@@ -55,6 +51,12 @@ export const TicketEventDetailQuery = gql`
               minutesBeforeStart
             }
             maxPerOrder
+          }
+          admissions {
+            tickets
+            active
+            redeemed
+            cancelled
           }
         }
         proxies {
@@ -82,30 +84,6 @@ export const TicketEventDetailQuery = gql`
             }
           }
         }
-        tokens {
-          _id
-          tokenSerialNumber
-          quantity
-          ticketStatus
-          invalidatedDate
-          cancelledDate
-          attendeeName
-          user {
-            _id
-            name
-            primaryEmail @include(if: $withContacts) {
-              address
-            }
-            lastContact @include(if: $withContacts) {
-              emailAddress
-              telNumber
-            }
-            avatar {
-              _id
-              url
-            }
-          }
-        }
       }
     }
   }
@@ -114,11 +92,9 @@ export const TicketEventDetailQuery = gql`
 const useEventProduct = ({ slug }: { slug: string }) => {
   const productId = parseUniqueId(slug);
 
-  // Buyer e-mail and phone only for viewers who may see them
-  const withContacts = useAuth().hasRole('viewUserContactInfos');
   const { data, loading, error } = useQuery<any>(TicketEventDetailQuery, {
     skip: !productId,
-    variables: { productId, withContacts },
+    variables: { productId },
   });
 
   return {

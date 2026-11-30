@@ -136,6 +136,70 @@ test.describe('Ticketing: gate control', () => {
     }));
   });
 
+  test('the roster searches and pages within permitted events, with independent admission totals', async (t) => {
+    const users = db.collection('users');
+    const buyer = await users.findOneAndUpdate(
+      { _id: 'user' },
+      { $set: { 'profile.displayName': 'Roster Buyer' } },
+    );
+    t.after(() => users.updateOne({ _id: buyer._id }, { $set: { profile: buyer.profile } }));
+    const request = (queryString?: string, offset = 0) =>
+      organizerAGateFetch({
+        query: `query Roster($ids: [ID!]!, $concert: ID!, $queryString: String, $offset: Int!) {
+        ticketAttendees(productIds: $ids, queryString: $queryString, limit: 2, offset: $offset) {
+          tickets { _id attendeeName product { _id } } hasMore
+        }
+        product(productId: $concert) { ... on TokenizedProduct { event { attendees { _id } admissions { tickets active redeemed cancelled } } } }
+      }`,
+        variables: {
+          ids: [ConcertEventId, TheaterEventId],
+          concert: ConcertEventId,
+          queryString,
+          offset,
+        },
+      });
+    const first = await request();
+    assert.ifError(first.errors?.[0]);
+    assert.deepEqual(first.data.product.event.admissions, {
+      tickets: 3,
+      active: 3,
+      redeemed: 0,
+      cancelled: 0,
+    });
+    assert.deepEqual(
+      first.data.product.event.attendees.map(({ _id }) => _id).sort(),
+      concertTickets.map(({ _id }) => _id).sort(),
+    );
+    const denied = await userFetch({
+      query: `query Roster($id: ID!) { product(productId: $id) { ... on TokenizedProduct { event { attendees { _id } admissions { tickets } } } } }`,
+      variables: { id: ConcertEventId },
+    });
+    assert.ifError(denied.errors?.[0]);
+    assert.deepEqual(denied.data.product.event, { attendees: null, admissions: null });
+    assert.equal(first.data.ticketAttendees.tickets.length, 2);
+    assert.equal(first.data.ticketAttendees.hasMore, true);
+    const second = (await request(undefined, 2)).data.ticketAttendees;
+    assert.equal(second.hasMore, false);
+    assert.deepEqual(
+      [...first.data.ticketAttendees.tickets, ...second.tickets].map(({ _id }) => _id),
+      concertTickets.map(({ _id }) => _id).sort(),
+    );
+    assert.deepEqual((await request('Hedy')).data.ticketAttendees.tickets, []);
+    const buyerMatch = (await request('roster buyer')).data.ticketAttendees;
+    assert.equal(buyerMatch.tickets.length, 2);
+    assert.equal(buyerMatch.hasMore, true);
+    assert.deepEqual(
+      (await request('lOvElAcE')).data.ticketAttendees.tickets.map(({ _id }) => _id),
+      [concertTicketOf('Ada Lovelace')._id],
+    );
+    const serial = concertTicketOf('Grace Hopper').tokenSerialNumber;
+    assert.ok(
+      (await request(`#${serial}`)).data.ticketAttendees.tickets.some(
+        ({ _id }) => _id === concertTicketOf('Grace Hopper')._id,
+      ),
+    );
+  });
+
   test('gate staff see the events by start range, with the event facts', async () => {
     const now = Date.now();
     // The concert start is a BSON Date, the theater start an ISO string

@@ -333,6 +333,75 @@ const configurePasses = async ({ db, options }: ModuleInput<TicketingOptions>) =
     ]);
   };
 
+  const ticketAdmissions = async (productId: string) => {
+    const units = { $ifNull: ['$quantity', 1] };
+    const [totals] = await TokenSurrogates.aggregate<{
+      tickets: number;
+      active: number;
+      redeemed: number;
+      cancelled: number;
+    }>([
+      { $match: { productId } },
+      {
+        $group: {
+          _id: null,
+          tickets: { $sum: 1 },
+          active: { $sum: { $cond: ['$meta.cancelled', 0, units] } },
+          redeemed: {
+            $sum: { $cond: [{ $and: ['$invalidatedDate', { $not: ['$meta.cancelled'] }] }, units, 0] },
+          },
+          cancelled: { $sum: { $cond: ['$meta.cancelled', units, 0] } },
+        },
+      },
+    ]).toArray();
+    return totals ?? { tickets: 0, active: 0, redeemed: 0, cancelled: 0 };
+  };
+
+  const findAttendees = async (
+    productIds: string[],
+    text: string,
+    limit: number,
+    offset: number,
+    canReadBuyer: (userId: string) => Promise<boolean>,
+  ) => {
+    const selector: mongodb.Filter<TokenSurrogate> = { productId: { $in: productIds } };
+    if (text.startsWith('#') && text.length > 1) {
+      selector.tokenSerialNumber = text.slice(1);
+    } else if (text && text !== '#') {
+      const match = new RegExp(RegExp.escape(text), 'i');
+      // Only consider buyers of tickets in the viewer's events and apply the same permission as User.name.
+      const buyers = await TokenSurrogates.aggregate<{ _id: string }>([
+        { $match: selector },
+        { $group: { _id: '$userId' } },
+        {
+          $lookup: {
+            from: 'users',
+            localField: '_id',
+            foreignField: '_id',
+            pipeline: [{ $match: { 'profile.displayName': match } }, { $project: { _id: 1 } }],
+            as: 'buyer',
+          },
+        },
+        { $match: { 'buyer.0': { $exists: true } } },
+        { $project: { _id: 1 } },
+      ]).toArray();
+      const readable = await Promise.all(buyers.map(({ _id }) => canReadBuyer(_id)));
+      const ids = buyers.filter((_, index) => readable[index]).map(({ _id }) => _id);
+      selector.$or = [
+        { _id: match },
+        { tokenSerialNumber: match },
+        { 'meta.attendeeName': match },
+        { userId: { $in: ids } },
+      ];
+    }
+    const tickets = await TokenSurrogates.find(selector, {
+      sort: { _id: 1 },
+      skip: offset,
+      limit: limit + 1,
+    }).toArray();
+    return { tickets: tickets.slice(0, limit), hasMore: tickets.length > limit };
+  };
+
   const findHighestTicketSerial = async (productId: string): Promise<number | null> => {
     const [result] = await TokenSurrogates.aggregate([
       { $match: { productId } },
@@ -449,6 +518,8 @@ const configurePasses = async ({ db, options }: ModuleInput<TicketingOptions>) =
     cancelTicket,
     isTicketCancelled,
     countIssuedTickets,
+    ticketAdmissions,
+    findAttendees,
     reserveTicketSerials,
     generateDiscountCode: discountCodeHandlers.generate,
     verifyDiscountCode: discountCodeHandlers.verify,

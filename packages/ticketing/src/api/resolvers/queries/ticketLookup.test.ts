@@ -59,8 +59,8 @@ function createContext(canManageProducts = false) {
     userId: 'scanner',
     user: { _id: 'scanner' },
     roles: {
-      userHasPermission: async (_context: any, action: string) =>
-        action === 'scanTicket' || (canManageProducts && action === 'manageProducts'),
+      userHasPermission: async (_context: any, action: string, [event]: any[]) =>
+        action === 'gateControl' && (canManageProducts || event?.status === 'ACTIVE'),
     },
     loaders: {
       productLoader: { load: async ({ productId }: any) => events.find((e) => e._id === productId) },
@@ -130,9 +130,12 @@ test('gate staff only find tickets of active events, product managers those of d
   assert.deepEqual(await lookup({ code: 'R-1001' }, true), ['a1b2c3', 'd4e5f6', 'g7h8i9', 'j1k2l3']);
 });
 
-test('lookups are bounded', async () => {
+test('lookup limits apply to returned tickets after checking their current event', async () => {
   const { context, tokenQueries } = createContext();
   await ticketLookup(undefined as never, { code: 'R-1001', productId: 'event', limit: 5000 }, context);
   assert.ok(tokenQueries.length);
-  for (const { options } of tokenQueries) assert.ok(options.limit > 0 && options.limit <= 100);
+  for (const { options } of tokenQueries) {
+    if (options.projection) assert.deepEqual(options.projection, { productId: 1 });
+    else assert.ok(options.limit > 0 && options.limit <= 100);
+  }
 });

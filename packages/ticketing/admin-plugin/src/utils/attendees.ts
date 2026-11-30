@@ -37,18 +37,6 @@ export const buyerContact = (user: TicketUser | null | undefined) => ({
   phone: user?.lastContact?.telNumber || null,
 });
 
-/** Case-insensitive search over serial (with or without #), ticket id, attendee and buyer name. */
-export const matchesTicketFilter = (ticket: AttendeeTicket, text: string) => {
-  const needle = text.trim().replace(/^#/, '').toLowerCase();
-  if (!needle) return true;
-  return [
-    ticket.tokenSerialNumber,
-    ticket._id,
-    ticket.attendeeName,
-    ticket.user?.name !== ticket.user?._id ? ticket.user?.name : null,
-  ].some((value) => value?.toLowerCase().includes(needle));
-};
-
 export { csvCell };
 
 export interface AttendeeCsvLabels {

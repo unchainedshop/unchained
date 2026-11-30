@@ -1,12 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  buyerContact,
-  buyerLabel,
-  matchesTicketFilter,
-  csvCell,
-  buildAttendeeCsv,
-} from './attendees.ts';
+import { buyerContact, buyerLabel, csvCell, buildAttendeeCsv } from './attendees.ts';
 
 test('buyerLabel shows Guest instead of the user id User.name falls back to', () => {
   assert.equal(buyerLabel({ _id: 'u1', name: 'Jane Doe' }, 'Guest'), 'Jane Doe');
@@ -14,32 +8,6 @@ test('buyerLabel shows Guest instead of the user id User.name falls back to', ()
   assert.equal(buyerLabel({ _id: 'u1', name: '' }, 'Guest'), 'Guest');
   assert.equal(buyerLabel({ _id: 'u1' }, 'Guest'), 'Guest');
   assert.equal(buyerLabel(null, 'Guest'), '');
-});
-
-test('matchesTicketFilter finds a ticket by serial, id, attendee or buyer', () => {
-  const token = {
-    _id: '65f1c0ffee0000000000abcd',
-    tokenSerialNumber: '42',
-    attendeeName: 'Anna Muster',
-    user: { _id: 'u1', name: 'Jane Doe' },
-  };
-  for (const text of [
-    '',
-    '  ',
-    '42',
-    '#42',
-    'abcd',
-    '65F1C0FFEE0000000000ABCD',
-    'anna',
-    'MUSTER',
-    'jane',
-  ]) {
-    assert.equal(matchesTicketFilter(token, text), true, text);
-  }
-  for (const text of ['43', 'Bob', 'u2']) {
-    assert.equal(matchesTicketFilter(token, text), false, text);
-  }
-  assert.equal(matchesTicketFilter({ _id: 'x', user: null, attendeeName: null }, 'anna'), false);
 });
 
 test('csvCell quotes separators and defuses spreadsheet formulas', () => {

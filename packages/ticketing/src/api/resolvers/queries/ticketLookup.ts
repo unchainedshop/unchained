@@ -1,7 +1,7 @@
 import type { Context } from '@unchainedshop/api';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { log } from '@unchainedshop/logger';
-import { canWorkWithTicketEvent } from '../../roles.ts';
+import { canReadGateEvent, visibleGateEventIds } from './ticketAttendees.ts';
 import { parseTicketScanPayload } from '../../../scan-payload.ts';
 
 const MAX_LOOKUP_RESULTS = 100;
@@ -25,16 +25,17 @@ export default async function ticketLookup(
   if (!text) return [];
   const max = Math.min(Math.max(limit ?? 10, 1), MAX_LOOKUP_RESULTS);
 
-  const isVisible = async (token: TokenSurrogate) =>
-    canWorkWithTicketEvent(await loaders.productLoader.load({ productId: token.productId }), context);
-
   // A token id identifies exactly one ticket, whatever else the code might match.
   const payload = parseTicketScanPayload(text);
   const ticket = payload && (await modules.warehousing.findToken({ tokenId: payload.tokenId }));
-  if (ticket) return (await isVisible(ticket)) ? [ticket] : [];
+  if (ticket) {
+    const event = await loaders.productLoader.load({ productId: ticket.productId });
+    return (await canReadGateEvent(event, context)) ? [ticket] : [];
+  }
 
   const candidates: TokenSurrogate[] = [];
-  if (productId) {
+  const searchGate = productId && (await visibleGateEventIds([productId], context)).length;
+  if (searchGate) {
     candidates.push(
       ...(await modules.warehousing.findTokens(
         { productId, tokenSerialNumber: text.replace(/^#/, '') },
@@ -46,15 +47,27 @@ export default async function ticketLookup(
   if (order) {
     const positions = await modules.orders.positions.findOrderPositions({ orderId: order._id });
     if (positions.length) {
-      candidates.push(
-        ...(await modules.warehousing.findTokens(
-          { orderPositionId: { $in: positions.map(({ _id }) => _id) } },
-          { limit: max },
-        )),
+      const orderPositionId = { $in: positions.map(({ _id }) => _id) };
+      // An exchanged ticket keeps its purchase position but belongs to its current performance.
+      const current = await modules.warehousing.findTokens(
+        { orderPositionId },
+        { projection: { productId: 1 } },
       );
+      const productIds = await visibleGateEventIds(
+        current.map((token) => token.productId),
+        context,
+      );
+      if (productIds.length) {
+        candidates.push(
+          ...(await modules.warehousing.findTokens(
+            { orderPositionId, productId: { $in: productIds } },
+            { limit: max, sort: { _id: 1 } },
+          )),
+        );
+      }
     }
   }
-  if (productId) {
+  if (searchGate) {
     // The attendee name is what the ticket issuer's ticketMeta hook stored, never user data.
     candidates.push(
       ...(await modules.warehousing.findTokens(
@@ -65,6 +78,5 @@ export default async function ticketLookup(
   }
 
   const unique = [...new Map(candidates.map((token) => [token._id, token])).values()];
-  const visible = await Promise.all(unique.map(isVisible));
-  return unique.filter((_, index) => visible[index]).slice(0, max);
+  return unique.slice(0, max);
 }

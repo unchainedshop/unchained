@@ -33,7 +33,7 @@ const findField = (operation: OperationDefinitionNode, name: string) => {
 
 const argumentNames = (field: FieldNode) => field.arguments?.map(({ name }) => name.value) ?? [];
 
-const selects = (field: FieldNode, name: string) => {
+const selects = (field: FieldNode | OperationDefinitionNode, name: string) => {
   let found = false;
   visit(field, {
     Field(node) {
@@ -80,7 +80,7 @@ test("the gate event picker loads today's events without their tickets", () => {
     assert.ok(argumentNames(events).includes(arg), arg);
   }
   assert.equal(selects(events, 'tokens'), false);
-  for (const field of ['event', 'startsAt', 'location', 'category', 'tokensCount']) {
+  for (const field of ['event', 'startsAt', 'location', 'category', 'admissions', 'active']) {
     assert.ok(selects(events, field), field);
   }
 });
@@ -100,7 +100,9 @@ test('the event list pages and sorts by event start instead of loading everythin
 });
 
 test('the event detail shows attendee, buyer and ticket status and edits the event', () => {
-  const tokens = findField(operations.get('TicketEventDetail')!, 'tokens');
+  const page = findField(operations.get('TicketAttendees')!, 'ticketAttendees');
+  assert.deepEqual(argumentNames(page).sort(), ['limit', 'offset', 'productIds', 'queryString']);
+  const tokens = findField(operations.get('TicketAttendees')!, 'tickets');
   for (const field of ['attendeeName', 'ticketStatus', 'cancelledDate', 'invalidatedDate', 'user']) {
     assert.ok(selects(tokens, field), field);
   }
@@ -108,7 +110,7 @@ test('the event detail shows attendee, buyer and ticket status and edits the eve
   assert.deepEqual(argumentNames(update).sort(), ['event', 'productId']);
 });
 
-test('a gate for several events loads them and their tickets in one request', () => {
+test('a gate for several events polls admission totals separately from attendee pages', () => {
   const batched = batchQuery(
     { kind: Kind.DOCUMENT, definitions: [operations.get('GateEventDetail')!] },
     3,
@@ -125,10 +127,10 @@ test('a gate for several events loads them and their tickets in one request', ()
       ['item2', 'product', 'productId: $productId2'],
     ],
   );
-  const tokens = findField(batched, 'tokens');
-  // cancelledDate: the CSV export of the gate
-  for (const field of ['ticketStatus', 'attendeeName', 'invalidatedDate', 'cancelledDate']) {
-    assert.ok(selects(tokens, field), field);
+  for (const operation of [batched, operations.get('TicketEventDetail')!]) {
+    const event = findField(operation, 'event');
+    assert.ok(selects(event, 'admissions'));
+    assert.equal(selects(operation, 'tokens'), false);
   }
 });
 
@@ -176,7 +178,7 @@ test('productions are listed and shown without loading tickets', () => {
 });
 
 test('buyer e-mail and phone are only asked for when the viewer may see them', () => {
-  for (const name of ['GateEventDetail', 'TicketLookup', 'ScanTicket', 'TicketEventDetail']) {
+  for (const name of ['TicketAttendees', 'TicketLookup', 'ScanTicket']) {
     const operation = operations.get(name)!;
     assert.ok(
       operation.variableDefinitions?.some(({ variable }) => variable.name.value === 'withContacts'),

@@ -1,27 +1,20 @@
 import Link from 'next/link';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback } from 'react';
 import { useIntl } from 'react-intl';
 import { toast } from 'react-toastify';
 import { useModal, DangerMessage } from '@unchainedshop/admin-ui/modal';
-import { Badge, BreadCrumbs, Button, PageHeader, SearchField, Tab } from '@unchainedshop/admin-ui/ui';
+import { Badge, BreadCrumbs, Button, PageHeader, Tab } from '@unchainedshop/admin-ui/ui';
 import { CommerceForm } from '@unchainedshop/admin-ui/modules/product';
-import { EmptyNotice } from './Notice.tsx';
+import AttendeeRoster from './AttendeeRoster.tsx';
 import EventTokenList from './EventTokenList.tsx';
 import TicketEventEditor from './TicketEventEditor.tsx';
 import { useVerdictText } from './TicketCheckCard.tsx';
 import useCancelTicketDialog from '../hooks/useCancelTicketDialog.tsx';
-import useAttendeeExport from '../hooks/useAttendeeExport.ts';
 import useCancelEvent from '../hooks/useCancelEvent.ts';
 import useScanTicket from '../hooks/useScanTicket.ts';
 import { useAuth } from '@unchainedshop/admin-ui/hooks';
-import { matchesTicketFilter } from '../utils/attendees.ts';
 import { describeScanError } from '../utils/scan.ts';
 import { useFormatDateTime, generateUniqueId } from '../utils/misc.ts';
-
-// Big events stay responsive; the filter finds the other tickets and the CSV export holds all.
-const MAX_ROWS = 200;
-
-const units = (tokens) => tokens.reduce((sum, token) => sum + (token.quantity || 1), 0);
 
 // The tabs of a date: its attendees (search, CSV, cancel, redeem), its event details and sale rules,
 // and its prices like those of any product.
@@ -32,56 +25,30 @@ const DateTab = ({
   canEdit,
   canCancel,
   canRedeem,
-  tokens,
-  shownTokens,
-  filter,
-  setFilter,
-  onExport,
   onCancelTicket,
   onRedeemTicket,
 }: Record<string, any>) => {
-  const { formatMessage } = useIntl();
   if (selectedView === 'event' && canEdit) {
     return <TicketEventEditor product={product} production={production} onDone={null} />;
   }
   if (selectedView === 'prices' && canEdit) return <CommerceForm productId={product._id} />;
+  if (!product.event?.admissions) return null;
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <SearchField onInputChange={setFilter} defaultValue={filter} />
-        </div>
-        <Button
-          variant="secondary"
-          disabled={!tokens.length}
-          onClick={onExport}
-          text={formatMessage({ id: 'export_attendees_csv', defaultMessage: 'Export CSV' })}
-        />
-      </div>
-      {tokens.length > 0 && !shownTokens.length ? (
-        <EmptyNotice>
-          {formatMessage({ id: 'attendee_no_matches', defaultMessage: 'No ticket matches the filter.' })}
-        </EmptyNotice>
-      ) : (
+    <AttendeeRoster
+      key={product._id}
+      productIds={[product._id]}
+      count={product.event.admissions.tickets}
+      name={product.texts?.slug || product.texts?.title || product._id}
+      withAvatar
+    >
+      {(tokens) => (
         <EventTokenList
-          tokens={shownTokens.slice(0, MAX_ROWS)}
+          tokens={tokens}
           onCancelTicket={canCancel ? onCancelTicket : undefined}
           onRedeemTicket={canRedeem ? onRedeemTicket : undefined}
         />
       )}
-      {shownTokens.length > MAX_ROWS && (
-        <p className="text-sm text-text-muted">
-          {formatMessage(
-            {
-              id: 'attendee_more_rows',
-              defaultMessage:
-                'Showing {shown} of {count} tickets. Filter to find the others; the CSV export contains all of them.',
-            },
-            { shown: MAX_ROWS, count: shownTokens.length },
-          )}
-        </p>
-      )}
-    </div>
+    </AttendeeRoster>
   );
 };
 
@@ -98,16 +65,8 @@ const TicketEventDetail = ({ product }) => {
   const canCancel = hasRole('cancelTicket');
   const canRedeem = hasRole('scanTicket');
   const canEdit = hasRole('manageProducts');
-  const [filter, setFilter] = useState('');
-
-  const tokens = useMemo(() => product?.tokens || [], [product?.tokens]);
-  const shownTokens = useMemo(
-    () => tokens.filter((token) => matchesTicketFilter(token, filter)),
-    [tokens, filter],
-  );
-  const activeTokens = tokens.filter((t) => t.ticketStatus !== 'CANCELLED');
-  const redeemedTokens = activeTokens.filter((t) => t.ticketStatus === 'REDEEMED');
   const supply = product?.contractConfiguration?.supply || 0;
+  const admissions = product?.event?.admissions;
 
   const formatDate = (date) =>
     date ? formatDateTime(date, { dateStyle: 'full', timeStyle: 'short' }) : '-';
@@ -181,10 +140,6 @@ const TicketEventDetail = ({ product }) => {
     }
   };
 
-  const exportAttendees = useAttendeeExport();
-  const onExport = () =>
-    exportAttendees(tokens, product?.texts?.slug || product?.texts?.title || product._id);
-
   if (!product) return null;
 
   const isCanceled = product.event?.isCanceled;
@@ -217,11 +172,15 @@ const TicketEventDetail = ({ product }) => {
   ].filter(Boolean);
 
   const tabItems = [
-    {
-      id: 'attendees',
-      title: formatMessage({ id: 'attendees', defaultMessage: 'Attendees' }),
-      length: tokens.length || undefined,
-    },
+    ...(admissions
+      ? [
+          {
+            id: 'attendees',
+            title: formatMessage({ id: 'attendees', defaultMessage: 'Attendees' }),
+            length: admissions.tickets || undefined,
+          },
+        ]
+      : []),
     ...(canEdit
       ? [
           {
@@ -256,20 +215,22 @@ const TicketEventDetail = ({ product }) => {
         {facts.map((fact) => (
           <span key={fact}>{fact}</span>
         ))}
-        <span>
-          {formatMessage(
-            {
-              id: 'event_sold_summary',
-              defaultMessage:
-                '{sold} sold{supply, select, none {} other { of {supply}}}, {redeemed} redeemed',
-            },
-            {
-              sold: units(activeTokens),
-              supply: supply > 0 ? String(supply) : 'none',
-              redeemed: units(redeemedTokens),
-            },
-          )}
-        </span>
+        {admissions && (
+          <span>
+            {formatMessage(
+              {
+                id: 'event_sold_summary',
+                defaultMessage:
+                  '{sold} sold{supply, select, none {} other { of {supply}}}, {redeemed} redeemed',
+              },
+              {
+                sold: admissions.active,
+                supply: supply > 0 ? String(supply) : 'none',
+                redeemed: admissions.redeemed,
+              },
+            )}
+          </span>
+        )}
         {production && (
           <Link
             href={`/ext/ticketing/${generateUniqueId(production)}`}
@@ -282,24 +243,21 @@ const TicketEventDetail = ({ product }) => {
           </Link>
         )}
       </div>
-      <Tab tabItems={tabItems} defaultTab="attendees">
-        <DateTab
-          {...{
-            product,
-            production,
-            canEdit,
-            canCancel,
-            canRedeem,
-            tokens,
-            shownTokens,
-            filter,
-            setFilter,
-            onExport,
-            onCancelTicket,
-            onRedeemTicket,
-          }}
-        />
-      </Tab>
+      {tabItems.length > 0 && (
+        <Tab tabItems={tabItems} defaultTab={tabItems[0].id}>
+          <DateTab
+            {...{
+              product,
+              production,
+              canEdit,
+              canCancel,
+              canRedeem,
+              onCancelTicket,
+              onRedeemTicket,
+            }}
+          />
+        </Tab>
+      )}
     </div>
   );
 };

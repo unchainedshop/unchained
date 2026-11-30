@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { setupDatabase, createLoggedInGraphqlFetch } from './helpers.js';
 import { ADMIN_TOKEN, USER_TOKEN } from './seeds/users.js';
 import seedTicketing, {
+  ORGANIZER_A_GATE_TOKEN,
   ORGANIZER_A_MANAGER_TOKEN,
   buyTickets,
   prepareTicketCart,
@@ -171,6 +172,27 @@ test.describe('Ticketing: exchanging tickets between dates', () => {
       moved.map(({ _id }) => _id).sort(),
     );
     assert.equal(await availableOf(dateB), 1);
+  });
+
+  test('order lookup authorizes exchanged tickets by their current event before applying the limit', async (t) => {
+    const gate = createLoggedInGraphqlFetch(ORGANIZER_A_GATE_TOKEN);
+    const lookup = async (limit: number) => {
+      const { data, errors } = await gate({
+        query: `query Lookup($code: String!, $gate: ID!, $limit: Int!) {
+          ticketLookup(code: $code, productId: $gate, limit: $limit) { _id }
+        }`,
+        variables: { code: order.orderNumber, gate: dateA, limit },
+      });
+      assert.ifError(errors?.[0]);
+      return data.ticketLookup.map(({ _id }) => _id);
+    };
+    assert.deepEqual(await lookup(10), []);
+    const products = db.collection('products');
+    await products.updateOne({ _id: dateB }, { $addToSet: { tags: 'organizer-a' } });
+    t.after(() => products.updateOne({ _id: dateB }, { $pull: { tags: 'organizer-a' } }));
+    const expected = moved.map(({ _id }) => _id).sort();
+    assert.deepEqual(await lookup(10), expected);
+    assert.deepEqual(await lookup(1), expected.slice(0, 1));
   });
 
   test('nothing moves to a date without enough seats', async () => {
