@@ -312,11 +312,14 @@ Gate staff get their own user account with the `ticketing` role (it grants `scan
 | Operation | Requires | Description |
 |-----------|----------|-------------|
 | `ticketEvents`, `ticketEventsCount` | `gateControl` | Ticket events. Gate staff see active events, users with `manageProducts` also drafts. Filters: `queryString`, `tags`, `slotFrom` / `slotTo` (event start, inclusive), `onlyInvalidateable` (events with a ticket that can be redeemed now; combine it with a date range). |
-| `ticketLookup(code, productId, limit)` | `gateControl` | A token id or a scanned QR code returns that ticket; with `productId` also a serial number (`12` or `#12`), an order number or part of an attendee name. Includes redeemed and cancelled tickets, and tickets of other events for token ids and order numbers (compare `product._id`). |
+| `ticketLookup(code, productId, limit)` | `gateControl`, for `productId` as well | A token id or a scanned QR code returns that ticket; with `productId` also a serial number (`12` or `#12`), an order number or part of an attendee name. Includes redeemed and cancelled tickets, and tickets of other events for token ids and order numbers (compare `product._id`). |
+| `ticketAttendees(productIds, queryString, limit, offset)` | `gateControl` for every event in `productIds` | Pages across these events in ticket ID order. Search by ticket ID, attendee name, buyer display name or serial. A leading `#` selects an exact serial. Each page returns `tickets` and `hasMore`. The page size defaults to 100 and is capped at 200. |
 | `scanTicket(tokenId, productId, accessKey)` | `scanTicket` | Redeems a ticket. `productId` is the event this gate admits. `accessKey` is the `hash` of a scanned ticket QR code; when given it must match the ticket's current access key. Emits `TICKET_REDEEMED`. |
 | `cancelTicket(tokenId, generateDiscount)` | `cancelTicket` | Cancels a ticket, see [Cancellations](#cancellations-and-reimbursement-codes). |
 | `cancelEvent(productId, generateDiscount)` | `cancelTicket` | Cancels an event and all its tickets; returns the number of cancelled tokens. |
 | `updateTicketEvent(productId, event)` | `manageProducts` | Changes event details. |
+
+The gate station refreshes admission totals separately from the open attendee page. `TicketEvent.admissions` counts ticket records, issued units still active (including redeemed units), redeemed units and cancelled units. It requires `viewTokens` for that event, like `soldTickets`. CSV export reads all eligible pages. Staff with `scanTicket` can also redeem tickets.
 
 `scanTicket` answers with the redeemed ticket or refuses with one of these codes, in this order:
 
@@ -637,6 +640,7 @@ export default [
         standalone: Boolean
       ): Int!
       ticketLookup(code: String!, productId: ID, limit: Int = 10): [Token!]!
+      ticketAttendees(productIds: [ID!]!, queryString: String, limit: Int = 100, offset: Int = 0): TicketAttendeePage! @cacheControl(scope: PRIVATE, maxAge: 0)
       ticketSalesReport(from: DateTime!, to: DateTime!, forceLocale: Locale): TicketSalesReport!
       ticketProductions(
         queryString: String
@@ -792,6 +796,19 @@ export default [
       salesEndsAt: DateTime
       ownSaleRules: TicketSaleRules!
       overridden: [String!]!
+      admissions: TicketAdmissions @cacheControl(scope: PRIVATE, maxAge: 0)
+    }
+
+    type TicketAttendeePage {
+      tickets: [Token!]!
+      hasMore: Boolean!
+    }
+
+    type TicketAdmissions {
+      tickets: Int!
+      active: Int!
+      redeemed: Int!
+      cancelled: Int!
     }
 
     type TicketSaleRules {

@@ -12,7 +12,8 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
  * Resolves a code typed or scanned at the gate to tickets: a token id (bare or inside a ticket QR
  * code), a serial or an attendee name within productId, or an order number. Serials repeat across
  * events and names are only meaningful within one, so both need productId. Cancelled and redeemed
- * tickets are returned as well; only tickets of events the viewer may work with are returned.
+ * tickets are returned as well. gateControl decides on productId; token ids and order numbers
+ * only query the tickets of events the viewer may work with.
  */
 export default async function ticketLookup(
   _root: never,
@@ -25,13 +26,13 @@ export default async function ticketLookup(
   if (!text) return [];
   const max = Math.min(Math.max(limit ?? 10, 1), MAX_LOOKUP_RESULTS);
 
-  const isVisible = async (token: TokenSurrogate) =>
-    canWorkWithTicketEvent(await loaders.productLoader.load({ productId: token.productId }), context);
+  const isVisible = async (eventId: string) =>
+    canWorkWithTicketEvent(await loaders.productLoader.load({ productId: eventId }), context);
 
   // A token id identifies exactly one ticket, whatever else the code might match.
   const payload = parseTicketScanPayload(text);
   const ticket = payload && (await modules.warehousing.findToken({ tokenId: payload.tokenId }));
-  if (ticket) return (await isVisible(ticket)) ? [ticket] : [];
+  if (ticket) return (await isVisible(ticket.productId)) ? [ticket] : [];
 
   const candidates: TokenSurrogate[] = [];
   if (productId) {
@@ -46,10 +47,18 @@ export default async function ticketLookup(
   if (order) {
     const positions = await modules.orders.positions.findOrderPositions({ orderId: order._id });
     if (positions.length) {
+      // An exchanged ticket keeps its order position but belongs to the event it moved to.
+      const orderPositionId = { $in: positions.map(({ _id }) => _id) };
+      const tokens = await modules.warehousing.findTokens(
+        { orderPositionId },
+        { projection: { productId: 1 } },
+      );
+      const eventIds = [...new Set(tokens.map((token) => token.productId))];
+      const visible = await Promise.all(eventIds.map(isVisible));
       candidates.push(
         ...(await modules.warehousing.findTokens(
-          { orderPositionId: { $in: positions.map(({ _id }) => _id) } },
-          { limit: max },
+          { orderPositionId, productId: { $in: eventIds.filter((_, index) => visible[index]) } },
+          { limit: max, sort: { _id: 1 } },
         )),
       );
     }
@@ -64,7 +73,5 @@ export default async function ticketLookup(
     );
   }
 
-  const unique = [...new Map(candidates.map((token) => [token._id, token])).values()];
-  const visible = await Promise.all(unique.map(isVisible));
-  return unique.filter((_, index) => visible[index]).slice(0, max);
+  return [...new Map(candidates.map((token) => [token._id, token])).values()].slice(0, max);
 }

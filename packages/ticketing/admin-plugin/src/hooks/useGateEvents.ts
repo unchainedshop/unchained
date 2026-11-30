@@ -36,8 +36,10 @@ const GateEventsQuery = gql`
           categoryTitle
           isCanceled
           productionId
+          admissions {
+            active
+          }
         }
-        tokensCount
       }
     }
   }

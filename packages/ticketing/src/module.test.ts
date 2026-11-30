@@ -146,14 +146,39 @@ describe('ticket serials, ticket counts and Apple pass refresh', () => {
       .collection<any>('token_surrogates')
       .insertMany([
         ticket('a'),
-        ticket('b', { quantity: 3 }),
-        ticket('c', { quantity: 2, meta: { cancelled: true } }),
+        ticket('b', { quantity: 3, invalidatedDate: new Date() }),
+        ticket('c', { quantity: 2, invalidatedDate: new Date(), meta: { cancelled: true } }),
         ticket('d', { meta: { cancelled: false } }),
         ticket('e', { quantity: 5, productId: 'other-event' }),
       ]);
     assert.equal(await passes.countIssuedTickets('event'), 7);
     assert.equal(await passes.countIssuedTickets('event', { skipCancelled: true }), 5);
     assert.equal(await passes.countIssuedTickets('unknown'), 0);
+    const { tickets, active, redeemed, cancelled } = await passes.ticketAdmissions('event');
+    assert.deepEqual(
+      { tickets, active, redeemed, cancelled },
+      { tickets: 4, active: 5, redeemed: 3, cancelled: 2 },
+    );
+  });
+
+  test('the roster search matches buyer display names and attendee names', async () => {
+    const { db, passes } = await configure('ticket-attendee-search');
+    await db.collection<any>('users').insertMany([
+      { _id: 'a', profile: { displayName: 'Alex Example' } },
+      { _id: 'b', profile: { displayName: 'Bea Beispiel' } },
+    ]);
+    await db
+      .collection<any>('token_surrogates')
+      .insertMany([
+        ticket('one', { userId: 'a' }),
+        ticket('two', { userId: 'b' }),
+        ticket('three', { userId: 'b', meta: { attendeeName: 'Alex Example' } }),
+      ]);
+    const page = await passes.findAttendees(['event'], 'Alex', 10, 0);
+    assert.deepEqual(
+      page.tickets.map(({ _id }) => _id),
+      ['one', 'three'],
+    );
   });
 
   test('cancelling a ticket records when it was cancelled', async () => {

@@ -92,4 +92,9 @@ export const TicketEvent = {
     (product: Product, _params: never, { modules }: TicketingAPI) =>
       modules.passes.countIssuedTickets(product._id, { skipCancelled: true }),
   ),
+  admissions: checkTypeResolver(
+    roles.actions.viewTokens,
+    (product: Product, _params: never, { modules }: TicketingAPI) =>
+      modules.passes.ticketAdmissions(product._id),
+  ),
 };

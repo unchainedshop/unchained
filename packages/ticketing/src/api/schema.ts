@@ -66,6 +66,14 @@ export default [
       """
       ticketLookup(code: String!, productId: ID, limit: Int = 10): [Token!]!
 
+      "A page of the tickets of these events, searched by attendee, buyer display name, ticket ID or serial. Requires gateControl for every event."
+      ticketAttendees(
+        productIds: [ID!]!
+        queryString: String
+        limit: Int = 100
+        offset: Int = 0
+      ): TicketAttendeePage! @cacheControl(scope: PRIVATE, maxAge: 0)
+
       """
       The ticket sales of a period: confirmed and fulfilled orders placed from "from" (inclusive) to
       "to" (exclusive), with the tickets and revenue per performance and the totals per payment
@@ -252,6 +260,22 @@ export default [
       available: Int
       "Issued ticket units, including redeemed tickets and excluding cancellations. Requires viewTokens for this event."
       soldTickets: Int @cacheControl(scope: PRIVATE, maxAge: 0)
+      "Admission totals of all tickets of this event. Requires viewTokens for this event."
+      admissions: TicketAdmissions @cacheControl(scope: PRIVATE, maxAge: 0)
+    }
+
+    type TicketAttendeePage {
+      tickets: [Token!]!
+      hasMore: Boolean!
+    }
+
+    type TicketAdmissions {
+      "Number of tickets, including cancelled tickets."
+      tickets: Int!
+      "Issued units that have not been cancelled, including redeemed units."
+      active: Int!
+      redeemed: Int!
+      cancelled: Int!
     }
 
     "Amounts are gross in the smallest unit of currencyCode (e.g. cents); discounts are negative."

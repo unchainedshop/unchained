@@ -20,7 +20,7 @@ const useCancelEvent = () => {
   }) => {
     const result = await cancelEventMutation({
       variables: { productId, generateDiscount },
-      refetchQueries: [{ query: TicketEventDetailQuery, variables: { productId } }],
+      refetchQueries: [{ query: TicketEventDetailQuery, variables: { productId } }, 'TicketAttendees'],
       awaitRefetchQueries: true,
     });
     return result;

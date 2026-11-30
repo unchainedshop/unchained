@@ -2,6 +2,7 @@ import { acl } from '@unchainedshop/api';
 import ticketEvents from './resolvers/queries/ticketEvents.ts';
 import ticketEventsCount from './resolvers/queries/ticketEventsCount.ts';
 import ticketLookup from './resolvers/queries/ticketLookup.ts';
+import ticketAttendees from './resolvers/queries/ticketAttendees.ts';
 import ticketProductions from './resolvers/queries/ticketProductions.ts';
 import ticketProductionsCount from './resolvers/queries/ticketProductionsCount.ts';
 import ticketSalesReport from './resolvers/queries/ticketSalesReport.ts';
@@ -49,6 +50,7 @@ const ticketingResolvers = {
     ticketEvents: checkResolver('gateControl')(ticketEvents),
     ticketEventsCount: checkResolver('gateControl')(ticketEventsCount),
     ticketLookup: checkResolver('gateControl')(ticketLookup),
+    ticketAttendees: checkResolver('gateControl')(ticketAttendees),
     ticketProductions: checkResolver('viewTicketProductions')(ticketProductions),
     ticketProductionsCount: checkResolver('viewTicketProductions')(ticketProductionsCount),
     ticketSalesReport: checkResolver('viewTicketSalesReport')(ticketSalesReport),

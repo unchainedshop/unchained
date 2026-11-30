@@ -124,7 +124,6 @@ test('serials and attendee names are searched within the event, order numbers ac
 
 test('gate staff only find tickets of active events, product managers those of drafts as well', async () => {
   assert.deepEqual(await lookup({ code: 'j1k2l3' }), []);
-  assert.deepEqual(await lookup({ code: '12', productId: 'draft' }), []);
   assert.deepEqual(await lookup({ code: 'j1k2l3' }, true), ['j1k2l3']);
   assert.deepEqual(await lookup({ code: '12', productId: 'draft' }, true), ['j1k2l3']);
   assert.deepEqual(await lookup({ code: 'R-1001' }, true), ['a1b2c3', 'd4e5f6', 'g7h8i9', 'j1k2l3']);
@@ -134,5 +133,8 @@ test('lookups are bounded', async () => {
   const { context, tokenQueries } = createContext();
   await ticketLookup(undefined as never, { code: 'R-1001', productId: 'event', limit: 5000 }, context);
   assert.ok(tokenQueries.length);
-  for (const { options } of tokenQueries) assert.ok(options.limit > 0 && options.limit <= 100);
+  for (const { options } of tokenQueries) {
+    if (options.projection) assert.deepEqual(options.projection, { productId: 1 });
+    else assert.ok(options.limit > 0 && options.limit <= 100);
+  }
 });

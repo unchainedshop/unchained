@@ -159,7 +159,9 @@ const GateEventList = ({
                   </div>
                 </Table.Cell>
                 <Table.Cell>
-                  <span className="font-medium text-text-primary">{event.tokensCount ?? 0}</span>
+                  <span className="font-medium text-text-primary">
+                    {event.event?.admissions?.active ?? '—'}
+                  </span>
                 </Table.Cell>
                 <Table.Cell>
                   <div className="flex justify-end">
