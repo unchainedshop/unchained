@@ -84,6 +84,7 @@ describe('Stripe gateway', () => {
         transfer_data: { destination: 'acct_untrusted' },
         on_behalf_of: 'acct_untrusted',
         application_fee_amount: 1234,
+        capture_method: 'manual',
       },
       stripeClient,
     );
@@ -98,6 +99,7 @@ describe('Stripe gateway', () => {
     assert.equal(params.receipt_email, 'buyer@example.com');
     assert.equal(params.payment_method, 'pm_card_visa');
     assert.equal(params.statement_descriptor_suffix, undefined);
+    assert.equal(params.capture_method, undefined, 'only the provider configuration captures manually');
     assert.deepEqual(params.metadata, {
       custom: 'preserved',
       orderPaymentId: 'payment-1',
@@ -105,6 +107,23 @@ describe('Stripe gateway', () => {
       userId: 'user-1',
       environment: '',
     });
+  });
+
+  it('authorizes only when the provider captures on confirmation', async () => {
+    const create = mock.fn(async (params) => ({ id: 'pi_test', ...params }));
+    await createOrderPaymentIntent(
+      {
+        userId: 'user-1',
+        order: { _id: 'order-1', currencyCode: 'CHF' } as any,
+        orderPayment: { _id: 'payment-1' } as any,
+        total: { amount: 1000, currencyCode: 'CHF', decimals: 2 },
+        customerId: 'cus_1',
+        captureMethod: 'manual',
+      },
+      {},
+      createClient({ paymentIntents: { create } }),
+    );
+    assert.equal(create.mock.calls[0].arguments[0].capture_method, 'manual');
   });
 
   it('sends amounts in the minor unit Stripe uses for the currency', () => {

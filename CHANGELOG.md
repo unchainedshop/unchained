@@ -48,6 +48,7 @@
 - **Performances assigned to several catalog products use their ticket production** (`@unchainedshop/ticketing`). Event details, category labels, direct date edits and built-in sale rules use the configurable product tagged `ticket-production`.
 - **Ticket sales open and close relative to each date** (`@unchainedshop/ticketing`): a sale start or end can be minutes before the start of every date (negative: after it), resolved by `TicketEvent.salesStartsAt` and `salesEndsAt` and editable in the Admin UI.
 - **Protected seats** (`@unchainedshop/core-warehousing`): `options.warehousing.getProtectedQuantity({ productId, orderId })` withholds units of a product from the reservations of other orders and from exchanges, e.g. the outstanding claims of a waitlist.
+- **Stripe captures on confirmation** (`@unchainedshop/plugins`): the provider configuration `captureMethod: manual` authorizes at checkout and captures when the order is confirmed; a checkout whose reserved tokens sold out meanwhile cancels the authorization or refunds the payment.
 
 ### Fixed
 - **Rejected orders show their rejection date and the token tab shows refusals in the Admin UI** (`@unchainedshop/admin-ui`): the order timeline showed "n/a" and "In cart", and the token tab reported success when the server refused the change.

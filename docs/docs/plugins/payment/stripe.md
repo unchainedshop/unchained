@@ -60,12 +60,13 @@ Provider configuration (via `updatePaymentProvider`):
 | Key | Description |
 |-----|-------------|
 | `descriptorPrefix` | Custom prefix for statement descriptors (optional) |
+| `captureMethod` | `manual` authorizes the payment and captures it when the order is confirmed; a rejected order or sold-out reservation cancels the authorization instead of refunding. Only methods Stripe can capture later (cards, most wallets) remain available. Default: captured right away |
 
 ## Configure Stripe Dashboard
 
 1. Go to **Developers** > **Webhooks**
 2. Add endpoint: `https://your-domain.com/payment/stripe/webhook`
-3. Select events `payment_intent.succeeded` and `setup_intent.succeeded`
+3. Select events `payment_intent.succeeded`, `payment_intent.amount_capturable_updated` (with `captureMethod: manual`) and `setup_intent.succeeded`
 4. Copy the signing secret to `STRIPE_ENDPOINT_SECRET`
 
 ## Payment Flow
@@ -74,7 +75,7 @@ Follows the standard [checkout flow](./index.md#checkout-flow). Stripe specifics
 
 1. `signPaymentProviderForCheckout(orderPaymentId: "...")` creates a payment intent and returns its client secret.
 2. Confirm the payment client-side with [Stripe.js](https://docs.stripe.com/js) (`stripe.confirmPayment({ clientSecret, ... })`).
-3. On `payment_intent.succeeded`, the webhook checks out the cart server-side.
+3. On `payment_intent.succeeded` (or `payment_intent.amount_capturable_updated` when capturing manually), the webhook checks out the cart server-side. If the reserved tokens of the cart sold out in the meantime, it cancels the authorization or refunds the payment.
 4. Fallback — checkout with the payment intent id:
 
 ```graphql
