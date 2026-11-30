@@ -4602,6 +4602,7 @@ export enum IWorkType {
   Heartbeat = 'HEARTBEAT',
   HttpRequest = 'HTTP_REQUEST',
   InvalidateCarts = 'INVALIDATE_CARTS',
+  InvalidateProductIdCaches = 'INVALIDATE_PRODUCT_ID_CACHES',
   LoginCode = 'LOGIN_CODE',
   Message = 'MESSAGE',
   Push = 'PUSH',

@@ -459,7 +459,7 @@ export type IAssortmentPathsQueryVariables = Exact<{
 }>;
 
 
-export type IAssortmentPathsQuery = { assortment: { assortmentPaths: Array<{ links: Array<{ assortmentId: string }> }> } | null };
+export type IAssortmentPathsQuery = { assortment: { _id: string, assortmentPaths: Array<{ links: Array<{ assortmentId: string }> }> } | null };
 
 export type IAssortmentProductsQueryVariables = Exact<{
   assortmentId?: string | number | null | undefined;
@@ -670,7 +670,7 @@ export type IOrdersWithItemsQueryVariables = Exact<{
 }>;
 
 
-export type IOrdersWithItemsQuery = { orders: Array<{ _id: string, orderNumber: string | null, status: Types.IOrderStatus | null, created: unknown, updated: unknown, ordered: unknown, confirmed: unknown, fulfilled: unknown, totalTax: { amount: number, currencyCode: string } | null, itemsTotal: { amount: number, currencyCode: string } | null, totalDiscount: { amount: number, currencyCode: string } | null, totalPayment: { amount: number, currencyCode: string } | null, totalDelivery: { amount: number, currencyCode: string } | null, user: { _id: string, username: string | null, isGuest: boolean, avatar: { _id: string, url: string | null } | null, profile: { displayName: string | null, address: { firstName: string | null, lastName: string | null } | null } | null } | null, discounts: Array<{ _id: string, trigger: Types.IOrderDiscountTrigger, code: string | null, interface: { _id: string, label: string | null, version: string | null } | null, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean }, discounted: Array<
+export type IOrdersWithItemsQuery = { orders: Array<{ _id: string, orderNumber: string | null, status: Types.IOrderStatus | null, created: unknown, updated: unknown, ordered: unknown, confirmed: unknown, rejected: unknown, fulfilled: unknown, totalTax: { amount: number, currencyCode: string } | null, itemsTotal: { amount: number, currencyCode: string } | null, totalDiscount: { amount: number, currencyCode: string } | null, totalPayment: { amount: number, currencyCode: string } | null, totalDelivery: { amount: number, currencyCode: string } | null, user: { _id: string, username: string | null, isGuest: boolean, avatar: { _id: string, url: string | null } | null, profile: { displayName: string | null, address: { firstName: string | null, lastName: string | null } | null } | null } | null, discounts: Array<{ _id: string, trigger: Types.IOrderDiscountTrigger, code: string | null, interface: { _id: string, label: string | null, version: string | null } | null, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean }, discounted: Array<
         | { _id: string, orderDiscount: { _id: string, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }
         | { _id: string, orderDiscount: { _id: string, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }
         | { _id: string, orderDiscount: { _id: string, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }
@@ -1176,7 +1176,7 @@ export type IUpdateLanguageMutationVariables = Exact<{
 
 export type IUpdateLanguageMutation = { updateLanguage: { _id: string, isoCode: string | null, isActive: boolean | null, isBase: boolean | null, name: string | null } };
 
-export type IOrderDetailFragment = { _id: string, orderNumber: string | null, status: Types.IOrderStatus | null, created: unknown, updated: unknown, ordered: unknown, confirmed: unknown, fulfilled: unknown, totalTax: { amount: number, currencyCode: string } | null, itemsTotal: { amount: number, currencyCode: string } | null, totalDiscount: { amount: number, currencyCode: string } | null, totalPayment: { amount: number, currencyCode: string } | null, totalDelivery: { amount: number, currencyCode: string } | null, user: { _id: string, username: string | null, isGuest: boolean, avatar: { _id: string, url: string | null } | null, profile: { displayName: string | null, address: { firstName: string | null, lastName: string | null } | null } | null } | null, discounts: Array<{ _id: string, trigger: Types.IOrderDiscountTrigger, code: string | null, interface: { _id: string, label: string | null, version: string | null } | null, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean }, discounted: Array<
+export type IOrderDetailFragment = { _id: string, orderNumber: string | null, status: Types.IOrderStatus | null, created: unknown, updated: unknown, ordered: unknown, confirmed: unknown, rejected: unknown, fulfilled: unknown, totalTax: { amount: number, currencyCode: string } | null, itemsTotal: { amount: number, currencyCode: string } | null, totalDiscount: { amount: number, currencyCode: string } | null, totalPayment: { amount: number, currencyCode: string } | null, totalDelivery: { amount: number, currencyCode: string } | null, user: { _id: string, username: string | null, isGuest: boolean, avatar: { _id: string, url: string | null } | null, profile: { displayName: string | null, address: { firstName: string | null, lastName: string | null } | null } | null } | null, discounts: Array<{ _id: string, trigger: Types.IOrderDiscountTrigger, code: string | null, interface: { _id: string, label: string | null, version: string | null } | null, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean }, discounted: Array<
       | { _id: string, orderDiscount: { _id: string, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }
       | { _id: string, orderDiscount: { _id: string, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }
       | { _id: string, orderDiscount: { _id: string, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }
@@ -1239,7 +1239,7 @@ export type IOrderQueryVariables = Exact<{
 }>;
 
 
-export type IOrderQuery = { order: { _id: string, orderNumber: string | null, status: Types.IOrderStatus | null, created: unknown, updated: unknown, ordered: unknown, confirmed: unknown, fulfilled: unknown, totalTax: { amount: number, currencyCode: string } | null, itemsTotal: { amount: number, currencyCode: string } | null, totalDiscount: { amount: number, currencyCode: string } | null, totalPayment: { amount: number, currencyCode: string } | null, totalDelivery: { amount: number, currencyCode: string } | null, user: { _id: string, username: string | null, isGuest: boolean, avatar: { _id: string, url: string | null } | null, profile: { displayName: string | null, address: { firstName: string | null, lastName: string | null } | null } | null } | null, discounts: Array<{ _id: string, trigger: Types.IOrderDiscountTrigger, code: string | null, interface: { _id: string, label: string | null, version: string | null } | null, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean }, discounted: Array<
+export type IOrderQuery = { order: { _id: string, orderNumber: string | null, status: Types.IOrderStatus | null, created: unknown, updated: unknown, ordered: unknown, confirmed: unknown, rejected: unknown, fulfilled: unknown, totalTax: { amount: number, currencyCode: string } | null, itemsTotal: { amount: number, currencyCode: string } | null, totalDiscount: { amount: number, currencyCode: string } | null, totalPayment: { amount: number, currencyCode: string } | null, totalDelivery: { amount: number, currencyCode: string } | null, user: { _id: string, username: string | null, isGuest: boolean, avatar: { _id: string, url: string | null } | null, profile: { displayName: string | null, address: { firstName: string | null, lastName: string | null } | null } | null } | null, discounts: Array<{ _id: string, trigger: Types.IOrderDiscountTrigger, code: string | null, interface: { _id: string, label: string | null, version: string | null } | null, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean }, discounted: Array<
         | { _id: string, orderDiscount: { _id: string, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }
         | { _id: string, orderDiscount: { _id: string, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }
         | { _id: string, orderDiscount: { _id: string, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }, total: { amount: number, currencyCode: string, isTaxable: boolean, isNetPrice: boolean } }
@@ -1402,7 +1402,6 @@ export type IAddProductReviewVoteMutationVariables = Exact<{
   productReviewId: string | number;
   type: Types.IProductReviewVoteType;
   meta?: unknown;
-  forceLocale?: unknown;
 }>;
 
 
@@ -1411,7 +1410,6 @@ export type IAddProductReviewVoteMutation = { addProductReviewVote: { _id: strin
 export type ICreateProductReviewMutationVariables = Exact<{
   productId: string | number;
   productReview: Types.IProductReviewInput;
-  forceLocale?: unknown;
 }>;
 
 
@@ -1475,7 +1473,6 @@ export type IRemoveProductReviewMutation = { removeProductReview: { _id: string 
 export type IRemoveProductReviewVoteMutationVariables = Exact<{
   productReviewId: string | number;
   type: Types.IProductReviewVoteType;
-  forceLocale?: unknown;
 }>;
 
 

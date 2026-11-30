@@ -7,6 +7,7 @@ import FormWrapper from '../../common/components/FormWrapper';
 import SelfDocumentingView from '../../common/components/SelfDocumentingView';
 import convertArrayOfObjectToObject from '../../common/convertArrayOfObjectToObject';
 import Form from '../../forms/components/Form';
+import FormErrors from '@/components/ui/form/FormErrors';
 import JSONAreaField from '@/components/ui/form/JSONAreaField';
 import SelectField from '@/components/ui/form/SelectField';
 import SubmitButton from '@/components/ui/form/SubmitButton';
@@ -30,7 +31,7 @@ const ProductTokenizationForm = ({ productId, disabled = false }) => {
     supply,
     ercMetadataProperties,
   }) => {
-    await updateProductTokenization({
+    const { error } = await updateProductTokenization({
       productId,
       tokenization: {
         contractAddress: contractAddress || undefined,
@@ -42,7 +43,7 @@ const ProductTokenizationForm = ({ productId, disabled = false }) => {
           : undefined,
       },
     });
-    return { success: true };
+    return { success: !error, error };
   };
 
   const successMessage = formatMessage({
@@ -173,6 +174,7 @@ const ProductTokenizationForm = ({ productId, disabled = false }) => {
                 defaultMessage: 'ERC metadata properties',
               })}
             />
+            <FormErrors />
           </div>
 
           {hasRole(IRoleAction.ManageProducts) && (

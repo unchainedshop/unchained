@@ -50,6 +50,7 @@
 - **Protected seats** (`@unchainedshop/core-warehousing`): `options.warehousing.getProtectedQuantity({ productId, orderId })` withholds units of a product from the reservations of other orders and from exchanges, e.g. the outstanding claims of a waitlist.
 
 ### Fixed
+- **Rejected orders show their rejection date and the token tab shows refusals in the Admin UI** (`@unchainedshop/admin-ui`): the order timeline showed "n/a" and "In cart", and the token tab reported success when the server refused the change.
 - **Order lists honor projections, sorting and pagination.** `findOrders` forwards MongoDB options on queries without a text search (`@unchainedshop/core-orders`). The MCP order lists use the requested sort and page, with the newest orders first by default (`@unchainedshop/api`).
 - **Exchange rate lookups no longer create indexes** (`@unchainedshop/core-products`): `getRate`, `getRateRange` and `updateRates` sent four `createIndex` commands to MongoDB on every call; the rates collection is now set up once when the products module starts.
 - **Product writes store drafts as `null`** (`@unchainedshop/core-products`). Creating or updating a product with status `DRAFT` stores the canonical draft value, including through bulk import. A migration converts existing `DRAFT` strings to `null`. Bundle and proxy lookups also preserve the caller’s `productSelector.$or`.

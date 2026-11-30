@@ -102,6 +102,7 @@ const OrderDetailFragment = gql`
     ordered
 
     confirmed
+    rejected
     fulfilled
     contact {
       telNumber
