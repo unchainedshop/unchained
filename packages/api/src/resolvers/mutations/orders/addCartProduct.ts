@@ -1,6 +1,12 @@
 import { log } from '@unchainedshop/logger';
 import type { Context } from '../../../context.ts';
-import { ProductNotFoundError, OrderQuantityTooLowError, InvalidIdError } from '../../../errors.ts';
+import {
+  ProductNotFoundError,
+  ProductSoldOutError,
+  OrderQuantityTooLowError,
+  InvalidIdError,
+  mapServiceError,
+} from '../../../errors.ts';
 import { lockCart } from '../../loadCart.ts';
 
 export default async function addCartProduct(
@@ -25,10 +31,15 @@ export default async function addCartProduct(
 
   await using order = await lockCart(context, orderId);
 
-  const [orderPosition] = await services.orders.addMultipleCartProducts(
-    { order, items: [{ productId: originalProductId, quantity, configuration }] },
-    context,
-  );
+  let orderPosition;
+  try {
+    [orderPosition] = await services.orders.addMultipleCartProducts(
+      { order, items: [{ productId: originalProductId, quantity, configuration }] },
+      context,
+    );
+  } catch (error) {
+    throw mapServiceError(error, { ProductSoldOutError });
+  }
 
   await services.orders.updateCalculation(order._id);
   return modules.orders.positions.findOrderPosition({ itemId: orderPosition._id });

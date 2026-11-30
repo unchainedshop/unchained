@@ -156,46 +156,6 @@ describe('ticket serials, ticket counts and Apple pass refresh', () => {
     assert.equal(await passes.countIssuedTickets('unknown'), 0);
   });
 
-  test('reserved tickets add pending orders, which are not issued yet', async () => {
-    const { db, passes } = await configure('ticket-reservations');
-    await db.collection<any>('orders').insertMany([
-      { _id: 'pending-a', status: OrderStatus.PENDING },
-      { _id: 'pending-b', status: OrderStatus.PENDING },
-      { _id: 'cart', status: null },
-      { _id: 'confirmed', status: OrderStatus.CONFIRMED },
-      { _id: 'rejected', status: OrderStatus.REJECTED },
-    ]);
-    const position = (_id: string, orderId: string, quantity: number, productId = 'event') => ({
-      _id,
-      orderId,
-      productId,
-      quantity,
-    });
-    await db
-      .collection<any>('order_positions')
-      .insertMany([
-        position('p1', 'pending-a', 2),
-        position('p2', 'pending-a', 4, 'other-event'),
-        position('p3', 'pending-b', 1),
-        position('p4', 'cart', 7),
-        position('p5', 'confirmed', 3),
-        position('p6', 'rejected', 5),
-      ]);
-    await db
-      .collection<any>('token_surrogates')
-      .insertMany([
-        ticket('a'),
-        ticket('b', { quantity: 2 }),
-        ticket('c', { meta: { cancelled: true } }),
-      ]);
-    assert.equal(await passes.countReservedTickets({ productId: 'event' }), 3 + 3);
-    assert.equal(
-      await passes.countReservedTickets({ productId: 'event', excludeOrderId: 'pending-a' }),
-      3 + 1,
-    );
-    assert.equal(await passes.countReservedTickets({ productId: 'other-event' }), 4);
-  });
-
   test('cancelling a ticket records when it was cancelled', async () => {
     const { db, passes } = await configure('ticket-cancel');
     await db.collection<any>('token_surrogates').insertOne(ticket('a', { meta: { orderId: 'order' } }));
@@ -205,6 +165,7 @@ describe('ticket serials, ticket counts and Apple pass refresh', () => {
     assert.equal(cancelled?.meta.orderId, 'order');
     assert.ok(cancelled?.meta.cancelledDate instanceof Date);
     assert.ok(cancelled!.meta.cancelledDate.getTime() >= before);
+    assert.equal(await passes.cancelTicket('a'), null, 'cancelled once');
     assert.equal(await passes.cancelTicket('unknown'), null);
   });
 

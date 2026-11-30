@@ -31,14 +31,10 @@ const startingAt = (start: Date | string | undefined, fields: Record<string, any
   });
 
 function createModules(overrides: Record<string, any> = {}) {
-  const calls: Record<string, any[]> = { countIssuedTickets: [], reserveTicketSerials: [] };
+  const calls: Record<string, any[]> = { reserveTicketSerials: [] };
   let nextSerial = 5;
   const modules = {
     passes: {
-      countIssuedTickets: async (...args: any[]) => {
-        calls.countIssuedTickets.push(args);
-        return overrides.issued ?? 0;
-      },
       reserveTicketSerials: async (productId: string, count: number, options: any) => {
         calls.reserveTicketSerials.push([productId, count, options]);
         return Array.from({ length: count }, () => String(nextSerial++));
@@ -113,22 +109,6 @@ test('tickets need no NFT fields, but the passes module and a readable configura
       key,
     );
   }
-});
-
-test('stock is the supply minus the tickets that are not cancelled', async () => {
-  const { modules, calls } = createModules({ issued: 4 });
-  assert.equal(await actionsFor({ product: event(), modules }).stock(now), 6);
-  assert.deepEqual(calls.countIssuedTickets, [['event', { skipCancelled: true }]]);
-
-  const { modules: oversold } = createModules({ issued: 12 });
-  assert.equal(await actionsFor({ product: event(), modules: oversold }).stock(now), 0);
-  for (const tokenization of [undefined, { supply: 0 }]) {
-    assert.equal(await actionsFor({ product: event({ tokenization }), modules }).stock(now), 0);
-  }
-  assert.equal(
-    await actionsFor({ product: event({ meta: { cancelled: true } }), modules }).stock(now),
-    0,
-  );
 });
 
 test('redeemed and cancelled tickets and tickets of cancelled events cannot be redeemed', async () => {
@@ -284,7 +264,7 @@ test('the public metadata only carries the ERC metadata properties, never the pr
   });
 });
 
-test('concurrent checkouts get distinct serials from the passes module and reduce the stock', async () => {
+test('concurrent checkouts get distinct serials from the passes module', async () => {
   // Use MONGO_URL (npm test shares the run's MongoDB), else start a server of its own
   const server = process.env.MONGO_URL ? undefined : await MongoMemoryServer.create();
   const client = new MongoClient(process.env.MONGO_URL || server.getUri());
@@ -309,14 +289,6 @@ test('concurrent checkouts get distinct serials from the passes module and reduc
       issued.map(({ tokenSerialNumber }) => Number(tokenSerialNumber)).sort((a, b) => a - b),
       Array.from({ length: 9 }, (_, index) => index + 1),
     );
-    await db
-      .collection<any>('token_surrogates')
-      .insertMany(
-        issued.map((ticket) => ({ ...ticket, productId: 'event', orderPositionId: 'position' })),
-      );
-    await passes.cancelTicket(issued[0]._id!);
-    const actions = actionsFor({ modules: { ...modules, passes }, product });
-    assert.equal(await actions.stock(now), 20 - 8);
   } finally {
     await client.close();
     await server?.stop();

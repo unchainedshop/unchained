@@ -63,6 +63,7 @@ import { addCartQuotationService } from './addCartQuotation.ts';
 import { updateCartItemService } from './updateCartItem.ts';
 import { selectDeliveryProviderService } from './selectDeliveryProvider.ts';
 import { selectPaymentProviderService } from './selectPaymentProvider.ts';
+import { reserveOrderTokensService } from './reserveOrderTokens.ts';
 import { ercMetadataService } from './ercMetadata.ts';
 import { simulateProductPricingService } from './simulateProductPricing.ts';
 import { simulateProductDispatchingService } from './simulateProductDispatching.ts';
@@ -168,6 +169,7 @@ export default function initServices(modules: Modules, customServices: CustomSer
         typeof selectDeliveryProviderService
       >,
       selectPaymentProvider: selectPaymentProviderService as Bound<typeof selectPaymentProviderService>,
+      reserveOrderTokens: reserveOrderTokensService as Bound<typeof reserveOrderTokensService>,
     },
     products: {
       simulateProductPricing: simulateProductPricingService as Bound<

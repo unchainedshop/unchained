@@ -12,6 +12,7 @@ test('cancels tickets and marks the product cancelled through the product module
     warehousing: {
       findTokens: async () => [{ _id: 'first' }, { _id: 'second' }],
       invalidateToken: async (id: string) => invalidated.push(id),
+      restockTokens: async () => undefined,
     },
     passes: { cancelTicket: async (id: string) => cancelled.push(id) },
     products: {
@@ -45,6 +46,7 @@ test('both cancellation paths reimburse ticket units and validate issuance befor
         invalidateToken: async () => {
           cancelled = true;
         },
+        restockTokens: async () => undefined,
       },
       passes: {
         cancelTicket: async () => token,
@@ -103,7 +105,11 @@ test('credits and messages follow the purchase, also for walk-ins served by one 
   const issued: number[] = [];
   const messages: any[] = [];
   const modules = {
-    warehousing: { findTokens: async () => tokens, invalidateToken: async () => undefined },
+    warehousing: {
+      findTokens: async () => tokens,
+      invalidateToken: async () => undefined,
+      restockTokens: async () => undefined,
+    },
     passes: {
       cancelTicket: async () => undefined,
       generateDiscountCode: async (amount: number) => `code-${issued.push(amount)}`,
@@ -189,12 +195,15 @@ function createTicketModules(tokens: any[]) {
         token.invalidatedDate = new Date();
         return structuredClone(token);
       },
+      restockTokens: async ({ productId, quantity }) => {
+        calls.push(`restock:${productId}:${quantity}`);
+      },
     },
     passes: {
       cancelTicket: async (tokenId: string, { onlyValid }: { onlyValid?: boolean } = {}) => {
         calls.push(`cancel:${tokenId}`);
         const token = stored.get(tokenId);
-        if (!token || (onlyValid && (token.invalidatedDate || token.meta?.cancelled))) return null;
+        if (!token || token.meta?.cancelled || (onlyValid && token.invalidatedDate)) return null;
         token.meta = { ...token.meta, cancelled: true, cancelledDate: new Date() };
         return structuredClone(token);
       },
@@ -230,8 +239,10 @@ test('cancelling an event marks every ticket cancelled before invalidating it an
   assert.deepEqual(result, { cancelledCount: 2 });
   assert.deepEqual(calls, [
     'cancel:valid',
+    'restock:event:1',
     'invalidate:valid',
     'cancel:redeemed',
+    'restock:event:1',
     'invalidate:redeemed',
   ]);
   assert.equal(productUpdates.length, 1);
@@ -265,7 +276,7 @@ test('cancelling a single ticket cancels before invalidating and returns the can
   const events = await recordEvents(async () => {
     result = await services.ticketing.cancelTicketWithDiscount.call(modules as any, 'ticket');
   });
-  assert.deepEqual(calls, ['cancel:ticket', 'invalidate:ticket']);
+  assert.deepEqual(calls, ['cancel:ticket', 'restock:event:1', 'invalidate:ticket']);
   assert.equal(result.token.meta.cancelled, true);
   assert.equal(result.token.meta.orderId, 'order');
   assert.ok(result.token.invalidatedDate instanceof Date);

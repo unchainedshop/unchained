@@ -2,6 +2,7 @@ import { type Order, type OrderPosition, ordersSettings } from '@unchainedshop/c
 import type { Modules } from '../modules.ts';
 import { QuotationDirector } from '../directors/QuotationDirector.ts';
 import { createServiceError } from '../errors.ts';
+import { reserveCartTokens } from './reserveOrderTokens.ts';
 
 /**
  * Changes quantity and configuration of a cart item. A quotation position is priced as quoted,
@@ -58,15 +59,12 @@ export async function updateCartItemService(
     itemConfiguration = quotationConfiguration.configuration;
   }
 
+  const quantityDiff = (itemQuantity || item.quantity) - item.quantity;
   await ordersSettings.validateOrderPosition(
-    {
-      order,
-      product,
-      configuration: itemConfiguration,
-      quantityDiff: (itemQuantity as number) - item.quantity,
-    },
+    { order, product, configuration: itemConfiguration, quantityDiff },
     context,
   );
+  await reserveCartTokens.call(this, { order, product, quantityDiff });
 
   return this.orders.positions.updateProductItem({
     orderPositionId: item._id,

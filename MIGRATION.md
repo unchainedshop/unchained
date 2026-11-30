@@ -4,6 +4,10 @@
 
 ---
 
+## Token reservations
+
+Tokenized products are reserved when they are added to the cart, so a sold-out add or quantity change now fails with `ProductSoldOutError` (checkout: `OrderCheckoutError` with that `detailCode`) instead of `TicketSoldOutError`. The `token_reservations` collection counts the sold units of each product: before switching, set `sold` to the issued, not cancelled token quantities of every tokenized product with a supply. Pass `getProtectedQuantity` as `options.warehousing.getProtectedQuantity` to `startPlatform` instead of `createTicketingPlugin`. Read stock with `modules.warehousing.countAvailableTokens` instead of `passes.countAvailableTickets` and a virtual adapter's `stock`; capacity edits no longer wait for checkouts and never answer `TicketProductionLockedError`.
+
 ## Product draft status
 
 The public product status is `DRAFT`. The products module stores it as `null` on create and update. Migration `20261128130000` converts existing product records with status `"DRAFT"` to `null` on worker startup. Use `null` when writing a draft directly to the `products` collection.

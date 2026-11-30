@@ -8,7 +8,9 @@ import {
   OrderPaymentTypeError,
   OrderWrongPaymentStatusError,
   PaymentProviderNotFoundError,
+  ProductSoldOutError,
   UserNoCartError,
+  mapServiceError,
 } from '../../../errors.ts';
 import { PaymentDirector } from '@unchainedshop/core';
 
@@ -17,7 +19,7 @@ export default async function signPaymentProviderForCheckout(
   params: { orderPaymentId: string; transactionContext: any },
   context: Context,
 ) {
-  const { modules, userId } = context;
+  const { modules, services, userId } = context;
   const { orderPaymentId, transactionContext } = params;
 
   log(`mutation signPaymentProviderForCheckout ${orderPaymentId}`, {
@@ -64,6 +66,13 @@ export default async function signPaymentProviderForCheckout(
     throw new OrderWrongPaymentStatusError({
       status: orderPayment.status,
     });
+  }
+
+  const order = await modules.orders.findOrder({ orderId: orderPayment.orderId });
+  try {
+    if (order) await services.orders.reserveOrderTokens(order, { renew: true });
+  } catch (error) {
+    throw mapServiceError(error, { ProductSoldOutError });
   }
 
   try {

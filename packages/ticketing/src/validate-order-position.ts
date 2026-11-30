@@ -16,7 +16,6 @@ import {
   TicketOrderLimitExceededError,
   TicketSaleEndedError,
   TicketSaleNotStartedError,
-  TicketSoldOutError,
 } from './api/errors.ts';
 
 const logger = createLogger('unchained:ticketing');
@@ -90,11 +89,9 @@ async function checkSaleRules(
 
 /**
  * An `ordersSettings.validateOrderPosition` for ticket shops. It runs core's default check
- * (the product is active) first; for TOKENIZED_PRODUCT tickets it then refuses cancelled events,
- * applies the sale rules and keeps the sold tickets within `tokenization.supply`: issued tickets
- * that are not cancelled, PENDING orders and this order together. Without a supply there is no cap.
- * Reducing a quantity is always allowed. Checkouts and confirmations hold a lock on each product with a
- * supply until its tickets are issued (lockOrderSupply in core), so they count each other.
+ * (the product is active) first; for TOKENIZED_PRODUCT tickets it then refuses cancelled events and
+ * applies the sale rules. Reducing a quantity is always allowed. Core keeps the tickets within
+ * `tokenization.supply` by reserving them in the cart.
  */
 export function createTicketOrderPositionValidator(
   options: TicketOrderPositionValidatorOptions = {},
@@ -144,19 +141,6 @@ export function createTicketOrderPositionValidator(
       if (rules) {
         await checkSaleRules(rules, product, async () => (await getQuantityInOrder()) + quantityDiff);
       }
-    }
-
-    const supply = product.tokenization?.supply;
-    if (!supply || !(supply > 0)) return;
-    const [available, inOrder] = await Promise.all([
-      modules.passes.countAvailableTickets(product, order._id),
-      getQuantityInOrder(),
-    ]);
-    if (available !== null && inOrder + quantityDiff > available) {
-      throw new TicketSoldOutError({
-        productId: product._id,
-        available: Math.max(0, available - inOrder),
-      });
     }
   };
 }

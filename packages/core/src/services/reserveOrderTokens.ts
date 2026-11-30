@@ -1,0 +1,64 @@
+import type { Order, OrderPosition } from '@unchainedshop/core-orders';
+import { type Product, ProductType } from '@unchainedshop/core-products';
+import type { Modules } from '../modules.ts';
+import { createServiceError } from '../errors.ts';
+
+interface ReservationOptions {
+  renew?: boolean;
+  expires?: null;
+}
+
+export const quantitiesByProduct = (positions: Pick<OrderPosition, 'productId' | 'quantity'>[]) => {
+  const quantities: Record<string, number> = {};
+  for (const { productId, quantity } of positions) {
+    quantities[productId] = (quantities[productId] ?? 0) + quantity;
+  }
+  return quantities;
+};
+
+async function reserveProductTokens(
+  this: Modules,
+  order: Order,
+  product: Product,
+  { quantity, inOrder = quantity }: { quantity: number; inOrder?: number },
+  options: ReservationOptions = {},
+) {
+  const available = await this.warehousing.reserveTokens({
+    productId: product._id,
+    orderId: order._id,
+    quantity,
+    supply: product.tokenization?.supply,
+    ...options,
+  });
+  if (available !== null && quantity > available) {
+    throw createServiceError('ProductSoldOutError', `Not enough units of ${product._id} left`, {
+      productId: product._id,
+      available: Math.max(0, available - inOrder),
+    });
+  }
+}
+
+export async function reserveCartTokens(
+  this: Modules,
+  { order, product, quantityDiff }: { order: Order; product: Product; quantityDiff: number },
+) {
+  if (product.type !== ProductType.TOKENIZED_PRODUCT) return;
+  const positions = await this.orders.positions.findOrderPositions({ orderId: order._id });
+  const inOrder = quantitiesByProduct(positions)[product._id] ?? 0;
+  await reserveProductTokens.call(this, order, product, { quantity: inOrder + quantityDiff, inOrder });
+}
+
+export async function reserveOrderTokensService(
+  this: Modules,
+  order: Order,
+  options: ReservationOptions,
+) {
+  if (!this.orders.isCart(order)) return;
+  const positions = await this.orders.positions.findOrderPositions({ orderId: order._id });
+  for (const [productId, quantity] of Object.entries(quantitiesByProduct(positions))) {
+    const product = await this.products.findProduct({ productId });
+    if (product?.type === ProductType.TOKENIZED_PRODUCT) {
+      await reserveProductTokens.call(this, order, product, { quantity }, options);
+    }
+  }
+}

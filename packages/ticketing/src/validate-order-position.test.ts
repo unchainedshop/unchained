@@ -17,12 +17,10 @@ const ticketProduct = (fields: Record<string, any> = {}) =>
   }) as any;
 
 function createAPI({
-  reserved = 0,
   positions = [] as { productId: string; quantity: number }[],
   proxy = null as any,
-  passes = true,
 } = {}) {
-  const calls = { reserved: [] as any[], positions: 0, proxy: 0 };
+  const calls = { positions: 0, proxy: 0 };
   const api = {
     modules: {
       products: {
@@ -42,14 +40,6 @@ function createAPI({
           },
         },
       },
-      passes: passes
-        ? {
-            countAvailableTickets: async (product: any, orderId: string) => {
-              calls.reserved.push({ productId: product._id, excludeOrderId: orderId });
-              return Math.max(0, product.tokenization.supply - reserved);
-            },
-          }
-        : undefined,
     },
   } as any;
   return { api, calls };
@@ -102,7 +92,7 @@ test('products that are not tickets only get the default check', async () => {
     ),
     /This product is inactive/,
   );
-  assert.deepEqual(calls, { reserved: [], positions: 0, proxy: 0 });
+  assert.deepEqual(calls, { positions: 0, proxy: 0 });
 });
 
 test('tickets of a cancelled event cannot be added or checked out', async () => {
@@ -116,52 +106,10 @@ test('tickets of a cancelled event cannot be added or checked out', async () => 
   }
 });
 
-test('the supply caps issued tickets, pending orders and this order together', async () => {
-  const { api, calls } = createAPI({
-    reserved: 6,
-    positions: [
-      { productId: 'event', quantity: 2 },
-      { productId: 'event', quantity: 1 },
-      { productId: 'other-event', quantity: 5 },
-    ],
-  });
-  await validateTicketOrderPosition({ order, product: ticketProduct(), quantityDiff: 1 }, api);
-  assert.deepEqual(calls.reserved, [{ productId: 'event', excludeOrderId: 'cart' }]);
-  await assert.rejects(
-    validateTicketOrderPosition({ order, product: ticketProduct(), quantityDiff: 2 }, api),
-    (error: any) =>
-      error.extensions.code === 'TicketSoldOutError' &&
-      error.extensions.productId === 'event' &&
-      error.extensions.available === 1,
-  );
-});
-
-test('checkout validates the quantities already in the order', async () => {
-  const { api } = createAPI({ reserved: 6, positions: [{ productId: 'event', quantity: 5 }] });
-  await assert.rejects(
-    validateTicketOrderPosition({ order, product: ticketProduct(), quantityDiff: 0 }, api),
-    errorCode('TicketSoldOutError'),
-  );
-  const { api: enough } = createAPI({ reserved: 6, positions: [{ productId: 'event', quantity: 4 }] });
-  await validateTicketOrderPosition({ order, product: ticketProduct(), quantityDiff: 0 }, enough);
-});
-
-test('events without a supply have no cap', async () => {
-  const { api, calls } = createAPI({ reserved: 1000 });
-  for (const tokenization of [undefined, { supply: 0 }, { supply: null }]) {
-    await validateTicketOrderPosition(
-      { order, product: ticketProduct({ tokenization }), quantityDiff: 50 },
-      api,
-    );
-  }
-  assert.deepEqual(calls.reserved, []);
-  assert.equal(calls.positions, 0);
-});
-
-test('reducing the quantity is never blocked by the supply or the sale rules', async () => {
+test('reducing the quantity is never blocked by the sale rules', async () => {
   const getSaleRules = () => ({ onSale: false });
   const validate = createTicketOrderPositionValidator({ getSaleRules });
-  const { api } = createAPI({ reserved: 20, positions: [{ productId: 'event', quantity: 3 }] });
+  const { api } = createAPI({ positions: [{ productId: 'event', quantity: 3 }] });
   await validate({ order, product: ticketProduct(), quantityDiff: -1 }, api);
 });
 

@@ -48,6 +48,8 @@ export const ProductWrongTypeError = createError(
   'The current type of the product does not allow this operation',
 );
 
+export const ProductSoldOutError = createError('ProductSoldOutError', 'Not enough units left');
+
 export const ProductVariationInfinityLoop = createError(
   'ProductInfinityLoop',
   'Assigning the proxy to itself as child in product assignments is not allowed, this would create an infinite loop',

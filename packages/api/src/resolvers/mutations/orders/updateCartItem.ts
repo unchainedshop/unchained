@@ -4,6 +4,7 @@ import {
   OrderQuantityTooLowError,
   OrderItemNotFoundError,
   ProductNotFoundError,
+  ProductSoldOutError,
   InvalidIdError,
   QuotationNotFoundError,
   QuotationItemConfigurationError,
@@ -41,6 +42,7 @@ export default async function updateCartItem(
   } catch (error) {
     throw mapServiceError(error, {
       ProductNotFoundError,
+      ProductSoldOutError,
       QuotationNotFoundError,
       QuotationItemConfigurationError,
     });

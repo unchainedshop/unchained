@@ -61,8 +61,10 @@ test.describe('Plugin: ETH minter', () => {
     await disconnect();
   });
 
-  test('stock is the supply minus the tokens issued for the product', async () => {
-    // The seeds issue 6 of the 100 tokens: TestToken2 holds 2, four other tokens 1 each.
+  test('stock is the supply minus the sold and reserved tokens', async () => {
+    await db
+      .collection('token_reservations')
+      .insertOne({ _id: TokenizedProduct1._id, sold: 6, reservations: [] });
     assert.strictEqual(await fetchMintedStock(), 94);
   });
 

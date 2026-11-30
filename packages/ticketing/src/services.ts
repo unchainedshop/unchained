@@ -34,8 +34,9 @@ const alreadyRedeemed = (tokenId: string) =>
   new Error(`Ticket ${tokenId} has already been redeemed`, { cause: 'TICKET_ALREADY_REDEEMED' });
 
 // The cancellation is written first, so TOKEN_INVALIDATED and the Apple pass it re-renders already
-// see a cancelled ticket. Tickets redeemed earlier are not invalidated again and keep their date.
-// With onlyValid nothing happens (null) unless the ticket is still valid when the cancel is written.
+// see a cancelled ticket, and its seat goes back on sale once. Tickets redeemed earlier are not
+// invalidated again and keep their date. With onlyValid nothing happens (null) unless the ticket is
+// still valid when the cancel is written.
 async function cancelAndInvalidateTicket(
   modules: Modules,
   tokenId: string,
@@ -44,6 +45,12 @@ async function cancelAndInvalidateTicket(
   const { passes } = modules as TicketingModules;
   const cancelledToken = await passes.cancelTicket(tokenId, { onlyValid, meta });
   if (!cancelledToken && onlyValid) return null;
+  if (cancelledToken) {
+    await modules.warehousing.restockTokens({
+      productId: cancelledToken.productId,
+      quantity: cancelledToken.quantity,
+    });
+  }
   const invalidatedToken = await modules.warehousing.invalidateToken(tokenId);
   return invalidatedToken || cancelledToken;
 }
@@ -204,8 +211,8 @@ const exchangeRefused = (message: string) => new Error(message, { cause: 'TICKET
 const EXCHANGE_CLEARED_META = ['cancelled', 'cancelledDate', 'exchangedTo'];
 
 /**
- * Moves tickets to another date of the same production, all or none: under the supply lock of
- * that date each ticket is cancelled first and replaced by one with the same purchase, owner and
+ * Moves tickets to another date of the same production, all or none: the seats of that date are
+ * reserved first, then each ticket is cancelled and replaced by one with the same purchase, owner and
  * project metadata. A retry creates the replacements a failed run left out and moves nothing twice.
  * No credit, no message: subscribe to TICKET_EXCHANGED to tell the buyer.
  */
@@ -224,7 +231,6 @@ async function exchangeTickets(
     throw new Error('Ticket not found', { cause: 'TICKET_NOT_FOUND' });
   }
 
-  await using supplyLocks = await this.orders.lockSupply([productId]);
   const toMove: TokenSurrogate[] = [];
   const toReplace: TokenSurrogate[] = [];
   for (const token of tokens) {
@@ -245,20 +251,33 @@ async function exchangeTickets(
     toMove.push(token);
   }
   const seats = [...toMove, ...toReplace].reduce((sum, { quantity }) => sum + quantity, 0);
-  const available = seats ? await passes.countAvailableTickets(target) : null;
+  const reservationId = generateTicketId();
+  const available = seats
+    ? await this.warehousing.reserveTokens({
+        productId,
+        orderId: reservationId,
+        quantity: seats,
+        supply: target.tokenization?.supply,
+      })
+    : null;
   if (available !== null && seats > available) {
     throw new Error(`Not enough tickets left for event ${productId}`, { cause: 'TICKET_SOLD_OUT' });
   }
 
-  for (const token of toMove) {
-    const exchangedTo = generateTicketId();
-    const cancelled = await cancelAndInvalidateTicket(this, token._id, {
-      onlyValid: true,
-      meta: { exchangedTo },
-    });
-    if (!cancelled) throw alreadyRedeemed(token._id);
-    await emitTicketingEvent(TicketingEventTypes.TICKET_CANCELLED, { token: cancelled });
-    toReplace.push(cancelled);
+  try {
+    for (const token of toMove) {
+      const exchangedTo = generateTicketId();
+      const cancelled = await cancelAndInvalidateTicket(this, token._id, {
+        onlyValid: true,
+        meta: { exchangedTo },
+      });
+      if (!cancelled) throw alreadyRedeemed(token._id);
+      await emitTicketingEvent(TicketingEventTypes.TICKET_CANCELLED, { token: cancelled });
+      toReplace.push(cancelled);
+    }
+  } catch (error) {
+    await this.warehousing.releaseTokenReservations(reservationId);
+    throw error;
   }
 
   const offset = (await findTicketIssuerSettings(this))?.serialOffset ?? 0;
@@ -286,6 +305,7 @@ async function exchangeTickets(
       toProductId: productId,
     });
   }
+  await this.warehousing.sellTokens({ productId, orderId: reservationId, quantity: seats });
 
   const replacementIds = (await this.warehousing.findTokens({ _id: { $in: tokenIds } })).map(
     ({ meta }) => meta?.exchangedTo,

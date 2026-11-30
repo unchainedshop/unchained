@@ -8,6 +8,7 @@ import {
 import { initCartProvidersService } from './initCartProviders.ts';
 import type { Modules } from '../modules.ts';
 import { updateSchedulingService } from './updateScheduling.ts';
+import { quantitiesByProduct } from './reserveOrderTokens.ts';
 import { createServiceError } from '../errors.ts';
 import {
   OrderDiscountDirector,
@@ -79,6 +80,7 @@ export async function updateCalculationService(this: Modules, orderId: string) {
   let orderPositions = await this.orders.positions.findOrderPositions({
     orderId,
   });
+  await this.warehousing.releaseTokenReservations(orderId, quantitiesByProduct(orderPositions));
   orderPositions = await Promise.all(
     orderPositions.map(async (orderPosition) => {
       const positionCalculation = await ProductPricingDirector.rebuildCalculation(

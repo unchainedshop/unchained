@@ -7,7 +7,6 @@ import {
   type ProductPrice,
   type ProductText,
 } from '@unchainedshop/core-products';
-import type { TicketingModule } from './module.ts';
 import { registerEvents, subscribe, type RawPayloadType } from '@unchainedshop/events';
 import { createLogger } from '@unchainedshop/logger';
 import { TicketEventProperty } from './event-details.ts';
@@ -15,7 +14,6 @@ import { TICKET_PRODUCTION_TAG, isTicketProduction } from './production.ts';
 import { normalizeTicketSaleRulesInput, type UpdateTicketSaleRulesInput } from './sale-rules.ts';
 
 type Modules = UnchainedCore['modules'];
-type TicketingModules = Modules & TicketingModule;
 
 const SLOT = TicketEventProperty.START;
 const CATEGORY = TicketEventProperty.CATEGORY;
@@ -299,10 +297,9 @@ async function syncProductionMedia(modules: Modules, productionId: string, produ
 
 // Issued tickets (also cancelled ones) and tickets of pending orders keep a product alive.
 async function hasTickets(modules: Modules, productId: string) {
-  const { passes } = modules as TicketingModules;
   const [issued, reserved] = await Promise.all([
     modules.warehousing.tokensCount({ productId }),
-    passes.countReservedTickets({ productId }),
+    modules.warehousing.countReservedTokens(productId),
   ]);
   return issued > 0 || reserved > 0;
 }
@@ -501,7 +498,6 @@ async function updateTicketPerformance(
   slot: string,
   input: TicketPerformanceInput,
 ) {
-  const { passes } = this as TicketingModules;
   const production = await findTicketProduction(this, productionId);
   const performance = await findTicketPerformance(this, production, slot);
   const categoryCodes = await findTicketCategoryCodes(this, productionId);
@@ -531,14 +527,9 @@ async function updateTicketPerformance(
     if (!match) throw fail(`Unknown ticket category: ${ticket.category}`, 'TICKET_CATEGORY_NOT_FOUND');
     return { ticket, product: match.product };
   });
-  await using supplyLocks = await this.orders.lockSupply(
-    ticketsByProduct.flatMap(({ ticket, product }) =>
-      ticket.supply !== undefined ? [product._id] : [],
-    ),
-  );
   for (const { ticket, product } of ticketsByProduct) {
     if (ticket.supply === undefined || ticket.supply === 0) continue;
-    const gone = await passes.countReservedTickets({ productId: product._id });
+    const gone = await this.warehousing.countReservedTokens(product._id);
     if (gone > ticket.supply) {
       throw fail(
         `Supply ${ticket.supply} is below the ${gone} tickets that are gone`,
@@ -632,7 +623,6 @@ async function removeTicketPerformance(
   const production = await findTicketProduction(this, productionId);
   const performance = await findTicketPerformance(this, production, slot);
   const productIds = performance.map(({ product }) => product._id);
-  await using supplyLocks = await this.orders.lockSupply(productIds);
   for (const productId of productIds) {
     if (await hasTickets(this, productId)) {
       throw fail(`Performance ${slot} has tickets, cancel it instead`, 'TICKET_PERFORMANCE_HAS_TICKETS');
@@ -858,7 +848,6 @@ async function updateTicketCategory(
   input: Omit<TicketCategoryInput, 'code'>,
   { applyToPerformances = false }: { applyToPerformances?: boolean } = {},
 ) {
-  const { passes } = this as TicketingModules;
   const production = await findTicketProduction(this, productionId);
   const codes = await findTicketCategoryCodes(this, productionId);
   if (!codes.includes(code)) throw fail(`Unknown ticket category: ${code}`, 'TICKET_CATEGORY_NOT_FOUND');
@@ -870,12 +859,9 @@ async function updateTicketCategory(
   const performances = (await findPerformanceProducts(this, production)).filter(
     ({ assignment }) => assignment.vector?.[CATEGORY] === code,
   );
-  await using supplyLocks = await this.orders.lockSupply(
-    applyToPerformances ? performances.map(({ product }) => product._id) : [],
-  );
   if (applyToPerformances && effective.capacity) {
     for (const { product } of performances) {
-      const gone = await passes.countReservedTickets({ productId: product._id });
+      const gone = await this.warehousing.countReservedTokens(product._id);
       if (gone > effective.capacity) {
         throw fail(
           `Supply ${effective.capacity} is below the ${gone} tickets that are gone`,
@@ -930,7 +916,6 @@ async function removeTicketCategory(
     ({ assignment }) => assignment.vector?.[CATEGORY] === code,
   );
   const productIds = performances.map(({ product }) => product._id);
-  await using supplyLocks = await this.orders.lockSupply(productIds);
   for (const productId of productIds) {
     if (await hasTickets(this, productId)) {
       throw fail(`Ticket category ${code} has tickets`, 'TICKET_CATEGORY_HAS_TICKETS');
@@ -967,7 +952,6 @@ async function removeTicketProduction(
   const performanceIds = (await findPerformanceProducts(this, production))
     .map(({ product }) => product?._id)
     .filter(Boolean) as string[];
-  await using supplyLocks = await this.orders.lockSupply(performanceIds);
   for (const productId of performanceIds) {
     if (await hasTickets(this, productId)) {
       throw fail('The production has tickets, cancel it instead', 'TICKET_PERFORMANCE_HAS_TICKETS');

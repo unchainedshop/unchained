@@ -14,7 +14,7 @@ import { WarehousingProviderType } from '@unchainedshop/core-warehousing';
 import { WarehousingDirector, DeliveryDirector, PaymentDirector } from '../directors/index.ts';
 import { fulfillQuotationService } from './fulfillQuotation.ts';
 import { addMessageService } from './addMessage.ts';
-import { lockOrderSupply } from './lockOrderSupply.ts';
+import { reserveOrderTokensService } from './reserveOrderTokens.ts';
 import { createLogger } from '@unchainedshop/logger';
 import { createServiceError } from '../errors.ts';
 
@@ -163,7 +163,9 @@ export async function processOrderService(
 
   const changeStatus = async (status: OrderStatus | null) => {
     const previousStatus = order.status;
+    if (previousStatus === null) await reserveOrderTokensService.call(this, order, { expires: null });
     order = (await this.orders.updateStatus(orderId, { status, info: comment })) as Order;
+    if (order.status === OrderStatus.REJECTED) await this.warehousing.releaseTokenReservations(orderId);
     const template = statusMessageTemplate(order.status, previousStatus);
     if (template) {
       const user = await this.users.findUserById(order.userId);
@@ -236,6 +238,11 @@ export async function processOrderService(
         );
 
         for (const { orderPosition, product } of tokenizedItems) {
+          await this.warehousing.sellTokens({
+            productId: product._id,
+            orderId,
+            quantity: orderPosition.quantity,
+          });
           for (const virtualProvider of virtualProviders) {
             const adapterActions = await WarehousingDirector.actions(
               virtualProvider,
@@ -314,10 +321,6 @@ export async function processOrderUnderLocks(
   await using lock = await this.orders.acquireLock(order._id, 'confirm-reject');
   const lockedOrder = await this.orders.findOrder({ orderId: order._id });
   if (!lockedOrder) return null;
-  await using supplyLocks =
-    lockedOrder.status === OrderStatus.PENDING
-      ? await lockOrderSupply.call(this, lockedOrder)
-      : undefined;
   await markLockedOrder?.(lockedOrder);
   return await processOrderService.call(this, lockedOrder, orderTransactionContext);
 }

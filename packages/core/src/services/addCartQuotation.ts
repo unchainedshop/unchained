@@ -4,6 +4,7 @@ import type { Modules } from '../modules.ts';
 import { QuotationDirector } from '../directors/QuotationDirector.ts';
 import { createServiceError } from '../errors.ts';
 import { isQuotationReserved } from './reserveOrderQuotationsForCheckout.ts';
+import { reserveCartTokens } from './reserveOrderTokens.ts';
 
 /**
  * Adds a proposed quotation to a cart. The quotation adapter's transformItemConfiguration
@@ -80,15 +81,12 @@ export async function addCartQuotationService(
   }
   const lineQuantity = quotationConfiguration.quantity || requestedQuantity;
 
+  const quantityDiff = lineQuantity - existingQuantity;
   await ordersSettings.validateOrderPosition(
-    {
-      order,
-      product,
-      configuration: quotationConfiguration.configuration,
-      quantityDiff: lineQuantity - existingQuantity,
-    },
+    { order, product, configuration: quotationConfiguration.configuration, quantityDiff },
     context,
   );
+  await reserveCartTokens.call(this, { order, product, quantityDiff });
 
   const position = existingPosition
     ? await this.orders.positions.updateProductItem({

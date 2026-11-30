@@ -211,7 +211,7 @@ test.describe('Ticketing: exchanging tickets between dates', () => {
       checkout(),
       adminFetch({ query: EXCHANGE, variables: { tokenIds: [moved[0]._id], productId: dateA } }),
     ]);
-    assert.equal(purchase.errors?.[0]?.extensions?.detailCode, 'TicketSoldOutError');
+    assert.equal(purchase.errors?.[0]?.extensions?.detailCode, 'ProductSoldOutError');
     assert.equal(exchange.errors?.[0]?.extensions?.code, 'TicketSoldOutError');
     ticketProtection.set(dateA, (candidate) => (candidate === orderId ? 1 : 2));
     const assigned = await checkout();

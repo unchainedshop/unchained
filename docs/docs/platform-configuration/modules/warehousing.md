@@ -11,7 +11,12 @@ The warehousing module manages inventory, stock levels, warehousing providers, a
 
 ## Configuration Options
 
-The warehousing module has no configuration options.
+| Option | Default | Description |
+|--------|---------|-------------|
+| `reservationExpiresInMinutes` | `10` | How long a cart reserves tokenized products; signing the payment and checkout renew it |
+| `getProtectedQuantity` | `() => 0` | `({ productId, orderId }) => number`: units withheld from that order, e.g. seats offered to a waitlist |
+
+Pass them as `options.warehousing` to `startPlatform`.
 
 ## Module API
 
@@ -49,6 +54,20 @@ For tokenized products (NFTs, digital assets):
 | `updateTokenOwnership` | `{ tokenId, userId } \| { tokenId, walletAddress }` | Transfer token ownership |
 | `invalidateToken` | `tokenId` | Revoke a token |
 | `buildAccessKeyFromToken` | `token` | Generate an access key for a token |
+
+### Token Reservations
+
+Every `TOKENIZED_PRODUCT` with a `tokenization.supply` above 0 sells at most that many units; without one there is no limit. Cart services reserve the units of an order when it adds them, checkout keeps them until the order is confirmed (sold) or rejected (released), and a cart that does not check out in time loses them. Each call is one atomic write on the product's `token_reservations` document, so no lock or transaction is involved.
+
+| Method | Arguments | Description |
+|--------|-----------|-------------|
+| `reserveTokens` | `{ productId, orderId, quantity, supply, renew?, expires? }` | Reserves `quantity` for the order if it fits, keeps the reservation otherwise; returns how many it could hold (`null` without a supply). `renew` starts a new expiry, `expires: null` never expires |
+| `releaseTokenReservations` | `orderId, keep?` | Lowers the reservations of an order to the `keep` quantities per product, all of them without |
+| `transferTokenReservations` | `fromOrderId, toOrderId` | Moves reservations to another cart, e.g. on login |
+| `sellTokens` | `{ productId, orderId, quantity }` | Counts units as sold and drops the reservation of the order |
+| `restockTokens` | `{ productId, quantity }` | Puts sold units back on sale, e.g. a cancelled ticket |
+| `countReservedTokens` | `productId` | Sold and reserved units |
+| `countAvailableTokens` | `{ productId, supply }` | Units left, `null` without a supply |
 
 ### Usage
 

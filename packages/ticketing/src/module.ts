@@ -5,19 +5,12 @@ import { TokenSurrogateCollection } from '@unchainedshop/core-warehousing';
 import { OrderPricingRowCategory, OrderPricingSheet, type UnchainedCore } from '@unchainedshop/core';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import type { File } from '@unchainedshop/core-files';
-import type { Product } from '@unchainedshop/core-products';
 
 import { RendererTypes, getRenderer, hasRenderer } from './template-registry.ts';
 import { buildPassBinary, pushToApplePushNotificationService } from './mobile-tickets/apple-wallet.ts';
 import { type DiscountCodeHandlers, createDefaultDiscountCodeHandlers } from './discount-codes.ts';
 import { registerTicketingEvents } from './events.ts';
-import { isTicketEventCancelled } from './event-details.ts';
-import {
-  OrderDiscountsCollection,
-  OrderPositionsCollection,
-  OrdersCollection,
-  OrderStatus,
-} from '@unchainedshop/core-orders';
+import { OrderDiscountsCollection, OrdersCollection, OrderStatus } from '@unchainedshop/core-orders';
 
 export const APPLE_WALLET_PASSES_FILE_DIRECTORY = 'apple-wallet-passes';
 
@@ -25,8 +18,6 @@ const logger = createLogger('unchained:apple-wallet-webservice');
 
 export interface TicketingOptions {
   discountCode?: DiscountCodeHandlers;
-  /** Seats withheld from this request. Coordinate claim changes with orders.lockSupply. */
-  getProtectedQuantity?: (input: { productId: string; orderId?: string }) => number | Promise<number>;
 }
 
 /** The last ticket serial handed out per product. */
@@ -48,11 +39,9 @@ const isAppleWalletPassOutdated = (rawData: TokenSurrogate | undefined, token: T
 
 const configurePasses = async ({ db, options }: ModuleInput<TicketingOptions>) => {
   const discountCodeHandlers = options?.discountCode || createDefaultDiscountCodeHandlers();
-  const getProtectedQuantity = options?.getProtectedQuantity ?? (() => 0);
   const MediaObjects = await MediaObjectsCollection(db);
   const TokenSurrogates = await TokenSurrogateCollection(db);
   const Orders = await OrdersCollection(db);
-  const OrderPositions = await OrderPositionsCollection(db);
   const OrderDiscounts = await OrderDiscountsCollection(db);
   const TicketSerials = db.collection<TicketSerialCounter>('ticket_serials');
 
@@ -298,16 +287,15 @@ const configurePasses = async ({ db, options }: ModuleInput<TicketingOptions>) =
   };
 
   /**
-   * Marks a ticket cancelled. With `onlyValid` the update only matches a ticket that is neither
-   * redeemed nor cancelled yet, so a scan or another cancellation that got there first wins and
-   * null is returned.
+   * Marks a ticket cancelled unless it already is, else null. With `onlyValid` a redeemed ticket
+   * returns null as well, so a scan that got there first wins.
    */
   const cancelTicket = async (
     tokenId: string,
     { onlyValid, meta = {} }: { onlyValid?: boolean; meta?: Record<string, unknown> } = {},
   ) => {
     return TokenSurrogates.findOneAndUpdate(
-      { _id: tokenId, ...(onlyValid ? { invalidatedDate: null, ...notCancelled } : {}) },
+      { _id: tokenId, ...notCancelled, ...(onlyValid ? { invalidatedDate: null } : {}) },
       {
         $set: {
           ...Object.fromEntries(Object.entries(meta).map(([key, value]) => [`meta.${key}`, value])),
@@ -343,44 +331,6 @@ const configurePasses = async ({ db, options }: ModuleInput<TicketingOptions>) =
     return sumQuantity(TokenSurrogates, [
       { $match: { productId, ...(skipCancelled ? notCancelled : {}) } },
     ]);
-  };
-
-  /**
-   * Units of a product that are gone: issued tickets that are not cancelled, plus the positions of
-   * PENDING orders, which only get their tickets once they are confirmed. Carts do not count.
-   */
-  const countReservedTickets = async ({
-    productId,
-    excludeOrderId,
-  }: {
-    productId: string;
-    excludeOrderId?: string;
-  }): Promise<number> => {
-    const [issued, pending] = await Promise.all([
-      countIssuedTickets(productId, { skipCancelled: true }),
-      sumQuantity(OrderPositions, [
-        { $match: { productId, ...(excludeOrderId ? { orderId: { $ne: excludeOrderId } } : {}) } },
-        { $lookup: { from: 'orders', localField: 'orderId', foreignField: '_id', as: 'order' } },
-        { $match: { 'order.status': OrderStatus.PENDING } },
-      ]),
-    ]);
-    return issued + pending;
-  };
-
-  /** Tickets that can still be bought, counted as checkout does: null without a capacity. */
-  const countAvailableTickets = async (product: Product, orderId?: string): Promise<number | null> => {
-    if (isTicketEventCancelled(product)) return 0;
-    const supply = product.tokenization?.supply;
-    if (!supply || !(supply > 0)) return null;
-    const productId = product._id;
-    const [reserved, protectedQuantity] = await Promise.all([
-      countReservedTickets({ productId, excludeOrderId: orderId }),
-      getProtectedQuantity({ productId, orderId }),
-    ]);
-    if (!Number.isSafeInteger(protectedQuantity) || protectedQuantity < 0) {
-      throw new Error('getProtectedQuantity must return a non-negative integer');
-    }
-    return Math.max(0, supply - reserved - protectedQuantity);
   };
 
   const findHighestTicketSerial = async (productId: string): Promise<number | null> => {
@@ -499,8 +449,6 @@ const configurePasses = async ({ db, options }: ModuleInput<TicketingOptions>) =
     cancelTicket,
     isTicketCancelled,
     countIssuedTickets,
-    countReservedTickets,
-    countAvailableTickets,
     reserveTicketSerials,
     generateDiscountCode: discountCodeHandlers.generate,
     verifyDiscountCode: discountCodeHandlers.verify,

@@ -26,7 +26,6 @@ let client: MongoClient;
 let modules: any;
 const reserved: Record<string, number> = {};
 const issued: Record<string, number> = {};
-const locked: string[][] = [];
 const removed: string[] = [];
 const unchainedAPI = {
   services: {
@@ -47,13 +46,9 @@ before(async () => {
   const { slugify } = productsSettings;
   modules = {
     products: await configureProductsModule({ db, migrationRepository: undefined as any }),
-    warehousing: { tokensCount: async ({ productId }: any) => issued[productId] ?? 0 },
-    passes: { countReservedTickets: async ({ productId }: any) => reserved[productId] ?? 0 },
-    orders: {
-      lockSupply: async (productIds: string[]) => {
-        locked.push([...productIds].sort());
-        return { [Symbol.asyncDispose]: async () => undefined };
-      },
+    warehousing: {
+      tokensCount: async ({ productId }: any) => issued[productId] ?? 0,
+      countReservedTokens: async (productId: string) => reserved[productId] ?? 0,
     },
   };
   productsSettings.slugify = slugify;
@@ -290,7 +285,6 @@ test('performances are added, changed, rescheduled and removed', async () => {
   delete issued[rescheduled[1].product._id];
   const removedIds = await removeTicketPerformance.call(modules, production._id, moved, unchainedAPI);
   assert.deepEqual(removedIds.toSorted(), rescheduled.map(({ product }: any) => product._id).toSorted());
-  assert.deepEqual(locked.at(-1), removedIds.toSorted(), 'under the supply locks of the date');
   assert.deepEqual(removed.splice(0).toSorted(), removedIds.toSorted(), 'the products are removed');
   assert.deepEqual(await optionsOf(production._id, 'slot'), [first, second]);
   assert.equal((await performancesOf(production._id)).length, 4);
