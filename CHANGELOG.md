@@ -5,6 +5,9 @@
 ### Security
 - **Stripe pays an order with a mere authorization only under `captureMethod: manual`, and a lapsed authorization blocks the confirmation** (`@unchainedshop/plugins`): a shopper could authorize through `payment_method_options` on a provider that captures right away, and an order whose authorization had expired was confirmed without funds.
 
+### Fixed
+- **Stripe signs without a transaction context, marks a lapsed authorization refunded when the order is rejected and logs what a webhook did to the order** (`@unchainedshop/plugins`): `transactionContext: null` failed, the payment of such a rejected order stayed `PAID`, and every webhook logged "checkout successful".
+
 ## v5.0.0-alpha.15 (2026-11-30)
 
 ### Security

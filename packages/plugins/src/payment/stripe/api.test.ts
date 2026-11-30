@@ -21,12 +21,19 @@ const deliverPaymentIntentSucceeded = async (
     type = event.type,
     status = 'succeeded',
     checkout = async () => orderAfterCheckout,
-  }: { type?: string; status?: string; checkout?: () => Promise<unknown> } = {},
+    previousStatus = null,
+  }: {
+    type?: string;
+    status?: string;
+    checkout?: () => Promise<unknown>;
+    previousStatus?: string | null;
+  } = {},
 ) => {
   const delivered = { ...event, type, data: { object: { ...event.data.object, status } } };
   const constructEvent = mock.fn(() => delivered);
   const logEvent = mock.fn();
   const findOrderPayment = mock.fn(async () => ({ _id: 'payment-1', orderId: 'order-1' }));
+  const findOrder = mock.fn(async () => ({ _id: 'order-1', status: previousStatus }));
   const checkoutOrder = mock.fn(checkout);
   const processOrder = mock.fn(async () => ({ ...orderAfterCheckout, status: 'CONFIRMED' }));
   const cancel = mock.fn(async () => undefined);
@@ -41,7 +48,7 @@ const deliverPaymentIntentSucceeded = async (
     environment: 'test',
   });
   const context = {
-    modules: { orders: { payments: { logEvent, findOrderPayment } } },
+    modules: { orders: { findOrder, payments: { logEvent, findOrderPayment } } },
     services: { orders: { checkoutOrder, processOrder } },
   } as unknown as UnchainedCore;
   const rawBody = JSON.stringify(event);
@@ -82,7 +89,7 @@ describe('Stripe webhook handler', () => {
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
       success: true,
-      message: 'checkout successful',
+      message: 'order CONFIRMED',
       orderId: 'order-1',
     });
     assert.deepEqual(constructEvent.mock.calls[0].arguments, [rawBody, 'signature', 'whsec_test']);
@@ -96,6 +103,18 @@ describe('Stripe webhook handler', () => {
       { expectedPaymentId: 'payment-1', paymentContext: { paymentIntentId: 'pi_1' } },
     ]);
     assert.equal(processOrder.mock.callCount(), 0);
+  });
+
+  it('tells apart an event that changed nothing, e.g. the one after capturing', async () => {
+    const confirmedOrder = { _id: 'order-1', status: 'CONFIRMED' };
+    const { response } = await deliverPaymentIntentSucceeded(confirmedOrder, {
+      previousStatus: 'CONFIRMED',
+    });
+    assert.deepEqual(await response.json(), {
+      success: true,
+      message: 'order already CONFIRMED',
+      orderId: 'order-1',
+    });
   });
 
   it('processes an order that waits for its payment', async () => {

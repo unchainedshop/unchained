@@ -59,6 +59,7 @@ const processWebhookEvent = async (
       throw new Error(`order payment not found with orderPaymentId: ${orderPaymentId}`);
     }
     await modules.orders.payments.logEvent(orderPaymentId, { id: event.id, type: event.type });
+    const previousStatus = (await modules.orders.findOrder({ orderId: orderPayment.orderId }))?.status;
 
     const paymentContext = { paymentIntentId: paymentIntent.id };
     let checkedOutOrder;
@@ -79,12 +80,10 @@ const processWebhookEvent = async (
         : checkedOutOrder;
     if (!order) throw new Error(`Order with id ${orderPayment.orderId} not found`);
 
-    logger.info('Stripe webhook checkout successful', {
-      orderPaymentId,
-      orderId: order._id,
-      type: event.type,
-    });
-    return jsonResponse({ success: true, message: 'checkout successful', orderId: order._id });
+    const message =
+      order.status === previousStatus ? `order already ${order.status}` : `order ${order.status}`;
+    logger.info(`Stripe webhook: ${message}`, { orderPaymentId, orderId: order._id, type: event.type });
+    return jsonResponse({ success: true, message, orderId: order._id });
   }
 
   const setupIntent = event.data.object as StripeClient.SetupIntent;

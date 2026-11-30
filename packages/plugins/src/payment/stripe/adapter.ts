@@ -88,7 +88,7 @@ export const Stripe: IPaymentAdapter = {
         return null;
       },
 
-      sign: async (transactionContext = {}) => {
+      sign: async (transactionContext) => {
         const { orderPayment, order, paymentProvider } = context;
         const { userId, name, email } = await assertUserData(order?.userId);
         if (orderPayment) {
@@ -96,14 +96,14 @@ export const Stripe: IPaymentAdapter = {
           const total = await orderTotal(order, modules);
           const paymentIntent = await createOrderPaymentIntent(
             { userId, name, email, order, orderPayment, total, descriptorPrefix, captureMethod },
-            transactionContext,
+            transactionContext ?? {},
           );
           return paymentIntent.client_secret;
         }
 
         const paymentIntent = await createRegistrationIntent(
           { userId, name, email, paymentProviderId: paymentProvider._id, descriptorPrefix },
-          transactionContext,
+          transactionContext ?? {},
         );
         return paymentIntent.client_secret;
       },
@@ -191,6 +191,7 @@ export const Stripe: IPaymentAdapter = {
         const transactionId = context.orderPayment?.transactionId;
         if (!transactionId) return false;
         const paymentIntent = await stripe.paymentIntents.retrieve(transactionId);
+        if (paymentIntent.status === 'canceled') return true;
         if (!['succeeded', 'requires_capture'].includes(paymentIntent.status)) return false;
         await releasePaymentIntent(paymentIntent);
         return true;
