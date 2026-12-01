@@ -1,5 +1,5 @@
 import { mongodb } from '@unchainedshop/mongodb';
-import { type PaymentPageInitializeInput, SaferpayClient } from './api/index.ts';
+import { type PaymentPageInitializeInput, createSaferpayClient } from './api/index.ts';
 import { buildSignature } from './buildSignature.ts';
 import type { SaferpayTransactionsModule } from './module.ts';
 import { type IPaymentAdapter, PaymentAdapter, PaymentError } from '@unchainedshop/core';
@@ -49,17 +49,6 @@ export const WorldlineSaferpay: IPaymentAdapter = {
 
     const apiUser = SAFERPAY_API_USER || SAFERPAY_USER;
     const apiPassword = SAFERPAY_API_PASSWORD || SAFERPAY_PW;
-
-    const createSaferPayClient = () => {
-      if (!SAFERPAY_CUSTOMER_ID || !apiUser || !apiPassword) throw new Error('Credentials not Set');
-      const saferpayClient = new SaferpayClient(
-        SAFERPAY_BASE_URL,
-        SAFERPAY_CUSTOMER_ID,
-        apiUser,
-        apiPassword,
-      );
-      return saferpayClient;
-    };
 
     const adapter = {
       ...PaymentAdapter.actions(config, context),
@@ -134,7 +123,7 @@ export const WorldlineSaferpay: IPaymentAdapter = {
           saferpayTransactionId,
         );
 
-        const api = createSaferPayClient();
+        const api = createSaferpayClient();
         const paymentPageInit = await api.paymentPageInitialize(orderPayment, paymentPageInitInput);
 
         await modules.saferpayTransactions.setToken(saferpayTransactionId, paymentPageInit.Token);
@@ -154,15 +143,15 @@ export const WorldlineSaferpay: IPaymentAdapter = {
         }
         const totalAmount = isoMinorUnits(await orderTotal(order, modules));
 
-        const saferpayTransaction = await modules.saferpayTransactions.findTransactionById(
-          mongodb.ObjectId.createFromHexString(transactionId),
-        );
+        const saferpayTransactionId = mongodb.ObjectId.createFromHexString(transactionId);
+        const saferpayTransaction =
+          await modules.saferpayTransactions.findTransactionById(saferpayTransactionId);
 
         if (!saferpayTransaction?.token || saferpayTransaction.orderPaymentId !== orderPayment._id) {
           throw new Error('No initialized transaction Token');
         }
 
-        const api = createSaferPayClient();
+        const api = createSaferpayClient();
         const paymentPageAssert = await api.paymentPageAssert(orderPayment, {
           Token: saferpayTransaction.token,
         });
@@ -175,7 +164,7 @@ export const WorldlineSaferpay: IPaymentAdapter = {
             paymentPageAssert.Transaction.Status === 'CAPTURED');
         if (success) {
           return {
-            transactionId,
+            transactionId: saferpayTransactionId.toHexString(),
             settledTransaction: paymentPageAssert.Transaction,
             // arbitraryFields,
             // credentials,
@@ -205,21 +194,34 @@ export const WorldlineSaferpay: IPaymentAdapter = {
           throw new Error('No initialized transaction Token');
         }
 
-        const api = createSaferPayClient();
+        const api = createSaferpayClient();
         const paymentPageAssert = await api.paymentPageAssert(orderPayment, {
           Token: saferpayTransaction.token,
         });
 
-        if (paymentPageAssert.Behavior === 'DO_NOT_RETRY') return false;
-
-        if (paymentPageAssert.Transaction.Status !== 'AUTHORIZED') return false;
+        const status = paymentPageAssert.Transaction?.Status;
+        if (status === 'CAPTURED' || status === 'PENDING') return true;
+        if (status !== 'AUTHORIZED') {
+          throw new Error(
+            `Saferpay transaction ${transactionId} cannot be captured (${status ?? paymentPageAssert.ErrorName})`,
+            { cause: PaymentError.NOT_CAPTURABLE },
+          );
+        }
         const transactionCaptureRes = await api.transactionCapture(orderPayment, {
           TransactionReference: {
             TransactionId: paymentPageAssert.Transaction.Id,
           },
         });
-
-        return transactionCaptureRes.Status === 'CAPTURED';
+        if (
+          transactionCaptureRes.Status !== 'CAPTURED' &&
+          transactionCaptureRes.Status !== 'PENDING' &&
+          transactionCaptureRes.ErrorName !== 'TRANSACTION_ALREADY_CAPTURED'
+        ) {
+          throw new Error(
+            `Saferpay transaction ${transactionId} was not captured (${transactionCaptureRes.ErrorName})`,
+          );
+        }
+        return true;
       },
 
       cancel: async () => {
@@ -236,25 +238,25 @@ export const WorldlineSaferpay: IPaymentAdapter = {
           mongodb.ObjectId.createFromHexString(transactionId),
         );
 
-        if (!saferpayTransaction?.token) {
-          throw new Error('No initialized transaction Token');
+        if (!saferpayTransaction?.token || saferpayTransaction.orderPaymentId !== orderPayment._id) {
+          return false;
         }
 
-        const api = createSaferPayClient();
+        const api = createSaferpayClient();
         const paymentPageAssert = await api.paymentPageAssert(orderPayment, {
           Token: saferpayTransaction.token,
         });
 
-        if (paymentPageAssert.Behavior === 'DO_NOT_RETRY') return false;
-
-        if (paymentPageAssert.Transaction.Status !== 'AUTHORIZED') return false;
+        const status = paymentPageAssert.Transaction?.Status;
+        if (status === 'CANCELED') return true;
+        if (status !== 'AUTHORIZED') return false;
         const transactionCancelRes = await api.transactionCancel(orderPayment, {
           TransactionReference: {
             TransactionId: paymentPageAssert.Transaction.Id,
           },
         });
 
-        return transactionCancelRes.TransactionId === transactionId;
+        return transactionCancelRes.TransactionId === paymentPageAssert.Transaction.Id;
       },
     };
 

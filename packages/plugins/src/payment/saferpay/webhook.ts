@@ -1,7 +1,11 @@
 import { createLogger } from '@unchainedshop/logger';
 import type { UnchainedCore } from '@unchainedshop/core';
 import { timingSafeStringEqual } from '@unchainedshop/utils';
+import { mongodb } from '@unchainedshop/mongodb';
 import { buildSignature } from './buildSignature.ts';
+import { createSaferpayClient } from './api/index.ts';
+import type { SaferpayTransactionsModule } from './module.ts';
+import { isoMinorUnits, orderTotal } from '../order-total.ts';
 
 const logger = createLogger('unchained:saferpay');
 
@@ -48,15 +52,30 @@ export async function saferpayWebhookHandler(
       throw new Error('Invalid signature');
     }
 
-    const order = await services.orders.checkoutOrder(orderPayment.orderId, {
-      expectedPaymentId: orderPayment._id,
-      paymentContext: {
-        transactionId,
+    const { order, releasedBecause } = await services.orders.checkoutOrRelease(orderPayment, {
+      transactionId,
+      paymentContext: { transactionId },
+      paysOrder: async (unpaidOrder) => {
+        const saferpayTransaction = await (
+          modules as typeof modules & SaferpayTransactionsModule
+        ).saferpayTransactions.findTransactionById(mongodb.ObjectId.createFromHexString(transactionId));
+        if (!saferpayTransaction?.token) return false;
+        const { Transaction } = await createSaferpayClient().paymentPageAssert(orderPayment, {
+          Token: saferpayTransaction.token,
+        });
+        const total = await orderTotal(unpaidOrder, modules);
+        return (
+          Transaction?.Amount.Value === String(isoMinorUnits(total)) &&
+          Transaction?.Amount.CurrencyCode === total.currencyCode
+        );
       },
     });
-
     if (!order) {
-      throw new Error(`Order with id ${orderPayment.orderId} not found`);
+      logger.warn(`payment released: ${releasedBecause}`, { orderPaymentId });
+      return new Response(
+        JSON.stringify({ message: `payment released: ${releasedBecause}`, orderPaymentId }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
     }
 
     logger.info('Checkout successful', {

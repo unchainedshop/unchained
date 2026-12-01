@@ -90,7 +90,7 @@ Follows the standard [checkout flow](./index.md#checkout-flow). Saferpay specifi
 }
 ```
 
-Redirect the user to `location`. After payment, the user returns to `EMAIL_WEBSITE_URL + SAFERPAY_RETURN_PATH?transactionId=<hex-id>`, and Saferpay notifies the webhook (`ROOT_URL + SAFERPAY_WEBHOOK_PATH?orderPaymentId=<id>&signature=<sig>&transactionId=<hex-id>`, signature verified server-side), which checks out the cart. Fallback — checkout with the transaction id:
+Redirect the user to `location`. After payment, the user returns to `EMAIL_WEBSITE_URL + SAFERPAY_RETURN_PATH?transactionId=<hex-id>`, and Saferpay notifies the webhook (`ROOT_URL + SAFERPAY_WEBHOOK_PATH?orderPaymentId=<id>&signature=<sig>&transactionId=<hex-id>`, signature verified server-side), which checks out the cart, or cancels an authorization that can no longer pay its order (sold-out tokens, a changed cart total or payment, or another transaction already paid the order). Saferpay repeats the notification until it gets HTTP 200, and a repeated one changes nothing. Fallback — checkout with the transaction id:
 
 ```graphql
 mutation {
