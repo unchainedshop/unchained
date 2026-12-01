@@ -208,8 +208,15 @@ export const releasePaymentIntent = async (
   stripeClient: StripeClient = stripe,
 ) => {
   if (paymentIntent.status === 'succeeded') {
-    await stripeClient.refunds.create({ payment_intent: paymentIntent.id });
+    await stripeClient.refunds.create(
+      { payment_intent: paymentIntent.id },
+      { idempotencyKey: `refund-${paymentIntent.id}` },
+    );
   } else {
-    await stripeClient.paymentIntents.cancel(paymentIntent.id);
+    await stripeClient.paymentIntents.cancel(
+      paymentIntent.id,
+      {},
+      { idempotencyKey: `cancel-${paymentIntent.id}` },
+    );
   }
 };

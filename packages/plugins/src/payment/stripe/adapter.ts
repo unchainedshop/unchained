@@ -188,7 +188,11 @@ export const Stripe: IPaymentAdapter = {
             { cause: PaymentError.NOT_CAPTURABLE },
           );
         }
-        await stripe.paymentIntents.capture(transactionId);
+        await stripe.paymentIntents.capture(
+          transactionId,
+          {},
+          { idempotencyKey: `capture-${transactionId}` },
+        );
         return true;
       },
 

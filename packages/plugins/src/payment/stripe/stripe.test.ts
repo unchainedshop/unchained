@@ -146,8 +146,11 @@ describe('Stripe gateway', () => {
       { id: 'pi_2', status: 'requires_capture' } as StripeClient.PaymentIntent,
       client,
     );
-    assert.deepEqual(refund.mock.calls[0].arguments, [{ payment_intent: 'pi_1' }]);
-    assert.deepEqual(cancel.mock.calls[0].arguments, ['pi_2']);
+    assert.deepEqual(refund.mock.calls[0].arguments, [
+      { payment_intent: 'pi_1' },
+      { idempotencyKey: 'refund-pi_1' },
+    ]);
+    assert.deepEqual(cancel.mock.calls[0].arguments, ['pi_2', {}, { idempotencyKey: 'cancel-pi_2' }]);
   });
 
   it('sends amounts in the minor unit Stripe uses for the currency', () => {
