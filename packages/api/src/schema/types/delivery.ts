@@ -27,9 +27,9 @@ export default [
 
     interface DeliveryProvider {
       _id: ID!
-      created: DateTime
-      updated: DateTime
-      deleted: DateTime
+      created: DateTimeISO
+      updated: DateTimeISO
+      deleted: DateTimeISO
       type: DeliveryProviderType
       interface: DeliveryInterface
       configuration: JSON
@@ -45,9 +45,9 @@ export default [
 
     type DeliveryProviderPickUp implements DeliveryProvider @cacheControl(maxAge: 60) {
       _id: ID!
-      created: DateTime
-      updated: DateTime
-      deleted: DateTime
+      created: DateTimeISO
+      updated: DateTimeISO
+      deleted: DateTimeISO
       type: DeliveryProviderType
       interface: DeliveryInterface
       configuration: JSON
@@ -64,9 +64,9 @@ export default [
 
     type DeliveryProviderShipping implements DeliveryProvider @cacheControl(maxAge: 60) {
       _id: ID!
-      created: DateTime
-      updated: DateTime
-      deleted: DateTime
+      created: DateTimeISO
+      updated: DateTimeISO
+      deleted: DateTimeISO
       type: DeliveryProviderType
       interface: DeliveryInterface
       configuration: JSON

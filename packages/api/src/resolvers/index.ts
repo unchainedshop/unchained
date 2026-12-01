@@ -17,7 +17,7 @@ export default {
   JSON: GraphQLJSON,
   Query,
   Mutation,
-  DateTime: GraphQLDateTimeISO,
+  DateTimeISO: GraphQLDateTimeISO,
   Date: GraphQLDate,
   Timestamp: GraphQLTimestamp,
   Locale: GraphQLLocale,

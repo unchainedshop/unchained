@@ -37,9 +37,9 @@ export default [
 
     type PaymentProvider @cacheControl(maxAge: 60) {
       _id: ID!
-      created: DateTime
-      updated: DateTime
-      deleted: DateTime
+      created: DateTimeISO
+      updated: DateTimeISO
+      deleted: DateTimeISO
       type: PaymentProviderType
       interface: PaymentInterface
       configuration: JSON

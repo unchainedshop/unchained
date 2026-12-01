@@ -20,9 +20,9 @@ export default [
     """
     type Assortment @cacheControl(maxAge: 180) {
       _id: ID!
-      created: DateTime
-      updated: DateTime
-      deleted: DateTime
+      created: DateTimeISO
+      updated: DateTimeISO
+      deleted: DateTimeISO
       isActive: Boolean
       isRoot: Boolean
       sequence: Int!

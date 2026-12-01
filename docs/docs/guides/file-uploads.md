@@ -83,7 +83,7 @@ All `prepare*Upload` mutations return a `MediaUploadTicket`:
 type MediaUploadTicket {
   _id: ID!
   putURL: String!
-  expires: DateTime!
+  expires: DateTimeISO!
 }
 ```
 

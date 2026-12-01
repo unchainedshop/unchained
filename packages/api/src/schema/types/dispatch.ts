@@ -3,8 +3,8 @@ export default [
     type Dispatch {
       deliveryProvider: DeliveryProvider
       warehousingProvider: WarehousingProvider
-      shipping: DateTime
-      earliestDelivery: DateTime
+      shipping: DateTimeISO
+      earliestDelivery: DateTimeISO
     }
   `,
 ];

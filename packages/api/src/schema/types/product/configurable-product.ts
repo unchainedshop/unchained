@@ -67,9 +67,9 @@ export default [
       sequence: Int!
       status: ProductStatus!
       tags: [LowerCaseString!]
-      created: DateTime
-      updated: DateTime
-      published: DateTime
+      created: DateTimeISO
+      updated: DateTimeISO
+      published: DateTimeISO
       media(limit: Int = 10, offset: Int = 0, tags: [LowerCaseString!]): [ProductMedia!]!
       texts(forceLocale: Locale): ProductTexts
       assortmentPaths: [ProductAssortmentPath!]!

@@ -231,7 +231,7 @@ export default [
         payment: EnrollmentPaymentInput
         delivery: EnrollmentDeliveryInput
         meta: JSON
-        expires: DateTime
+        expires: DateTimeISO
       ): Enrollment!
 
       """
@@ -242,7 +242,7 @@ export default [
       """
       Suspend an actively running enrollment. Optionally schedule automatic resume.
       """
-      suspendEnrollment(enrollmentId: ID!, resumeAt: DateTime): Enrollment!
+      suspendEnrollment(enrollmentId: ID!, resumeAt: DateTimeISO): Enrollment!
 
       """
       Terminate an enrollment. The enrollment adapter decides when the termination takes effect (e.g. after

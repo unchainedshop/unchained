@@ -37,7 +37,7 @@ const getProduction = async (product: Product, { loaders }: Context) => {
 const eventSaleRules = (product: Product, context: Context) =>
   getDefaultTicketSaleRules({ product, getProxy: () => getProduction(product, context) });
 
-// getTicketEventDetails only returns valid dates, which the DateTime scalar can serialize.
+// getTicketEventDetails only returns valid dates, which the DateTimeISO scalar can serialize.
 export const TicketEvent = {
   startsAt: (product: Product) => getTicketEventDetails(product).startsAt ?? null,
   endsAt: (product: Product) => getTicketEventDetails(product).endsAt ?? null,

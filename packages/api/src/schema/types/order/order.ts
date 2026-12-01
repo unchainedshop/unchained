@@ -60,29 +60,29 @@ export default [
     type Order {
       _id: ID!
       billingAddress: Address
-      confirmed: DateTime
-      rejected: DateTime
+      confirmed: DateTimeISO
+      rejected: DateTimeISO
       contact: Contact
       country: Country
-      created: DateTime
+      created: DateTimeISO
       currency: Currency
       delivery: OrderDelivery
       discounts: [OrderDiscount!]
       enrollment: Enrollment
-      fulfilled: DateTime
+      fulfilled: DateTimeISO
       items: [OrderItem!]
-      ordered: DateTime
+      ordered: DateTimeISO
       orderNumber: String
       payment: OrderPayment
       """
       When the first reservation of tokenized products in this cart expires; null without one or once the order is placed
       """
-      reservedUntil: DateTime
+      reservedUntil: DateTimeISO
       status: OrderStatus
       supportedDeliveryProviders: [DeliveryProvider!]!
       supportedPaymentProviders: [PaymentProvider!]!
       total(category: OrderPriceCategory, useNetPrice: Boolean = false): Price
-      updated: DateTime
+      updated: DateTimeISO
       user: User
     }
     type OrderStatisticsRecord {

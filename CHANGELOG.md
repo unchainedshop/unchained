@@ -10,6 +10,7 @@
 
 ### Breaking
 - **A token supply of `0` is sold out, `-1` has no limit** (`@unchainedshop/core-warehousing`, `@unchainedshop/ticketing`): a `protection.supply` snapshot of 0, e.g. an external quota that ran out, opened unlimited sales; the supply and capacity fields of the Admin UI and the ticketing plugin get an Unlimited checkbox, see MIGRATION.md.
+- **The date scalar is `DateTimeISO` in the SDL too** (`@unchainedshop/api`, `@unchainedshop/ticketing`): the schema declared `DateTime`, while introspection and client operations used `DateTimeISO`; custom `typeDefs` switch to `DateTimeISO`, see MIGRATION.md.
 
 ### Fixed
 - **`addMultipleCartProducts` adds all items or none** (`@unchainedshop/core`): an item that sold out or failed validation left the earlier items in the cart with their units reserved; it now validates and reserves every item before it adds any.

@@ -18,7 +18,7 @@ This page only covers the high-traffic operations of a typical storefront flow. 
 | Scalar | Description |
 |--------|-------------|
 | `JSON` | Arbitrary JSON object |
-| `DateTime` | ISO 8601 date-time string |
+| `DateTimeISO` | ISO 8601 date-time string |
 | `Date` | Date value |
 | `Timestamp` | Milliseconds since UNIX epoch (integer) |
 | `LowerCaseString` | String that enforces lowercase |
