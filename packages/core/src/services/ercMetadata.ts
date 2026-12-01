@@ -2,7 +2,6 @@ import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import type { Product } from '@unchainedshop/core-products';
 import { WarehousingDirector } from '../directors/WarehousingDirector.ts';
 import type { Modules } from '../modules.ts';
-import { tokenIssuersService } from './tokenIssuers.ts';
 
 export async function ercMetadataService(
   this: Modules,
@@ -17,7 +16,7 @@ export async function ercMetadataService(
   };
 
   return await WarehousingDirector.tokenMetadata(
-    await tokenIssuersService.call(this, warehousingContext),
+    await WarehousingDirector.tokenIssuers(warehousingContext, { modules: this }),
     warehousingContext,
     { modules: this },
   );

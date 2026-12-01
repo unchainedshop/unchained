@@ -1,5 +1,5 @@
 import type { TicketingModule } from './module.ts';
-import type { Bound, UnchainedCore } from '@unchainedshop/core';
+import { type Bound, type UnchainedCore, WarehousingDirector } from '@unchainedshop/core';
 import { ProductStatus } from '@unchainedshop/core-products';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { isTicketCancelled, isTicketEventCancelled } from './event-details.ts';
@@ -47,10 +47,10 @@ async function cancelAndInvalidateTicket(
   const cancelledToken = await passes.cancelTicket(tokenId, { onlyValid, meta });
   if (!cancelledToken && onlyValid) return null;
   if (cancelledToken) {
-    await modules.warehousing.restockTokens({
-      productId: cancelledToken.productId,
-      quantity: cancelledToken.quantity,
-    });
+    await WarehousingDirector.restockTokens(
+      { token: cancelledToken, quantity: cancelledToken.quantity },
+      { modules },
+    );
   }
   const invalidatedToken = await modules.warehousing.invalidateToken(tokenId);
   return invalidatedToken || cancelledToken;
@@ -256,12 +256,10 @@ async function exchangeTickets(
   const seats = [...toMove, ...toReplace].reduce((sum, { quantity }) => sum + quantity, 0);
   const reservationId = generateTicketId();
   const available = seats
-    ? await this.warehousing.reserveTokens({
-        productId,
-        orderId: reservationId,
-        quantity: seats,
-        supply: target.tokenization?.supply,
-      })
+    ? await WarehousingDirector.reserveTokens(
+        { product: target, orderId: reservationId, quantity: seats },
+        { modules: this },
+      )
     : null;
   if (available !== null && seats > available) {
     throw new Error(`Not enough tickets left for event ${productId}`, { cause: 'TICKET_SOLD_OUT' });
@@ -279,10 +277,10 @@ async function exchangeTickets(
       toReplace.push(cancelled);
     }
   } catch (error) {
-    await this.warehousing.releaseTokenReservations(reservationId);
+    await WarehousingDirector.releaseTokenReservations({ orderId: reservationId }, { modules: this });
     throw error;
   }
-  await this.warehousing.sellTokens({ productId, orderId: reservationId });
+  await WarehousingDirector.sellTokens({ product: target, orderId: reservationId }, { modules: this });
 
   for (const token of toReplace) {
     const exchangedTo = token.meta?.exchangedTo;

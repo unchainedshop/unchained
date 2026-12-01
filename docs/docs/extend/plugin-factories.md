@@ -145,6 +145,7 @@ Tokenized / NFT products, active for `TOKENIZED_PRODUCT` only. `tokenize` is req
 | `tokenize` | `(config, context) => Promise<Omit<TokenSurrogate, 'userId' \| 'productId' \| 'orderPositionId'>[]>` | ✅ | mint tokens for a checked-out position |
 | `tokenMetadata` | `(serial, date, config, context) => Promise<Metadata>` | | ERC metadata |
 | `isInvalidateable` | `(serial, date, config, context) => Promise<boolean>` | | |
+| `supply` | `({ product, configuration, modules }) => Promise<number \| null>` | | supply snapshot of an external owner, default `product.tokenization.supply` |
 | `orderIndex` | `number` | | default `0` |
 
 > See also: [Warehousing plugins](./order-fulfilment/fulfilment-plugins/warehousing.md)

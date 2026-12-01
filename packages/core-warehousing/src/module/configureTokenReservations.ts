@@ -21,14 +21,6 @@ const storedLimit = { $cond: [{ $gt: ['$supply', 0] }, '$supply', null] };
 const cartWindow = () => new Date(Date.now() + warehousingSettings.reservationExpiresInMinutes * 60000);
 
 export const configureTokenReservations = (TokenReservations: mongodb.Collection<TokenReservations>) => {
-  const protectedQuantityOf = async (input: { productId: string; orderId?: string }) => {
-    const protectedQuantity = await warehousingSettings.getProtectedQuantity(input);
-    if (!Number.isSafeInteger(protectedQuantity) || protectedQuantity < 0) {
-      throw new Error('getProtectedQuantity must return a non-negative integer');
-    }
-    return protectedQuantity;
-  };
-
   const readStock = async (productId: string) => {
     const [stock] = await TokenReservations.aggregate<{ supply?: number | null; reserved: number }>([
       { $match: { _id: productId } },
@@ -53,14 +45,16 @@ export const configureTokenReservations = (TokenReservations: mongodb.Collection
     countAvailableTokens: async ({
       productId,
       supply,
+      protectedQuantity = 0,
     }: {
       productId: string;
       supply?: number | null;
+      protectedQuantity?: number;
     }) => {
       const stock = await readStock(productId);
       const limit = lowestLimit(supply, stock.supply);
       if (limit === null) return null;
-      return Math.max(0, limit - (await protectedQuantityOf({ productId })) - stock.reserved);
+      return Math.max(0, limit - protectedQuantity - stock.reserved);
     },
 
     findTokenReservations: async ({ orderId, expires }: { orderId?: string; expires?: null }) => {
@@ -99,15 +93,16 @@ export const configureTokenReservations = (TokenReservations: mongodb.Collection
       orderId,
       quantity,
       supply,
+      protectedQuantity = 0,
       expires,
     }: {
       productId: string;
       orderId: string;
       quantity: number;
       supply?: number | null;
+      protectedQuantity?: number;
       expires?: Date | null;
     }): Promise<number | null> => {
-      const protectedQuantity = await protectedQuantityOf({ productId, orderId });
       const reservation = {
         orderId: { $literal: orderId },
         quantity,

@@ -10,7 +10,6 @@ import {
 import type { Modules } from '../modules.ts';
 import { createEnrollmentFromCheckoutService } from './createEnrollmentFromCheckout.ts';
 import { type Product, ProductType } from '@unchainedshop/core-products';
-import { tokenIssuersService } from './tokenIssuers.ts';
 import { WarehousingDirector, DeliveryDirector, PaymentDirector } from '../directors/index.ts';
 import { fulfillQuotationService } from './fulfillQuotation.ts';
 import { addMessageService } from './addMessage.ts';
@@ -165,7 +164,9 @@ export async function processOrderService(
     const previousStatus = order.status;
     if (previousStatus === null) await reserveOrderTokensService.call(this, order, 'confirmation');
     order = (await this.orders.updateStatus(orderId, { status, info: comment })) as Order;
-    if (order.status === OrderStatus.REJECTED) await this.warehousing.releaseTokenReservations(orderId);
+    if (order.status === OrderStatus.REJECTED) {
+      await WarehousingDirector.releaseTokenReservations({ orderId }, { modules: this });
+    }
     const template = statusMessageTemplate(order.status, previousStatus);
     if (template) {
       const user = await this.users.findUserById(order.userId);
@@ -232,7 +233,7 @@ export async function processOrderService(
       ) as { orderPosition: OrderPosition; product: Product }[];
 
       for (const { orderPosition, product } of tokenizedItems) {
-        await this.warehousing.sellTokens({ productId: product._id, orderId });
+        await WarehousingDirector.sellTokens({ product, orderId }, { modules: this });
         const warehousingContext = {
           order,
           orderPosition,
@@ -240,7 +241,9 @@ export async function processOrderService(
           quantity: orderPosition.quantity,
           referenceDate: order.ordered,
         };
-        const [issuer, ...skipped] = await tokenIssuersService.call(this, warehousingContext);
+        const [issuer, ...skipped] = await WarehousingDirector.tokenIssuers(warehousingContext, {
+          modules: this,
+        });
         if (!issuer || skipped.length) {
           logger.warn('A tokenized product needs exactly one virtual warehousing provider', {
             productId: product._id,

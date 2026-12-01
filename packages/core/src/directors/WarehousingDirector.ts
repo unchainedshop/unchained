@@ -3,8 +3,9 @@ import {
   type WarehousingProvider,
   type TokenSurrogate,
   WarehousingProviderType,
+  warehousingSettings,
 } from '@unchainedshop/core-warehousing';
-import { ProductType } from '@unchainedshop/core-products';
+import { type Product, ProductType } from '@unchainedshop/core-products';
 import { createLogger } from '@unchainedshop/logger';
 
 const logger = createLogger('unchained:core');
@@ -12,6 +13,7 @@ const logger = createLogger('unchained:core');
 import { DeliveryDirector } from './DeliveryDirector.ts';
 import {
   type IWarehousingAdapter,
+  type TokenHolds,
   type WarehousingContext,
   WarehousingError,
   WarehousingAdapter,
@@ -32,7 +34,57 @@ export interface WarehousingInterface {
   version: string;
 }
 
+interface UnchainedAPI {
+  modules: Modules;
+}
+
 export type IWarehousingDirector = IBaseDirector<IWarehousingAdapter> & {
+  supportedProviders: (
+    warehousingContext: WarehousingContext,
+    unchainedAPI: UnchainedAPI,
+  ) => Promise<WarehousingProvider[]>;
+
+  tokenIssuers: (
+    warehousingContext: WarehousingContext,
+    unchainedAPI: UnchainedAPI,
+  ) => Promise<WarehousingProvider[]>;
+
+  reserveTokens: (
+    input: { product: Product; orderId: string; quantity: number; expires?: Date | null },
+    unchainedAPI: UnchainedAPI,
+  ) => Promise<number | null>;
+  countAvailableTokens: (
+    input: { product: Product; orderId?: string },
+    unchainedAPI: UnchainedAPI,
+  ) => Promise<number | null>;
+  countReservedTokens: (input: { product: Product }, unchainedAPI: UnchainedAPI) => Promise<number>;
+  setTokenSupply: (
+    input: { product: Product; supply?: number | null },
+    unchainedAPI: UnchainedAPI,
+  ) => Promise<boolean>;
+  sellTokens: (
+    input: { product: Product; orderId: string },
+    unchainedAPI: UnchainedAPI,
+  ) => Promise<void>;
+  restockTokens: (
+    input: { token: TokenSurrogate; quantity: number },
+    unchainedAPI: UnchainedAPI,
+  ) => Promise<void>;
+
+  releaseTokenReservations: (
+    input: { orderId: string; keep?: Record<string, number> },
+    unchainedAPI: UnchainedAPI,
+  ) => Promise<void>;
+  transferTokenReservations: (
+    input: { fromOrderId: string; toOrderId: string },
+    unchainedAPI: UnchainedAPI,
+  ) => Promise<void>;
+  findTokenReservations: (
+    input: { orderId?: string; expires?: null },
+    unchainedAPI: UnchainedAPI,
+  ) => ReturnType<TokenHolds['findTokenReservations']>;
+  tokenHolds: (unchainedAPI: UnchainedAPI) => TokenHolds[];
+
   tokenMetadata: (
     virtualProviders: WarehousingProvider[],
     warehousingContext: WarehousingContext & { token: { tokenSerialNumber: string } },
@@ -120,10 +172,8 @@ export const WarehousingDirector: IWarehousingDirector = {
             warehousingProvider.type === WarehousingProviderType.VIRTUAL &&
             product?.type === ProductType.TOKENIZED_PRODUCT
           ) {
-            const quantity = await unchainedAPI.modules.warehousing.countAvailableTokens({
-              productId: product._id,
-              supply: product.tokenization?.supply,
-            });
+            const { holds, limits } = inventoryOf(warehousingProvider, product, unchainedAPI);
+            const quantity = await holds.countAvailableTokens(await limits());
             return quantity === null ? null : { quantity };
           }
           const referenceDate = getReferenceDate(context);
@@ -212,6 +262,101 @@ export const WarehousingDirector: IWarehousingDirector = {
     };
   },
 
+  async supportedProviders(warehousingContext, unchainedAPI) {
+    const providers = (
+      await Promise.all(
+        (await unchainedAPI.modules.warehousing.allProviders()).map(async (provider) => {
+          // A provider whose plugin is not registered (removed, renamed or not deployed yet)
+          // must not break every cart, so it counts as inactive
+          if (!WarehousingDirector.getAdapter(provider.adapterKey)) {
+            logger.warn('Warehousing provider skipped, its adapter is not registered', {
+              warehousingProviderId: provider._id,
+              adapterKey: provider.adapterKey,
+            });
+            return [];
+          }
+          const actions = await WarehousingDirector.actions(provider, warehousingContext, unchainedAPI);
+          return actions.isActive() ? [provider] : [];
+        }),
+      )
+    ).flat();
+
+    return warehousingSettings.filterSupportedProviders(
+      { providers, ...warehousingContext },
+      unchainedAPI,
+    );
+  },
+
+  async tokenIssuers(warehousingContext, unchainedAPI) {
+    const issuers = (
+      await WarehousingDirector.supportedProviders(warehousingContext, unchainedAPI)
+    ).filter(({ type }) => type === WarehousingProviderType.VIRTUAL);
+    const issuerId = warehousingContext.token?.warehousingProviderId;
+    const issuer =
+      issuerId &&
+      (await unchainedAPI.modules.warehousing.allProviders()).find(({ _id }) => _id === issuerId);
+    if (!issuer || !WarehousingDirector.getAdapter(issuer.adapterKey)) return issuers;
+    return [issuer, ...issuers.filter(({ _id }) => _id !== issuerId)];
+  },
+
+  async reserveTokens({ product, orderId, quantity, expires }, unchainedAPI) {
+    const { holds, limits } = await ownerInventory(product, unchainedAPI);
+    return holds.reserveTokens({ ...(await limits(orderId)), orderId, quantity, expires });
+  },
+
+  async countAvailableTokens({ product, orderId }, unchainedAPI) {
+    const { holds, limits } = await ownerInventory(product, unchainedAPI);
+    return holds.countAvailableTokens(await limits(orderId));
+  },
+
+  async countReservedTokens({ product }, unchainedAPI) {
+    return (await ownerInventory(product, unchainedAPI)).holds.countReservedTokens(product._id);
+  },
+
+  async setTokenSupply({ product, supply }, unchainedAPI) {
+    return (await ownerInventory(product, unchainedAPI)).holds.setTokenSupply(product._id, supply);
+  },
+
+  async sellTokens({ product, orderId }, unchainedAPI) {
+    const { holds } = await ownerInventory(product, unchainedAPI);
+    await holds.sellTokens({ productId: product._id, orderId });
+  },
+
+  async restockTokens({ token, quantity }, unchainedAPI) {
+    const issuer = (await unchainedAPI.modules.warehousing.allProviders()).find(
+      ({ _id }) => _id === token.warehousingProviderId,
+    );
+    await holdsOf(issuer, unchainedAPI).restockTokens({ productId: token.productId, quantity });
+  },
+
+  async releaseTokenReservations({ orderId, keep }, unchainedAPI) {
+    for (const holds of WarehousingDirector.tokenHolds(unchainedAPI)) {
+      await holds.releaseTokenReservations(orderId, keep);
+    }
+  },
+
+  async transferTokenReservations({ fromOrderId, toOrderId }, unchainedAPI) {
+    for (const holds of WarehousingDirector.tokenHolds(unchainedAPI)) {
+      await holds.transferTokenReservations(fromOrderId, toOrderId);
+    }
+  },
+
+  async findTokenReservations(query, unchainedAPI) {
+    return (
+      await Promise.all(
+        WarehousingDirector.tokenHolds(unchainedAPI).map((holds) => holds.findTokenReservations(query)),
+      )
+    ).flat();
+  },
+
+  tokenHolds(unchainedAPI) {
+    const factories = new Set([
+      WarehousingAdapter.holds,
+      ...WarehousingDirector.getAdapters().map((adapter) => adapter.holds ?? WarehousingAdapter.holds),
+    ]);
+    return [...factories].map((holds) => holds(unchainedAPI));
+  },
+
   // The first active virtual provider answers for the token. A later provider must not be able
   // to override its answer, e.g. turn an entry window's false into true.
   async tokenMetadata(virtualProviders, warehousingContext, unchainedAPI) {
@@ -245,4 +390,40 @@ async function findFirstActiveActions(
     if (currentActions.isActive()) return currentActions;
   }
   return null;
+}
+
+function adapterOf(provider?: WarehousingProvider) {
+  return (provider && WarehousingDirector.getAdapter(provider.adapterKey)) || WarehousingAdapter;
+}
+
+function holdsOf(provider: WarehousingProvider | undefined, unchainedAPI: UnchainedAPI) {
+  return (adapterOf(provider).holds ?? WarehousingAdapter.holds)(unchainedAPI);
+}
+
+function inventoryOf(
+  provider: WarehousingProvider | undefined,
+  product: Product,
+  unchainedAPI: UnchainedAPI,
+) {
+  const protection = adapterOf(provider).protection ?? WarehousingAdapter.protection;
+  const context = {
+    product,
+    configuration: provider?.configuration ?? [],
+    modules: unchainedAPI.modules,
+  };
+  return {
+    holds: holdsOf(provider, unchainedAPI),
+    limits: async (orderId?: string) => {
+      const protectedQuantity = await protection.protectedQuantity({ ...context, orderId });
+      if (!Number.isSafeInteger(protectedQuantity) || protectedQuantity < 0) {
+        throw new Error('The protected quantity must be a non-negative integer');
+      }
+      return { productId: product._id, supply: await protection.supply(context), protectedQuantity };
+    },
+  };
+}
+
+async function ownerInventory(product: Product, unchainedAPI: UnchainedAPI) {
+  const [owner] = await WarehousingDirector.tokenIssuers({ product }, unchainedAPI);
+  return inventoryOf(owner, product, unchainedAPI);
 }

@@ -12,7 +12,7 @@ import type {
 } from '@unchainedshop/core-orders';
 import type { User } from '@unchainedshop/core-users';
 import type { PriceType } from '../price-types.ts';
-import { OrderPricingSheet } from '@unchainedshop/core';
+import { OrderPricingSheet, WarehousingDirector } from '@unchainedshop/core';
 
 export const Order = {
   async supportedDeliveryProviders(order: OrderType, _, context: Context): Promise<DeliveryProvider[]> {
@@ -58,7 +58,9 @@ export const Order = {
   },
 
   async reservedUntil(order: OrderType, _, { modules }: Context): Promise<Date | null> {
-    const expiries = (await modules.warehousing.findTokenReservations({ orderId: order._id }))
+    const expiries = (
+      await WarehousingDirector.findTokenReservations({ orderId: order._id }, { modules })
+    )
       .map(({ expires }) => expires?.getTime())
       .filter((expires) => expires !== undefined);
     return expiries.length ? new Date(Math.min(...expiries)) : null;

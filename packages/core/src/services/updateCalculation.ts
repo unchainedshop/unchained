@@ -16,6 +16,7 @@ import {
   DeliveryPricingDirector,
   ProductPricingDirector,
   PaymentPricingDirector,
+  WarehousingDirector,
 } from '../directors/index.ts';
 
 export async function updateCalculationService(this: Modules, orderId: string) {
@@ -80,7 +81,10 @@ export async function updateCalculationService(this: Modules, orderId: string) {
   let orderPositions = await this.orders.positions.findOrderPositions({
     orderId,
   });
-  await this.warehousing.releaseTokenReservations(orderId, quantitiesByProduct(orderPositions));
+  await WarehousingDirector.releaseTokenReservations(
+    { orderId, keep: quantitiesByProduct(orderPositions) },
+    { modules: this },
+  );
   orderPositions = await Promise.all(
     orderPositions.map(async (orderPosition) => {
       const positionCalculation = await ProductPricingDirector.rebuildCalculation(

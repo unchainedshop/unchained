@@ -506,6 +506,57 @@ test.describe('Ticketing: checkout', () => {
     }
   });
 
+  test('an owner with a supply snapshot limits carts and availability to it', async () => {
+    const productId = 'ticket-event-snapshot';
+    const theater = await db.collection('products').findOne({ _id: TheaterEventId });
+    await db.collection('products').insertOne({
+      ...theater,
+      _id: productId,
+      meta: { ...theater.meta, snapshotSupply: 1 },
+    });
+    const { data, errors } = await adminFetch({
+      query: /* GraphQL */ `
+        mutation CreateSnapshotOwner {
+          createWarehousingProvider(
+            warehousingProvider: {
+              type: VIRTUAL
+              adapterKey: "shop.unchained.warehousing.virtual.snapshot"
+            }
+          ) {
+            _id
+          }
+        }
+      `,
+    });
+    assert.ifError(errors?.[0]);
+    const snapshotOwnerId = data.createWarehousingProvider._id;
+    const { filterSupportedProviders } = warehousingSettings;
+    warehousingSettings.filterSupportedProviders = async ({ providers, product }) =>
+      (product as { _id: string })?._id === productId
+        ? providers.filter(({ _id }) => _id !== TicketIssuerProvider._id)
+        : providers;
+
+    try {
+      const cartId = await createCart('tickets-snapshot');
+      const soldOut = await addTickets(cartId, productId, 2);
+      assert.equal(soldOut.errors?.[0]?.extensions?.code, 'ProductSoldOutError');
+      assert.equal(soldOut.errors?.[0]?.extensions?.available, 1);
+      assert.equal(await availableOf(productId), 1);
+    } finally {
+      warehousingSettings.filterSupportedProviders = filterSupportedProviders;
+      await adminFetch({
+        query: /* GraphQL */ `
+          mutation RemoveSnapshotOwner($warehousingProviderId: ID!) {
+            removeWarehousingProvider(warehousingProviderId: $warehousingProviderId) {
+              _id
+            }
+          }
+        `,
+        variables: { warehousingProviderId: snapshotOwnerId },
+      });
+    }
+  });
+
   test.describe('Order.magicKey and Order.ticketsPdfUrl', () => {
     let orderId: string;
     let magicKey: string;

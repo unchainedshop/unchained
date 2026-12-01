@@ -10,7 +10,7 @@ import * as jose from 'jose';
 // Import additional discount plugins used by kitchensink
 import { HalfPriceManualPlugin } from '@unchainedshop/plugins/pricing/discount-half-price-manual';
 import { HundredOffPlugin } from '@unchainedshop/plugins/pricing/discount-100-off';
-import { pluginRegistry } from '@unchainedshop/core';
+import { pluginRegistry, registerVirtualWarehousing } from '@unchainedshop/core';
 import {
   createTicketingPlugin,
   validateTicketOrderPosition,
@@ -162,6 +162,12 @@ export async function initializeTestPlatform() {
       },
     }),
   );
+  // An owner whose supply is a snapshot in product.meta, only where a test creates its provider
+  registerVirtualWarehousing({
+    adapterId: 'snapshot',
+    tokenize: async () => [],
+    supply: async ({ product }) => product.meta?.snapshotSupply ?? null,
+  });
 
   const auditCollectorPort = await startAuditCollector();
 
