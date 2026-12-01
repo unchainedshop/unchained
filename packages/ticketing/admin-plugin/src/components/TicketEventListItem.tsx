@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useIntl } from 'react-intl';
 import { Table, Badge, ImageWithFallback } from '@unchainedshop/admin-ui/ui';
 import { useFormatDateTime, generateUniqueId, defaultNextImageLoader } from '../utils/misc.ts';
+import { UNLIMITED } from '../utils/production-form.ts';
 
 const EVENT_STATUSES = {
   ACTIVE: 'emerald',
@@ -13,10 +14,10 @@ const TicketEventListItem = ({ product }) => {
   const { formatMessage } = useIntl();
   const { formatDateTime } = useFormatDateTime();
 
-  const supply = product?.contractConfiguration?.supply || 0;
+  const supply = product?.contractConfiguration?.supply ?? UNLIMITED;
   const available = product?.event?.available;
   const sold =
-    supply > 0 && typeof available === 'number'
+    supply >= 0 && typeof available === 'number'
       ? Math.max(0, supply - available)
       : product?.tokensCount || 0;
   // A cancelled event has no stock left, which says nothing about sales.
@@ -70,7 +71,7 @@ const TicketEventListItem = ({ product }) => {
       <Table.Cell>
         <div className="flex items-center gap-2 text-sm">
           <span className="font-medium text-text-primary">{showSales ? sold : '-'}</span>
-          {showSales && supply > 0 && (
+          {showSales && supply >= 0 && (
             <>
               <span className="text-text-muted">/</span>
               <span className="text-text-muted">{supply}</span>
@@ -78,7 +79,7 @@ const TicketEventListItem = ({ product }) => {
                 <div
                   className="h-2 rounded-full bg-emerald-500"
                   style={{
-                    width: `${Math.min(100, (sold / supply) * 100)}%`,
+                    width: `${supply ? Math.min(100, (sold / supply) * 100) : 100}%`,
                   }}
                 />
               </div>

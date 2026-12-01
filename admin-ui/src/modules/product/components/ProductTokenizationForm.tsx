@@ -7,6 +7,7 @@ import FormWrapper from '../../common/components/FormWrapper';
 import SelfDocumentingView from '../../common/components/SelfDocumentingView';
 import convertArrayOfObjectToObject from '../../common/convertArrayOfObjectToObject';
 import Form from '../../forms/components/Form';
+import CheckboxField from '@/components/ui/form/CheckboxField';
 import FormErrors from '@/components/ui/form/FormErrors';
 import JSONAreaField from '@/components/ui/form/JSONAreaField';
 import SelectField from '@/components/ui/form/SelectField';
@@ -29,6 +30,7 @@ const ProductTokenizationForm = ({ productId, disabled = false }) => {
     contractStandard,
     tokenId,
     supply,
+    unlimitedSupply,
     ercMetadataProperties,
   }) => {
     const { error } = await updateProductTokenization({
@@ -37,7 +39,7 @@ const ProductTokenizationForm = ({ productId, disabled = false }) => {
         contractAddress: contractAddress || undefined,
         contractStandard,
         tokenId: tokenId || undefined,
-        supply,
+        supply: unlimitedSupply ? -1 : supply,
         ercMetadataProperties: ercMetadataProperties
           ? JSON.parse(ercMetadataProperties)
           : undefined,
@@ -60,6 +62,7 @@ const ProductTokenizationForm = ({ productId, disabled = false }) => {
       contractStandard: '',
       tokenId: '',
       supply: '',
+      unlimitedSupply: false,
       ercMetadataProperties: null,
     },
   });
@@ -68,11 +71,13 @@ const ProductTokenizationForm = ({ productId, disabled = false }) => {
     if (!loading) {
       const ercMetadataProperties =
         product?.contractConfiguration?.ercMetadataProperties;
+      const supply = product?.contractConfiguration?.supply;
       form.api.setValues({
         contractAddress: product?.contractAddress || '',
         contractStandard: product?.contractStandard || '',
         tokenId: product?.contractConfiguration?.tokenId || '',
-        supply: product?.contractConfiguration?.supply ?? '',
+        supply: supply >= 0 ? supply : '',
+        unlimitedSupply: !(supply >= 0),
         ercMetadataProperties: ercMetadataProperties
           ? JSON.stringify(ercMetadataProperties, null, 2)
           : null,
@@ -149,8 +154,18 @@ const ProductTokenizationForm = ({ productId, disabled = false }) => {
                 id: 'token-supply',
                 defaultMessage: 'Supply',
               })}
-              required
+              required={!form.api.values.unlimitedSupply}
+              disabled={disabled || form.api.values.unlimitedSupply}
               className="block w-full max-w-full rounded-md border-border-default text-sm  focus:ring-focus-ring sm:text-sm"
+            />
+            <CheckboxField
+              name="unlimitedSupply"
+              label={formatMessage({
+                id: 'token-supply-unlimited',
+                defaultMessage: 'Unlimited',
+              })}
+              disabled={disabled}
+              containerClassName="flex items-center gap-2"
             />
             <TextField
               name="tokenId"

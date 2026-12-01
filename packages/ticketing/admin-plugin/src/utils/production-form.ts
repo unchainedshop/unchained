@@ -54,6 +54,8 @@ export const toCount = toNumber(WHOLE);
 /** A supply: a whole number of 0 (sold out) or more, or -1 for no limit; null when blank. */
 export const toSupply = toNumber(SUPPLY);
 
+export const UNLIMITED = -1;
+
 export const isCategoryCode = (value: FormText) => CATEGORY_CODE.test(str(value));
 
 const isInvalid = (value: number) => Number.isNaN(value);

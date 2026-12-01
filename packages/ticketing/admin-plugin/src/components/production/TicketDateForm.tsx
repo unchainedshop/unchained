@@ -1,9 +1,10 @@
 import { useIntl } from 'react-intl';
 import { Button, FormWrapper } from '@unchainedshop/admin-ui/ui';
-import { Form, SubmitButton, TextField } from '@unchainedshop/admin-ui/form';
+import { CheckboxField, Form, SubmitButton, TextField } from '@unchainedshop/admin-ui/form';
 import { useForm } from '@unchainedshop/admin-ui/hooks';
 import useTicketProductionMutations from '../../hooks/useTicketProductionMutations.ts';
 import {
+  UNLIMITED,
   fromTicketSaleRules,
   performanceFormValues,
   toTicketPerformanceInput,
@@ -20,7 +21,14 @@ const toFormValues = (values: PerformanceEditFormValues, columns: (string | null
   doorsOpenMinutesBefore: values.doorsOpenMinutesBefore,
   ...values.saleRules,
   ...Object.fromEntries(
-    columns.map((code, index) => [`supply_${index}`, values.tickets[code ?? '']?.supply ?? '']),
+    columns.flatMap((code, index) => {
+      const supply = values.tickets[code ?? '']?.supply ?? '';
+      const unlimited = supply === String(UNLIMITED);
+      return [
+        [`supply_${index}`, unlimited ? '' : supply],
+        [`unlimited_${index}`, unlimited],
+      ];
+    }),
   ),
 });
 
@@ -42,7 +50,10 @@ const fromFormValues = (values, columns: (string | null)[]): PerformanceEditForm
       maxPerOrder: text(values.maxPerOrder),
     },
     tickets: Object.fromEntries(
-      columns.map((code, index) => [code ?? '', { supply: text(values[`supply_${index}`]) }]),
+      columns.map((code, index) => [
+        code ?? '',
+        { supply: values[`unlimited_${index}`] ? String(UNLIMITED) : text(values[`supply_${index}`]) },
+      ]),
     ),
   };
 };
@@ -123,6 +134,7 @@ const TicketDateForm = ({
   });
 
   const placeholder = (value) => (value === null || value === undefined ? '' : String(value));
+  const unlimited = formatMessage({ id: 'capacity_unlimited', defaultMessage: 'Unlimited' });
 
   return (
     <FormWrapper>
@@ -172,7 +184,15 @@ const TicketDateForm = ({
                     name={`supply_${index}`}
                     type="number"
                     label={formatMessage({ id: 'category_capacity', defaultMessage: 'Capacity' })}
-                    placeholder={placeholder(category?.capacity)}
+                    placeholder={
+                      category?.capacity === UNLIMITED ? unlimited : placeholder(category?.capacity)
+                    }
+                    disabled={Boolean(form.api.values[`unlimited_${index}`])}
+                  />
+                  <CheckboxField
+                    name={`unlimited_${index}`}
+                    label={unlimited}
+                    containerClassName="pb-3"
                   />
                 </div>
               );

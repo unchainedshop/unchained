@@ -976,6 +976,7 @@
   "token-id": "Token Serial Number {tokenSerialNumber}",
   "token-id-label": "Token Serial Number",
   "token-supply": "Supply",
+  "token-supply-unlimited": "Unlimited",
   "token_count_header": "{count} Tokens",
   "token_header": "1 Token",
   "token_invalid_expired": "Token Invalid/Expired",

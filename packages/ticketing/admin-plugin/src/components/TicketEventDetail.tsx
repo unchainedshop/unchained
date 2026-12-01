@@ -15,6 +15,7 @@ import useScanTicket from '../hooks/useScanTicket.ts';
 import { useAuth } from '@unchainedshop/admin-ui/hooks';
 import { describeScanError } from '../utils/scan.ts';
 import { useFormatDateTime, generateUniqueId } from '../utils/misc.ts';
+import { UNLIMITED } from '../utils/production-form.ts';
 
 // The tabs of a date: its attendees (search, CSV, cancel, redeem), its event details and sale rules,
 // and its prices like those of any product.
@@ -65,7 +66,7 @@ const TicketEventDetail = ({ product }) => {
   const canCancel = hasRole('cancelTicket');
   const canRedeem = hasRole('scanTicket');
   const canEdit = hasRole('manageProducts');
-  const supply = product?.contractConfiguration?.supply || 0;
+  const supply = product?.contractConfiguration?.supply ?? UNLIMITED;
   const admissions = product?.event?.admissions;
 
   const formatDate = (date) =>
@@ -225,7 +226,7 @@ const TicketEventDetail = ({ product }) => {
               },
               {
                 sold: admissions.active,
-                supply: supply > 0 ? String(supply) : 'none',
+                supply: supply >= 0 ? String(supply) : 'none',
                 redeemed: admissions.redeemed,
               },
             )}

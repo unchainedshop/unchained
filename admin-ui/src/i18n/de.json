@@ -818,6 +818,7 @@
   "token-id": "Token-Seriennummer {tokenSerialNumber}",
   "token-id-label": "Token-ID",
   "token-supply": "Vorrat",
+  "token-supply-unlimited": "Unbegrenzt",
   "token_count_header": "{count} Token",
   "token_header": "1 Token",
   "token_invalid_expired": "Token ungültig/abgelaufen",
