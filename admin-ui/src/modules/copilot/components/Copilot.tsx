@@ -21,7 +21,7 @@ const Copilot = () => {
     groupedTools,
     loading: toolsLoading,
     error: toolsError,
-  } = useAvailableTools();
+  } = useAvailableTools(chatEnabled);
   const bottomRef = useRef<HTMLDivElement>(null);
   const loading = status !== 'ready' && status !== 'error';
   const [showTools, setShowTools] = useState(false);

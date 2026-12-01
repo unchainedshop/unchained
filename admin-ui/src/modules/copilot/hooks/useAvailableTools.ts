@@ -22,7 +22,9 @@ interface UseAvailableToolsReturn {
   error: string | null;
 }
 
-export const useAvailableTools = (): UseAvailableToolsReturn => {
+export const useAvailableTools = (
+  enabled: boolean,
+): UseAvailableToolsReturn => {
   const { formatMessage } = useIntl();
   const [tools, setTools] = useState<Tool[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,8 +78,8 @@ export const useAvailableTools = (): UseAvailableToolsReturn => {
   }, [formatMessage]);
 
   useEffect(() => {
-    fetchTools();
-  }, [fetchTools]);
+    if (enabled) fetchTools();
+  }, [enabled, fetchTools]);
 
   const groupedTools = useMemo(() => {
     return tools.reduce<Record<string, Tool[]>>(
