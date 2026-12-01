@@ -18,7 +18,7 @@ const event = {
 };
 
 const deliverPaymentIntentSucceeded = async (
-  orderAfterCheckout: { _id: string; status: string },
+  orderAfterCheckout: { _id: string; paymentId: string; status: string },
   {
     type = event.type,
     status = 'succeeded',
@@ -112,7 +112,11 @@ describe('Stripe webhook handler', () => {
       findOrderPayment,
       checkoutOrder,
       processOrder,
-    } = await deliverPaymentIntentSucceeded({ _id: 'order-1', status: 'CONFIRMED' });
+    } = await deliverPaymentIntentSucceeded({
+      _id: 'order-1',
+      paymentId: 'payment-1',
+      status: 'CONFIRMED',
+    });
 
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
@@ -134,7 +138,7 @@ describe('Stripe webhook handler', () => {
   });
 
   it('tells apart an event that changed nothing, e.g. the one after capturing', async () => {
-    const confirmedOrder = { _id: 'order-1', status: 'CONFIRMED' };
+    const confirmedOrder = { _id: 'order-1', paymentId: 'payment-1', status: 'CONFIRMED' };
     const { response } = await deliverPaymentIntentSucceeded(confirmedOrder, {
       previousStatus: 'CONFIRMED',
     });
@@ -146,7 +150,7 @@ describe('Stripe webhook handler', () => {
   });
 
   it('processes an order that waits for its payment', async () => {
-    const pendingOrder = { _id: 'order-1', status: 'PENDING' };
+    const pendingOrder = { _id: 'order-1', paymentId: 'payment-1', status: 'PENDING' };
     const { response, processOrder } = await deliverPaymentIntentSucceeded(pendingOrder);
 
     assert.equal(response.status, 200);
@@ -164,7 +168,7 @@ describe('Stripe webhook handler with reservations', () => {
 
   it('checks out an authorized payment intent that is captured on confirmation', async () => {
     const { response, checkoutOrder } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'CONFIRMED' },
+      { _id: 'order-1', paymentId: 'payment-1', status: 'CONFIRMED' },
       { type: 'payment_intent.amount_capturable_updated', status: 'requires_capture' },
     );
     assert.equal(response.status, 200);
@@ -173,7 +177,7 @@ describe('Stripe webhook handler with reservations', () => {
 
   it('cancels the authorization when the reserved units sold out meanwhile', async () => {
     const { response, cancel, refund } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'OPEN' },
+      { _id: 'order-1', paymentId: 'payment-1', status: 'OPEN' },
       {
         type: 'payment_intent.amount_capturable_updated',
         status: 'requires_capture',
@@ -191,7 +195,7 @@ describe('Stripe webhook handler with reservations', () => {
 
   it('refunds a captured payment when the reserved units sold out meanwhile', async () => {
     const { response, cancel, refund } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'OPEN' },
+      { _id: 'order-1', paymentId: 'payment-1', status: 'OPEN' },
       { checkout: soldOut },
     );
     assert.equal(response.status, 200);
@@ -207,7 +211,7 @@ describe('Stripe webhook handler with payments that can no longer pay their orde
 
   it('refunds the payment when the cart switched to another payment', async () => {
     const { response, refund } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'OPEN' },
+      { _id: 'order-1', paymentId: 'payment-1', status: 'OPEN' },
       {
         checkout: failingWith('OrderPaymentChangedError', 'The selected order payment has changed'),
         cartPaymentId: 'payment-2',
@@ -222,7 +226,7 @@ describe('Stripe webhook handler with payments that can no longer pay their orde
 
   it('refunds the payment when the cart total changed', async () => {
     const { response, refund } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'OPEN' },
+      { _id: 'order-1', paymentId: 'payment-1', status: 'OPEN' },
       {
         checkout: failingWith('Error', 'The price has changed since the intent has been created'),
         cartTotal: 2000,
@@ -234,7 +238,7 @@ describe('Stripe webhook handler with payments that can no longer pay their orde
 
   it('keeps the payment when the checkout fails for a reason the shopper can fix', async () => {
     const { response, cancel, refund } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'OPEN' },
+      { _id: 'order-1', paymentId: 'payment-1', status: 'OPEN' },
       { checkout: failingWith('BillingAddressMissingError', 'Billing address not provided') },
     );
     assert.equal(response.status, 500);
@@ -243,7 +247,7 @@ describe('Stripe webhook handler with payments that can no longer pay their orde
 
   it('refunds a second payment for an order another payment paid', async () => {
     const { response, refund } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'CONFIRMED' },
+      { _id: 'order-1', paymentId: 'payment-1', status: 'CONFIRMED' },
       { previousStatus: 'CONFIRMED', paidWith: 'pi_other' },
     );
     assert.deepEqual(await response.json(), {
@@ -255,7 +259,7 @@ describe('Stripe webhook handler with payments that can no longer pay their orde
 
   it('cancels an authorization the payment provider does not accept', async () => {
     const { response, cancel } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'PENDING' },
+      { _id: 'order-1', paymentId: 'payment-1', status: 'PENDING' },
       {
         type: 'payment_intent.amount_capturable_updated',
         status: 'requires_capture',
@@ -269,7 +273,7 @@ describe('Stripe webhook handler with payments that can no longer pay their orde
 
   it('keeps a late payment for an order confirmed without it', async () => {
     const { response, cancel, refund } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'CONFIRMED' },
+      { _id: 'order-1', paymentId: 'payment-1', status: 'CONFIRMED' },
       { previousStatus: 'CONFIRMED', paidWith: null },
     );
     assert.equal((await response.json()).message, 'order already CONFIRMED');

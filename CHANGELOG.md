@@ -7,6 +7,8 @@
 
 ### Fixed
 - **`addMultipleCartProducts` adds all items or none** (`@unchainedshop/core`): an item that sold out or failed validation left the earlier items in the cart with their units reserved; it now validates and reserves every item before it adds any.
+- **Datatrans releases an authorization that can no longer pay its order, as Stripe does** (`@unchainedshop/plugins`): the webhook cancels it when the reserved tokens sold out, the cart total or its payment changed, or another transaction paid the order, and it completes an order that was checked out before the payment; it answered 500 or 400 and kept the authorization until it lapsed.
+- **Stripe keeps a payment that confirmed its order when a later checkout step fails** (`@unchainedshop/plugins`): a failing delivery adapter got the payment refunded.
 
 ## v5.0.0-alpha.15 (2026-12-01)
 

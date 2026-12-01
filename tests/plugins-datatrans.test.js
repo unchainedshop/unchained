@@ -2,6 +2,8 @@ import { createLoggedInGraphqlFetch, disconnect, setupDatabase, getServerBaseUrl
 import { ADMIN_TOKEN, USER_TOKEN, User } from './seeds/users.js';
 import { SimplePaymentProvider } from './seeds/payments.js';
 import { SimpleOrder, SimplePosition, SimplePayment, SimpleDelivery } from './seeds/orders.js';
+import { SimpleProduct } from './seeds/products.js';
+import { createHmac } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert';
 
@@ -197,7 +199,11 @@ test.describe('Plugins: Datatrans', () => {
         body: `{"card":{"3D":{"authenticationResponse":"D"},"alias":"70119122433810042","expiryMonth":"12","expiryYear":"21","info":{"brand":"VISA CREDIT","country":"GB","issuer":"DATATRANS","type":"credit","usage":"consumer"},"masked":"424242xxxxxx4242"},"currency": "${currency}","detail":{"authorize":{"acquirerAuthorizationCode":"100055", "amount": ${amount}}},"history":[{"action":"init","date":"2021-09-03T08:00:32Z","ip":"212.232.234.26","source":"api","success":true},{"action":"authorize","date":"2021-09-03T08:00:55Z","ip":"212.232.234.26","source":"redirect","success":true}],"language":"de","paymentMethod":"VIS","refno":"${refno}","refno2":"${userId}","status":"authorized","transactionId":"${transactionId}","type":"payment"}`,
       });
 
-      assert.strictEqual(result.status, 500);
+      assert.strictEqual(result.status, 200);
+      assert.deepStrictEqual(await result.json(), {
+        success: false,
+        message: 'payment released: Payment cancelled server-side because of amount missmatch',
+      });
     });
     test('mocks ingress accepted payment webhook call with correct currency/amount', async () => {
       const orderPaymentId = '1111112222';
@@ -222,6 +228,142 @@ test.describe('Plugins: Datatrans', () => {
 
       const orderPayment = await db.collection('order_payments').findOne({ _id: orderPaymentId });
       assert.strictEqual(orderPayment.status, 'PAID');
+    });
+  });
+
+  test.describe('Webhook for a payment that can no longer pay its order', () => {
+    const deliver = async (orderPaymentId, transactionId) => {
+      const body = JSON.stringify({
+        transactionId,
+        type: 'payment',
+        status: 'authorized',
+        currency,
+        refno: Buffer.from(orderPaymentId, 'hex').toString('base64'),
+        refno2: User._id,
+        detail: { authorize: { amount: 30000 } },
+      });
+      const timestamp = `${Date.now()}`;
+      const sign = createHmac('sha256', Buffer.from(process.env.DATATRANS_SIGN_KEY, 'hex'))
+        .update(timestamp + body)
+        .digest('hex');
+      const response = await fetch(`${getServerBaseUrl()}/payment/datatrans/webhook`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'datatrans-signature': `t=${timestamp},s0=${sign}`,
+        },
+        body,
+      });
+      return { status: response.status, body: await response.json() };
+    };
+
+    const holdTicket = async (fetchAs, orderNumber) => {
+      const { data, errors } = await fetchAs({
+        query: /* GraphQL */ `
+          mutation holdTicket($orderNumber: String!) {
+            createCart(orderNumber: $orderNumber) {
+              _id
+            }
+          }
+        `,
+        variables: { orderNumber },
+      });
+      assert.strictEqual(errors, undefined);
+      const orderId = data.createCart._id;
+      const { data: added } = await fetchAs({
+        query: /* GraphQL */ `
+          mutation addTicket($orderId: ID!) {
+            addCartProduct(orderId: $orderId, productId: "datatrans-ticket") {
+              _id
+            }
+            updateCart(
+              orderId: $orderId
+              paymentProviderId: "d4d4d4d4d4"
+              contact: { emailAddress: "buyer@example.com" }
+              billingAddress: { firstName: "Ada", lastName: "Lovelace", countryCode: "CH" }
+            ) {
+              payment {
+                _id
+              }
+            }
+          }
+        `,
+        variables: { orderId },
+      });
+      return { orderId, orderPaymentId: added.updateCart.payment._id };
+    };
+
+    test('voids the authorization when the tickets sold out meanwhile', async () => {
+      await db.collection('products').insertOne({
+        ...SimpleProduct,
+        _id: 'datatrans-ticket',
+        type: 'TOKENIZED_PRODUCT',
+        slugs: ['datatrans-ticket'],
+        tokenization: { contractStandard: 'ERC721', supply: 1 },
+      });
+      const { orderId, orderPaymentId } = await holdTicket(graphqlFetch, 'datatrans-sold-out');
+      await db
+        .collection('token_reservations')
+        .updateOne(
+          { _id: 'datatrans-ticket', 'reservations.orderId': orderId },
+          { $set: { 'reservations.$.expires': new Date(Date.now() - 1000) } },
+        );
+      await holdTicket(createLoggedInGraphqlFetch(ADMIN_TOKEN), 'datatrans-sold-out-competitor');
+
+      const { status, body } = await deliver(orderPaymentId, 'payment_authorized');
+      assert.strictEqual(status, 200);
+      assert.deepStrictEqual(body, {
+        success: false,
+        message: 'payment released: Not enough units of datatrans-ticket left',
+      });
+      assert.strictEqual((await db.collection('orders').findOne({ _id: orderId })).status, null);
+    });
+
+    test('voids the authorization when the cart switched its payment', async () => {
+      await db.collection('order_payments').insertOne({
+        ...SimplePayment,
+        _id: 'da7a000001',
+        paymentProviderId: 'd4d4d4d4d4',
+        orderId: 'datatrans-switched',
+      });
+      await db.collection('orders').insertOne({
+        ...SimpleOrder,
+        _id: 'datatrans-switched',
+        orderNumber: 'datatrans-switched',
+        paymentId: SimplePayment._id,
+      });
+
+      const { status, body } = await deliver('da7a000001', 'payment_authorized');
+      assert.strictEqual(status, 200);
+      assert.deepStrictEqual(body, {
+        success: false,
+        message: 'payment released: The selected order payment has changed',
+      });
+    });
+
+    test('voids a second authorization for an order that is already paid', async () => {
+      await db.collection('order_payments').insertOne({
+        ...SimplePayment,
+        _id: 'da7a000002',
+        paymentProviderId: 'd4d4d4d4d4',
+        orderId: 'datatrans-paid',
+        status: 'PAID',
+        transactionId: 'payment_authorized',
+      });
+      await db.collection('orders').insertOne({
+        ...SimpleOrder,
+        _id: 'datatrans-paid',
+        orderNumber: 'datatrans-paid',
+        paymentId: 'da7a000002',
+        status: 'CONFIRMED',
+      });
+
+      const { status, body } = await deliver('da7a000002', 'payment_authorized_low_amount');
+      assert.strictEqual(status, 200);
+      assert.deepStrictEqual(body, {
+        success: false,
+        message: 'payment released: it did not pay order datatrans-paid',
+      });
     });
   });
 
