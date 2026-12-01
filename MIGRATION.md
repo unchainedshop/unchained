@@ -4,6 +4,10 @@
 
 ---
 
+## The date scalar is `DateTimeISO`
+
+Custom `typeDefs` write `DateTimeISO` instead of `DateTime`, the name that introspection and client operations already used; `DateTime` now fails at boot as an unknown type.
+
 ## A token supply of 0 is sold out
 
 A `tokenization.supply` or a `protection.supply` snapshot of `0` stops the sales instead of lifting the limit; `-1`, like no supply, means no limit. Set the supply of tokenized products and the ticket category capacities that are 0 to -1 to keep them unlimited.

@@ -26,9 +26,9 @@ export default [
 
     type WarehousingProvider @cacheControl(maxAge: 60) {
       _id: ID!
-      created: DateTime
-      updated: DateTime
-      deleted: DateTime
+      created: DateTimeISO
+      updated: DateTimeISO
+      deleted: DateTimeISO
       type: WarehousingProviderType
       interface: WarehousingInterface
       configuration: JSON
@@ -52,13 +52,13 @@ export default [
       Get an access key that you can pass along the HTTP Header "x-token-accesskey" to access the token anonymously.
       """
       accessKey: String!
-      invalidatedDate: DateTime
+      invalidatedDate: DateTimeISO
       user: User
       """
       The order the token was issued for, null when the viewer may not view that order
       """
       order: Order
-      expiryDate: DateTime
+      expiryDate: DateTimeISO
       contractAddress: String
       walletAddress: String
       chainId: String

@@ -1,7 +1,7 @@
 export default [
   /* GraphQL */ `
     scalar JSON
-    scalar DateTime
+    scalar DateTimeISO
     scalar Date
     scalar Timestamp
     scalar LowerCaseString

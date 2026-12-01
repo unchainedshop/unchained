@@ -36,8 +36,8 @@ export default [
         includeDrafts: Boolean = true
         sort: [SortOptionInput!]
         onlyInvalidateable: Boolean = false
-        slotFrom: DateTime
-        slotTo: DateTime
+        slotFrom: DateTimeISO
+        slotTo: DateTimeISO
         tags: [LowerCaseString!]
         "Only the performances of this production"
         productionId: ID
@@ -52,8 +52,8 @@ export default [
         queryString: String
         includeDrafts: Boolean = true
         onlyInvalidateable: Boolean = false
-        slotFrom: DateTime
-        slotTo: DateTime
+        slotFrom: DateTimeISO
+        slotTo: DateTimeISO
         tags: [LowerCaseString!]
         productionId: ID
         standalone: Boolean
@@ -80,7 +80,7 @@ export default [
       provider and currency. Shop-wide, not narrowed by an organizer scope. Requires
       viewTicketSalesReport.
       """
-      ticketSalesReport(from: DateTime!, to: DateTime!, forceLocale: Locale): TicketSalesReport!
+      ticketSalesReport(from: DateTimeISO!, to: DateTimeISO!, forceLocale: Locale): TicketSalesReport!
     }
 
     extend type Mutation {
@@ -139,12 +139,12 @@ export default [
       """
       updateTicketPerformance(
         productionId: ID!
-        startsAt: DateTime!
+        startsAt: DateTimeISO!
         performance: UpdateTicketPerformanceInput!
       ): Product!
 
       "Remove a performance without tickets from its production; cancel it otherwise"
-      removeTicketPerformance(productionId: ID!, startsAt: DateTime!): Product!
+      removeTicketPerformance(productionId: ID!, startsAt: DateTimeISO!): Product!
 
       "Publish a production with all its performances. Requires publishTicketProduction."
       publishTicketProduction(productionId: ID!): Product!
@@ -171,7 +171,7 @@ export default [
       Cancel the tickets of the performance starting at startsAt, in all categories. Requires the
       cancelTicket action. Returns the number of cancelled ticket records.
       """
-      cancelTicketPerformance(productionId: ID!, startsAt: DateTime!, generateDiscount: Boolean): Int!
+      cancelTicketPerformance(productionId: ID!, startsAt: DateTimeISO!, generateDiscount: Boolean): Int!
 
       """
       Add a ticket category. The first category takes over the performances that exist, every
@@ -206,12 +206,12 @@ export default [
 
     "A moment of the sale: a date, or minutes before the start of the event (negative: after it)"
     input TicketSaleTimeInput @oneOf {
-      at: DateTime
+      at: DateTimeISO
       minutesBeforeStart: Int
     }
 
     input UpdateTicketEventInput {
-      startsAt: DateTime
+      startsAt: DateTimeISO
       location: String
       durationMinutes: Int
       doorsOpenMinutesBefore: Int
@@ -230,11 +230,11 @@ export default [
     tickets come from the product itself (contractConfiguration, tokens, tokensCount).
     """
     type TicketEvent {
-      startsAt: DateTime
+      startsAt: DateTimeISO
       "startsAt + durationMinutes"
-      endsAt: DateTime
+      endsAt: DateTimeISO
       "startsAt - doorsOpenMinutesBefore"
-      doorsOpenAt: DateTime
+      doorsOpenAt: DateTimeISO
       location: String
       durationMinutes: Int
       doorsOpenMinutesBefore: Int
@@ -243,13 +243,13 @@ export default [
       categoryTitle(forceLocale: Locale): String
       "Set by cancelEvent; the tickets are cancelled as well"
       isCanceled: Boolean!
-      cancelledDate: DateTime
+      cancelledDate: DateTimeISO
       "The sale rules that apply: the rules of this product completed by those of its production"
       saleRules: TicketSaleRules!
       "When the sale opens under the sale rules that apply, null when not restricted"
-      salesStartsAt: DateTime
+      salesStartsAt: DateTimeISO
       "When the sale closes under the sale rules that apply, null when not restricted"
-      salesEndsAt: DateTime
+      salesEndsAt: DateTimeISO
       "The sale rules stored on this product"
       ownSaleRules: TicketSaleRules!
       "Details of a performance that are not taken over from its production"
@@ -280,8 +280,8 @@ export default [
 
     "Amounts are gross in the smallest unit of currencyCode (e.g. cents); discounts are negative."
     type TicketSalesReport {
-      from: DateTime!
-      to: DateTime!
+      from: DateTimeISO!
+      to: DateTimeISO!
       orders: [TicketSalesReportOrder!]!
       performances: [TicketSalesReportPerformance!]!
       paymentProviders: [TicketSalesReportPaymentProvider!]!
@@ -292,7 +292,7 @@ export default [
     type TicketSalesReportOrder {
       orderId: ID!
       orderNumber: String
-      ordered: DateTime!
+      ordered: DateTimeISO!
       emailAddress: String
       telNumber: String
       billingName: String
@@ -311,7 +311,7 @@ export default [
     type TicketSalesReportPerformance {
       productId: ID!
       title: String
-      startsAt: DateTime
+      startsAt: DateTimeISO
       categoryTitle: String
       currencyCode: String!
       tickets: Int!
@@ -351,7 +351,7 @@ export default [
 
     "A date, or minutes before the start of the event (negative: after it)"
     type TicketSaleTime {
-      at: DateTime
+      at: DateTimeISO
       minutesBeforeStart: Int
     }
 
@@ -391,7 +391,7 @@ export default [
     }
 
     input TicketPerformanceInput {
-      startsAt: DateTime!
+      startsAt: DateTimeISO!
       location: String
       durationMinutes: Int
       doorsOpenMinutesBefore: Int
@@ -401,7 +401,7 @@ export default [
 
     input UpdateTicketPerformanceInput {
       "A new start reschedules the performance"
-      startsAt: DateTime
+      startsAt: DateTimeISO
       location: String
       durationMinutes: Int
       doorsOpenMinutesBefore: Int
@@ -479,7 +479,7 @@ export default [
 
     extend type Token {
       isCanceled: Boolean
-      cancelledDate: DateTime
+      cancelledDate: DateTimeISO
       "CANCELLED wins over REDEEMED: cancelling a ticket also sets invalidatedDate"
       ticketStatus: TicketStatus!
       "The attendee name stored with the ticket when it was issued (ticket issuer ticketMeta hook)"

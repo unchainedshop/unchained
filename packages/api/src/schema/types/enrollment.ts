@@ -50,8 +50,8 @@ export default [
     }
 
     type EnrollmentPeriod {
-      start: DateTime!
-      end: DateTime!
+      start: DateTimeISO!
+      end: DateTimeISO!
       isTrial: Boolean!
       order: Order
     }
@@ -64,17 +64,17 @@ export default [
       billingAddress: Address
       contact: Contact
       country: Country
-      created: DateTime!
+      created: DateTimeISO!
       currency: Currency
       delivery: EnrollmentDelivery
       enrollmentNumber: String
       """
       When the enrollment ends (scheduled or past), null while it renews
       """
-      expires: DateTime
-      resumeAt: DateTime
-      contractStartDate: DateTime
-      minimumCommitmentEnd: DateTime
+      expires: DateTimeISO
+      resumeAt: DateTimeISO
+      contractStartDate: DateTimeISO
+      minimumCommitmentEnd: DateTimeISO
       cancellationReason: EnrollmentTerminationReason
       cancellationComment: String
       isExpired(referenceDate: Timestamp): Boolean
@@ -82,7 +82,7 @@ export default [
       periods: [EnrollmentPeriod!]!
       plan: EnrollmentPlan!
       status: EnrollmentStatus!
-      updated: DateTime
+      updated: DateTimeISO
       user: User!
     }
   `,

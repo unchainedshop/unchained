@@ -259,8 +259,8 @@ export default [
     }
 
     input DateFilterInput {
-      start: DateTime
-      end: DateTime
+      start: DateTimeISO
+      end: DateTimeISO
     }
 
     input GlobalSearchTypeLimitInput {

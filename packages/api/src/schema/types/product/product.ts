@@ -66,9 +66,9 @@ export default [
       sequence: Int!
       status: ProductStatus!
       tags: [LowerCaseString!]
-      created: DateTime
-      updated: DateTime
-      published: DateTime
+      created: DateTimeISO
+      updated: DateTimeISO
+      published: DateTimeISO
       texts(forceLocale: Locale): ProductTexts
       media(limit: Int = 10, offset: Int = 0, tags: [LowerCaseString!]): [ProductMedia!]!
       reviews(
@@ -98,9 +98,9 @@ export default [
 
     type ProductReview @cacheControl(maxAge: 60) {
       _id: ID!
-      created: DateTime
-      updated: DateTime
-      deleted: DateTime
+      created: DateTimeISO
+      updated: DateTimeISO
+      deleted: DateTimeISO
       author: User!
       product: Product!
       rating: Int

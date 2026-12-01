@@ -21,7 +21,7 @@ export default [
       _id: ID!
       provider: DeliveryProvider
       status: OrderDeliveryStatus
-      delivered: DateTime
+      delivered: DateTimeISO
       """
       Gross amount the order charges for the delivery (fees, discounts and taxes), null while not priced
       """
@@ -33,7 +33,7 @@ export default [
       _id: ID!
       provider: DeliveryProvider
       status: OrderDeliveryStatus
-      delivered: DateTime
+      delivered: DateTimeISO
       fee: Price
       discounts: [OrderDeliveryDiscount!]
       activePickUpLocation: PickUpLocation
@@ -43,7 +43,7 @@ export default [
       _id: ID!
       provider: DeliveryProvider
       status: OrderDeliveryStatus
-      delivered: DateTime
+      delivered: DateTimeISO
       fee: Price
       discounts: [OrderDeliveryDiscount!]
       address: Address

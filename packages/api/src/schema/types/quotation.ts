@@ -47,13 +47,13 @@ export default [
       user: User!
       product: Product!
       status: QuotationStatus!
-      created: DateTime!
-      expires: DateTime
-      updated: DateTime
+      created: DateTimeISO!
+      expires: DateTimeISO
+      updated: DateTimeISO
       isExpired(referenceDate: Timestamp): Boolean
       quotationNumber: String
-      fulfilled: DateTime
-      rejected: DateTime
+      fulfilled: DateTimeISO
+      rejected: DateTimeISO
       country: Country
       currency: Currency
       configuration: [ProductConfigurationParameter!]

@@ -14,7 +14,7 @@ export default [
       """
       Expiration date for the token
       """
-      tokenExpires: DateTime!
+      tokenExpires: DateTimeISO!
 
       """
       The logged in user
@@ -74,7 +74,7 @@ export default [
 
     type WebAuthnCredentials {
       _id: ID!
-      created: DateTime!
+      created: DateTimeISO!
       aaguid: String!
       counter: Int!
       mdsMetadata: WebAuthnMDSv3Metadata
@@ -88,9 +88,9 @@ export default [
 
     type User {
       _id: ID!
-      created: DateTime!
-      updated: DateTime
-      deleted: DateTime
+      created: DateTimeISO!
+      updated: DateTimeISO
+      deleted: DateTimeISO
       username: String
       isGuest: Boolean!
       isInitialPassword: Boolean!

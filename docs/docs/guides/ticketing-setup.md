@@ -639,8 +639,8 @@ export default [
         includeDrafts: Boolean = true
         sort: [SortOptionInput!]
         onlyInvalidateable: Boolean = false
-        slotFrom: DateTime
-        slotTo: DateTime
+        slotFrom: DateTimeISO
+        slotTo: DateTimeISO
         tags: [LowerCaseString!]
         productionId: ID
         standalone: Boolean
@@ -649,15 +649,15 @@ export default [
         queryString: String
         includeDrafts: Boolean = true
         onlyInvalidateable: Boolean = false
-        slotFrom: DateTime
-        slotTo: DateTime
+        slotFrom: DateTimeISO
+        slotTo: DateTimeISO
         tags: [LowerCaseString!]
         productionId: ID
         standalone: Boolean
       ): Int!
       ticketLookup(code: String!, productId: ID, limit: Int = 10): [Token!]!
       ticketAttendees(productIds: [ID!]!, queryString: String, limit: Int = 100, offset: Int = 0): TicketAttendeePage! @cacheControl(scope: PRIVATE, maxAge: 0)
-      ticketSalesReport(from: DateTime!, to: DateTime!, forceLocale: Locale): TicketSalesReport!
+      ticketSalesReport(from: DateTimeISO!, to: DateTimeISO!, forceLocale: Locale): TicketSalesReport!
       ticketProductions(
         queryString: String
         limit: Int = 50
@@ -683,11 +683,11 @@ export default [
       addTicketPerformance(productionId: ID!, performance: TicketPerformanceInput!): Product!
       updateTicketPerformance(
         productionId: ID!
-        startsAt: DateTime!
+        startsAt: DateTimeISO!
         performance: UpdateTicketPerformanceInput!
       ): Product!
-      removeTicketPerformance(productionId: ID!, startsAt: DateTime!): Product!
-      cancelTicketPerformance(productionId: ID!, startsAt: DateTime!, generateDiscount: Boolean): Int!
+      removeTicketPerformance(productionId: ID!, startsAt: DateTimeISO!): Product!
+      cancelTicketPerformance(productionId: ID!, startsAt: DateTimeISO!, generateDiscount: Boolean): Int!
       addTicketCategory(productionId: ID!, category: TicketCategoryInput!): Product!
       updateTicketCategory(
         productionId: ID!
@@ -699,7 +699,7 @@ export default [
     }
 
     input UpdateTicketEventInput {
-      startsAt: DateTime
+      startsAt: DateTimeISO
       location: String
       durationMinutes: Int
       doorsOpenMinutesBefore: Int
@@ -715,7 +715,7 @@ export default [
     }
 
     input TicketSaleTimeInput @oneOf {
-      at: DateTime
+      at: DateTimeISO
       minutesBeforeStart: Int
     }
 
@@ -753,7 +753,7 @@ export default [
     }
 
     input TicketPerformanceInput {
-      startsAt: DateTime!
+      startsAt: DateTimeISO!
       location: String
       durationMinutes: Int
       doorsOpenMinutesBefore: Int
@@ -762,7 +762,7 @@ export default [
     }
 
     input UpdateTicketPerformanceInput {
-      startsAt: DateTime
+      startsAt: DateTimeISO
       location: String
       durationMinutes: Int
       doorsOpenMinutesBefore: Int
@@ -797,19 +797,19 @@ export default [
     }
 
     type TicketEvent {
-      startsAt: DateTime
-      endsAt: DateTime
-      doorsOpenAt: DateTime
+      startsAt: DateTimeISO
+      endsAt: DateTimeISO
+      doorsOpenAt: DateTimeISO
       location: String
       durationMinutes: Int
       doorsOpenMinutesBefore: Int
       category: String
       categoryTitle(forceLocale: Locale): String
       isCanceled: Boolean!
-      cancelledDate: DateTime
+      cancelledDate: DateTimeISO
       saleRules: TicketSaleRules!
-      salesStartsAt: DateTime
-      salesEndsAt: DateTime
+      salesStartsAt: DateTimeISO
+      salesEndsAt: DateTimeISO
       ownSaleRules: TicketSaleRules!
       overridden: [String!]!
       admissions: TicketAdmissions @cacheControl(scope: PRIVATE, maxAge: 0)
@@ -835,13 +835,13 @@ export default [
     }
 
     type TicketSaleTime {
-      at: DateTime
+      at: DateTimeISO
       minutesBeforeStart: Int
     }
 
     type TicketSalesReport {
-      from: DateTime!
-      to: DateTime!
+      from: DateTimeISO!
+      to: DateTimeISO!
       orders: [TicketSalesReportOrder!]!
       performances: [TicketSalesReportPerformance!]!
       paymentProviders: [TicketSalesReportPaymentProvider!]!
@@ -851,7 +851,7 @@ export default [
     type TicketSalesReportOrder {
       orderId: ID!
       orderNumber: String
-      ordered: DateTime!
+      ordered: DateTimeISO!
       emailAddress: String
       telNumber: String
       billingName: String
@@ -869,7 +869,7 @@ export default [
     type TicketSalesReportPerformance {
       productId: ID!
       title: String
-      startsAt: DateTime
+      startsAt: DateTimeISO
       categoryTitle: String
       currencyCode: String!
       tickets: Int!
@@ -929,7 +929,7 @@ export default [
 
     extend type Token {
       isCanceled: Boolean
-      cancelledDate: DateTime
+      cancelledDate: DateTimeISO
       ticketStatus: TicketStatus!
       attendeeName: String
     }
@@ -941,8 +941,6 @@ export default [
   `,
 ];
 ```
-
-GraphQL clients declare date variables with the runtime scalar name `DateTimeISO`, for example `query ($from: DateTimeISO) { ticketEvents(slotFrom: $from) { _id } }`.
 
 ## Example
 

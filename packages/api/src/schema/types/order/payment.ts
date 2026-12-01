@@ -25,7 +25,7 @@ export default [
       Gross amount the order charges for the payment (fees, discounts and taxes), null while not priced
       """
       fee: Price
-      paid: DateTime
+      paid: DateTimeISO
       discounts: [OrderPaymentDiscount!]
     }
 
@@ -34,7 +34,7 @@ export default [
       provider: PaymentProvider
       status: OrderPaymentStatus
       fee: Price
-      paid: DateTime
+      paid: DateTimeISO
       discounts: [OrderPaymentDiscount!]
     }
 
@@ -42,7 +42,7 @@ export default [
       _id: ID!
       provider: PaymentProvider
       status: OrderPaymentStatus
-      paid: DateTime
+      paid: DateTimeISO
       fee: Price
       discounts: [OrderPaymentDiscount!]
     }
@@ -52,7 +52,7 @@ export default [
       provider: PaymentProvider
       status: OrderPaymentStatus
       fee: Price
-      paid: DateTime
+      paid: DateTimeISO
       discounts: [OrderPaymentDiscount!]
     }
   `,

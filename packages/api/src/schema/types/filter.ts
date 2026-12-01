@@ -37,8 +37,8 @@ export default [
 
     type Filter @cacheControl(maxAge: 180) {
       _id: ID!
-      updated: DateTime
-      created: DateTime
+      updated: DateTimeISO
+      created: DateTimeISO
       isActive: Boolean
       texts(forceLocale: Locale): FilterTexts
       type: FilterType
