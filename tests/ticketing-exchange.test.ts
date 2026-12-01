@@ -181,6 +181,36 @@ test.describe('Ticketing: exchanging tickets between dates', () => {
     assert.equal(await availableOf(dateB), 1);
   });
 
+  test('the sales report counts the moved seats under their new date', async () => {
+    const { data, errors } = await adminFetch({
+      query: /* GraphQL */ `
+        query Report($from: DateTimeISO!, $to: DateTimeISO!) {
+          ticketSalesReport(from: $from, to: $to) {
+            performances {
+              productId
+              tickets
+              items
+            }
+          }
+        }
+      `,
+      variables: {
+        from: new Date(Date.now() - DAY).toISOString(),
+        to: new Date(Date.now() + DAY).toISOString(),
+      },
+    });
+    assert.ifError(errors?.[0]);
+    const { performances } = data.ticketSalesReport;
+    assert.equal(
+      performances.find(({ productId }) => productId === dateA),
+      undefined,
+    );
+    assert.partialDeepStrictEqual(
+      performances.find(({ productId }) => productId === dateB),
+      { tickets: 2, items: 6000 },
+    );
+  });
+
   test('order lookup authorizes exchanged tickets by their current event before applying the limit', async (t) => {
     const gate = createLoggedInGraphqlFetch(ORGANIZER_A_GATE_TOKEN);
     const lookup = async (limit: number) => {

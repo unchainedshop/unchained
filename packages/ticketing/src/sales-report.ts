@@ -137,7 +137,8 @@ const getOrCreate = <T>(map: Map<string, T>, key: string, create: () => T) => {
 /**
  * The ticket sales of a period: the confirmed and fulfilled orders placed in it, with the tickets
  * and revenue per performance and the totals per payment provider and currency. Order totals include
- * everything of the order; tickets are the positions of ticket events.
+ * everything of the order; tickets are the positions of ticket events, counted under the date of their
+ * valid ticket with the price of their position, so an exchanged ticket moves to its new date.
  */
 export async function buildTicketSalesReport(
   unchainedAPI: SalesReportAPI,
@@ -170,8 +171,13 @@ export async function buildTicketSalesReport(
   const positions = await modules.orders.positions.findOrderPositions({
     orderIds: orders.map(({ _id }) => _id),
   });
+  const tokens = (
+    await modules.warehousing.findTokens({
+      orderPositionId: { $in: positions.map(({ _id }) => _id) },
+    })
+  ).filter(({ meta }) => !meta?.exchangedTo);
   const products = await modules.products.findProducts({
-    productIds: [...new Set(positions.map(({ productId }) => productId))],
+    productIds: [...new Set([...positions, ...tokens].map(({ productId }) => productId))],
     includeDrafts: true,
     includeDeleted: true,
   });
@@ -182,6 +188,12 @@ export async function buildTicketSalesReport(
   for (const position of positions) {
     if (!ticketProducts.has(position.productId)) continue;
     getOrCreate(positionsOfOrder, position.orderId, () => []).push(position);
+  }
+  const ticketsOfPosition = new Map<string, Map<string, number>>();
+  for (const { orderPositionId, productId, quantity } of tokens) {
+    if (!ticketProducts.has(productId)) continue;
+    const tickets = getOrCreate(ticketsOfPosition, orderPositionId, () => new Map<string, number>());
+    tickets.set(productId, (tickets.get(productId) ?? 0) + quantity);
   }
 
   const reportOrders: TicketSalesReportOrder[] = [];
@@ -214,17 +226,29 @@ export async function buildTicketSalesReport(
     });
 
     for (const position of ticketPositions) {
-      const performance = getOrCreate(performances, `${position.productId}:${currencyCode}`, () => ({
-        productId: position.productId,
-        currencyCode,
-        tickets: 0,
-        items: 0,
-        discounts: 0,
-      }));
       const { items, discounts } = positionAmounts(position, currencyCode);
-      performance.tickets += position.quantity;
-      performance.items += items;
-      performance.discounts += discounts;
+      const dates = new Map(ticketsOfPosition.get(position._id));
+      const issued = [...dates.values()].reduce((sum, quantity) => sum + quantity, 0);
+      if (issued < position.quantity) {
+        dates.set(position.productId, (dates.get(position.productId) ?? 0) + position.quantity - issued);
+      }
+      const count = Math.max(issued, position.quantity);
+      let counted = 0;
+      for (const [productId, quantity] of dates) {
+        const share = (amount: number) =>
+          Math.round((amount * (counted + quantity)) / count) - Math.round((amount * counted) / count);
+        const performance = getOrCreate(performances, `${productId}:${currencyCode}`, () => ({
+          productId,
+          currencyCode,
+          tickets: 0,
+          items: 0,
+          discounts: 0,
+        }));
+        performance.tickets += quantity;
+        performance.items += share(items);
+        performance.discounts += share(discounts);
+        counted += quantity;
+      }
     }
 
     const provider = getOrCreate(paymentProviders, `${paymentProviderId}:${currencyCode}`, () => ({
