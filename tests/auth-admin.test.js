@@ -455,7 +455,7 @@ test.describe('Auth for admin users', () => {
           .collection('work_queue')
           .find({ type: 'EMAIL', 'input.to': email, retries: 20 })
           .toArray();
-        if (w2?.length) return w2;
+        if (w2.length >= 2) return w2;
         return false;
       }, 5000);
       // length of two means only the enrollment got triggered
