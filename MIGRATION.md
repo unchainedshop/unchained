@@ -6,7 +6,7 @@
 
 ## A token supply of 0 is sold out
 
-A `tokenization.supply` or a `protection.supply` snapshot of `0` stops the sales instead of lifting the limit; `-1`, like no supply, means no limit. A migration stores the supply 0 of tokenized products as -1. Ticket category capacities of 0 now create sold-out dates: set them to -1 or clear them.
+A `tokenization.supply` or a `protection.supply` snapshot of `0` stops the sales instead of lifting the limit; `-1`, like no supply, means no limit. Set the supply of tokenized products and the ticket category capacities that are 0 to -1 to keep them unlimited.
 
 ## Several virtual warehousing providers
 

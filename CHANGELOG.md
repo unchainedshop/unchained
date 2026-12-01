@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Breaking
-- **A token supply of `0` is sold out, `-1` has no limit** (`@unchainedshop/core-warehousing`, `@unchainedshop/ticketing`): a `protection.supply` snapshot of 0, e.g. an external quota that ran out, opened unlimited sales; a migration stores the supply 0 of tokenized products as -1, see MIGRATION.md.
+- **A token supply of `0` is sold out, `-1` has no limit** (`@unchainedshop/core-warehousing`, `@unchainedshop/ticketing`): a `protection.supply` snapshot of 0, e.g. an external quota that ran out, opened unlimited sales, see MIGRATION.md.
 
 ### Fixed
 - **`addMultipleCartProducts` adds all items or none** (`@unchainedshop/core`): an item that sold out or failed validation left the earlier items in the cart with their units reserved; it now validates and reserves every item before it adds any.

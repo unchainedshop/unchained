@@ -299,23 +299,4 @@ describe('token reservations', () => {
     );
     assert.equal(await stockOf('shirt'), null);
   });
-
-  it('the migration turns the supply 0 of tokenized products into -1', async () => {
-    await db.collection<any>('products').insertMany([
-      { _id: 'uncapped', type: 'TOKENIZED_PRODUCT', tokenization: { supply: 0 } },
-      { _id: 'capped', type: 'TOKENIZED_PRODUCT', tokenization: { supply: 5 } },
-      { _id: 'unset', type: 'TOKENIZED_PRODUCT', tokenization: {} },
-    ]);
-    await migrations[1].up();
-    const supplies = await db
-      .collection<any>('products')
-      .find({}, { sort: { _id: 1 } })
-      .map(({ _id, tokenization }) => [_id, tokenization.supply])
-      .toArray();
-    assert.deepEqual(supplies, [
-      ['capped', 5],
-      ['uncapped', -1],
-      ['unset', undefined],
-    ]);
-  });
 });

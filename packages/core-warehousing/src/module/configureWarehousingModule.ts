@@ -16,7 +16,6 @@ import { TokenReservationsCollection } from '../db/TokenReservationsCollection.t
 import { warehousingSettings, type WarehousingSettingsOptions } from '../warehousing-settings.ts';
 import { configureTokenReservations } from './configureTokenReservations.ts';
 import countTokenReservations from '../migrations/20261130120000-token-reservations.ts';
-import migrateUnlimitedTokenSupply from '../migrations/20261201120000-unlimited-token-supply.ts';
 import { cached } from '@unchainedshop/cache';
 
 interface TokenQuery {
@@ -82,7 +81,6 @@ export const configureWarehousingModule = async ({
   options,
 }: ModuleInput<WarehousingSettingsOptions>) => {
   countTokenReservations(migrationRepository);
-  migrateUnlimitedTokenSupply(migrationRepository);
   warehousingSettings.configureSettings(options);
   registerEvents(WAREHOUSING_PROVIDER_EVENTS);
 
