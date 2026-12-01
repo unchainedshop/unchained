@@ -142,6 +142,7 @@
   "cart_last_updated": "Last updated {date}",
   "categories_count": "Assortments",
   "chain-id": "Chain ID {chainId}",
+  "chain-id-label": "Chain ID",
   "chain-token-id": "Token Serial Number",
   "change": "Change",
   "change_language": "Change language",
