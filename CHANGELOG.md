@@ -20,6 +20,7 @@
 
 ### Improvements
 - **`services.orders.checkoutOrRelease(orderPayment, { transactionId, paymentContext, paysOrder })` checks out an order with the transaction a payment webhook reports, or cancels the transaction through its adapter when it can no longer pay the order** (`@unchainedshop/core`): the Stripe and Datatrans webhooks share the rule through it.
+- **The ticketing admin plugin lists the tickets of an order on its page** (`@unchainedshop/ticketing`): number, event date and category, attendee and status, with a link to each ticket.
 
 ## v5.0.0-alpha.15 (2026-12-01)
 

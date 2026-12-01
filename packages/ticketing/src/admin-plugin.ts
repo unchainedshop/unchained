@@ -64,6 +64,7 @@ export function ticketingAdminPlugin() {
     slots: {
       entities: ticketingEntities,
       pages: ticketingPages,
+      'order:tabs': [{ label: 'Tickets', component: 'OrderTickets' }],
     },
   });
 }
