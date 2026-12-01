@@ -4,13 +4,18 @@
 
 ### Security
 - **Stripe pays an order with a mere authorization only under `captureMethod: manual`, and a lapsed authorization blocks the confirmation** (`@unchainedshop/plugins`): a shopper could authorize through `payment_method_options` on a provider that captures right away, and an order whose authorization had expired was confirmed without funds.
+- **A box office clerk with an organizer scope takes counter payment only for carts of their own tickets** (`@unchainedshop/ticketing`): the provider selection and the charge check every product of the cart against `canAccessEvent`; `createBoxOfficeSaleRule(canAccessEvent)` grants `sellAtBoxOffice` the same way in project roles.
 
 ### Breaking
 - **Only the first supported virtual warehousing provider tokenizes a product** (`@unchainedshop/core`): every active one did, so an ETH minter next to the ticket issuer issued every ticket twice. See MIGRATION.md.
+- **The organizer scope applies through the roles that grant an action** (`@unchainedshop/ticketing`): the ticketing mutations no longer check `canAccessEvent` themselves; roles grant `manageProducts`, `cancelTicket` and the production actions with `inTicketEventScope` instead of `() => true` to stay within the scope and can scope `viewToken` and `updateToken` the same way, and the rule also checks the tags a production is created or retagged with, see MIGRATION.md.
 
 ### Improvements
 - **`options.warehousing.filterSupportedProviders` routes products to warehousing providers** (`@unchainedshop/core-warehousing`, `@unchainedshop/core`), like the delivery and payment options; tokens store the provider that issued them (`warehousingProviderId`), which keeps answering for their metadata and redemption.
 - **Warehousing adapters protect and hold their tokenized products through `protection` and `holds` delegates** (`@unchainedshop/core`, `@unchainedshop/core-warehousing`), with the product supply, `getProtectedQuantity` and `token_reservations` as defaults; an external owner returns a supply snapshot that it refreshes as often as it likes (`registerVirtualWarehousing({ supply })`), and `modules.warehousing.reserveTokens` and `countAvailableTokens` take `protectedQuantity` instead of reading the option.
+- **Gate Control pages its roster** (`@unchainedshop/ticketing`): `ticketAttendees(productIds, queryString, limit, offset)` searches the tickets of the gate's events and `TicketEvent.admissions` counts them, so the gate no longer reloads every ticket every 15 seconds; `gateControl` checks every event the arguments name, and an order-number lookup applies its limit after the organizer scope.
+- **Ticket production lists load their categories in one batch** (`@unchainedshop/ticketing`) through `productVariationByKeyLoader` instead of one variation query per production.
+- **`unchained download-llm-docs` creates `AGENTS.md`** (`@unchainedshop/platform`) when a project has neither `CLAUDE.md` nor `AGENTS.md`; existing files get the docs index as before.
 
 ### Fixed
 - **Stripe signs without a transaction context, marks a lapsed authorization refunded when the order is rejected and logs what a webhook did to the order** (`@unchainedshop/plugins`): `transactionContext: null` failed, the payment of such a rejected order stayed `PAID`, and every webhook logged "checkout successful".
@@ -18,6 +23,8 @@
 - **A payment that can no longer be captured fails the confirmation with `OrderPaymentNotCapturableError`** (`@unchainedshop/core`, `@unchainedshop/api`): payment adapters throw it with `cause: PaymentError.NOT_CAPTURABLE`; `confirmOrder`, `deliverOrder` and `payOrder`, also through MCP, answered "Unexpected error.".
 - **Service errors reach clients the same way everywhere** (`@unchainedshop/core`, `@unchainedshop/api`, `@unchainedshop/plugins`): `checkoutOrder` names `OrderPaymentChangedError` instead of throwing the `ORDER_PAYMENT_CHANGED` cause; `removeProduct`, the media upload preparations and `addMultipleCartProducts` map their service errors; signing for credential registration answers `OrderPaymentConfigurationError` like signing for checkout, and neither they nor `OrderCheckoutError` pass on the message of a programming or database error.
 - **`registerVirtualWarehousing` providers are active for tokenized products only** (`@unchainedshop/core`): they showed up with stock 0 in the `simulatedStocks` of every other product.
+- **Ticket exchanges find the ticket production of both dates and keep a retry on its date** (`@unchainedshop/ticketing`): a catalog product that also listed a date made a valid exchange fail, and a retry for tickets already moved to another date answered with the tickets of that date.
+- **Ticket event and production lists page stably** (`@unchainedshop/ticketing`): lists paged by the database break ties by `_id`, so events with the same sequence and publication date no longer repeat or go missing between pages.
 
 ## v5.0.0-alpha.15 (2026-11-30)
 
