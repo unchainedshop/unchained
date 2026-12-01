@@ -85,8 +85,8 @@ const TokenDetail = ({ token }) => {
         <div>
           <span className="block font-medium text-text-secondary">
             {formatMessage({
-              id: 'chain-id',
-              defaultMessage: 'Chain ID {chainId}',
+              id: 'chain-id-label',
+              defaultMessage: 'Chain ID',
             })}
             :
           </span>

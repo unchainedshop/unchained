@@ -395,6 +395,9 @@
   "chain-id": {
     "defaultMessage": "Chain ID {chainId}"
   },
+  "chain-id-label": {
+    "defaultMessage": "Chain ID"
+  },
   "chain-token-id": {
     "defaultMessage": "Token Serial Number"
   },
