@@ -43,7 +43,7 @@ export async function checkoutOrReleaseService(
   const payment = await this.orders.payments.findOrderPayment({ orderPaymentId: orderPayment._id });
   const isPaid = payment?.status === OrderPaymentStatus.PAID;
   const isItsPayment = order.paymentId === orderPayment._id;
-  const paidWithIt = isPaid && payment.transactionId === transactionId;
+  const paidWithIt = isPaid && String(payment.transactionId) === transactionId;
   const confirmedWithoutPayment =
     isItsPayment &&
     !isPaid &&

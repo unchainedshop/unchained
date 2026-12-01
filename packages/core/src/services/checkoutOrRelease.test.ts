@@ -15,6 +15,7 @@ const checkoutOrRelease = (
     charges = true,
     lockedLock = '',
     paidBeforeTheDecision = false,
+    transactionId = 'tx',
   },
 ) => {
   const order = { _id: 'order', status, paymentId };
@@ -47,7 +48,7 @@ const checkoutOrRelease = (
   } as unknown as Modules;
   const orderPayment = { _id: 'payment', orderId: 'order', paymentProviderId: 'provider' };
   const result = checkoutOrReleaseService.call(modules, orderPayment as OrderPayment, {
-    transactionId: 'tx',
+    transactionId,
     paymentContext: {},
     paysOrder: async () => paysOrder,
   });
@@ -109,6 +110,16 @@ describe('checkoutOrReleaseService', () => {
     const { result, cancel } = checkoutOrRelease(t, {
       status: 'CONFIRMED',
       payment: { status: 'PAID', transactionId: 'tx' },
+    });
+    assert.equal((await result).order?.status, 'CONFIRMED');
+    assert.equal(cancel.mock.callCount(), 0);
+  });
+
+  it('keeps a transaction its order is paid with when the provider id was stored as a number', async (t) => {
+    const { result, cancel } = checkoutOrRelease(t, {
+      status: 'CONFIRMED',
+      payment: { status: 'PAID', transactionId: 15484649 },
+      transactionId: '15484649',
     });
     assert.equal((await result).order?.status, 'CONFIRMED');
     assert.equal(cancel.mock.callCount(), 0);
