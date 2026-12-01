@@ -182,6 +182,17 @@ test.describe('Plugins: Datatrans', () => {
       assert.strictEqual(result.status, 403);
     });
 
+    test('refuses a malformed signature header', async () => {
+      for (const signature of ['t=12424123412', 's0', ',,']) {
+        const result = await fetch(`${getServerBaseUrl()}/payment/datatrans/webhook`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'datatrans-signature': signature },
+          body: '{"status":"authorized","type":"payment"}',
+        });
+        assert.strictEqual(result.status, 403);
+      }
+    });
+
     test('mocks ingress accepted payment webhook call with diff amount', async () => {
       const orderPaymentId = '1111112222';
       const transactionId = 'payment_authorized_low_amount';
