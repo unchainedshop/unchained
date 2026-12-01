@@ -83,6 +83,16 @@ test.describe('Plugins: Datatrans', () => {
     await disconnect();
   });
 
+  // The mocked API answers with a transaction that the sandbox does not know
+  const assertSandboxStartPage = async (url) => {
+    if (process.env.MOCK_APIS) return;
+    const result = await fetch(url);
+    assert.ok(result.ok, `${url} answered ${result.status}`);
+    const text = await result.text();
+    assert.equal(text.match(/incorrect request/), null);
+    assert.equal(text.match(/error/), null);
+  };
+
   test.describe('Mutation.signPaymentProviderForCredentialRegistration (Datatrans)', () => {
     test('starts a new transaction and checks if it is valid', async () => {
       const { data: { signPaymentProviderForCredentialRegistration } = {} } = await graphqlFetch({
@@ -100,11 +110,7 @@ test.describe('Plugins: Datatrans', () => {
 
       const url = `https://pay.sandbox.datatrans.com/v1/start/${transactionId}`;
       assert.strictEqual(location, url);
-
-      const result = await fetch(url);
-      const text = await result.text();
-      assert.equal(text.match(/incorrect request/), null);
-      assert.equal(text.match(/error/), null);
+      await assertSandboxStartPage(url);
     });
   });
 
@@ -131,11 +137,7 @@ test.describe('Plugins: Datatrans', () => {
 
       const url = `https://pay.sandbox.datatrans.com/v1/start/${transactionId}`;
       assert.strictEqual(location, url);
-
-      const result = await fetch(url);
-      const text = await result.text();
-      assert.equal(text.match(/incorrect request/), null);
-      assert.equal(text.match(/error/), null);
+      await assertSandboxStartPage(url);
     });
   });
 
