@@ -182,6 +182,7 @@ describe('Stripe webhook handler with reservations', () => {
         type: 'payment_intent.amount_capturable_updated',
         status: 'requires_capture',
         checkout: soldOut,
+        paidWith: null,
       },
     );
     assert.equal(response.status, 200);
@@ -196,7 +197,7 @@ describe('Stripe webhook handler with reservations', () => {
   it('refunds a captured payment when the reserved units sold out meanwhile', async () => {
     const { response, cancel, refund } = await deliverPaymentIntentSucceeded(
       { _id: 'order-1', paymentId: 'payment-1', status: 'OPEN' },
-      { checkout: soldOut },
+      { checkout: soldOut, paidWith: null },
     );
     assert.equal(response.status, 200);
     assert.deepEqual(refund.mock.calls[0].arguments, [{ payment_intent: 'pi_1' }]);
@@ -215,6 +216,7 @@ describe('Stripe webhook handler with payments that can no longer pay their orde
       {
         checkout: failingWith('OrderPaymentChangedError', 'The selected order payment has changed'),
         cartPaymentId: 'payment-2',
+        paidWith: null,
       },
     );
     assert.deepEqual(await response.json(), {
@@ -230,6 +232,7 @@ describe('Stripe webhook handler with payments that can no longer pay their orde
       {
         checkout: failingWith('Error', 'The price has changed since the intent has been created'),
         cartTotal: 2000,
+        paidWith: null,
       },
     );
     assert.equal((await response.json()).success, false);

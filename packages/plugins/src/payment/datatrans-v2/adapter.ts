@@ -374,6 +374,12 @@ export const Datatrans: IPaymentAdapter = {
         throwIfResponseError(transaction);
         const { status } = transaction;
 
+        if (status === 'canceled' || status === 'failed') {
+          throw new Error(`Transaction ${transactionId} can no longer be captured (${status})`, {
+            cause: PaymentError.NOT_CAPTURABLE,
+          });
+        }
+
         if (status === 'authorized') {
           // either settle or cancel
           // if further deferred settlement is active, don't settle in unchained and hand off
@@ -533,7 +539,7 @@ export const Datatrans: IPaymentAdapter = {
             });
           }
           return {
-            transactionId,
+            transactionId: transaction.transactionId,
             settledTransaction,
             arbitraryFields,
             credentials,

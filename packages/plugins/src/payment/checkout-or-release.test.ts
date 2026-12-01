@@ -79,6 +79,16 @@ describe('checkoutOrRelease', () => {
     assert.equal(calls.release, 0);
   });
 
+  it('never releases a transaction its payment is recorded as paid with', async () => {
+    const { result, calls } = checkout({
+      paymentId: 'other',
+      payment: { status: 'PAID', transactionId: 'tx' },
+      failure: new Error('The selected order payment has changed'),
+    });
+    await assert.rejects(result, /The selected order payment has changed/);
+    assert.equal(calls.release, 0);
+  });
+
   it('releases a payment that did not pay its order', async () => {
     for (const order of [
       { status: 'CONFIRMED', payment: { status: 'PAID', transactionId: 'another' } },

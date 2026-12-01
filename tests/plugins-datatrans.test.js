@@ -367,6 +367,63 @@ test.describe('Plugins: Datatrans', () => {
     });
   });
 
+  test.describe('Transactions the shopper sends', () => {
+    test('pay with the transaction id that Datatrans reports, not the one sent', async () => {
+      await db.collection('order_payments').insertOne({
+        ...SimplePayment,
+        _id: 'da7a000003',
+        paymentProviderId: 'd4d4d4d4d4',
+        orderId: 'datatrans-array',
+      });
+      await db.collection('order_positions').insertOne({
+        ...SimplePosition,
+        _id: 'datatrans-array-position',
+        orderId: 'datatrans-array',
+      });
+      await db.collection('orders').insertOne({
+        ...SimpleOrder,
+        _id: 'datatrans-array',
+        orderNumber: 'datatrans-array',
+        paymentId: 'da7a000003',
+      });
+
+      const { errors } = await graphqlFetch({
+        query: `mutation ($paymentContext: JSON) {
+          checkoutCart(orderId: "datatrans-array", paymentContext: $paymentContext) { _id }
+        }`,
+        variables: { paymentContext: { transactionId: ['payment_authorized_array'] } },
+      });
+      assert.strictEqual(errors, undefined);
+      const { transactionId } = await db.collection('order_payments').findOne({ _id: 'da7a000003' });
+      assert.strictEqual(transactionId, 'payment_authorized_array');
+    });
+
+    test('an order whose authorization was cancelled cannot be confirmed', async () => {
+      await db.collection('order_payments').insertOne({
+        ...SimplePayment,
+        _id: 'da7a000004',
+        paymentProviderId: 'd4d4d4d4d4',
+        orderId: 'datatrans-cancelled',
+        status: 'PAID',
+        transactionId: 'payment_canceled',
+      });
+      await db.collection('orders').insertOne({
+        ...SimpleOrder,
+        _id: 'datatrans-cancelled',
+        orderNumber: 'datatrans-cancelled',
+        paymentId: 'da7a000004',
+        status: 'PENDING',
+      });
+
+      const { errors } = await createLoggedInGraphqlFetch(ADMIN_TOKEN)({
+        query: 'mutation { confirmOrder(orderId: "datatrans-cancelled") { _id } }',
+      });
+      assert.strictEqual(errors?.[0]?.extensions?.code, 'OrderPaymentNotCapturableError');
+      const { status } = await db.collection('orders').findOne({ _id: 'datatrans-cancelled' });
+      assert.strictEqual(status, 'PENDING');
+    });
+  });
+
   test.describe('Checkout', () => {
     test('checkout with stored alias', async () => {
       const orderId = 'datatrans-stored-alias';

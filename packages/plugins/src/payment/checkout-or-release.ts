@@ -39,20 +39,21 @@ export const checkoutOrRelease = async (
   }
   if (!order) throw failure ?? new Error(`Order with id ${orderPayment.orderId} not found`);
 
+  const payment = await modules.orders.payments.findOrderPayment({ orderPaymentId: orderPayment._id });
+  const isPaid = payment?.status === OrderPaymentStatus.PAID;
   const isItsPayment = order.paymentId === orderPayment._id;
+  const paidWithIt = isPaid && payment.transactionId === transactionId;
+  const confirmedWithoutPayment =
+    isItsPayment &&
+    !isPaid &&
+    (order.status === OrderStatus.CONFIRMED || order.status === OrderStatus.FULFILLED);
+  if (paidWithIt || confirmedWithoutPayment) {
+    if (failure) throw failure;
+    return { order };
+  }
   if (modules.orders.isCart(order)) {
     const cartCanStillBePaidWithIt = isItsPayment && paysTotal(await orderTotal(order, modules));
     if (failure && failure.name !== 'ProductSoldOutError' && cartCanStillBePaidWithIt) throw failure;
-  } else if (isItsPayment) {
-    const payment = await modules.orders.payments.findOrderPayment({ orderPaymentId: orderPayment._id });
-    const isPaid = payment?.status === OrderPaymentStatus.PAID;
-    const paidWithIt = isPaid && payment.transactionId === transactionId;
-    const confirmedWithoutPayment =
-      !isPaid && (order.status === OrderStatus.CONFIRMED || order.status === OrderStatus.FULFILLED);
-    if (paidWithIt || confirmedWithoutPayment) {
-      if (failure) throw failure;
-      return { order };
-    }
   }
 
   await release();
