@@ -22,7 +22,7 @@ export const TokenizedProduct = {
   contractConfiguration({ tokenization }: Product): ProductContractConfiguration | null {
     if (!tokenization) return null;
     return {
-      supply: tokenization.supply,
+      supply: tokenization.supply ?? -1,
       tokenId: tokenization.tokenId,
       ercMetadataProperties: tokenization.ercMetadataProperties,
     };

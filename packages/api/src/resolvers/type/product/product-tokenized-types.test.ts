@@ -29,3 +29,11 @@ test('tokens and tokensCount pass the product to viewTokens rules', async () => 
     ['viewTokens', product],
   ]);
 });
+
+test('contractConfiguration reports an unset supply as -1 (no limit)', () => {
+  const supplyOf = (tokenization: object) =>
+    TokenizedProduct.contractConfiguration({ tokenization } as any)?.supply;
+  assert.equal(supplyOf({ contractStandard: 'ERC721' }), -1);
+  assert.equal(supplyOf({ supply: 0 }), 0);
+  assert.equal(supplyOf({ supply: 5 }), 5);
+});
