@@ -176,11 +176,15 @@ export const Stripe: IPaymentAdapter = {
       confirm: async () => {
         const transactionId = context.orderPayment?.transactionId;
         if (!transactionId) return false;
-        const paymentIntent = await stripe.paymentIntents.retrieve(transactionId);
-        if (paymentIntent.status === 'succeeded') return false;
+        const paymentIntent = await stripe.paymentIntents.retrieve(transactionId, {
+          expand: ['latest_charge'],
+        });
+        const latestCharge = paymentIntent.latest_charge;
+        const refunded = typeof latestCharge === 'object' && Boolean(latestCharge?.amount_refunded);
+        if (paymentIntent.status === 'succeeded' && !refunded) return false;
         if (paymentIntent.status !== 'requires_capture') {
           throw new Error(
-            `Payment intent ${transactionId} can no longer be captured (${paymentIntent.status})`,
+            `Payment intent ${transactionId} can no longer be captured (${refunded ? 'refunded' : paymentIntent.status})`,
             { cause: PaymentError.NOT_CAPTURABLE },
           );
         }
@@ -191,8 +195,12 @@ export const Stripe: IPaymentAdapter = {
       cancel: async () => {
         const transactionId = context.orderPayment?.transactionId;
         if (!transactionId) return false;
-        const paymentIntent = await stripe.paymentIntents.retrieve(transactionId);
+        const paymentIntent = await stripe.paymentIntents.retrieve(transactionId, {
+          expand: ['latest_charge'],
+        });
+        const latestCharge = paymentIntent.latest_charge;
         if (paymentIntent.status === 'canceled') return true;
+        if (typeof latestCharge === 'object' && latestCharge?.refunded) return true;
         if (!['succeeded', 'requires_capture'].includes(paymentIntent.status)) return false;
         await releasePaymentIntent(paymentIntent);
         return true;
