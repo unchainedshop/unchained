@@ -212,7 +212,7 @@ export const PostfinanceCheckout: IPaymentAdapter = {
 
         return {
           transaction,
-          transactionId,
+          transactionId: String(transaction.id),
           credentials: id && {
             ...tokenMeta,
             token: id.toString(),
@@ -228,13 +228,16 @@ export const PostfinanceCheckout: IPaymentAdapter = {
         }
         const { transactionId } = orderPayment;
         const transaction = await getTransaction(transactionId);
-        const refund = transaction.state === TransactionState.FULFILL;
-        const total = await orderTotal(order, context.modules);
-        // For immediate settlements, try refunding. For deferred settlements, void the transaction.
-        return (
-          (refund && refundTransaction(transactionId, order._id, majorUnits(total))) ||
-          voidTransaction(transactionId)
-        );
+        if (transaction.metaData?.orderPaymentId !== orderPayment._id) return false;
+        if (transaction.state === TransactionState.VOIDED) return true;
+        if (transaction.state === TransactionState.AUTHORIZED) return voidTransaction(transactionId);
+        if (
+          transaction.state === TransactionState.COMPLETED ||
+          transaction.state === TransactionState.FULFILL
+        ) {
+          return refundTransaction(transactionId, transaction.completedAmount as number);
+        }
+        return false;
       },
 
       confirm: async () => {
@@ -245,9 +248,20 @@ export const PostfinanceCheckout: IPaymentAdapter = {
         const { transactionId } = orderPayment;
         const transaction = await getTransaction(transactionId);
         if (transaction.state === TransactionState.AUTHORIZED) {
-          return confirmDeferredTransaction(transactionId);
+          if (!(await confirmDeferredTransaction(transactionId))) {
+            throw new Error(`Transaction ${transactionId} could not be completed`);
+          }
+          return true;
         }
-        return false;
+        if (
+          transaction.state === TransactionState.COMPLETED ||
+          transaction.state === TransactionState.FULFILL
+        ) {
+          return true;
+        }
+        throw new Error(`Transaction ${transactionId} cannot be completed (${transaction.state})`, {
+          cause: PaymentError.NOT_CAPTURABLE,
+        });
       },
     };
 

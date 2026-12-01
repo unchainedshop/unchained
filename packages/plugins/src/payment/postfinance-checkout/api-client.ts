@@ -51,7 +51,7 @@ export class PostFinanceApiClient {
   }
 
   async request<T>(method: string, endpoint: string, body?: any): Promise<T> {
-    const url = `${API_BASE_URL}${endpoint}`;
+    const url = `${process.env.PFCHECKOUT_API_URL || API_BASE_URL}${endpoint}`;
     const urlObj = new URL(url);
     // Include both pathname and search (query parameters) for MAC signature
     const pathWithQuery = urlObj.pathname + urlObj.search;

@@ -24,7 +24,7 @@ pluginRegistry.register(PostfinanceCheckoutPlugin);
 
 Register before `startPlatform()`. At startup, the plugin enables the webhook route `POST /payment/postfinance-checkout` (path configurable via `PFCHECKOUT_WEBHOOK_PATH`); the Express/Fastify connector mounts it on the Unchained HTTP server. Initialization logs a warning and skips this plugin's adapter and route unless `PFCHECKOUT_SPACE_ID`, `PFCHECKOUT_USER_ID`, `PFCHECKOUT_SECRET`, `PFCHECKOUT_SUCCESS_URL`, and `PFCHECKOUT_FAILED_URL` are all set.
 
-Configure [webhook listeners](https://checkout.postfinance.ch/space/select?target=/webhook/listener/list) in the PostFinance Checkout web interface for successful and failed transaction completion ("Verbuchung der Transaktion" → "Erfolgreich" / "Fehlgeschlagen").
+Configure [webhook listeners](https://checkout.postfinance.ch/space/select?target=/webhook/listener/list) in the PostFinance Checkout web interface for the entity "Transaction" in the states Authorized, Completed and Fulfill, and for "Transaction Completion". With `completionMode: Deferred`, the Authorized listener is what checks out the cart server-side.
 
 ## Environment Variables
 
@@ -36,6 +36,7 @@ Configure [webhook listeners](https://checkout.postfinance.ch/space/select?targe
 | `PFCHECKOUT_SUCCESS_URL` | - | URL for successful payment redirect, appends `?order_id=<id>` (required) |
 | `PFCHECKOUT_FAILED_URL` | - | URL for failed payment redirect, appends `?order_id=<id>` (required) |
 | `PFCHECKOUT_WEBHOOK_PATH` | `/payment/postfinance-checkout` | Webhook endpoint path |
+| `PFCHECKOUT_API_URL` | `https://checkout.postfinance.ch/api` | API base URL, e.g. for a test double |
 
 ## Create Provider
 
@@ -84,7 +85,7 @@ It returns a JSON string:
 
 For `PaymentPage`, `location` is the URL to redirect the user to. For `Lightbox` and `iFrame`, it is the JavaScript URL to embed (e.g. `.../assets/payment/lightbox-checkout-handler.js?spaceId=...`). The URL is fetched from the PostFinance API — don't construct it yourself, the schema could change.
 
-After successful payment, the webhook marks the order as paid. Fallback — call `checkoutCart` and the plugin re-checks the transaction:
+After successful payment, the webhook checks out the cart, or voids or refunds a transaction that can no longer pay its order (sold-out tokens, a changed cart total or payment, or another transaction already paid the order). Fallback — call `checkoutCart` and the plugin re-checks the transaction:
 
 ```graphql
 mutation {
