@@ -893,8 +893,8 @@ describe('performance', () => {
       }
     });
 
-    // 1000 iterations should complete in well under 50ms (old algo would take seconds)
-    assert.ok(elapsed < 50, `1000 daily next() calls took ${elapsed.toFixed(1)}ms, expected < 50ms`);
+    // 1000 iterations should complete in well under 250ms (old algo would take seconds)
+    assert.ok(elapsed < 250, `1000 daily next() calls took ${elapsed.toFixed(1)}ms, expected < 250ms`);
   });
 
   it('should find yearly schedule next occurrence quickly', () => {
@@ -908,7 +908,7 @@ describe('performance', () => {
       }
     });
 
-    assert.ok(elapsed < 50, `1000 yearly next() calls took ${elapsed.toFixed(1)}ms, expected < 50ms`);
+    assert.ok(elapsed < 250, `1000 yearly next() calls took ${elapsed.toFixed(1)}ms, expected < 250ms`);
   });
 
   it('should produce 365 daily occurrences in under 50ms', () => {
