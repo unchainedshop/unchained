@@ -6,7 +6,7 @@ export const orderIsPaid = (
   transaction: Transaction,
 ) => {
   const paid =
-    transaction.state === TransactionState.FULFILL
+    transaction.state === TransactionState.FULFILL || transaction.state === TransactionState.COMPLETED
       ? transaction.completedAmount
       : transaction.state === TransactionState.AUTHORIZED && transaction.authorizationAmount;
   return (

@@ -1,6 +1,8 @@
 import { createLogger } from '@unchainedshop/logger';
 import type { UnchainedCore } from '@unchainedshop/core';
 import { Payrexx } from './adapter.ts';
+import { GatewayObjectStatus } from './api/index.ts';
+import { isoMinorUnits, orderTotal } from '../order-total.ts';
 
 const logger = createLogger('unchained:payrexx');
 
@@ -68,7 +70,14 @@ export async function payrexxWebhookHandler(
       );
     }
 
-    if (transaction.referenceId === '__IGNORE_WEBHOOK__' || transaction.status === 'waiting') {
+    const canPayAnOrder =
+      transaction.status === GatewayObjectStatus.reserved ||
+      transaction.status === GatewayObjectStatus.confirmed;
+    if (
+      transaction.referenceId === '__IGNORE_WEBHOOK__' ||
+      transaction.status === 'waiting' ||
+      (!transaction.preAuthorizationId && !canPayAnOrder)
+    ) {
       // Ignore confirmed transactions, because those hooks are generated through calling the confirm()
       // method in the payment adapter and could lead to double bookings.
       logger.info(`Unhandled transaction state: ${transaction.status}`);
@@ -126,15 +135,20 @@ export async function payrexxWebhookHandler(
         transactionId: transaction.id,
       });
 
-      const order = await services.orders.checkoutOrder(orderPayment.orderId, {
-        expectedPaymentId: orderPayment._id,
-        paymentContext: {
-          gatewayId: invoice.paymentRequestId,
+      const { order, releasedBecause } = await services.orders.checkoutOrRelease(orderPayment, {
+        transactionId: String(invoice.paymentRequestId),
+        paymentContext: { gatewayId: invoice.paymentRequestId },
+        paysOrder: async (unpaidOrder) => {
+          const total = await orderTotal(unpaidOrder, modules);
+          return invoice.currency === total.currencyCode && transaction.amount === isoMinorUnits(total);
         },
       });
-
       if (!order) {
-        throw new Error(`Order with id ${orderPayment.orderId} not found`);
+        logger.warn(`payment released: ${releasedBecause}`, { orderPaymentId });
+        return new Response(JSON.stringify({ message: `payment released: ${releasedBecause}` }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
       }
 
       logger.info('Checkout successful', {

@@ -18,7 +18,7 @@ export interface SignResponse {
   location: string | null;
 }
 
-export type listenerEntityTechnicalNames = 'TransactionCompletion';
+export type listenerEntityTechnicalNames = 'Transaction' | 'TransactionCompletion';
 
 export interface WebhookData {
   eventId: number;

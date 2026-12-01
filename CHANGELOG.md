@@ -7,6 +7,8 @@
 - **Stripe refuses to confirm a refunded payment intent and releases one only once** (`@unchainedshop/plugins`): a refund leaves the intent `succeeded`, which confirmed the order; a second release of a refunded intent failed, so the webhook answered 500 and a rejection failed.
 - **Datatrans confirms only authorized or settled transactions and releases only those of the order payment** (`@unchainedshop/plugins`).
 - **A reimbursement code counts what it paid with the VAT of the discount** (`@unchainedshop/ticketing`): the usage summed only the net discount rows, so on taxable orders a code paid about 8 % more than its value.
+- **Payrexx, Saferpay and PostFinance Checkout store the transaction id the provider reports, refuse to confirm a voided transaction, and release only the order payment's own** (`@unchainedshop/plugins`): `confirm()` returned `false` for a cancelled gateway or transaction, which confirmed the order without capturing.
+- **The Datatrans webhook compares signatures in constant time and answers a malformed signature header with 403** (`@unchainedshop/plugins`).
 
 ### Breaking
 - **A token supply of `0` is sold out, `-1` has no limit** (`@unchainedshop/core-warehousing`, `@unchainedshop/ticketing`): a `protection.supply` snapshot of 0, e.g. an external quota that ran out, opened unlimited sales; the supply and capacity fields of the Admin UI and the ticketing plugin get an Unlimited checkbox, see MIGRATION.md.
@@ -18,7 +20,11 @@
 - **Stripe keeps a payment that confirmed its order when a later checkout step fails** (`@unchainedshop/plugins`): a failing delivery adapter got the payment refunded.
 - **Datatrans stores the transaction id that Datatrans reports and refuses to confirm a cancelled or failed transaction** (`@unchainedshop/plugins`): a transaction id sent as `["…"]` was stored as sent, and confirming such an order answers `OrderPaymentNotCapturableError` instead of confirming it without settling.
 
+- **The Payrexx, Saferpay and PostFinance Checkout webhooks release an authorization that can no longer pay its order, as Stripe and Datatrans do** (`@unchainedshop/plugins`): they check out through `services.orders.checkoutOrRelease`, acknowledge notifications that cannot pay an order, and PostFinance Checkout also handles the authorization of a deferred transaction (listener on Transaction) and refunds each transaction once.
+- **Saferpay `cancel()` reports a cancelled authorization** (`@unchainedshop/plugins`): it compared Saferpay's id with the local one, so a rejected order's payment stayed PAID.
+
 ### Improvements
+- **Stripe capture, cancel and refund requests carry an idempotency key per payment intent** (`@unchainedshop/plugins`), so a webhook release and a rejection at the same time refund once.
 - **`services.orders.checkoutOrRelease(orderPayment, { transactionId, paymentContext, paysOrder })` checks out an order with the transaction a payment webhook reports, or cancels the transaction through its adapter when it can no longer pay the order** (`@unchainedshop/core`): the Stripe and Datatrans webhooks share the rule through it.
 
 ## v5.0.0-alpha.15 (2026-12-01)

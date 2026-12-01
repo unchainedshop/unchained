@@ -56,15 +56,11 @@ export const voidTransaction = async (transactionId: string): Promise<boolean> =
   }
 };
 
-export const refundTransaction = async (
-  transactionId: string,
-  orderId: string,
-  amount: number,
-): Promise<boolean> => {
+export const refundTransaction = async (transactionId: string, amount: number): Promise<boolean> => {
   const client = getApiClient();
   const refund: RefundCreate = {
     transaction: parseInt(transactionId, 10),
-    externalId: orderId,
+    externalId: `refund-${transactionId}`,
     amount,
     type: RefundType.MERCHANT_INITIATED_ONLINE,
   };

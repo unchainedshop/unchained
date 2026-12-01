@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { createLoggedInGraphqlFetch, disconnect, setupDatabase, getServerBaseUrl } from './helpers.js';
-import { USER_TOKEN } from './seeds/users.js';
+import { ADMIN_TOKEN, USER_TOKEN } from './seeds/users.js';
 import { SimplePaymentProvider } from './seeds/payments.js';
 import { SimpleOrder, SimplePosition, SimplePayment } from './seeds/orders.js';
 import webhookReserved from './seeds/payrexx_webhook_reserved.js';
@@ -163,7 +163,7 @@ test.describe('Plugins: Payrexx', () => {
     assert.strictEqual(order.status, null);
   });
 
-  test('webhook: does not check out a cart that switched away from payrexx', async () => {
+  test('webhook: releases a payment for a cart that switched away from payrexx, but no other reservation', async () => {
     await db.collection('order_payments').insertOne({
       ...SimplePayment,
       _id: 'payrexx-stale-payment',
@@ -175,9 +175,61 @@ test.describe('Plugins: Payrexx', () => {
       invoice: { ...webhookReserved.transaction.invoice, paymentRequestId: 1000001 },
     });
 
-    assert.strictEqual(result.status, 400);
+    assert.strictEqual(result.status, 200);
+    assert.deepStrictEqual(await result.json(), {
+      message: 'payment released: The selected order payment has changed',
+    });
     const order = await db.collection('orders').findOne({ _id: 'simple-order' });
     assert.strictEqual(order.status, null);
+  });
+
+  test('webhook: stores the gateway id Payrexx reports, and a second delivery changes nothing', async () => {
+    const payment = await db.collection('order_payments').findOne({ _id: '1111112222' });
+    assert.deepStrictEqual([payment.status, payment.transactionId], ['PAID', '1000001']);
+
+    const result = await postWebhook({
+      referenceId: '1111112222',
+      invoice: { ...webhookReserved.transaction.invoice, paymentRequestId: 1000001 },
+    });
+    assert.strictEqual(result.status, 200);
+    assert.strictEqual((await result.json()).message, 'checkout successful');
+    const order = await db.collection('orders').findOne({ _id: 'payrexx-order' });
+    assert.strictEqual(order.status, 'CONFIRMED');
+  });
+
+  test('webhook: ignores a transaction that cannot pay an order', async () => {
+    const result = await postWebhook({
+      status: 'declined',
+      referenceId: 'payrexx-payment2',
+      invoice: { ...webhookReserved.transaction.invoice, paymentRequestId: 1000001 },
+    });
+    assert.strictEqual(result.status, 200);
+    assert.strictEqual((await result.json()).ignored, true);
+  });
+
+  test('an order whose gateway was cancelled cannot be confirmed', async () => {
+    await db.collection('order_payments').insertOne({
+      ...SimplePayment,
+      _id: 'da7a000003',
+      paymentProviderId: 'd4d4d4d4d4',
+      orderId: 'payrexx-cancelled',
+      status: 'PAID',
+      transactionId: '1000002',
+    });
+    await db.collection('orders').insertOne({
+      ...SimpleOrder,
+      _id: 'payrexx-cancelled',
+      orderNumber: 'payrexx-cancelled',
+      paymentId: 'da7a000003',
+      status: 'PENDING',
+    });
+
+    const { errors } = await createLoggedInGraphqlFetch(ADMIN_TOKEN)({
+      query: 'mutation { confirmOrder(orderId: "payrexx-cancelled") { _id } }',
+    });
+    assert.strictEqual(errors?.[0]?.extensions?.code, 'OrderPaymentNotCapturableError');
+    const { status } = await db.collection('orders').findOne({ _id: 'payrexx-cancelled' });
+    assert.strictEqual(status, 'PENDING');
   });
 
   test('webhook: rejects a referenceId that is not a string', async () => {

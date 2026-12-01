@@ -96,7 +96,7 @@ export const Payrexx: IPaymentAdapter = {
         const gatewayObject = await api.getGateway(transactionId);
 
         if (!gatewayObject) {
-          return false;
+          throw new Error(`Gateway ${transactionId} could not be loaded from the Payrexx API`);
         }
 
         if (
@@ -115,7 +115,9 @@ export const Payrexx: IPaymentAdapter = {
         if (gatewayObject.status === GatewayObjectStatus.confirmed) {
           return true; // already confirmed, no need to confirm
         }
-        return false; // some other status with refund or anything, can't confirm!
+        throw new Error(`Gateway ${transactionId} cannot be captured (${gatewayObject.status})`, {
+          cause: PaymentError.NOT_CAPTURABLE,
+        });
       },
 
       async cancel() {
@@ -129,7 +131,7 @@ export const Payrexx: IPaymentAdapter = {
 
         const gatewayObject = await api.getGateway(transactionId);
 
-        if (!gatewayObject) {
+        if (!gatewayObject || gatewayObject.referenceId !== orderPayment._id) {
           return false;
         }
 
@@ -189,7 +191,7 @@ export const Payrexx: IPaymentAdapter = {
               orderPaymentId: gatewayObject.referenceId,
             });
             return {
-              transactionId: gatewayId,
+              transactionId: String(gatewayObject.id),
               gatewayObject,
             };
           } catch (e) {

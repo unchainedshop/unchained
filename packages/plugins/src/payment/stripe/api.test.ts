@@ -19,9 +19,9 @@ const event = {
 
 const deliverPaymentIntentEvent = async (
   checkout: () => Promise<unknown>,
-  { type = event.type, previousStatus = null as string | null } = {},
+  { type = event.type, previousStatus = null as string | null, intent = {} } = {},
 ) => {
-  const delivered = { ...event, type };
+  const delivered = { ...event, type, data: { object: { ...event.data.object, ...intent } } };
   const constructEvent = mock.fn(() => delivered);
   const logEvent = mock.fn();
   const findOrderPayment = mock.fn(async () => ({ _id: 'payment-1', orderId: 'order-1' }));
@@ -126,6 +126,18 @@ describe('Stripe webhook handler', () => {
     assert.deepEqual(
       await Promise.all([orderOf(1000), orderOf(2000), orderOf(1000, 'EUR')].map(paysOrder)),
       [true, false, false],
+    );
+  });
+
+  it('does not pay an order with a partial authorization, whose amount Stripe lowers', async () => {
+    const { checkoutOrRelease } = await deliverPaymentIntentEvent(confirmed, {
+      type: 'payment_intent.amount_capturable_updated',
+      intent: { status: 'requires_capture', amount: 700, amount_capturable: 700 },
+    });
+    const [, { paysOrder }] = checkoutOrRelease.mock.calls[0].arguments as any;
+    assert.equal(
+      await paysOrder({ currencyCode: 'CHF', calculation: [{ category: 'ITEMS', amount: 1000 }] }),
+      false,
     );
   });
 });

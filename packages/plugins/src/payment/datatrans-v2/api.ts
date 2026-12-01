@@ -1,4 +1,5 @@
 import { createLogger } from '@unchainedshop/logger';
+import { timingSafeStringEqual } from '@unchainedshop/utils';
 import type { UnchainedCore } from '@unchainedshop/core';
 import generateSignature, { Security } from './generateSignature.ts';
 import type { StatusResponseSuccess } from './api/types.ts';
@@ -53,16 +54,16 @@ export async function datatransWebhookHandler(
     // Read the raw body as text for signature validation
     const rawBody = await request.text();
 
-    const [rawTimestamp, rawHash] = signature.split(',');
-    const [, hash] = rawHash.split('=');
-    const [, timestamp] = rawTimestamp.split('=');
+    const { t: timestamp, s0: hash } = Object.fromEntries(
+      signature.split(',').map((part) => part.trim().split('=')),
+    );
 
     const comparableSignature = await generateSignature({
       security: DATATRANS_SECURITY as any,
       signKey: DATATRANS_SIGN2_KEY! || DATATRANS_SIGN_KEY!,
     })(timestamp, rawBody);
 
-    if (hash !== comparableSignature) {
+    if (!(await timingSafeStringEqual(hash, comparableSignature))) {
       logger.error('hash mismatch');
       return new Response(
         JSON.stringify({
