@@ -50,6 +50,7 @@ const orders = [
 
 const positions = [
   {
+    _id: 'o1-balcony',
     orderId: 'o1',
     productId: 'balcony',
     quantity: 2,
@@ -78,6 +79,11 @@ const products = [
     _id: 'balcony',
     type: 'TOKENIZED_PRODUCT',
     meta: { slot: '2030-03-01T19:00:00.000Z', category: 'balcony' },
+  },
+  {
+    _id: 'balcony-later',
+    type: 'TOKENIZED_PRODUCT',
+    meta: { slot: '2030-03-02T19:00:00.000Z', category: 'balcony' },
   },
   { _id: 'stalls', type: 'TOKENIZED_PRODUCT', meta: { slot: '2030-02-01T19:00:00.000Z' } },
   // Not a ticket: sold with the tickets, counted in the order totals only
@@ -121,8 +127,20 @@ const api = {
         findLocalizedText: async ({ productId }: any) => ({ title: `Title ${productId}` }),
       },
     },
+    warehousing: { findTokens: async () => [] },
   },
 } as any;
+
+const withTokens = (tokens: any[]) =>
+  ({
+    modules: {
+      ...api.modules,
+      warehousing: {
+        findTokens: async ({ orderPositionId }: any) =>
+          tokens.filter((token) => orderPositionId.$in.includes(token.orderPositionId)),
+      },
+    },
+  }) as any;
 
 test('the sales report sums orders, performances and providers per currency', async () => {
   const report = await buildTicketSalesReport(api, { from, to });
@@ -237,6 +255,34 @@ test('the sales report sums orders, performances and providers per currency', as
     { currencyCode: 'CHF', orders: 2, tickets: 3, items: 11000, discounts: -1000, total: 10500 },
     { currencyCode: 'EUR', orders: 1, tickets: 1, items: 2000, discounts: 0, total: 2000 },
   ]);
+});
+
+test('an exchanged ticket counts under its new date with the price of its position', async () => {
+  const report = await buildTicketSalesReport(
+    withTokens([
+      { orderPositionId: 'o1-balcony', productId: 'balcony', quantity: 1, meta: { exchangedTo: 't3' } },
+      { orderPositionId: 'o1-balcony', productId: 'balcony', quantity: 1 },
+      { orderPositionId: 'o1-balcony', productId: 'balcony-later', quantity: 1, meta: {} },
+    ]),
+    { from, to },
+  );
+  assert.deepEqual(
+    report.performances
+      .filter(({ currencyCode }) => currencyCode === 'CHF')
+      .map(({ productId, tickets, items, discounts }) => ({ productId, tickets, items, discounts })),
+    [
+      { productId: 'balcony', tickets: 2, items: 6000, discounts: -500 },
+      { productId: 'balcony-later', tickets: 1, items: 3000, discounts: 0 },
+    ],
+  );
+  assert.deepEqual(report.totals[0], {
+    currencyCode: 'CHF',
+    orders: 2,
+    tickets: 3,
+    items: 11000,
+    discounts: -1000,
+    total: 10500,
+  });
 });
 
 test('the sales report refuses invalid dates', async () => {

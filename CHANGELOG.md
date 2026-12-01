@@ -12,6 +12,7 @@
 - **A token supply of `0` is sold out, `-1` has no limit** (`@unchainedshop/core-warehousing`, `@unchainedshop/ticketing`): a `protection.supply` snapshot of 0, e.g. an external quota that ran out, opened unlimited sales; the supply and capacity fields of the Admin UI and the ticketing plugin get an Unlimited checkbox, see MIGRATION.md.
 
 ### Fixed
+- **The ticket sales report counts an exchanged ticket under its new date** (`@unchainedshop/ticketing`): it counted the ticket and its price under the date it was bought for.
 - **`addMultipleCartProducts` adds all items or none** (`@unchainedshop/core`): an item that sold out or failed validation left the earlier items in the cart with their units reserved; it now validates and reserves every item before it adds any.
 - **`contractConfiguration.supply` reports an unset supply as `-1`** (`@unchainedshop/api`): a ticket date without a capacity broke the Admin UI ticketing lists with "Unexpected error".
 - **Datatrans releases an authorization that can no longer pay its order, as Stripe does** (`@unchainedshop/plugins`): the webhook cancels it when the reserved tokens sold out, the cart total or its payment changed, or another transaction paid the order, and it completes an order that was checked out before the payment; it answered 500 or 400 and kept the authorization until it lapsed.
