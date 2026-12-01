@@ -1,7 +1,8 @@
 import { ordersSettings, type Order, type OrderPosition } from '@unchainedshop/core-orders';
 import type { Modules } from '../modules.ts';
 import { createServiceError } from '../errors.ts';
-import { reserveCartTokens } from './reserveOrderTokens.ts';
+import { WarehousingDirector } from '../directors/index.ts';
+import { quantitiesByProduct, reserveCartTokens } from './reserveOrderTokens.ts';
 
 interface CartProductItem {
   productId: string;
@@ -30,13 +31,30 @@ export async function addMultipleCartProductsService(
   unchainedAPI: Record<string, any> = {},
 ): Promise<OrderPosition[]> {
   const cartProducts = await resolveCartProducts(this, items);
-  const positions: OrderPosition[] = [];
-  for (const { originalProductId, product, quantity, configuration } of cartProducts) {
+  const addedQuantities: Record<string, number> = {};
+  for (const { product, quantity, configuration } of cartProducts) {
+    addedQuantities[product._id] = (addedQuantities[product._id] ?? 0) + quantity;
     await ordersSettings.validateOrderPosition(
-      { order, product, configuration, quantityDiff: quantity },
+      { order, product, configuration, quantityDiff: addedQuantities[product._id] },
       { ...unchainedAPI, modules: this },
     );
-    await reserveCartTokens.call(this, { order, product, quantityDiff: quantity });
+  }
+
+  const positionsBefore = await this.orders.positions.findOrderPositions({ orderId: order._id });
+  try {
+    for (const product of new Map(cartProducts.map(({ product }) => [product._id, product])).values()) {
+      await reserveCartTokens.call(this, { order, product, quantityDiff: addedQuantities[product._id] });
+    }
+  } catch (error) {
+    await WarehousingDirector.releaseTokenReservations(
+      { orderId: order._id, keep: quantitiesByProduct(positionsBefore) },
+      { modules: this },
+    );
+    throw error;
+  }
+
+  const positions: OrderPosition[] = [];
+  for (const { originalProductId, product, quantity, configuration } of cartProducts) {
     positions.push(
       await this.orders.positions.addProductItem({
         orderId: order._id,
