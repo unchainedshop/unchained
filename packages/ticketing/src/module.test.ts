@@ -7,7 +7,7 @@ import { OrderStatus } from '@unchainedshop/core-orders';
 import ticketingModules, { APPLE_WALLET_PASSES_FILE_DIRECTORY } from './module.ts';
 import { RendererTypes, registerRenderer, renderers } from './template-registry.ts';
 
-test('voucher usage counts checkout reservations of carts and discount rows of placed orders', async () => {
+test('voucher usage counts checkout reservations of carts and the gross discount of placed orders', async () => {
   // Use MONGO_URL (npm test shares the run's MongoDB), else start a server of its own
   const server = process.env.MONGO_URL ? undefined : await MongoMemoryServer.create();
   const client = new MongoClient(process.env.MONGO_URL || server.getUri());
@@ -25,7 +25,12 @@ test('voucher usage counts checkout reservations of carts and discount rows of p
       calculation: [
         { category: 'ITEMS', amount: 10000 },
         { category: 'DISCOUNTS', discountId: `${_id}-discount`, amount: -amount },
-        { category: 'TAXES', discountId: `${_id}-discount`, amount: -Math.round(amount * 0.077) },
+        {
+          category: 'TAXES',
+          baseCategory: 'DISCOUNTS',
+          discountId: `${_id}-discount`,
+          amount: -Math.round(amount * 0.077),
+        },
         { category: 'DISCOUNTS', discountId: 'other', amount: -500 },
       ],
     });
@@ -57,8 +62,8 @@ test('voucher usage counts checkout reservations of carts and discount rows of p
       { _id: 'other', orderId: 'confirmed', code: 'other-voucher' },
       { _id: 'spare', code: 'voucher' },
     ]);
-    assert.equal(await passes.discountCodeUsageBalance('voucher'), 4000 + 2500 + 1000);
-    assert.equal(await passes.discountCodeUsageBalance('voucher', 'pending'), 4000 + 1000);
+    assert.equal(await passes.discountCodeUsageBalance('voucher'), 4000 + (2500 + 193) + (1000 + 77));
+    assert.equal(await passes.discountCodeUsageBalance('voucher', 'pending'), 4000 + (1000 + 77));
     assert.equal(await passes.discountCodeUsageBalance('unknown'), 0);
   } finally {
     await client.close();

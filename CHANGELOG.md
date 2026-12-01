@@ -6,6 +6,7 @@
 - **A payment webhook releases a transaction only while it holds the order's checkout lock** (`@unchainedshop/core`): in alpha.15, a shopper who undid the cart change that made the Stripe webhook fail could check out with the same payment intent before the webhook refunded it, and the order was confirmed with a refunded payment.
 - **Stripe refuses to confirm a refunded payment intent and releases one only once** (`@unchainedshop/plugins`): a refund leaves the intent `succeeded`, which confirmed the order; a second release of a refunded intent failed, so the webhook answered 500 and a rejection failed.
 - **Datatrans confirms only authorized or settled transactions and releases only those of the order payment** (`@unchainedshop/plugins`).
+- **A reimbursement code counts what it paid with the VAT of the discount** (`@unchainedshop/ticketing`): the usage summed only the net discount rows, so on taxable orders a code paid about 8 % more than its value.
 
 ### Breaking
 - **A token supply of `0` is sold out, `-1` has no limit** (`@unchainedshop/core-warehousing`, `@unchainedshop/ticketing`): a `protection.supply` snapshot of 0, e.g. an external quota that ran out, opened unlimited sales; the supply and capacity fields of the Admin UI and the ticketing plugin get an Unlimited checkbox, see MIGRATION.md.

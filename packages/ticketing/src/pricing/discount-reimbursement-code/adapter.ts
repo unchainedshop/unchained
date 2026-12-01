@@ -2,7 +2,6 @@ import {
   type IDiscountAdapter,
   type OrderDiscountConfiguration,
   OrderDiscountAdapter,
-  OrderPricingRowCategory,
   OrderPricingSheet,
 } from '@unchainedshop/core';
 
@@ -47,10 +46,10 @@ export const ReimbursementCode: IDiscountAdapter<OrderDiscountConfiguration> = {
           throw new Error('INVALID_REIMBURSEMENT_CODE');
         }
         const checkoutAmount = Math.abs(
-          OrderPricingSheet({ calculation: order.calculation, currencyCode: order.currencyCode }).sum({
-            category: OrderPricingRowCategory.Discounts,
-            discountId: orderDiscount._id,
-          }),
+          OrderPricingSheet({
+            calculation: order.calculation,
+            currencyCode: order.currencyCode,
+          }).discountPrices(orderDiscount._id)[0]?.amount ?? 0,
         );
         const setCheckoutAmount = (value: number) =>
           modules.orders.discounts.update(orderDiscount._id, {

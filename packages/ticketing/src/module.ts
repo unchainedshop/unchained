@@ -2,7 +2,7 @@ import { createLogger } from '@unchainedshop/logger';
 import { buildDbIndexes, type ModuleInput, type mongodb } from '@unchainedshop/mongodb';
 import { MediaObjectsCollection } from '@unchainedshop/core-files';
 import { TokenSurrogateCollection } from '@unchainedshop/core-warehousing';
-import { OrderPricingRowCategory, OrderPricingSheet, type UnchainedCore } from '@unchainedshop/core';
+import { OrderPricingSheet, type UnchainedCore } from '@unchainedshop/core';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import type { File } from '@unchainedshop/core-files';
 
@@ -480,17 +480,14 @@ const configurePasses = async ({ db, options }: ModuleInput<TicketingOptions>) =
       discounts
         .filter(({ orderId }) => orderId === order._id)
         .map((discount) =>
-          // Carts count the credit reserved at checkout, placed orders the discount rows they applied.
+          // Carts count the credit reserved at checkout, placed orders the discount they applied with its tax.
           order.status === null
             ? discount.reservation?.checkoutAmount || 0
             : Math.abs(
                 OrderPricingSheet({
                   calculation: order.calculation,
                   currencyCode: order.currencyCode,
-                }).sum({
-                  category: OrderPricingRowCategory.Discounts,
-                  discountId: discount._id,
-                }),
+                }).discountPrices(discount._id)[0]?.amount ?? 0,
               ),
         ),
     );
