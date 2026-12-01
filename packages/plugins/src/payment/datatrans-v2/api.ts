@@ -1,9 +1,8 @@
 import { createLogger } from '@unchainedshop/logger';
-import { PaymentDirector, type UnchainedCore } from '@unchainedshop/core';
+import type { UnchainedCore } from '@unchainedshop/core';
 import generateSignature, { Security } from './generateSignature.ts';
 import type { StatusResponseSuccess } from './api/types.ts';
-import { checkoutOrRelease } from '../checkout-or-release.ts';
-import { isoMinorUnits } from '../order-total.ts';
+import { isoMinorUnits, orderTotal } from '../order-total.ts';
 
 const {
   DATATRANS_SIGN_KEY,
@@ -112,28 +111,17 @@ export async function datatransWebhookHandler(
           throw new Error(`Order Payment with id ${orderPaymentId} not found`);
         }
 
-        const { order, releasedBecause } = await checkoutOrRelease(
-          {
-            orderPayment,
-            transactionId: transaction.transactionId,
-            paymentContext: { userId, transactionId: transaction.transactionId },
-            paysTotal: (total) =>
+        const { order, releasedBecause } = await services.orders.checkoutOrRelease(orderPayment, {
+          transactionId: transaction.transactionId,
+          paymentContext: { userId, transactionId: transaction.transactionId },
+          paysOrder: async (unpaidOrder) => {
+            const total = await orderTotal(unpaidOrder, modules);
+            return (
               transaction.currency === total.currencyCode &&
-              (transaction.detail?.authorize as { amount?: number })?.amount === isoMinorUnits(total),
-            release: async () => {
-              const paymentProvider = await modules.payment.paymentProviders.findProvider({
-                paymentProviderId: orderPayment.paymentProviderId,
-              });
-              const actions = await PaymentDirector.actions(
-                paymentProvider!,
-                { orderPayment: { ...orderPayment, transactionId: transaction.transactionId } },
-                { modules },
-              );
-              await actions.cancel();
-            },
+              (transaction.detail?.authorize as { amount?: number })?.amount === isoMinorUnits(total)
+            );
           },
-          context,
-        );
+        });
         if (!order) {
           logger.warn(`payment released: ${releasedBecause}`, { orderPaymentId });
           return new Response(

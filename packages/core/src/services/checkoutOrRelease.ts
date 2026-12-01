@@ -1,0 +1,75 @@
+import {
+  type Order,
+  type OrderPayment,
+  OrderPaymentStatus,
+  OrderStatus,
+} from '@unchainedshop/core-orders';
+import type { Modules } from '../modules.ts';
+import { createServiceError } from '../errors.ts';
+import { PaymentDirector } from '../directors/index.ts';
+import { checkoutOrderService } from './checkoutOrder.ts';
+import { processOrderUnderLockService } from './processOrder.ts';
+
+export async function checkoutOrReleaseService(
+  this: Modules,
+  orderPayment: OrderPayment,
+  {
+    transactionId,
+    paymentContext,
+    paysOrder,
+  }: {
+    transactionId: string;
+    paymentContext: Record<string, unknown>;
+    paysOrder: (order: Order) => Promise<boolean>;
+  },
+) {
+  let order: Order | null;
+  let failure: Error | undefined;
+  try {
+    order = await checkoutOrderService.call(this, orderPayment.orderId, {
+      expectedPaymentId: orderPayment._id,
+      paymentContext,
+    });
+    if (order?.status === OrderStatus.PENDING) {
+      order = await processOrderUnderLockService.call(this, order, { paymentContext });
+    }
+  } catch (error) {
+    failure = error;
+    order = await this.orders.findOrder({ orderId: orderPayment.orderId });
+  }
+  if (!order) throw failure ?? new Error(`Order with id ${orderPayment.orderId} not found`);
+
+  const payment = await this.orders.payments.findOrderPayment({ orderPaymentId: orderPayment._id });
+  const isPaid = payment?.status === OrderPaymentStatus.PAID;
+  const isItsPayment = order.paymentId === orderPayment._id;
+  const paidWithIt = isPaid && payment.transactionId === transactionId;
+  const confirmedWithoutPayment =
+    isItsPayment &&
+    !isPaid &&
+    (order.status === OrderStatus.CONFIRMED || order.status === OrderStatus.FULFILLED);
+  if (paidWithIt || confirmedWithoutPayment) {
+    if (failure) throw failure;
+    return { order };
+  }
+  const waitsForIt = isItsPayment && this.orders.isCart(order);
+  if (failure && waitsForIt && failure.name !== 'ProductSoldOutError' && (await paysOrder(order))) {
+    throw failure;
+  }
+
+  const paymentProvider = await this.payment.paymentProviders.findProvider({
+    paymentProviderId: orderPayment.paymentProviderId,
+  });
+  if (!paymentProvider) {
+    throw createServiceError(
+      'PaymentProviderNotFoundError',
+      `Payment provider not found: ${orderPayment.paymentProviderId}`,
+    );
+  }
+  const actions = await PaymentDirector.actions(
+    paymentProvider,
+    { orderPayment: { ...orderPayment, transactionId } },
+    { modules: this },
+  );
+  await actions.cancel();
+  return { releasedBecause: failure?.message ?? `it did not pay order ${order._id}` };
+}

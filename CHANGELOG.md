@@ -11,6 +11,9 @@
 - **Stripe keeps a payment that confirmed its order when a later checkout step fails** (`@unchainedshop/plugins`): a failing delivery adapter got the payment refunded.
 - **Datatrans stores the transaction id that Datatrans reports and refuses to confirm a cancelled or failed transaction** (`@unchainedshop/plugins`): a transaction id sent as `["…"]` was stored as sent, and confirming such an order answers `OrderPaymentNotCapturableError` instead of confirming it without settling.
 
+### Improvements
+- **`services.orders.checkoutOrRelease(orderPayment, { transactionId, paymentContext, paysOrder })` checks out an order with the transaction a payment webhook reports, or cancels the transaction through its adapter when it can no longer pay the order** (`@unchainedshop/core`): the Stripe and Datatrans webhooks share the rule through it.
+
 ## v5.0.0-alpha.15 (2026-12-01)
 
 ### Security

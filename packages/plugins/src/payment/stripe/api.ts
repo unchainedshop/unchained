@@ -1,8 +1,8 @@
 import type StripeClient from 'stripe';
 import { createLogger } from '@unchainedshop/logger';
 import type { UnchainedCore } from '@unchainedshop/core';
-import { releasePaymentIntent, stripe, stripeAmount } from './stripe.ts';
-import { checkoutOrRelease } from '../checkout-or-release.ts';
+import { stripe, stripeAmount } from './stripe.ts';
+import { orderTotal } from '../order-total.ts';
 
 const logger = createLogger('unchained:stripe:handler');
 
@@ -20,7 +20,6 @@ const processWebhookEvent = async (
   event: StripeClient.Event,
   context: UnchainedCore,
   environment: string,
-  stripeClient: StripeClient,
 ) => {
   if (!supportedEventTypes.has(event.type)) {
     logger.info('Unhandled Stripe webhook event type', { type: event.type });
@@ -61,18 +60,17 @@ const processWebhookEvent = async (
     await modules.orders.payments.logEvent(orderPaymentId, { id: event.id, type: event.type });
     const previousStatus = (await modules.orders.findOrder({ orderId: orderPayment.orderId }))?.status;
 
-    const { order, releasedBecause } = await checkoutOrRelease(
-      {
-        orderPayment,
-        transactionId: paymentIntent.id,
-        paymentContext: { paymentIntentId: paymentIntent.id },
-        paysTotal: (total) =>
+    const { order, releasedBecause } = await services.orders.checkoutOrRelease(orderPayment, {
+      transactionId: paymentIntent.id,
+      paymentContext: { paymentIntentId: paymentIntent.id },
+      paysOrder: async (unpaidOrder) => {
+        const total = await orderTotal(unpaidOrder, modules);
+        return (
           paymentIntent.currency === total.currencyCode.toLowerCase() &&
-          paymentIntent.amount === stripeAmount(total),
-        release: () => releasePaymentIntent(paymentIntent, stripeClient),
+          paymentIntent.amount === stripeAmount(total)
+        );
       },
-      context,
-    );
+    });
     if (!order) {
       logger.warn(`Stripe payment released: ${releasedBecause}`, { orderPaymentId });
       return jsonResponse({ success: false, message: `payment released: ${releasedBecause}` });
@@ -165,7 +163,6 @@ export const createStripeWebhookHandler =
         event,
         context,
         environment ?? process.env.STRIPE_WEBHOOK_ENVIRONMENT ?? '',
-        stripeClient || stripe,
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
