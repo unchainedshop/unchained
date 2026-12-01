@@ -20,6 +20,7 @@ export const GatewayObjectStatus = {
 export type GatewayObjectStatus = (typeof GatewayObjectStatus)[keyof typeof GatewayObjectStatus];
 
 export interface GatewayObject {
+  id: number;
   status: GatewayObjectStatus;
   currency: string;
   amount: number;

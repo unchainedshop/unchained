@@ -86,7 +86,7 @@ Follows the standard [checkout flow](./index.md#checkout-flow). Payrexx specific
 }
 ```
 
-Redirect the user to `link`. After payment, the user is redirected back to `EMAIL_WEBSITE_URL` + `PAYREXX_SUCCESS_PATH` / `PAYREXX_ERROR_PATH` / `PAYREXX_CANCEL_PATH`, and the webhook checks out the cart server-side. Fallback — checkout with the gateway id:
+Redirect the user to `link`. After payment, the user is redirected back to `EMAIL_WEBSITE_URL` + `PAYREXX_SUCCESS_PATH` / `PAYREXX_ERROR_PATH` / `PAYREXX_CANCEL_PATH`, and the webhook checks out the cart server-side, or deletes the reservation when it can no longer pay its order: the reserved tokens sold out, the cart total or its payment changed, or another gateway already paid the order. Fallback — checkout with the gateway id:
 
 ```graphql
 mutation {
