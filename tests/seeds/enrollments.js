@@ -211,7 +211,7 @@ export const CommitmentEnrollment = {
   userId: 'admin',
   productId: CommitmentPlanProduct._id,
   contractStartDate: new Date('2026/01/01'),
-  minimumCommitmentEnd: new Date('2027/01/01'),
+  minimumCommitmentEnd: new Date(new Date().getFullYear() + 2, 0, 1),
   periods: [
     {
       orderId: SimpleOrder._id,
