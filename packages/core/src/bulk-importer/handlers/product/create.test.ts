@@ -38,7 +38,7 @@ describe('Bulk import product schemas', () => {
       });
 
       it('rejects a malformed tokenization', () => {
-        assert.throws(() => schema.parse(payload({ tokenization: { supply: -1 } })));
+        assert.throws(() => schema.parse(payload({ tokenization: { supply: -2 } })));
         assert.throws(() => schema.parse(payload({ tokenization: { supply: '100' } })));
         assert.throws(() => schema.parse(payload({ tokenization: { contractStandard: 'ERC20' } })));
       });

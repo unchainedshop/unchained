@@ -72,7 +72,7 @@ const ProductTokenizationForm = ({ productId, disabled = false }) => {
         contractAddress: product?.contractAddress || '',
         contractStandard: product?.contractStandard || '',
         tokenId: product?.contractConfiguration?.tokenId || '',
-        supply: product?.contractConfiguration?.supply || '',
+        supply: product?.contractConfiguration?.supply ?? '',
         ercMetadataProperties: ercMetadataProperties
           ? JSON.stringify(ercMetadataProperties, null, 2)
           : null,

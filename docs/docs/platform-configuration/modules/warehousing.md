@@ -46,13 +46,13 @@ That provider also decides how much of the product may be sold, through two dele
 
 | Delegate | Unchained's default | Description |
 |----------|---------------------|-------------|
-| `protection.supply({ product, configuration, modules })` | `product.tokenization.supply` | Units the shop may sell in total, its own sold units included; `null` for no limit |
+| `protection.supply({ product, configuration, modules })` | `product.tokenization.supply` | Units the shop may sell in total, its own sold units included; `0` sold out, `-1` or `null` for no limit |
 | `protection.protectedQuantity({ product, configuration, orderId, modules })` | `getProtectedQuantity` | Units withheld from that order |
 | `holds({ modules })` | `modules.warehousing` | The [token reservations](#token-reservations) ledger |
 
 Core services and ticketing reach them through `WarehousingDirector` (`reserveTokens`, `sellTokens`, `releaseTokenReservations`, …), never through the ledger directly.
 
-An external system that sells its own stock is a supply snapshot: its adapter returns the last snapshot from `protection.supply` and refreshes it as often as it likes, e.g. in a worker scheduled with `WorkerDirector.configureAutoscheduling`. Unchained reserves and sells against that snapshot like against its own supply; what the external system guarantees between two snapshots is up to that system.
+An external system that sells its own stock is a supply snapshot: its adapter returns the last snapshot from `protection.supply` (`0` stops the sales) and refreshes it as often as it likes, e.g. in a worker scheduled with `WorkerDirector.configureAutoscheduling`. Unchained reserves and sells against that snapshot like against its own supply; what the external system guarantees between two snapshots is up to that system.
 
 ```typescript
 registerVirtualWarehousing({
@@ -101,7 +101,7 @@ For tokenized products (NFTs, digital assets):
 
 ### Token Reservations
 
-Every `TOKENIZED_PRODUCT` with a `tokenization.supply` above 0 sells at most that many units; without one there is no limit. Cart services reserve the units of an order when it adds them, checkout keeps them until the order is confirmed (sold) or rejected (released), and a cart that does not check out in time loses them. Each call is one atomic write on the product's `token_reservations` document, so no lock or transaction is involved. Supply changes go through `services.products.updateProduct`, which refuses a supply below the sold and reserved units (`ProductSupplyBelowReservedError`). When a worker instance starts, `services.warehousing.reconcileTokenReservations` settles the reservations a crash left behind: a cart gets an expiry again, a confirmed order sells, a rejected or deleted one releases. A migration counts the tokens sold before reservations existed. These functions are Unchained's default holds; core reaches them through `WarehousingDirector`, which adds the supply and the protected quantity of the product's owner.
+Every `TOKENIZED_PRODUCT` with a `tokenization.supply` of 0 or more sells at most that many units; `-1` or no supply means no limit. Cart services reserve the units of an order when it adds them, checkout keeps them until the order is confirmed (sold) or rejected (released), and a cart that does not check out in time loses them. Each call is one atomic write on the product's `token_reservations` document, so no lock or transaction is involved. Supply changes go through `services.products.updateProduct`, which refuses a supply below the sold and reserved units (`ProductSupplyBelowReservedError`). When a worker instance starts, `services.warehousing.reconcileTokenReservations` settles the reservations a crash left behind: a cart gets an expiry again, a confirmed order sells, a rejected or deleted one releases. A migration counts the tokens sold before reservations existed. These functions are Unchained's default holds; core reaches them through `WarehousingDirector`, which adds the supply and the protected quantity of the product's owner.
 
 | Method | Arguments | Description |
 |--------|-----------|-------------|

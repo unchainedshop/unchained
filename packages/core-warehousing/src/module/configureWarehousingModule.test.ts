@@ -193,6 +193,19 @@ describe('token reservations', () => {
     assert.equal(await reserve('b', 5, null), null);
   });
 
+  it('a supply of 0 is sold out and -1 has no limit, stored or not', async () => {
+    assert.equal(await reserve('a', 1, 0), 0);
+    assert.deepEqual(await reservationsOf(), []);
+    assert.equal(await warehousing.countAvailableTokens({ productId: 'event', supply: 0 }), 0);
+    assert.equal(await reserve('a', 5, -1), null);
+    assert.equal(await warehousing.setTokenSupply('event', 0), false, 'below the reserved units');
+    await reserve('a', 0, -1);
+    assert.equal(await warehousing.setTokenSupply('event', 0), true);
+    assert.equal(await reserve('b', 1, -1), 0);
+    assert.equal(await warehousing.setTokenSupply('event', -1), true);
+    assert.equal((await stockOf())?.supply, null);
+  });
+
   it('selling moves a reservation into sold once, restocking puts units back', async () => {
     await reserve('order', 2, 50, { expires: null });
     await warehousing.sellTokens({ productId: 'event', orderId: 'order' });
@@ -285,5 +298,24 @@ describe('token reservations', () => {
       [['pending', 3, null]],
     );
     assert.equal(await stockOf('shirt'), null);
+  });
+
+  it('the migration turns the supply 0 of tokenized products into -1', async () => {
+    await db.collection<any>('products').insertMany([
+      { _id: 'uncapped', type: 'TOKENIZED_PRODUCT', tokenization: { supply: 0 } },
+      { _id: 'capped', type: 'TOKENIZED_PRODUCT', tokenization: { supply: 5 } },
+      { _id: 'unset', type: 'TOKENIZED_PRODUCT', tokenization: {} },
+    ]);
+    await migrations[1].up();
+    const supplies = await db
+      .collection<any>('products')
+      .find({}, { sort: { _id: 1 } })
+      .map(({ _id, tokenization }) => [_id, tokenization.supply])
+      .toArray();
+    assert.deepEqual(supplies, [
+      ['capped', 5],
+      ['uncapped', -1],
+      ['unset', undefined],
+    ]);
   });
 });

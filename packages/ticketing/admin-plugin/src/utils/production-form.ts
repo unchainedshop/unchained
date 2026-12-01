@@ -35,16 +35,24 @@ export interface TicketSaleRules {
 
 const CATEGORY_CODE = /^[a-z0-9][a-z0-9_-]*$/;
 const WHOLE = /^\d+$/;
+const SUPPLY = /^(-1|\d+)$/;
 const MINUTES = /^-?\d+$/;
 
 const str = (value: unknown) => (value === null || value === undefined ? '' : String(value)).trim();
 
+const toNumber =
+  (pattern: RegExp) =>
+  (value: FormText): number => {
+    const text = str(value);
+    if (!text) return null;
+    return pattern.test(text) ? Number(text) : NaN;
+  };
+
 /** A whole number of 0 or more; null when blank, NaN otherwise. */
-export const toCount = (value: FormText): number => {
-  const text = str(value);
-  if (!text) return null;
-  return WHOLE.test(text) ? Number(text) : NaN;
-};
+export const toCount = toNumber(WHOLE);
+
+/** A supply: a whole number of 0 (sold out) or more, or -1 for no limit; null when blank. */
+export const toSupply = toNumber(SUPPLY);
 
 export const isCategoryCode = (value: FormText) => CATEGORY_CODE.test(str(value));
 
@@ -257,7 +265,7 @@ export function toTicketPerformanceInput(
 
   const tickets = Object.entries(values.tickets).flatMap(([code, ticket]) => {
     const before = initial?.tickets[code];
-    const supply = toCount(ticket.supply);
+    const supply = toSupply(ticket.supply);
     if (isInvalid(supply)) errors.push(`tickets.${code}.supply`);
     const changed = withoutNull({
       supply: ticket.supply !== (before?.supply ?? '') ? supply : null,

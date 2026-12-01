@@ -13,7 +13,7 @@ import {
   toPricingFormValues,
   toPricingInput,
 } from '@unchainedshop/admin-ui/modules/product';
-import { isCategoryCode, toCount } from '../../utils/production-form.ts';
+import { isCategoryCode, toSupply } from '../../utils/production-form.ts';
 import { useFormatPrice } from '@unchainedshop/admin-ui/hooks';
 import { FormFooter, errorMessage } from './fields.tsx';
 
@@ -30,7 +30,7 @@ const CategoryForm = ({ production, category, onDone }) => {
     submit: async ({ code, name, capacity, pricing, applyToPerformances }) => {
       const errors = [
         !category && !isCategoryCode(code) && 'code',
-        Number.isNaN(toCount(capacity)) && 'capacity',
+        Number.isNaN(toSupply(capacity)) && 'capacity',
       ].filter(Boolean);
       if (errors.length) {
         errors.forEach((field) => form.api.setFieldError(field, invalid));
@@ -38,7 +38,7 @@ const CategoryForm = ({ production, category, onDone }) => {
       }
       const input = {
         texts: [{ locale: selectedLocale, title: name || '' }],
-        capacity: toCount(capacity),
+        capacity: toSupply(capacity),
         pricing: toPricingInput(pricing ?? [], currencies),
       };
       try {

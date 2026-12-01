@@ -12,12 +12,12 @@ const otherReservations = (orderId: string) => ({
   $filter: { input: '$reservations', cond: { $not: [isOrder(orderId)] } },
 });
 
-const limitOf = (supply?: number | null) => (supply && supply > 0 ? supply : null);
+const limitOf = (supply?: number | null) => (typeof supply === 'number' && supply >= 0 ? supply : null);
 const lowestLimit = (...supplies: (number | null | undefined)[]) => {
   const limits = supplies.map(limitOf).filter((limit) => limit !== null);
   return limits.length ? Math.min(...limits) : null;
 };
-const storedLimit = { $cond: [{ $gt: ['$supply', 0] }, '$supply', null] };
+const storedLimit = { $cond: [{ $gte: ['$supply', 0] }, '$supply', null] };
 const cartWindow = () => new Date(Date.now() + warehousingSettings.reservationExpiresInMinutes * 60000);
 
 export const configureTokenReservations = (TokenReservations: mongodb.Collection<TokenReservations>) => {

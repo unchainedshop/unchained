@@ -28,7 +28,7 @@ export const ProductTokenizationSchema = z.object({
   contractAddress: z.optional(z.string()),
   contractStandard: z.optional(z.enum(ProductContractStandard)),
   tokenId: z.optional(z.string()),
-  supply: z.optional(z.int().check(z.gte(0))),
+  supply: z.optional(z.int().check(z.gte(-1))),
   ercMetadataProperties: z.optional(z.record(z.string(), z.any())),
 });
 

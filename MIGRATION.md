@@ -4,6 +4,10 @@
 
 ---
 
+## A token supply of 0 is sold out
+
+A `tokenization.supply` or a `protection.supply` snapshot of `0` stops the sales instead of lifting the limit; `-1`, like no supply, means no limit. A migration stores the supply 0 of tokenized products as -1. Ticket category capacities of 0 now create sold-out dates: set them to -1 or clear them.
+
 ## Several virtual warehousing providers
 
 Only the first supported `VIRTUAL` provider of a tokenized product issues its tokens, oldest first unless `options.warehousing.filterSupportedProviders` orders them; before, every active one did. With an ETH minter next to the ticket issuer, route each product to one of them with that option.

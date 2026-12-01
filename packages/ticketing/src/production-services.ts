@@ -101,6 +101,7 @@ const isPlainObject = (value: unknown): value is Record<string, any> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isCount = (value: unknown) => Number.isInteger(value) && (value as number) >= 0;
+const isSupply = (value: unknown) => Number.isInteger(value) && (value as number) >= -1;
 
 function toSlot(startsAt: unknown) {
   const date = startsAt instanceof Date ? startsAt : new Date(startsAt as string);
@@ -173,7 +174,7 @@ function normalizeCategories(categories?: TicketCategoryInput[] | null) {
       throw fail(`Invalid or repeated ticket category code: ${code}`, 'INVALID_TICKET_CATEGORY_CODE');
     }
     codes.add(code);
-    if (capacity !== undefined && capacity !== null && !isCount(capacity)) {
+    if (capacity !== undefined && capacity !== null && !isSupply(capacity)) {
       throw fail(`Invalid capacity of category ${code}`, 'INVALID_TICKET_CATEGORY');
     }
     const defaults: TicketCategoryDefaults = {
@@ -193,7 +194,7 @@ function normalizeTickets(
     if (!categoryCodes.includes(code)) {
       throw fail(`Unknown ticket category: ${code}`, 'TICKET_CATEGORY_NOT_FOUND');
     }
-    if (supply !== undefined && supply !== null && !isCount(supply)) {
+    if (supply !== undefined && supply !== null && !isSupply(supply)) {
       throw fail(`Invalid supply: ${supply}`, 'INVALID_TICKET_PERFORMANCE');
     }
     return {
@@ -535,7 +536,7 @@ async function updateTicketPerformance(
     return { ticket, product: match.product };
   });
   for (const { ticket, product } of ticketsByProduct) {
-    if (ticket.supply === undefined || ticket.supply === 0) continue;
+    if (ticket.supply === undefined || ticket.supply < 0) continue;
     const gone = await WarehousingDirector.countReservedTokens({ product }, { modules: this });
     if (gone > ticket.supply) {
       throw fail(
@@ -867,12 +868,13 @@ async function updateTicketCategory(
   const performances = (await findPerformanceProducts(this, production)).filter(
     ({ assignment }) => assignment.vector?.[CATEGORY] === code,
   );
-  if (applyToPerformances && effective.capacity) {
+  const { capacity = -1 } = effective;
+  if (applyToPerformances && capacity >= 0) {
     for (const { product } of performances) {
       const gone = await WarehousingDirector.countReservedTokens({ product }, { modules: this });
-      if (gone > effective.capacity) {
+      if (gone > capacity) {
         throw fail(
-          `Supply ${effective.capacity} is below the ${gone} tickets that are gone`,
+          `Supply ${capacity} is below the ${gone} tickets that are gone`,
           'TICKET_SUPPLY_BELOW_SOLD',
         );
       }

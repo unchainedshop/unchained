@@ -89,7 +89,11 @@ export const ProductSchema = z.object({
         .min(1)
         .nullish()
         .describe('Unique token identifier. Omit for off-chain tokens (tickets)'),
-      supply: z.number().int().positive().describe('Total supply of the token'),
+      supply: z
+        .number()
+        .int()
+        .min(-1)
+        .describe('Total supply of the token: -1 for no limit, 0 sold out'),
       ercMetadataProperties: z
         .record(z.string(), z.any())
         .nullish()
