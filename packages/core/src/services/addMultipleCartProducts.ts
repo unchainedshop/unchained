@@ -25,53 +25,45 @@ const resolveCartProducts = (modules: Modules, items: CartProductItem[]) =>
     }),
   );
 
-async function restoreCart(
-  this: Modules,
-  order: Order,
-  positionsBefore: OrderPosition[],
-  addedPositions: OrderPosition[],
-) {
-  const quantitiesBefore = new Map(positionsBefore.map(({ _id, quantity }) => [_id, quantity]));
-  for (const orderPositionId of new Set(addedPositions.map(({ _id }) => _id))) {
-    const quantity = quantitiesBefore.get(orderPositionId);
-    if (quantity === undefined) await this.orders.positions.delete(orderPositionId);
-    else
-      await this.orders.positions.updateProductItem({ orderPositionId, quantity, configuration: null });
-  }
-  await WarehousingDirector.releaseTokenReservations(
-    { orderId: order._id, keep: quantitiesByProduct(positionsBefore) },
-    { modules: this },
-  );
-}
-
 export async function addMultipleCartProductsService(
   this: Modules,
   { order, items }: { order: Order; items: CartProductItem[] },
   unchainedAPI: Record<string, any> = {},
 ): Promise<OrderPosition[]> {
   const cartProducts = await resolveCartProducts(this, items);
+  const addedQuantities: Record<string, number> = {};
+  for (const { product, quantity, configuration } of cartProducts) {
+    addedQuantities[product._id] = (addedQuantities[product._id] ?? 0) + quantity;
+    await ordersSettings.validateOrderPosition(
+      { order, product, configuration, quantityDiff: addedQuantities[product._id] },
+      { ...unchainedAPI, modules: this },
+    );
+  }
+
   const positionsBefore = await this.orders.positions.findOrderPositions({ orderId: order._id });
-  const positions: OrderPosition[] = [];
   try {
-    for (const { originalProductId, product, quantity, configuration } of cartProducts) {
-      await ordersSettings.validateOrderPosition(
-        { order, product, configuration, quantityDiff: quantity },
-        { ...unchainedAPI, modules: this },
-      );
-      await reserveCartTokens.call(this, { order, product, quantityDiff: quantity });
-      positions.push(
-        await this.orders.positions.addProductItem({
-          orderId: order._id,
-          originalProductId,
-          productId: product._id,
-          quantity,
-          configuration,
-        }),
-      );
+    for (const product of new Map(cartProducts.map(({ product }) => [product._id, product])).values()) {
+      await reserveCartTokens.call(this, { order, product, quantityDiff: addedQuantities[product._id] });
     }
   } catch (error) {
-    await restoreCart.call(this, order, positionsBefore, positions);
+    await WarehousingDirector.releaseTokenReservations(
+      { orderId: order._id, keep: quantitiesByProduct(positionsBefore) },
+      { modules: this },
+    );
     throw error;
+  }
+
+  const positions: OrderPosition[] = [];
+  for (const { originalProductId, product, quantity, configuration } of cartProducts) {
+    positions.push(
+      await this.orders.positions.addProductItem({
+        orderId: order._id,
+        originalProductId,
+        productId: product._id,
+        quantity,
+        configuration,
+      }),
+    );
   }
   return positions;
 }
