@@ -16,6 +16,7 @@
 - **`contractConfiguration.supply` reports an unset supply as `-1`** (`@unchainedshop/api`): a ticket date without a capacity broke the Admin UI ticketing lists with "Unexpected error".
 - **Datatrans releases an authorization that can no longer pay its order, as Stripe does** (`@unchainedshop/plugins`): the webhook cancels it when the reserved tokens sold out, the cart total or its payment changed, or another transaction paid the order, and it completes an order that was checked out before the payment; it answered 500 or 400 and kept the authorization until it lapsed.
 - **Stripe keeps a payment that confirmed its order when a later checkout step fails** (`@unchainedshop/plugins`): a failing delivery adapter got the payment refunded.
+- **Admin UI: an uploaded product image appears without a reload** (`@unchainedshop/admin-ui`): the upload refetched only the `Product` query, which the Media tab of a ticket production does not run.
 - **Datatrans stores the transaction id that Datatrans reports and refuses to confirm a cancelled or failed transaction** (`@unchainedshop/plugins`): a transaction id sent as `["…"]` was stored as sent, and confirming such an order answers `OrderPaymentNotCapturableError` instead of confirming it without settling.
 
 ### Improvements

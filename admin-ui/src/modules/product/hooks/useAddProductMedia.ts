@@ -23,7 +23,7 @@ const useAddProductMedia = () => {
     IPrepareProductMediaUploadMutationVariables
   >(PrepareProductMediaUploadMutation);
   const { confirmMediaUpload } = useConfirmMediaUpload({
-    refetchQueries: ['Product'],
+    refetchQueries: ['Product', 'ProductMedia'],
   });
 
   const addProductMedia = async ({ productId, media }) => {
