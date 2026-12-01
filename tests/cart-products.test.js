@@ -5,10 +5,11 @@ import assert from 'node:assert';
 import test from 'node:test';
 
 test.describe('Cart: Product Items', () => {
+  let db;
   let graphqlFetch;
 
   test.before(async () => {
-    await setupDatabase();
+    [db] = await setupDatabase();
     graphqlFetch = createLoggedInGraphqlFetch();
   });
 
@@ -440,6 +441,37 @@ test.describe('Cart: Product Items', () => {
       }
       const { data } = await guestFetch({ query: '{ me { cart { _id } } }' });
       assert.strictEqual(data.me.cart, null);
+    });
+    test('adds nothing when one of the products sold out', async () => {
+      await db.collection('products').insertMany(
+        ['cart-ticket', 'cart-sold-out-ticket'].map((_id, index) => ({
+          ...SimpleProduct,
+          _id,
+          slugs: [_id],
+          type: 'TOKENIZED_PRODUCT',
+          tokenization: { contractStandard: 'ERC721', supply: index ? 1 : 10 },
+        })),
+      );
+      const { headers } = await createLoggedInGraphqlFetch(null)({
+        query: 'mutation { loginAsGuest { _id } }',
+      });
+      const guestFetch = createLoggedInGraphqlFetch(`Bearer ${tokenCookieOf(headers)}`);
+
+      const { errors } = await guestFetch({
+        query:
+          'mutation ($items: [OrderItemInput!]!) { addMultipleCartProducts(items: $items) { _id } }',
+        variables: {
+          items: [
+            { productId: 'cart-ticket', quantity: 1 },
+            { productId: 'cart-sold-out-ticket', quantity: 2 },
+          ],
+        },
+      });
+      assert.strictEqual(errors?.[0]?.extensions?.code, 'ProductSoldOutError');
+      const { data } = await guestFetch({ query: '{ me { cart { items { _id } } } }' });
+      assert.deepStrictEqual(data.me.cart.items, []);
+      const { reservations } = await db.collection('token_reservations').findOne({ _id: 'cart-ticket' });
+      assert.deepStrictEqual(reservations, []);
     });
   });
 
