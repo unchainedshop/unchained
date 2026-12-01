@@ -341,6 +341,24 @@ test.describe('Plugins: Datatrans', () => {
       });
     });
 
+    test('does not void a transaction of another order payment', async () => {
+      await db.collection('order_payments').insertOne({
+        ...SimplePayment,
+        _id: 'da7a000005',
+        paymentProviderId: 'd4d4d4d4d4',
+        orderId: 'datatrans-switched-foreign',
+      });
+      await db.collection('orders').insertOne({
+        ...SimpleOrder,
+        _id: 'datatrans-switched-foreign',
+        orderNumber: 'datatrans-switched-foreign',
+        paymentId: SimplePayment._id,
+      });
+
+      const { status } = await deliver('da7a000005', 'payment_other_order_payment');
+      assert.strictEqual(status, 200);
+    });
+
     test('voids a second authorization for an order that is already paid', async () => {
       await db.collection('order_payments').insertOne({
         ...SimplePayment,
@@ -398,29 +416,35 @@ test.describe('Plugins: Datatrans', () => {
       assert.strictEqual(transactionId, 'payment_authorized_array');
     });
 
-    test('an order whose authorization was cancelled cannot be confirmed', async () => {
-      await db.collection('order_payments').insertOne({
-        ...SimplePayment,
-        _id: 'da7a000004',
-        paymentProviderId: 'd4d4d4d4d4',
-        orderId: 'datatrans-cancelled',
-        status: 'PAID',
-        transactionId: 'payment_canceled',
-      });
-      await db.collection('orders').insertOne({
-        ...SimpleOrder,
-        _id: 'datatrans-cancelled',
-        orderNumber: 'datatrans-cancelled',
-        paymentId: 'da7a000004',
-        status: 'PENDING',
-      });
+    test('an order whose transaction was cancelled or never authorized cannot be confirmed', async () => {
+      for (const [orderPaymentId, transactionId] of [
+        ['da7a000004', 'payment_canceled'],
+        ['da7a000006', 'payment_authenticated'],
+      ]) {
+        const orderId = `datatrans-${transactionId}`;
+        await db.collection('order_payments').insertOne({
+          ...SimplePayment,
+          _id: orderPaymentId,
+          paymentProviderId: 'd4d4d4d4d4',
+          orderId,
+          status: 'PAID',
+          transactionId,
+        });
+        await db.collection('orders').insertOne({
+          ...SimpleOrder,
+          _id: orderId,
+          orderNumber: orderId,
+          paymentId: orderPaymentId,
+          status: 'PENDING',
+        });
 
-      const { errors } = await createLoggedInGraphqlFetch(ADMIN_TOKEN)({
-        query: 'mutation { confirmOrder(orderId: "datatrans-cancelled") { _id } }',
-      });
-      assert.strictEqual(errors?.[0]?.extensions?.code, 'OrderPaymentNotCapturableError');
-      const { status } = await db.collection('orders').findOne({ _id: 'datatrans-cancelled' });
-      assert.strictEqual(status, 'PENDING');
+        const { errors } = await createLoggedInGraphqlFetch(ADMIN_TOKEN)({
+          query: `mutation { confirmOrder(orderId: "${orderId}") { _id } }`,
+        });
+        assert.strictEqual(errors?.[0]?.extensions?.code, 'OrderPaymentNotCapturableError');
+        const { status } = await db.collection('orders').findOne({ _id: orderId });
+        assert.strictEqual(status, 'PENDING');
+      }
     });
   });
 

@@ -374,8 +374,8 @@ export const Datatrans: IPaymentAdapter = {
         throwIfResponseError(transaction);
         const { status } = transaction;
 
-        if (status === 'canceled' || status === 'failed') {
-          throw new Error(`Transaction ${transactionId} can no longer be captured (${status})`, {
+        if (status !== 'authorized' && status !== 'settled' && status !== 'transmitted') {
+          throw new Error(`Transaction ${transactionId} cannot be captured (${status})`, {
             cause: PaymentError.NOT_CAPTURABLE,
           });
         }
@@ -411,6 +411,7 @@ export const Datatrans: IPaymentAdapter = {
         })) as StatusResponseSuccess;
         throwIfResponseError(transaction);
         const { status } = transaction;
+        if (transaction.refno !== Buffer.from(orderPayment._id, 'hex').toString('base64')) return false;
 
         if (status === 'authorized') {
           // either settle or cancel
