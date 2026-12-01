@@ -26,7 +26,10 @@ test('concurrent checkouts reserve voucher credit, and settled orders retain exa
       status: null,
       currencyCode: 'CHF',
       userId: _id,
-      calculation: [{ category: 'DISCOUNTS', discountId: `${_id}-discount`, amount: -6001 }],
+      calculation: [
+        { category: 'DISCOUNTS', discountId: `${_id}-discount`, amount: -6001 },
+        { category: 'TAXES', baseCategory: 'DISCOUNTS', discountId: `${_id}-discount`, amount: -450 },
+      ],
     }));
     await db.collection<any>('orders').insertMany(carts);
     const discounts = carts.map((cart) => ({
@@ -54,7 +57,7 @@ test('concurrent checkouts reserve voucher credit, and settled orders retain exa
     assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
     const loser = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
     assert.match(loser.reason.message, /DISCOUNT_USAGE_LIMIT_EXCEEDED/);
-    assert.equal(await passes.discountCodeUsageBalance('voucher'), 6001);
+    assert.equal(await passes.discountCodeUsageBalance('voucher'), 6001 + 450);
 
     const winnerIndex = results.findIndex((r) => r.status === 'fulfilled');
     const winner = results[winnerIndex] as PromiseFulfilledResult<{ release: () => Promise<void> }>;
@@ -67,7 +70,7 @@ test('concurrent checkouts reserve voucher credit, and settled orders retain exa
       .collection<any>('orders')
       .updateOne({ _id: carts[winnerIndex]._id }, { $set: { status: OrderStatus.PENDING } });
     await prepared.release();
-    assert.equal(await passes.discountCodeUsageBalance('voucher'), 6001);
+    assert.equal(await passes.discountCodeUsageBalance('voucher'), 6001 + 450);
 
     const otherCart = carts[1 - winnerIndex];
     const actions = await ReimbursementCode.actions({
@@ -78,7 +81,7 @@ test('concurrent checkouts reserve voucher credit, and settled orders retain exa
         pricingAdapterKey: 'shop.unchained.pricing.order-discount',
         calculationSheet: {} as any,
       }),
-      { fixedRate: 3999 },
+      { fixedRate: 10000 - 6001 - 450 },
     );
     await db
       .collection<any>('orders')
