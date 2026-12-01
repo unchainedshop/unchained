@@ -22,7 +22,7 @@ const modulesFor = (reserveTokens: (...args: any[]) => Promise<number | null>) =
         tokenization: { supply: 10 },
       }),
     },
-    warehousing: { reserveTokens },
+    warehousing: { reserveTokens, allProviders: async () => [] },
   }) as any;
 
 const cart = { _id: 'cart', status: null } as any;

@@ -9,6 +9,7 @@ import {
   type WarehousingContext,
   type IPlugin,
   type IWarehousingAdapter,
+  type WarehousingProtection,
 } from '../core-index.ts';
 import { pluginRegistry } from '../plugins/PluginRegistry.ts';
 
@@ -18,9 +19,11 @@ export default function registerVirtualWarehousing<Metadata = Record<string, any
   tokenize,
   tokenMetadata,
   isInvalidateable,
+  supply,
 }: {
   adapterId: string;
   orderIndex?: number;
+  supply?: WarehousingProtection['supply'];
   tokenize: (
     configuration: WarehousingConfiguration,
     context: WarehousingContext,
@@ -47,6 +50,7 @@ export default function registerVirtualWarehousing<Metadata = Record<string, any
     label: 'Virtual Warehousing: ' + adapterId,
     version: '1.0.0',
     orderIndex,
+    ...(supply && { protection: { ...WarehousingAdapter.protection, supply } }),
 
     initialConfiguration: [{ key: 'shipping-hub', value: 'Shipping Hub' }],
 

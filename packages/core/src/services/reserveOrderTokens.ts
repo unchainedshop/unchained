@@ -3,6 +3,7 @@ import { type Product, ProductType } from '@unchainedshop/core-products';
 import { warehousingSettings } from '@unchainedshop/core-warehousing';
 import type { Modules } from '../modules.ts';
 import { createServiceError } from '../errors.ts';
+import { WarehousingDirector } from '../directors/index.ts';
 
 const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60000);
 
@@ -27,13 +28,10 @@ async function reserveProductTokens(
   { quantity, inOrder = quantity }: { quantity: number; inOrder?: number },
   expires?: Date | null,
 ) {
-  const available = await this.warehousing.reserveTokens({
-    productId: product._id,
-    orderId: order._id,
-    quantity,
-    supply: product.tokenization?.supply,
-    expires,
-  });
+  const available = await WarehousingDirector.reserveTokens(
+    { product, orderId: order._id, quantity, expires },
+    { modules: this },
+  );
   if (available !== null && quantity > available) {
     throw createServiceError('ProductSoldOutError', `Not enough units of ${product._id} left`, {
       productId: product._id,

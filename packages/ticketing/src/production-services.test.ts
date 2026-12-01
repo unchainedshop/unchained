@@ -47,6 +47,7 @@ before(async () => {
   modules = {
     products: await configureProductsModule({ db, migrationRepository: undefined as any }),
     warehousing: {
+      allProviders: async () => [],
       tokensCount: async ({ productId }: any) => issued[productId] ?? 0,
       countReservedTokens: async (productId: string) => reserved[productId] ?? 0,
       setTokenSupply: async () => true,

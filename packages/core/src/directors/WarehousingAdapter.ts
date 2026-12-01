@@ -2,11 +2,14 @@ import { BaseAdapter, type IBaseAdapter } from '@unchainedshop/utils';
 import type { DeliveryProvider } from '@unchainedshop/core-delivery';
 import type { Product } from '@unchainedshop/core-products';
 import type { Order, OrderPosition } from '@unchainedshop/core-orders';
-import type {
-  TokenSurrogate,
-  WarehousingConfiguration,
-  WarehousingProviderType,
+import {
+  type TokenSurrogate,
+  type WarehousingConfiguration,
+  type WarehousingModule,
+  type WarehousingProviderType,
+  warehousingSettings,
 } from '@unchainedshop/core-warehousing';
+import type { Modules } from '../modules.ts';
 
 export const WarehousingError = {
   ADAPTER_NOT_FOUND: 'ADAPTER_NOT_FOUND',
@@ -39,18 +42,57 @@ export interface WarehousingContext {
   orderPosition?: OrderPosition;
 }
 
+export interface WarehousingProtectionContext {
+  product: Product;
+  configuration: WarehousingConfiguration;
+  orderId?: string;
+  modules: Modules;
+}
+
+export interface WarehousingProtection {
+  supply: (context: WarehousingProtectionContext) => Promise<number | null>;
+  protectedQuantity: (context: WarehousingProtectionContext) => Promise<number>;
+}
+
+export type TokenHolds = Pick<
+  WarehousingModule,
+  | 'reserveTokens'
+  | 'countAvailableTokens'
+  | 'countReservedTokens'
+  | 'setTokenSupply'
+  | 'sellTokens'
+  | 'restockTokens'
+  | 'releaseTokenReservations'
+  | 'transferTokenReservations'
+  | 'findTokenReservations'
+  | 'expireTokenReservations'
+>;
+
+export type WarehousingHolds = (unchainedAPI: { modules: Modules }) => TokenHolds;
+
 export type IWarehousingAdapter = IBaseAdapter & {
   orderIndex: number;
   initialConfiguration: WarehousingConfiguration;
   typeSupported: (type: WarehousingProviderType) => boolean;
+  protection?: WarehousingProtection;
+  holds?: WarehousingHolds;
 
   actions: (config: WarehousingConfiguration, context: WarehousingContext) => WarehousingAdapterActions;
 };
 
-export const WarehousingAdapter: Omit<IWarehousingAdapter, 'key' | 'label' | 'version'> = {
+export const WarehousingAdapter: Omit<IWarehousingAdapter, 'key' | 'label' | 'version'> &
+  Required<Pick<IWarehousingAdapter, 'protection' | 'holds'>> = {
   ...BaseAdapter,
   adapterType: Symbol.for('unchained:adapter:warehousing'),
   orderIndex: 0,
+
+  protection: {
+    supply: async ({ product }) => product.tokenization?.supply ?? null,
+    protectedQuantity: async ({ product, orderId }) =>
+      warehousingSettings.getProtectedQuantity({ productId: product._id, orderId }),
+  },
+
+  holds: ({ modules }) => modules.warehousing,
 
   typeSupported: () => {
     return false;

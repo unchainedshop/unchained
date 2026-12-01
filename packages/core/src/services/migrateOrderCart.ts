@@ -1,5 +1,6 @@
 import { updateCalculationService } from './updateCalculation.ts';
 import type { Modules } from '../modules.ts';
+import { WarehousingDirector } from '../directors/index.ts';
 
 export async function migrateOrderCartsService(
   this: Modules,
@@ -35,7 +36,10 @@ export async function migrateOrderCartsService(
       const targetCart = await this.orders.findOrder({ orderId: toCart._id });
       if (targetCart && this.orders.isCart(targetCart)) {
         await this.orders.moveCartPositions({ fromOrderId: fromCart._id, toOrderId: targetCart._id });
-        await this.warehousing.transferTokenReservations(fromCart._id, targetCart._id);
+        await WarehousingDirector.transferTokenReservations(
+          { fromOrderId: fromCart._id, toOrderId: targetCart._id },
+          { modules: this },
+        );
         if (fromCart.billingAddress && !targetCart.billingAddress) {
           await this.orders.updateBillingAddress(targetCart._id, fromCart.billingAddress);
         }

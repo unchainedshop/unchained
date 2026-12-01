@@ -1,5 +1,6 @@
 import { acl, roles, type Context } from '@unchainedshop/api';
 import type { Product } from '@unchainedshop/core-products';
+import { WarehousingDirector } from '@unchainedshop/core';
 import {
   TicketEventProperty,
   getTicketEventDetails,
@@ -83,10 +84,7 @@ export const TicketEvent = {
   available: (product: Product, _params: never, { modules }: Context) =>
     isTicketEventCancelled(product)
       ? 0
-      : modules.warehousing.countAvailableTokens({
-          productId: product._id,
-          supply: product.tokenization?.supply,
-        }),
+      : WarehousingDirector.countAvailableTokens({ product }, { modules }),
   soldTickets: checkTypeResolver(
     roles.actions.viewTokens,
     (product: Product, _params: never, { modules }: TicketingAPI) =>

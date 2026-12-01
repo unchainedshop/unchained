@@ -1,4 +1,4 @@
-import type { Bound, UnchainedCore } from '@unchainedshop/core';
+import { type Bound, type UnchainedCore, WarehousingDirector } from '@unchainedshop/core';
 import {
   ProductStatus,
   ProductType,
@@ -91,8 +91,8 @@ interface TicketCategoryDefaults {
 
 const fail = (message: string, cause: string) => new Error(message, { cause });
 
-const setTicketSupply = async (modules: Modules, productId: string, supply: number) => {
-  if (!(await modules.warehousing.setTokenSupply(productId, supply))) {
+const setTicketSupply = async (modules: Modules, product: Product, supply: number) => {
+  if (!(await WarehousingDirector.setTokenSupply({ product, supply }, { modules }))) {
     throw fail(`Supply ${supply} is below the tickets that are gone`, 'TICKET_SUPPLY_BELOW_SOLD');
   }
 };
@@ -303,9 +303,10 @@ async function syncProductionMedia(modules: Modules, productionId: string, produ
 
 // Issued tickets (also cancelled ones) and tickets of pending orders keep a product alive.
 async function hasTickets(modules: Modules, productId: string) {
+  const product = await modules.products.findProduct({ productId });
   const [issued, reserved] = await Promise.all([
     modules.warehousing.tokensCount({ productId }),
-    modules.warehousing.countReservedTokens(productId),
+    product ? WarehousingDirector.countReservedTokens({ product }, { modules }) : 0,
   ]);
   return issued > 0 || reserved > 0;
 }
@@ -535,7 +536,7 @@ async function updateTicketPerformance(
   });
   for (const { ticket, product } of ticketsByProduct) {
     if (ticket.supply === undefined || ticket.supply === 0) continue;
-    const gone = await this.warehousing.countReservedTokens(product._id);
+    const gone = await WarehousingDirector.countReservedTokens({ product }, { modules: this });
     if (gone > ticket.supply) {
       throw fail(
         `Supply ${ticket.supply} is below the ${gone} tickets that are gone`,
@@ -578,7 +579,7 @@ async function updateTicketPerformance(
   }
 
   for (const { ticket, product } of ticketsByProduct) {
-    if (ticket.supply !== undefined) await setTicketSupply(this, product._id, ticket.supply);
+    if (ticket.supply !== undefined) await setTicketSupply(this, product, ticket.supply);
     await this.products.update(product._id, {
       ...(ticket.supply !== undefined && {
         tokenization: { ...product.tokenization, supply: ticket.supply },
@@ -868,7 +869,7 @@ async function updateTicketCategory(
   );
   if (applyToPerformances && effective.capacity) {
     for (const { product } of performances) {
-      const gone = await this.warehousing.countReservedTokens(product._id);
+      const gone = await WarehousingDirector.countReservedTokens({ product }, { modules: this });
       if (gone > effective.capacity) {
         throw fail(
           `Supply ${effective.capacity} is below the ${gone} tickets that are gone`,
@@ -892,7 +893,7 @@ async function updateTicketCategory(
   if (applyToPerformances) {
     for (const { product } of performances) {
       if (effective.capacity !== undefined) {
-        await setTicketSupply(this, product._id, effective.capacity);
+        await setTicketSupply(this, product, effective.capacity);
       }
       await this.products.update(product._id, {
         tokenization: {

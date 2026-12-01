@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { after, before, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it } from 'node:test';
 import { WarehousingDirector } from './WarehousingDirector.ts';
-import { WarehousingAdapter, type IWarehousingAdapter } from './WarehousingAdapter.ts';
+import { WarehousingAdapter, type IWarehousingAdapter, type TokenHolds } from './WarehousingAdapter.ts';
 import { pluginRegistry } from '../plugins/PluginRegistry.ts';
 
 const createAdapter = (
@@ -97,5 +97,121 @@ describe('WarehousingDirector across several virtual providers', () => {
       ),
       { name: 'open' },
     );
+  });
+});
+
+describe('WarehousingDirector protection and holds delegates', () => {
+  const calls: [string, unknown][] = [];
+  const recordingHolds = () =>
+    ({
+      reserveTokens: async (input) => {
+        calls.push(['reserveTokens', input]);
+        return 7;
+      },
+      releaseTokenReservations: async (orderId) => {
+        calls.push(['releaseTokenReservations', orderId]);
+      },
+      restockTokens: async (input) => {
+        calls.push(['restockTokens', input]);
+      },
+    }) as unknown as TokenHolds;
+  const snapshotAdapter: IWarehousingAdapter = {
+    ...createAdapter('snapshot', { isActive: true }),
+    protection: {
+      supply: async ({ product }) => product.meta?.snapshot,
+      protectedQuantity: async ({ orderId }) => (orderId === 'waitlist' ? 0 : 1),
+    },
+    holds: recordingHolds,
+  };
+  const ledger = (allProviders: any[]) => ({
+    allProviders: async () => allProviders,
+    reserveTokens: async (input) => {
+      calls.push(['ledger.reserveTokens', input]);
+      return null;
+    },
+    releaseTokenReservations: async (orderId) => {
+      calls.push(['ledger.releaseTokenReservations', orderId]);
+    },
+    restockTokens: async (input) => {
+      calls.push(['ledger.restockTokens', input]);
+    },
+  });
+  const event = { _id: 'event', type: 'TOKENIZED_PRODUCT', tokenization: { supply: 5 } } as any;
+
+  before(() => {
+    pluginRegistry.register(testPlugin);
+    pluginRegistry.register({ ...testPlugin, key: 'snapshot', adapters: [snapshotAdapter] });
+  });
+  after(() => {
+    pluginRegistry.clear();
+  });
+  beforeEach(() => {
+    calls.length = 0;
+  });
+
+  it('reserveTokens hands the owner supply and protected quantity to the owner holds', async () => {
+    const modules = { warehousing: ledger([provider('snapshot')]) } as any;
+    const product = { ...event, meta: { snapshot: 3 } };
+    assert.equal(
+      await WarehousingDirector.reserveTokens({ product, orderId: 'cart', quantity: 2 }, { modules }),
+      7,
+    );
+    assert.deepEqual(calls, [
+      [
+        'reserveTokens',
+        {
+          productId: 'event',
+          orderId: 'cart',
+          quantity: 2,
+          expires: undefined,
+          supply: 3,
+          protectedQuantity: 1,
+        },
+      ],
+    ]);
+  });
+
+  it('without an owner the product supply and the ledger decide', async () => {
+    const modules = { warehousing: ledger([]) } as any;
+    await WarehousingDirector.reserveTokens(
+      { product: event, orderId: 'cart', quantity: 1 },
+      { modules },
+    );
+    assert.deepEqual(calls, [
+      [
+        'ledger.reserveTokens',
+        {
+          productId: 'event',
+          orderId: 'cart',
+          quantity: 1,
+          expires: undefined,
+          supply: 5,
+          protectedQuantity: 0,
+        },
+      ],
+    ]);
+  });
+
+  it('order-level operations reach every distinct holds delegate once', async () => {
+    const modules = { warehousing: ledger([]) } as any;
+    await WarehousingDirector.releaseTokenReservations({ orderId: 'cart' }, { modules });
+    assert.deepEqual(calls.toSorted(), [
+      ['ledger.releaseTokenReservations', 'cart'],
+      ['releaseTokenReservations', 'cart'],
+    ]);
+  });
+
+  it('a cancelled token goes back to the holds of the provider that issued it', async () => {
+    const modules = { warehousing: ledger([provider('snapshot')]) } as any;
+    const token = { productId: 'event', quantity: 1 } as any;
+    await WarehousingDirector.restockTokens(
+      { token: { ...token, warehousingProviderId: 'snapshot' }, quantity: 1 },
+      { modules },
+    );
+    await WarehousingDirector.restockTokens({ token, quantity: 1 }, { modules });
+    assert.deepEqual(calls, [
+      ['restockTokens', { productId: 'event', quantity: 1 }],
+      ['ledger.restockTokens', { productId: 'event', quantity: 1 }],
+    ]);
   });
 });

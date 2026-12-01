@@ -2,7 +2,6 @@ import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import type { Product } from '@unchainedshop/core-products';
 import type { Modules } from '../modules.ts';
 import { WarehousingDirector } from '../directors/WarehousingDirector.ts';
-import { tokenIssuersService } from './tokenIssuers.ts';
 
 export async function isTokenInvalidateableService(
   this: Modules,
@@ -25,7 +24,7 @@ export async function isTokenInvalidateableService(
   };
 
   const isInvalidateable = await WarehousingDirector.isInvalidateable(
-    await tokenIssuersService.call(this, warehousingContext),
+    await WarehousingDirector.tokenIssuers(warehousingContext, { modules: this }),
     warehousingContext,
     { modules: this },
   );

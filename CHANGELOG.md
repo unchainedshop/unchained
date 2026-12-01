@@ -10,6 +10,7 @@
 
 ### Improvements
 - **`options.warehousing.filterSupportedProviders` routes products to warehousing providers** (`@unchainedshop/core-warehousing`, `@unchainedshop/core`), like the delivery and payment options; tokens store the provider that issued them (`warehousingProviderId`), which keeps answering for their metadata and redemption.
+- **Warehousing adapters protect and hold their tokenized products through `protection` and `holds` delegates** (`@unchainedshop/core`, `@unchainedshop/core-warehousing`), with the product supply, `getProtectedQuantity` and `token_reservations` as defaults; an external owner returns a supply snapshot that it refreshes as often as it likes (`registerVirtualWarehousing({ supply })`), and `modules.warehousing.reserveTokens` and `countAvailableTokens` take `protectedQuantity` instead of reading the option.
 
 ### Fixed
 - **Stripe signs without a transaction context, marks a lapsed authorization refunded when the order is rejected and logs what a webhook did to the order** (`@unchainedshop/plugins`): `transactionContext: null` failed, the payment of such a rejected order stayed `PAID`, and every webhook logged "checkout successful".

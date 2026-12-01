@@ -246,17 +246,13 @@ describe('token reservations', () => {
   });
 
   it('protected units are withheld from every order but the exempted one', async () => {
-    warehousingSettings.configureSettings({
-      getProtectedQuantity: ({ orderId }) => (orderId === 'waitlist' ? 0 : 2),
-    });
-    try {
-      assert.equal(await reserve('cart', 4, 5), 3);
-      assert.equal(await reserve('cart', 3, 5), 3);
-      assert.equal(await reserve('waitlist', 2, 5), 2);
-      assert.equal(await warehousing.countAvailableTokens({ productId: 'event', supply: 5 }), 0);
-    } finally {
-      warehousingSettings.configureSettings();
-    }
+    assert.equal(await reserve('cart', 4, 5, { protectedQuantity: 2 }), 3);
+    assert.equal(await reserve('cart', 3, 5, { protectedQuantity: 2 }), 3);
+    assert.equal(await reserve('waitlist', 2, 5), 2);
+    assert.equal(
+      await warehousing.countAvailableTokens({ productId: 'event', supply: 5, protectedQuantity: 2 }),
+      0,
+    );
   });
 
   it('the migration counts sold tokens and reserves the tokens of pending orders', async () => {

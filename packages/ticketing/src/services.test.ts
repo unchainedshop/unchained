@@ -10,6 +10,7 @@ test('cancels tickets and marks the product cancelled through the product module
   const product = { meta: { cancelled: false } };
   const modules = {
     warehousing: {
+      allProviders: async () => [],
       findTokens: async () => [{ _id: 'first' }, { _id: 'second' }],
       invalidateToken: async (id: string) => invalidated.push(id),
       restockTokens: async () => undefined,
@@ -41,6 +42,7 @@ test('both cancellation paths reimburse ticket units and validate issuance befor
     const token = { _id: 'token', productId: 'event', userId: 'buyer', quantity: 3 };
     const modules = {
       warehousing: {
+        allProviders: async () => [],
         findTokens: async () => [token],
         findToken: async () => token,
         invalidateToken: async () => {
@@ -106,6 +108,7 @@ test('credits and messages follow the purchase, also for walk-ins served by one 
   const messages: any[] = [];
   const modules = {
     warehousing: {
+      allProviders: async () => [],
       findTokens: async () => tokens,
       invalidateToken: async () => undefined,
       restockTokens: async () => undefined,
@@ -186,6 +189,7 @@ function createTicketModules(tokens: any[]) {
   const stored = new Map(tokens.map((token) => [token._id, structuredClone(token)]));
   const modules = {
     warehousing: {
+      allProviders: async () => [],
       findTokens: async () => [...stored.values()].filter((token) => !token.meta?.cancelled),
       findToken: async ({ tokenId }) => structuredClone(stored.get(tokenId)),
       invalidateToken: async (tokenId: string) => {
