@@ -1,8 +1,7 @@
 import type StripeClient from 'stripe';
 import { createLogger } from '@unchainedshop/logger';
 import type { UnchainedCore } from '@unchainedshop/core';
-import { OrderPaymentStatus, OrderStatus } from '@unchainedshop/core-orders';
-import { releasePaymentIntent, stripe, stripeAmount } from './stripe.ts';
+import { stripe, stripeAmount } from './stripe.ts';
 import { orderTotal } from '../order-total.ts';
 
 const logger = createLogger('unchained:stripe:handler');
@@ -21,7 +20,6 @@ const processWebhookEvent = async (
   event: StripeClient.Event,
   context: UnchainedCore,
   environment: string,
-  stripeClient: StripeClient,
 ) => {
   if (!supportedEventTypes.has(event.type)) {
     logger.info('Unhandled Stripe webhook event type', { type: event.type });
@@ -62,46 +60,21 @@ const processWebhookEvent = async (
     await modules.orders.payments.logEvent(orderPaymentId, { id: event.id, type: event.type });
     const previousStatus = (await modules.orders.findOrder({ orderId: orderPayment.orderId }))?.status;
 
-    const release = async (reason: string) => {
-      await releasePaymentIntent(paymentIntent, stripeClient);
-      logger.warn(`Stripe payment released: ${reason}`, { orderPaymentId });
-      return jsonResponse({ success: false, message: `payment released: ${reason}` });
-    };
-
-    const cartCanStillBePaidWithIt = async () => {
-      const cart = await modules.orders.findOrder({ orderId: orderPayment.orderId });
-      if (!cart || !modules.orders.isCart(cart) || cart.paymentId !== orderPayment._id) return false;
-      const total = await orderTotal(cart, modules);
-      return (
-        paymentIntent.currency === total.currencyCode.toLowerCase() &&
-        paymentIntent.amount === stripeAmount(total)
-      );
-    };
-
-    const paymentContext = { paymentIntentId: paymentIntent.id };
-    let order;
-    try {
-      const checkedOutOrder = await services.orders.checkoutOrder(orderPayment.orderId, {
-        expectedPaymentId: orderPayment._id,
-        paymentContext,
-      });
-      order =
-        checkedOutOrder?.status === OrderStatus.PENDING
-          ? await services.orders.processOrder(checkedOutOrder, { paymentContext })
-          : checkedOutOrder;
-    } catch (error) {
-      if (error?.name !== 'ProductSoldOutError' && (await cartCanStillBePaidWithIt())) throw error;
-      return release(error.message);
+    const { order, releasedBecause } = await services.orders.checkoutOrRelease(orderPayment, {
+      transactionId: paymentIntent.id,
+      paymentContext: { paymentIntentId: paymentIntent.id },
+      paysOrder: async (unpaidOrder) => {
+        const total = await orderTotal(unpaidOrder, modules);
+        return (
+          paymentIntent.currency === total.currencyCode.toLowerCase() &&
+          paymentIntent.amount === stripeAmount(total)
+        );
+      },
+    });
+    if (!order) {
+      logger.warn(`Stripe payment released: ${releasedBecause}`, { orderPaymentId });
+      return jsonResponse({ success: false, message: `payment released: ${releasedBecause}` });
     }
-    if (!order) throw new Error(`Order with id ${orderPayment.orderId} not found`);
-
-    const { status: paymentStatus, transactionId } =
-      (await modules.orders.payments.findOrderPayment({ orderPaymentId })) ?? {};
-    const paidWithIt = paymentStatus === OrderPaymentStatus.PAID && transactionId === paymentIntent.id;
-    const confirmedWithoutPayment =
-      paymentStatus !== OrderPaymentStatus.PAID &&
-      (order.status === OrderStatus.CONFIRMED || order.status === OrderStatus.FULFILLED);
-    if (!paidWithIt && !confirmedWithoutPayment) return release(`it did not pay order ${order._id}`);
 
     const message =
       order.status === previousStatus ? `order already ${order.status}` : `order ${order.status}`;
@@ -190,7 +163,6 @@ export const createStripeWebhookHandler =
         event,
         context,
         environment ?? process.env.STRIPE_WEBHOOK_ENVIRONMENT ?? '',
-        stripeClient || stripe,
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

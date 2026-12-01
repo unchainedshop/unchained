@@ -111,6 +111,7 @@ test.describe('Plugins: Stripe Payments', async () => {
         [13, 'stripe-payment-provider'],
         [14, 'stripe-payment-provider'],
         [15, 'stripe-payment-provider'],
+        [16, 'stripe-payment-provider', true],
       ]) {
         const orderId = `stripe-order${index}`;
         const deliveryId = pickUp ? `stripe-pickup-delivery${index}` : SimpleOrder.deliveryId;
@@ -614,6 +615,20 @@ test.describe('Plugins: Stripe Payments', async () => {
         });
       });
 
+      test('a payment refunded before the confirmation blocks it, and the rejection still works', async () => {
+        const paymentIntent = await authorize('stripe-payment16');
+        assert.strictEqual((await checkout('stripe-order16', paymentIntent.id)).status, 'PENDING');
+        await stripe.refunds.create({ payment_intent: paymentIntent.id });
+
+        const { errors } = await confirmOrder('stripe-order16');
+        assert.strictEqual(errors?.[0]?.extensions?.code, 'OrderPaymentNotCapturableError');
+        assert.strictEqual(await orderStatus('stripe-order16'), 'PENDING');
+        assert.deepStrictEqual(await rejectOrder('stripe-order16'), {
+          status: 'REJECTED',
+          payment: { status: 'REFUNDED' },
+        });
+      });
+
       test('rejecting an order voids its authorization', async () => {
         const paymentIntent = await authorize('stripe-payment7');
         assert.strictEqual((await checkout('stripe-order7', paymentIntent.id)).status, 'PENDING');
@@ -762,10 +777,12 @@ test.describe('Plugins: Stripe Payments', async () => {
           'order CONFIRMED',
         );
 
-        const { body } = await deliver('payment_intent.succeeded', await pay(second));
+        const secondIntent = await pay(second);
+        const { body } = await deliver('payment_intent.succeeded', secondIntent);
         assert.strictEqual(body.message, 'payment released: it did not pay order stripe-order14');
         assert.ok(await isRefunded(second));
         assert.ok(!(await isRefunded(first)));
+        assert.strictEqual((await deliver('payment_intent.succeeded', secondIntent)).status, 200);
       });
 
       test('a payment for a cart that switched its payment provider is refunded', async () => {

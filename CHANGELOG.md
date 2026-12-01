@@ -2,11 +2,22 @@
 
 ## Unreleased
 
+### Security
+- **A payment webhook releases a transaction only while it holds the order's checkout lock** (`@unchainedshop/core`): in alpha.15, a shopper who undid the cart change that made the Stripe webhook fail could check out with the same payment intent before the webhook refunded it, and the order was confirmed with a refunded payment.
+- **Stripe refuses to confirm a refunded payment intent and releases one only once** (`@unchainedshop/plugins`): a refund leaves the intent `succeeded`, which confirmed the order; a second release of a refunded intent failed, so the webhook answered 500 and a rejection failed.
+- **Datatrans confirms only authorized or settled transactions and releases only those of the order payment** (`@unchainedshop/plugins`).
+
 ### Breaking
 - **A token supply of `0` is sold out, `-1` has no limit** (`@unchainedshop/core-warehousing`, `@unchainedshop/ticketing`): a `protection.supply` snapshot of 0, e.g. an external quota that ran out, opened unlimited sales; the supply and capacity fields of the Admin UI and the ticketing plugin get an Unlimited checkbox, see MIGRATION.md.
 
 ### Fixed
 - **`addMultipleCartProducts` adds all items or none** (`@unchainedshop/core`): an item that sold out or failed validation left the earlier items in the cart with their units reserved; it now validates and reserves every item before it adds any.
+- **Datatrans releases an authorization that can no longer pay its order, as Stripe does** (`@unchainedshop/plugins`): the webhook cancels it when the reserved tokens sold out, the cart total or its payment changed, or another transaction paid the order, and it completes an order that was checked out before the payment; it answered 500 or 400 and kept the authorization until it lapsed.
+- **Stripe keeps a payment that confirmed its order when a later checkout step fails** (`@unchainedshop/plugins`): a failing delivery adapter got the payment refunded.
+- **Datatrans stores the transaction id that Datatrans reports and refuses to confirm a cancelled or failed transaction** (`@unchainedshop/plugins`): a transaction id sent as `["…"]` was stored as sent, and confirming such an order answers `OrderPaymentNotCapturableError` instead of confirming it without settling.
+
+### Improvements
+- **`services.orders.checkoutOrRelease(orderPayment, { transactionId, paymentContext, paysOrder })` checks out an order with the transaction a payment webhook reports, or cancels the transaction through its adapter when it can no longer pay the order** (`@unchainedshop/core`): the Stripe and Datatrans webhooks share the rule through it.
 
 ## v5.0.0-alpha.15 (2026-12-01)
 

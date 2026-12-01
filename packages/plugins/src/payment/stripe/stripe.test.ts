@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
 import type StripeClient from 'stripe';
-import { createOrderPaymentIntent, stripeAmount, upsertCustomer } from './stripe.ts';
+import {
+  createOrderPaymentIntent,
+  releasePaymentIntent,
+  stripeAmount,
+  upsertCustomer,
+} from './stripe.ts';
 
 const createClient = ({
   customers = {},
@@ -124,6 +129,25 @@ describe('Stripe gateway', () => {
       createClient({ paymentIntents: { create } }),
     );
     assert.equal(create.mock.calls[0].arguments[0].capture_method, 'manual');
+  });
+
+  it('releases a captured payment with a refund and an authorization by cancelling it', async () => {
+    const cancel = mock.fn(async () => undefined);
+    const refund = mock.fn(async () => undefined);
+    const client = {
+      paymentIntents: { cancel },
+      refunds: { create: refund },
+    } as unknown as StripeClient;
+    await releasePaymentIntent(
+      { id: 'pi_1', status: 'succeeded' } as StripeClient.PaymentIntent,
+      client,
+    );
+    await releasePaymentIntent(
+      { id: 'pi_2', status: 'requires_capture' } as StripeClient.PaymentIntent,
+      client,
+    );
+    assert.deepEqual(refund.mock.calls[0].arguments, [{ payment_intent: 'pi_1' }]);
+    assert.deepEqual(cancel.mock.calls[0].arguments, ['pi_2']);
   });
 
   it('sends amounts in the minor unit Stripe uses for the currency', () => {

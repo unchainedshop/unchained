@@ -95,6 +95,8 @@ Redirect to `location` ("Redirect" mode) or use `transactionId` with the "Lightb
 
 On successful payment, Datatrans calls the webhook (`DATATRANS_WEBHOOK_PATH`); Unchained validates the transaction, checks out the cart, settles the payment, and stores the payment credential alias for faster future checkouts. Datatrans then redirects the user to `DATATRANS_SUCCESS_PATH` with the `transactionId` in the query parameters.
 
+An authorization that can no longer pay its order is cancelled instead: the reserved tokens sold out, the cart total or its payment changed, or another transaction already paid the order. Checkout errors the shopper can fix, such as a missing billing address, keep it. With `settleInUnchained` disabled, the authorization is left to the system that settles it.
+
 If the webhook has not completed the checkout by the time the success page loads, fall back to client-side checkout:
 
 ```graphql

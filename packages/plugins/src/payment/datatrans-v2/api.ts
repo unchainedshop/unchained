@@ -2,6 +2,7 @@ import { createLogger } from '@unchainedshop/logger';
 import type { UnchainedCore } from '@unchainedshop/core';
 import generateSignature, { Security } from './generateSignature.ts';
 import type { StatusResponseSuccess } from './api/types.ts';
+import { isoMinorUnits, orderTotal } from '../order-total.ts';
 
 const {
   DATATRANS_SIGN_KEY,
@@ -110,13 +111,23 @@ export async function datatransWebhookHandler(
           throw new Error(`Order Payment with id ${orderPaymentId} not found`);
         }
 
-        const order = await services.orders.checkoutOrder(orderPayment.orderId, {
-          expectedPaymentId: orderPayment._id,
+        const { order, releasedBecause } = await services.orders.checkoutOrRelease(orderPayment, {
+          transactionId: transaction.transactionId,
           paymentContext: { userId, transactionId: transaction.transactionId },
+          paysOrder: async (unpaidOrder) => {
+            const total = await orderTotal(unpaidOrder, modules);
+            return (
+              transaction.currency === total.currencyCode &&
+              (transaction.detail?.authorize as { amount?: number })?.amount === isoMinorUnits(total)
+            );
+          },
         });
-
         if (!order) {
-          throw new Error(`Order with id ${orderPayment.orderId} not found`);
+          logger.warn(`payment released: ${releasedBecause}`, { orderPaymentId });
+          return new Response(
+            JSON.stringify({ success: false, message: `payment released: ${releasedBecause}` }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
         }
 
         logger.info(`confirmed checkout for order ${order.orderNumber}`, {

@@ -17,67 +17,27 @@ const event = {
   },
 };
 
-const deliverPaymentIntentSucceeded = async (
-  orderAfterCheckout: { _id: string; status: string },
-  {
-    type = event.type,
-    status = 'succeeded',
-    checkout = async () => orderAfterCheckout,
-    previousStatus = null,
-    processedStatus = 'CONFIRMED',
-    paidWith = 'pi_1',
-    cartPaymentId = 'payment-1',
-    cartTotal = 1000,
-  }: {
-    type?: string;
-    status?: string;
-    checkout?: () => Promise<unknown>;
-    previousStatus?: string | null;
-    processedStatus?: string;
-    paidWith?: string | null;
-    cartPaymentId?: string;
-    cartTotal?: number;
-  } = {},
+const deliverPaymentIntentEvent = async (
+  checkout: () => Promise<unknown>,
+  { type = event.type, previousStatus = null as string | null } = {},
 ) => {
-  const delivered = { ...event, type, data: { object: { ...event.data.object, status } } };
+  const delivered = { ...event, type };
   const constructEvent = mock.fn(() => delivered);
   const logEvent = mock.fn();
-  const findOrderPayment = mock.fn(async () => ({
-    _id: 'payment-1',
-    orderId: 'order-1',
-    status: paidWith ? 'PAID' : 'OPEN',
-    transactionId: paidWith,
-  }));
-  const findOrder = mock.fn(async () => ({
-    _id: 'order-1',
-    status: previousStatus,
-    paymentId: cartPaymentId,
-    currencyCode: 'CHF',
-    calculation: [{ category: 'ITEMS', amount: cartTotal }],
-  }));
-  const checkoutOrder = mock.fn(checkout);
-  const processOrder = mock.fn(async () => ({ ...orderAfterCheckout, status: processedStatus }));
-  const cancel = mock.fn(async () => undefined);
-  const refund = mock.fn(async () => undefined);
+  const findOrderPayment = mock.fn(async () => ({ _id: 'payment-1', orderId: 'order-1' }));
+  const findOrder = mock.fn(async () => ({ _id: 'order-1', status: previousStatus }));
+  const checkoutOrRelease = mock.fn(checkout);
   const handler = createStripeWebhookHandler({
-    stripeClient: {
-      webhooks: { constructEvent },
-      paymentIntents: { cancel },
-      refunds: { create: refund },
-    } as unknown as StripeClient,
+    stripeClient: { webhooks: { constructEvent } } as unknown as StripeClient,
     endpointSecret: 'whsec_test',
     environment: 'test',
   });
   const context = {
     modules: {
-      orders: {
-        findOrder,
-        isCart: (order: { status: string | null }) => order.status === null,
-        payments: { logEvent, findOrderPayment },
-      },
+      orders: { findOrder, payments: { logEvent, findOrderPayment } },
       currencies: { findCurrency: async () => ({ isoCode: 'CHF', decimals: 2 }) },
     },
-    services: { orders: { checkoutOrder, processOrder } },
+    services: { orders: { checkoutOrRelease } },
   } as unknown as UnchainedCore;
   const rawBody = JSON.stringify(event);
 
@@ -89,30 +49,15 @@ const deliverPaymentIntentSucceeded = async (
     }),
     context,
   );
-  return {
-    response,
-    rawBody,
-    constructEvent,
-    logEvent,
-    findOrderPayment,
-    checkoutOrder,
-    processOrder,
-    cancel,
-    refund,
-  };
+  return { response, rawBody, constructEvent, logEvent, findOrderPayment, checkoutOrRelease };
 };
 
+const confirmed = async () => ({ order: { _id: 'order-1', status: 'CONFIRMED' } });
+
 describe('Stripe webhook handler', () => {
-  it('verifies the raw body and processes a payment intent through core services', async () => {
-    const {
-      response,
-      rawBody,
-      constructEvent,
-      logEvent,
-      findOrderPayment,
-      checkoutOrder,
-      processOrder,
-    } = await deliverPaymentIntentSucceeded({ _id: 'order-1', status: 'CONFIRMED' });
+  it('verifies the raw body and checks out the payment intent through core services', async () => {
+    const { response, rawBody, constructEvent, logEvent, findOrderPayment, checkoutOrRelease } =
+      await deliverPaymentIntentEvent(confirmed);
 
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
@@ -126,18 +71,16 @@ describe('Stripe webhook handler', () => {
       'payment-1',
       { id: event.id, type: event.type },
     ]);
-    assert.deepEqual(checkoutOrder.mock.calls[0].arguments, [
-      'order-1',
-      { expectedPaymentId: 'payment-1', paymentContext: { paymentIntentId: 'pi_1' } },
-    ]);
-    assert.equal(processOrder.mock.callCount(), 0);
+    const [orderPayment, { transactionId, paymentContext }] = checkoutOrRelease.mock.calls[0]
+      .arguments as any;
+    assert.deepEqual(
+      [orderPayment._id, transactionId, paymentContext],
+      ['payment-1', 'pi_1', { paymentIntentId: 'pi_1' }],
+    );
   });
 
   it('tells apart an event that changed nothing, e.g. the one after capturing', async () => {
-    const confirmedOrder = { _id: 'order-1', status: 'CONFIRMED' };
-    const { response } = await deliverPaymentIntentSucceeded(confirmedOrder, {
-      previousStatus: 'CONFIRMED',
-    });
+    const { response } = await deliverPaymentIntentEvent(confirmed, { previousStatus: 'CONFIRMED' });
     assert.deepEqual(await response.json(), {
       success: true,
       message: 'order already CONFIRMED',
@@ -145,134 +88,44 @@ describe('Stripe webhook handler', () => {
     });
   });
 
-  it('processes an order that waits for its payment', async () => {
-    const pendingOrder = { _id: 'order-1', status: 'PENDING' };
-    const { response, processOrder } = await deliverPaymentIntentSucceeded(pendingOrder);
-
-    assert.equal(response.status, 200);
-    assert.deepEqual(processOrder.mock.calls[0].arguments, [
-      pendingOrder,
-      { paymentContext: { paymentIntentId: 'pi_1' } },
-    ]);
-  });
-});
-
-describe('Stripe webhook handler with reservations', () => {
-  const soldOut = async () => {
-    throw Object.assign(new Error('Not enough units left'), { name: 'ProductSoldOutError' });
-  };
-
   it('checks out an authorized payment intent that is captured on confirmation', async () => {
-    const { response, checkoutOrder } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'CONFIRMED' },
-      { type: 'payment_intent.amount_capturable_updated', status: 'requires_capture' },
-    );
+    const { response, checkoutOrRelease } = await deliverPaymentIntentEvent(confirmed, {
+      type: 'payment_intent.amount_capturable_updated',
+    });
     assert.equal(response.status, 200);
-    assert.equal(checkoutOrder.mock.callCount(), 1);
+    assert.equal(checkoutOrRelease.mock.callCount(), 1);
   });
 
-  it('cancels the authorization when the reserved units sold out meanwhile', async () => {
-    const { response, cancel, refund } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'OPEN' },
-      {
-        type: 'payment_intent.amount_capturable_updated',
-        status: 'requires_capture',
-        checkout: soldOut,
-      },
-    );
+  it('answers a payment that core released', async () => {
+    const { response } = await deliverPaymentIntentEvent(async () => ({
+      releasedBecause: 'Not enough units left',
+    }));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
       success: false,
       message: 'payment released: Not enough units left',
     });
-    assert.deepEqual(cancel.mock.calls[0].arguments, ['pi_1']);
-    assert.equal(refund.mock.callCount(), 0);
   });
 
-  it('refunds a captured payment when the reserved units sold out meanwhile', async () => {
-    const { response, cancel, refund } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'OPEN' },
-      { checkout: soldOut },
-    );
-    assert.equal(response.status, 200);
-    assert.deepEqual(refund.mock.calls[0].arguments, [{ payment_intent: 'pi_1' }]);
-    assert.equal(cancel.mock.callCount(), 0);
-  });
-});
-
-describe('Stripe webhook handler with payments that can no longer pay their order', () => {
-  const failingWith = (name: string, message: string) => async () => {
-    throw Object.assign(new Error(message), { name });
-  };
-
-  it('refunds the payment when the cart switched to another payment', async () => {
-    const { response, refund } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'OPEN' },
-      {
-        checkout: failingWith('OrderPaymentChangedError', 'The selected order payment has changed'),
-        cartPaymentId: 'payment-2',
-      },
-    );
-    assert.deepEqual(await response.json(), {
-      success: false,
-      message: 'payment released: The selected order payment has changed',
+  it('answers 500 when core keeps the payment of a failed checkout', async () => {
+    const { response } = await deliverPaymentIntentEvent(async () => {
+      throw Object.assign(new Error('Billing address not provided'), {
+        name: 'BillingAddressMissingError',
+      });
     });
-    assert.deepEqual(refund.mock.calls[0].arguments, [{ payment_intent: 'pi_1' }]);
-  });
-
-  it('refunds the payment when the cart total changed', async () => {
-    const { response, refund } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'OPEN' },
-      {
-        checkout: failingWith('Error', 'The price has changed since the intent has been created'),
-        cartTotal: 2000,
-      },
-    );
-    assert.equal((await response.json()).success, false);
-    assert.deepEqual(refund.mock.calls[0].arguments, [{ payment_intent: 'pi_1' }]);
-  });
-
-  it('keeps the payment when the checkout fails for a reason the shopper can fix', async () => {
-    const { response, cancel, refund } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'OPEN' },
-      { checkout: failingWith('BillingAddressMissingError', 'Billing address not provided') },
-    );
     assert.equal(response.status, 500);
-    assert.equal(cancel.mock.callCount() + refund.mock.callCount(), 0);
   });
 
-  it('refunds a second payment for an order another payment paid', async () => {
-    const { response, refund } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'CONFIRMED' },
-      { previousStatus: 'CONFIRMED', paidWith: 'pi_other' },
-    );
-    assert.deepEqual(await response.json(), {
-      success: false,
-      message: 'payment released: it did not pay order order-1',
+  it('pays an order of the amount and currency of the payment intent', async () => {
+    const { checkoutOrRelease } = await deliverPaymentIntentEvent(confirmed);
+    const [, { paysOrder }] = checkoutOrRelease.mock.calls[0].arguments as any;
+    const orderOf = (amount: number, currencyCode = 'CHF') => ({
+      currencyCode,
+      calculation: [{ category: 'ITEMS', amount }],
     });
-    assert.deepEqual(refund.mock.calls[0].arguments, [{ payment_intent: 'pi_1' }]);
-  });
-
-  it('cancels an authorization the payment provider does not accept', async () => {
-    const { response, cancel } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'PENDING' },
-      {
-        type: 'payment_intent.amount_capturable_updated',
-        status: 'requires_capture',
-        processedStatus: 'PENDING',
-        paidWith: null,
-      },
+    assert.deepEqual(
+      await Promise.all([orderOf(1000), orderOf(2000), orderOf(1000, 'EUR')].map(paysOrder)),
+      [true, false, false],
     );
-    assert.equal((await response.json()).success, false);
-    assert.deepEqual(cancel.mock.calls[0].arguments, ['pi_1']);
-  });
-
-  it('keeps a late payment for an order confirmed without it', async () => {
-    const { response, cancel, refund } = await deliverPaymentIntentSucceeded(
-      { _id: 'order-1', status: 'CONFIRMED' },
-      { previousStatus: 'CONFIRMED', paidWith: null },
-    );
-    assert.equal((await response.json()).message, 'order already CONFIRMED');
-    assert.equal(cancel.mock.callCount() + refund.mock.callCount(), 0);
   });
 });
