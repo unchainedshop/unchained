@@ -13,6 +13,7 @@ const checkoutOrRelease = (
     payment = { status: null, transactionId: undefined } as Record<string, unknown>,
     paysOrder = true,
     charges = true,
+    lockedLock = '',
   },
 ) => {
   const order = { _id: 'order', status, paymentId };
@@ -23,7 +24,11 @@ const checkoutOrRelease = (
   });
   const modules = {
     orders: {
-      acquireLock: async () => ({ [Symbol.asyncDispose]: async () => undefined }),
+      acquireLock: async (orderId: string, identifier: string) => {
+        if (identifier === lockedLock)
+          throw new Error(`Could not acquire lock ${identifier}:${orderId}`);
+        return { [Symbol.asyncDispose]: async () => undefined };
+      },
       findOrder: async () => order,
       isCart: (cart: { status: string | null }) => cart.status === null,
       updateStatus: async (_orderId: string, update: { status: string }) =>
@@ -112,6 +117,15 @@ describe('checkoutOrReleaseService', () => {
     const { result, charge, cancel } = checkoutOrRelease(t, { status: 'PENDING' });
     assert.equal((await result).order?.status, 'PENDING');
     assert.equal(charge.mock.callCount(), 1);
+    assert.equal(cancel.mock.callCount(), 0);
+  });
+
+  it('keeps the transaction an order waits for when processing it fails', async (t) => {
+    const { result, cancel } = checkoutOrRelease(t, {
+      status: 'PENDING',
+      lockedLock: 'confirm-reject',
+    });
+    await assert.rejects(result, /Could not acquire lock confirm-reject:order/);
     assert.equal(cancel.mock.callCount(), 0);
   });
 });

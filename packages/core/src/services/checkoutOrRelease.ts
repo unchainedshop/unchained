@@ -51,7 +51,7 @@ export async function checkoutOrReleaseService(
     if (failure) throw failure;
     return { order };
   }
-  const waitsForIt = isItsPayment && this.orders.isCart(order);
+  const waitsForIt = isItsPayment && (this.orders.isCart(order) || order.status === OrderStatus.PENDING);
   if (failure && waitsForIt && failure.name !== 'ProductSoldOutError' && (await paysOrder(order))) {
     throw failure;
   }
