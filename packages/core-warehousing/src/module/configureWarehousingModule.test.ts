@@ -193,6 +193,19 @@ describe('token reservations', () => {
     assert.equal(await reserve('b', 5, null), null);
   });
 
+  it('a supply of 0 is sold out and -1 has no limit, stored or not', async () => {
+    assert.equal(await reserve('a', 1, 0), 0);
+    assert.deepEqual(await reservationsOf(), []);
+    assert.equal(await warehousing.countAvailableTokens({ productId: 'event', supply: 0 }), 0);
+    assert.equal(await reserve('a', 5, -1), null);
+    assert.equal(await warehousing.setTokenSupply('event', 0), false, 'below the reserved units');
+    await reserve('a', 0, -1);
+    assert.equal(await warehousing.setTokenSupply('event', 0), true);
+    assert.equal(await reserve('b', 1, -1), 0);
+    assert.equal(await warehousing.setTokenSupply('event', -1), true);
+    assert.equal((await stockOf())?.supply, null);
+  });
+
   it('selling moves a reservation into sold once, restocking puts units back', async () => {
     await reserve('order', 2, 50, { expires: null });
     await warehousing.sellTokens({ productId: 'event', orderId: 'order' });

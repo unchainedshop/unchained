@@ -2757,6 +2757,9 @@
   "token-supply": {
     "defaultMessage": "Supply"
   },
+  "token-supply-unlimited": {
+    "defaultMessage": "Unlimited"
+  },
   "token_count_header": {
     "defaultMessage": "{count} Tokens"
   },

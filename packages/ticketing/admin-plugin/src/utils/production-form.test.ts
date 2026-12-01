@@ -168,6 +168,20 @@ test('a performance form shows its own values; blank details are taken from the 
     toTicketPerformanceInput({ ...values, saleRules: { ...values.saleRules, maxPerOrder: '' } }, values),
     { input: { saleRules: { maxPerOrder: null } } },
   );
+  assert.deepEqual(
+    toTicketPerformanceInput(
+      { ...values, tickets: { adult: { supply: '0' }, reduced: { supply: '-1' } } },
+      values,
+    ),
+    {
+      input: {
+        tickets: [
+          { category: 'adult', supply: 0 },
+          { category: 'reduced', supply: -1 },
+        ],
+      },
+    },
+  );
 });
 
 test('a new performance sends its start and the values that differ from the categories', () => {

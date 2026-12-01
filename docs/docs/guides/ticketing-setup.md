@@ -143,7 +143,7 @@ What the issuer does:
 
 ## Events
 
-An event is a product of type `TOKENIZED_PRODUCT`. `tokenization.supply` caps the tickets sold (`0` or unset means no cap); off-chain tickets need no `contractAddress` or `tokenId`. The event facts live in `product.meta`, next to the cancellation flag (`meta.cancelled`):
+An event is a product of type `TOKENIZED_PRODUCT`. `tokenization.supply` caps the tickets sold (`0` sold out, `-1` or unset no cap); off-chain tickets need no `contractAddress` or `tokenId`. The event facts live in `product.meta`, next to the cancellation flag (`meta.cancelled`):
 
 | Key in `product.meta` | Field on `TokenizedProduct.event` |
 |---|---|

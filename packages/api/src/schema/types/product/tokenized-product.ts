@@ -9,6 +9,7 @@ export default [
       contractStandard: SmartContractStandard!
       "Omit for off-chain tokens (e.g. tickets); required by on-chain ERC1155 minters"
       tokenId: String
+      "-1 for no limit, 0 sold out"
       supply: Int!
       ercMetadataProperties: JSON
     }
@@ -20,6 +21,7 @@ export default [
 
     type ContractConfiguration @cacheControl(maxAge: 180) {
       tokenId: String
+      "-1 for no limit, 0 sold out"
       supply: Int!
       ercMetadataProperties: JSON
     }

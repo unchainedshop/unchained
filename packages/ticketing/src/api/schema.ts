@@ -375,7 +375,7 @@ export default [
       "Lowercase letters, digits, - and _; the value of the category variation option"
       code: String!
       texts: [TicketCategoryTextInput!]
-      "The supply of the category in a new performance"
+      "The supply of the category in a new performance: -1 for no limit, 0 sold out"
       capacity: Int
       "The price of the category in a new performance"
       pricing: [TicketPriceInput!]
@@ -385,6 +385,7 @@ export default [
     input TicketPerformanceTicketInput {
       "Omit for productions without categories"
       category: String
+      "-1 for no limit, 0 sold out"
       supply: Int
       pricing: [TicketPriceInput!]
     }

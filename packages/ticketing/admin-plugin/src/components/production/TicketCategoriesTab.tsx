@@ -13,7 +13,7 @@ import {
   toPricingFormValues,
   toPricingInput,
 } from '@unchainedshop/admin-ui/modules/product';
-import { isCategoryCode, toCount } from '../../utils/production-form.ts';
+import { UNLIMITED, isCategoryCode, toSupply } from '../../utils/production-form.ts';
 import { useFormatPrice } from '@unchainedshop/admin-ui/hooks';
 import { FormFooter, errorMessage } from './fields.tsx';
 
@@ -27,10 +27,10 @@ const CategoryForm = ({ production, category, onDone }) => {
   const invalid = formatMessage({ id: 'invalid_value', defaultMessage: 'Enter a valid value' });
 
   const form = useForm({
-    submit: async ({ code, name, capacity, pricing, applyToPerformances }) => {
+    submit: async ({ code, name, capacity, unlimitedCapacity, pricing, applyToPerformances }) => {
       const errors = [
         !category && !isCategoryCode(code) && 'code',
-        Number.isNaN(toCount(capacity)) && 'capacity',
+        !unlimitedCapacity && Number.isNaN(toSupply(capacity)) && 'capacity',
       ].filter(Boolean);
       if (errors.length) {
         errors.forEach((field) => form.api.setFieldError(field, invalid));
@@ -38,7 +38,7 @@ const CategoryForm = ({ production, category, onDone }) => {
       }
       const input = {
         texts: [{ locale: selectedLocale, title: name || '' }],
-        capacity: toCount(capacity),
+        capacity: unlimitedCapacity ? UNLIMITED : toSupply(capacity),
         pricing: toPricingInput(pricing ?? [], currencies),
       };
       try {
@@ -63,8 +63,8 @@ const CategoryForm = ({ production, category, onDone }) => {
     initialValues: {
       code: category?.code || '',
       name: category?.option?.texts?.title || '',
-      capacity:
-        category?.capacity === null || category?.capacity === undefined ? '' : String(category.capacity),
+      capacity: category?.capacity >= 0 ? String(category.capacity) : '',
+      unlimitedCapacity: category?.capacity === UNLIMITED,
       pricing: toPricingFormValues(category?.pricing ?? [], currencies),
       applyToPerformances: false,
     },
@@ -92,11 +92,18 @@ const CategoryForm = ({ production, category, onDone }) => {
               required={!category}
             />
             <TextField name="name" label={formatMessage({ id: 'name', defaultMessage: 'Name' })} />
-            <TextField
-              name="capacity"
-              type="number"
-              label={formatMessage({ id: 'category_capacity', defaultMessage: 'Capacity' })}
-            />
+            <div className="space-y-2">
+              <TextField
+                name="capacity"
+                type="number"
+                label={formatMessage({ id: 'category_capacity', defaultMessage: 'Capacity' })}
+                disabled={Boolean(form.api.values.unlimitedCapacity)}
+              />
+              <CheckboxField
+                name="unlimitedCapacity"
+                label={formatMessage({ id: 'capacity_unlimited', defaultMessage: 'Unlimited' })}
+              />
+            </div>
           </div>
           <h4 className="mt-6 mb-2 text-sm font-medium text-text-primary">
             {formatMessage({ id: 'category_prices', defaultMessage: 'Prices of new dates' })}
@@ -215,7 +222,11 @@ const TicketCategoriesTab = ({ production }: { production: any }) => {
                 <span className="font-medium text-text-primary">{category.code}</span>
               </Table.Cell>
               <Table.Cell>{category.option?.texts?.title || '-'}</Table.Cell>
-              <Table.Cell>{category.capacity ?? '-'}</Table.Cell>
+              <Table.Cell>
+                {category.capacity === UNLIMITED
+                  ? formatMessage({ id: 'capacity_unlimited', defaultMessage: 'Unlimited' })
+                  : (category.capacity ?? '-')}
+              </Table.Cell>
               <Table.Cell>{priceText(category)}</Table.Cell>
               <Table.Cell>
                 {canManage && (
