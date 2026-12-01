@@ -14,6 +14,7 @@ const checkoutOrRelease = (
     paysOrder = true,
     charges = true,
     lockedLock = '',
+    paidBeforeTheDecision = false,
   },
 ) => {
   const order = { _id: 'order', status, paymentId };
@@ -22,11 +23,17 @@ const checkoutOrRelease = (
   const charge = t.mock.method(PaymentDirector, 'chargeOrderPayment', async () => {
     if (charges && !payment.status) Object.assign(payment, { status: 'PAID', transactionId: 'tx' });
   });
+  const checkoutLocks: string[] = [];
   const modules = {
     orders: {
       acquireLock: async (orderId: string, identifier: string) => {
         if (identifier === lockedLock)
           throw new Error(`Could not acquire lock ${identifier}:${orderId}`);
+        if (identifier === 'checkout') checkoutLocks.push(identifier);
+        if (paidBeforeTheDecision && checkoutLocks.length === 2) {
+          Object.assign(order, { status: 'CONFIRMED' });
+          Object.assign(payment, { status: 'PAID', transactionId: 'tx' });
+        }
         return { [Symbol.asyncDispose]: async () => undefined };
       },
       findOrder: async () => order,
@@ -126,6 +133,12 @@ describe('checkoutOrReleaseService', () => {
       lockedLock: 'confirm-reject',
     });
     await assert.rejects(result, /Could not acquire lock confirm-reject:order/);
+    assert.equal(cancel.mock.callCount(), 0);
+  });
+
+  it('decides under the checkout lock, after a checkout that paid the order with the transaction', async (t) => {
+    const { result, cancel } = checkoutOrRelease(t, { paysOrder: false, paidBeforeTheDecision: true });
+    await assert.rejects(result, { name: 'ContactMissingError' });
     assert.equal(cancel.mock.callCount(), 0);
   });
 });

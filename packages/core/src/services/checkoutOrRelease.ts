@@ -23,20 +23,21 @@ export async function checkoutOrReleaseService(
     paysOrder: (order: Order) => Promise<boolean>;
   },
 ) {
-  let order: Order | null;
   let failure: Error | undefined;
   try {
-    order = await checkoutOrderService.call(this, orderPayment.orderId, {
+    const checkedOut = await checkoutOrderService.call(this, orderPayment.orderId, {
       expectedPaymentId: orderPayment._id,
       paymentContext,
     });
-    if (order?.status === OrderStatus.PENDING) {
-      order = await processOrderUnderLockService.call(this, order, { paymentContext });
+    if (checkedOut?.status === OrderStatus.PENDING) {
+      await processOrderUnderLockService.call(this, checkedOut, { paymentContext });
     }
   } catch (error) {
     failure = error;
-    order = await this.orders.findOrder({ orderId: orderPayment.orderId });
   }
+
+  await using lock = await this.orders.acquireLock(orderPayment.orderId, 'checkout');
+  const order = await this.orders.findOrder({ orderId: orderPayment.orderId });
   if (!order) throw failure ?? new Error(`Order with id ${orderPayment.orderId} not found`);
 
   const payment = await this.orders.payments.findOrderPayment({ orderPaymentId: orderPayment._id });
