@@ -20,7 +20,7 @@ import useAddWork from '../hooks/useAddWork';
 import useRegisteredWorkTypes from '../hooks/useRegisteredWorkTypes';
 
 const WorkForm = () => {
-  const { formatMessage, locale } = useIntl();
+  const { formatMessage } = useIntl();
   const { workTypes } = useRegisteredWorkTypes();
   const { hasRole } = useAuth();
   const { addWork } = useAddWork();
@@ -139,10 +139,7 @@ const WorkForm = () => {
               className="w-full py-2 text-sm text-slate-900 dark:text-slate-200 dark:bg-slate-900 sm:mt-0 "
               containerClassName="w-full py-2 text-sm text-slate-900 sm:mt-0"
               name="scheduled"
-              locale={locale}
               showTimeInput
-              timeFormat="p"
-              timeIntervals={15}
             />
           </div>
 
