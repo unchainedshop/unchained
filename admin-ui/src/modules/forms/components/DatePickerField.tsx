@@ -1,34 +1,34 @@
 import classnames from 'classnames';
+import { format } from 'date-fns';
 
 import useField, { FieldHookProps } from '../hooks/useField';
 import { validateDate } from '../lib/validators';
 import FieldWrapper from './FieldWrapper';
 
-const defaultParseDate = (value: string) => {
+const formatInputValue = (value: string, showTimeInput: boolean) => {
   const date = new Date(value);
-  return isNaN(date.getTime()) ? null : date.toISOString().split('T')[0];
+  if (Number.isNaN(date.getTime())) return '';
+  return showTimeInput
+    ? format(date, "yyyy-MM-dd'T'HH:mm")
+    : date.toISOString().split('T')[0];
 };
 
 const DatePickerField = ({
   validators = [],
   className,
-  parseDate = defaultParseDate,
+  showTimeInput = false,
   ...props
-}: FieldHookProps) => {
+}: FieldHookProps & { showTimeInput?: boolean }) => {
   const field = useField({
     validators: [...validators, validateDate],
     ...props,
   });
 
-  const formattedValue = field.value
-    ? new Date(field.value).toISOString().split('T')[0]
-    : '';
-
   return (
     <FieldWrapper {...field} className={props.containerClassName}>
       <input
-        type="date"
-        id={field.id}
+        type={showTimeInput ? 'datetime-local' : 'date'}
+        id={field.id ?? field.name}
         name={field.name}
         disabled={field.disabled}
         className={classnames(
@@ -38,11 +38,16 @@ const DatePickerField = ({
             'border-rose-700 placeholder:text-rose-300': !!field.error,
           },
         )}
-        onChange={(e) => field.setValue(e.target.value)}
-        value={formattedValue}
+        onChange={({ target: { value } }) =>
+          field.setValue(
+            showTimeInput && value ? new Date(value).toISOString() : value,
+          )
+        }
+        onBlur={field.onBlur}
+        value={formatInputValue(field.value, showTimeInput)}
         placeholder={field.placeholder}
-        autoComplete="off"
-        {...props}
+        autoComplete={field.autoComplete || 'off'}
+        required={field.required}
       />
     </FieldWrapper>
   );

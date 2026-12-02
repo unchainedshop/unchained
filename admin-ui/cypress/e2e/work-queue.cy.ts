@@ -242,8 +242,9 @@ describe('WorkQueue', () => {
     );
   });
 
-  it('Should [ADD WORK] successfully', () => {
+  it('Should [ADD WORK] at the selected local date and time', () => {
     cy.viewport(1200, 800);
+    const scheduled = '2030-05-13T00:45';
     const firstType = {
       value: ActiveWorkTypesResponse.data.activeWorkTypes[0],
     };
@@ -261,12 +262,14 @@ describe('WorkQueue', () => {
     cy.get('input[name="retries"]').type('1');
     cy.get('input[name="originalWorkId"]').type('allocation-test');
 
-    cy.get('input[name="scheduled"]').clear().type('1990-05-13');
     cy.get('textarea[name="input"]')
       .clear()
-      .type(JSON.stringify(SuccessResponse.data.work.input, null, 2));
-    cy.get('input[name="scheduled"]').clear().type('1990-05-13');
-    cy.get('textarea[name="input"]').click();
+      .type(JSON.stringify(SuccessResponse.data.work.input, null, 2), {
+        parseSpecialCharSequences: false,
+      });
+    cy.get('input[name="scheduled"]')
+      .type(scheduled)
+      .should('have.value', scheduled);
     cy.get(`input[type="submit"][aria-label="${localizations.en.add_work}"]`)
       .contains(localizations.en.add_work)
       .click();
@@ -278,8 +281,9 @@ describe('WorkQueue', () => {
         expect(request.body.variables.priority).to.eq(1);
         expect(request.body.variables.retries).to.eq(1);
         expect(request.body.variables.originalWorkId).to.eq('allocation-test');
-        // eslint-disable-next-line no-unused-expressions
-        expect(request.body.variables.scheduled).not.to.be.null;
+        expect(request.body.variables.scheduled).to.eq(
+          new Date(scheduled).toISOString(),
+        );
         expect(response.body).to.deep.eq(AddWorkResponse);
       },
     );
@@ -288,6 +292,21 @@ describe('WorkQueue', () => {
       'include',
       `/works/?workerId=${AddWorkResponse.data.addWork._id}`,
     );
+  });
+
+  it('Should [ADD WORK] without a schedule when the field is cleared', () => {
+    cy.visit('/works/management');
+    cy.get('select[name="type"]').select(
+      ActiveWorkTypesResponse.data.activeWorkTypes[0],
+    );
+    cy.get('input[name="scheduled"]').type('2030-05-13T00:45').clear();
+    cy.get(
+      `input[type="submit"][aria-label="${localizations.en.add_work}"]`,
+    ).click();
+
+    cy.wait(fullAliasMutationName(WorkOperations.AddWork))
+      .its('request.body.variables.scheduled')
+      .should('be.null');
   });
 
   it('Should show[ERROR] when required fields are missing', () => {
@@ -336,10 +355,7 @@ describe('WorkQueue', () => {
     cy.get('input[name="retries"]').type('1');
     cy.get('input[name="originalWorkId"]').type('allocation-test');
 
-    cy.get('input[name="scheduled"]').clear().type('1990-05-13');
-    cy.get('textarea[name="input"]').clear().type('invalid}');
-    cy.get('input[name="scheduled"]').clear().type('1990-05-13');
-    cy.get('textarea[name="input"]');
+    cy.get('textarea[name="input"]').clear().type('invalid}').blur();
     cy.get(
       `input[type="submit"][aria-label="${localizations.en.add_work}"]`,
     ).should('be.disabled');
