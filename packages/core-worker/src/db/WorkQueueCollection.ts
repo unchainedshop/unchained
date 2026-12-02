@@ -85,5 +85,35 @@ export const WorkQueueCollection = async (db: mongodb.Db) => {
     { index: { priority: -1 } },
   ]);
 
+  // These indexes are additive. A build conflict must not drop the queue's TTL or search indexes.
+  await buildDbIndexes<Work>(
+    WorkQueue,
+    [
+      {
+        // allocateWork claims one unstarted, undeleted job in queue order.
+        index: {
+          started: -1,
+          deleted: 1,
+          priority: -1,
+          originalWorkId: 1,
+          created: 1,
+          type: 1,
+          worker: 1,
+          scheduled: 1,
+        },
+        options: { name: 'work_queue_claim' },
+      },
+      {
+        // allocationMap counts started jobs that have neither finished nor been deleted.
+        index: { finished: 1, deleted: 1, type: 1 },
+        options: {
+          name: 'work_queue_allocated_by_type',
+          partialFilterExpression: { started: { $exists: true } },
+        },
+      },
+    ],
+    { rebuild: false },
+  );
+
   return WorkQueue;
 };
