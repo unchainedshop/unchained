@@ -101,5 +101,10 @@
   "allowScripts": {
     "mongodb-memory-server@11.4.0": true,
     "cypress@16.4.0": true
+  },
+  "overrides": {
+    "mongodb-memory-server-core": {
+      "mongodb": "$mongodb"
+    }
   }
 }
