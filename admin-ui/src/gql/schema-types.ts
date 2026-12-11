@@ -13,6 +13,7 @@ export type Scalars = {
   Locale: { input: unknown; output: unknown; }
   LowerCaseString: { input: unknown; output: unknown; }
   PhoneNumber: { input: unknown; output: unknown; }
+  SafeInt: { input: number; output: number; }
   Timestamp: { input: unknown; output: unknown; }
 };
 
@@ -2842,7 +2843,7 @@ export type IPlanProductTextsArgs = {
 };
 
 export type IPrice = {
-  amount: Scalars['Int']['output'];
+  amount: Scalars['SafeInt']['output'];
   currencyCode: Scalars['String']['output'];
   isNetPrice: Scalars['Boolean']['output'];
   isTaxable: Scalars['Boolean']['output'];
@@ -2933,7 +2934,7 @@ export type IProductBundleItem = {
 };
 
 export type IProductCatalogPrice = {
-  amount: Scalars['Int']['output'];
+  amount: Scalars['SafeInt']['output'];
   country: ICountry;
   currency: ICurrency;
   isNetPrice: Scalars['Boolean']['output'];
@@ -4322,7 +4323,7 @@ export type IUpdateProductCommerceInput = {
 };
 
 export type IUpdateProductCommercePricingInput = {
-  amount: Scalars['Int']['input'];
+  amount: Scalars['SafeInt']['input'];
   countryCode: Scalars['String']['input'];
   currencyCode: Scalars['String']['input'];
   isNetPrice?: InputMaybe<Scalars['Boolean']['input']>;

@@ -300,11 +300,11 @@ export default [
       paymentAdapterKey: String
       currencyCode: String!
       tickets: Int!
-      items: Int!
-      discounts: Int!
-      delivery: Int!
-      payment: Int!
-      total: Int!
+      items: SafeInt!
+      discounts: SafeInt!
+      delivery: SafeInt!
+      payment: SafeInt!
+      total: SafeInt!
     }
 
     "The tickets of one performance and category in one currency"
@@ -316,9 +316,9 @@ export default [
       currencyCode: String!
       tickets: Int!
       "Ticket prices before discounts"
-      items: Int!
+      items: SafeInt!
       "Discounts on the tickets; order discounts are in the order totals"
-      discounts: Int!
+      discounts: SafeInt!
     }
 
     type TicketSalesReportPaymentProvider {
@@ -327,16 +327,16 @@ export default [
       currencyCode: String!
       orders: Int!
       tickets: Int!
-      total: Int!
+      total: SafeInt!
     }
 
     type TicketSalesReportTotal {
       currencyCode: String!
       orders: Int!
       tickets: Int!
-      items: Int!
-      discounts: Int!
-      total: Int!
+      items: SafeInt!
+      discounts: SafeInt!
+      total: SafeInt!
     }
 
     "Unset rules do not restrict the sale"
@@ -357,7 +357,7 @@ export default [
 
     input TicketPriceInput {
       "In the smallest unit of the currency"
-      amount: Int!
+      amount: SafeInt!
       currencyCode: String!
       countryCode: String!
       isTaxable: Boolean
@@ -438,7 +438,7 @@ export default [
     }
 
     type TicketCategoryPrice {
-      amount: Int!
+      amount: SafeInt!
       currencyCode: String!
       countryCode: String!
       isTaxable: Boolean

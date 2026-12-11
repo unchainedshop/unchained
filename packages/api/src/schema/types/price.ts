@@ -3,7 +3,7 @@ export default [
     type Price @cacheControl(maxAge: 60) {
       isTaxable: Boolean!
       isNetPrice: Boolean!
-      amount: Int!
+      amount: SafeInt!
       currencyCode: String!
     }
 

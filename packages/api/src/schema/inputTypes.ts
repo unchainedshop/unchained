@@ -104,7 +104,7 @@ export default [
     }
 
     input UpdateProductCommercePricingInput {
-      amount: Int!
+      amount: SafeInt!
       minQuantity: Int
       isTaxable: Boolean
       isNetPrice: Boolean

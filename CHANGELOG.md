@@ -14,6 +14,8 @@
 - **A token supply of `0` is sold out, `-1` has no limit** (`@unchainedshop/core-warehousing`, `@unchainedshop/ticketing`): a `protection.supply` snapshot of 0, e.g. an external quota that ran out, opened unlimited sales; the supply and capacity fields of the Admin UI and the ticketing plugin get an Unlimited checkbox, see MIGRATION.md.
 - **The date scalar is `DateTimeISO` in the SDL too** (`@unchainedshop/api`, `@unchainedshop/ticketing`): the schema declared `DateTime`, while introspection and client operations used `DateTimeISO`; custom `typeDefs` switch to `DateTimeISO`, see MIGRATION.md.
 
+- **GraphQL money amounts are `SafeInt`** (`@unchainedshop/api`, `@unchainedshop/ticketing`): `Int` stopped at 2,147,483,647 minor units, about 2.1 units of a currency with 9 decimals; `Price.amount`, the catalog price inputs and outputs and the ticket price and sales report amounts take integers up to 2⁵³−1, see MIGRATION.md.
+
 ### Fixed
 - **The ticket sales report counts an exchanged ticket under its new date** (`@unchainedshop/ticketing`): it counted the ticket and its price under the date it was bought for.
 - **`addMultipleCartProducts` adds all items or none** (`@unchainedshop/core`): an item that sold out or failed validation left the earlier items in the cart with their units reserved; it now validates and reserves every item before it adds any.

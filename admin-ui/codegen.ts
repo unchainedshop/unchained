@@ -6,6 +6,7 @@ const sharedConfig = {
   skipTypename: true,
   namingConvention: 'change-case-all#pascalCase',
   arrayInputCoercion: false,
+  scalars: { SafeInt: 'number' },
 };
 
 const config: CodegenConfig = {
