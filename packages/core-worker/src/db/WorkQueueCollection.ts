@@ -45,6 +45,7 @@ export type Work = {
   success?: boolean;
   timeout?: number;
   worker?: string | null;
+  assignedWorker?: string | null;
   autoscheduled?: boolean;
   scheduleId?: string;
   // The TTL index deletes the work at this date, see computeWorkExpiry

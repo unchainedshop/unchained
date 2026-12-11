@@ -57,6 +57,7 @@ export const FailedRescheduler: IScheduler<FailedReschedulerParams> = {
           timeout: work.timeout,
           input: work.input,
           scheduled,
+          worker: work.assignedWorker,
         };
         await unchainedAPI.modules.worker.addWork(
           transformRetry ? await transformRetry(newWorkData, work) : newWorkData,

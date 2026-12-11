@@ -461,6 +461,58 @@ test.describe('Work Queue', () => {
         Authorization: 'Bearer plain',
       });
     });
+
+    test('Retries work for the worker it was added for, not the one that ran it', async () => {
+      const failedRetry = async ({ addedFor, ranBy }) => {
+        const { data: { addWork } = {} } = await graphqlFetchAsAdminUser({
+          query: /* GraphQL */ `
+            mutation addWork($type: WorkType!, $priority: Int!, $retries: Int!, $worker: String) {
+              addWork(type: $type, priority: $priority, retries: $retries, worker: $worker) {
+                _id
+              }
+            }
+          `,
+          variables: { type: 'EXTERNAL', priority: 1000, retries: 1, worker: addedFor },
+        });
+        const { data: { allocateWork } = {} } = await graphqlFetchAsAdminUser({
+          query: /* GraphQL */ `
+            mutation allocateWork($types: [WorkType], $worker: String) {
+              allocateWork(types: $types, worker: $worker) {
+                _id
+              }
+            }
+          `,
+          variables: { types: ['EXTERNAL'], worker: ranBy },
+        });
+        assert.strictEqual(allocateWork._id, addWork._id);
+        await graphqlFetchAsAdminUser({
+          query: /* GraphQL */ `
+            mutation finishWork($workId: ID!, $success: Boolean, $worker: String) {
+              finishWork(workId: $workId, success: $success, worker: $worker) {
+                _id
+              }
+            }
+          `,
+          variables: { workId: addWork._id, success: false, worker: ranBy },
+        });
+        for (let i = 0; i < 50; i += 1) {
+          const retry = await db.collection('work_queue').findOne({ originalWorkId: addWork._id });
+          if (retry) return retry;
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        return assert.fail('the failed work is retried');
+      };
+
+      const pinned = await failedRetry({ addedFor: 'printer-1', ranBy: 'printer-1' });
+      assert.strictEqual(pinned.worker, 'printer-1');
+      const unpinned = await failedRetry({ addedFor: null, ranBy: 'TEST-GRAPHQL' });
+      assert.strictEqual(unpinned.worker, null);
+
+      const added = [pinned.originalWorkId, unpinned.originalWorkId];
+      await db.collection('work_queue').deleteMany({
+        $or: [{ _id: { $in: added } }, { originalWorkId: { $in: added } }],
+      });
+    });
   });
 
   test.describe('mutation.addWork for normal user should', () => {
