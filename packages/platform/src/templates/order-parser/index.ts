@@ -20,6 +20,9 @@ export const transformOrderToText = async (
     .join('\n');
 
   const subtotalText = summary.rawPrices.items.amount ? `  Subtotal ${summary.prices.items}\n` : '';
+  const discountsText = summary.rawPrices.discounts.amount
+    ? `  Discount ${summary.prices.discounts}\n`
+    : '';
   const deliveryFeesText = summary.rawPrices.delivery.amount
     ? `  Delivery ${summary.prices.delivery}\n`
     : '';
@@ -60,7 +63,7 @@ ORDER DETAILS
 
 ${positionsText}
 
-${subtotalText}${deliveryFeesText}${paymentFeesText}${totalLine}${taxesText}
+${subtotalText}${discountsText}${deliveryFeesText}${paymentFeesText}${totalLine}${taxesText}
 ═════════════════════════════════════════════════════
 `;
 };
