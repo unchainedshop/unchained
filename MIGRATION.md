@@ -30,7 +30,7 @@ Tokenized products are reserved when they are added to the cart, so a sold-out a
 
 ## Catalog price flags
 
-Every catalog price sent to `updateProductCommerce`, `TicketPriceInput`, the bulk import, the MCP product tools and the Admin UI price import needs `isTaxable` and `isNetPrice`, and both are required in the `ProductPrice` type. Prices stored without them are not migrated and still count as not taxable and gross, as do ticket category prices that new performances copy; find the products with `db.products.find({ 'commerce.pricing': { $elemMatch: { $or: [{ isTaxable: { $exists: false } }, { isNetPrice: { $exists: false } }] } } })` and save their prices again with both flags.
+Every catalog price sent to `updateProductCommerce`, `TicketPriceInput`, the bulk import, the MCP product tools and the Admin UI price import needs `isTaxable`; `isNetPrice` defaults to `false`, a gross price. Both are required in the `ProductPrice` type. Migration `20261211120000` stores `false` for a missing or `null` flag of a product price on worker startup, which is how the engine read it, and logs how many products it changed; to review those prices, find them before the upgrade with `db.products.find({ 'commerce.pricing': { $elemMatch: { isTaxable: { $not: { $type: 'bool' } } } } })`. A new price row in the Admin UI starts taxable.
 
 ## Product draft status
 

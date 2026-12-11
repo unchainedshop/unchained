@@ -10,10 +10,11 @@ import { ADMIN_TOKEN } from './seeds/users.js';
 import { SimpleProduct } from './seeds/products.js';
 
 test.describe('Product: Commerce', async () => {
+  let db;
   let graphqlFetch;
 
   test.before(async () => {
-    await setupDatabase();
+    [db] = await setupDatabase();
     graphqlFetch = createLoggedInGraphqlFetch(ADMIN_TOKEN);
   });
 
@@ -93,26 +94,34 @@ test.describe('Product: Commerce', async () => {
       });
     });
 
-    test('reject a price without the tax flags', async () => {
-      const { errors } = await graphqlFetch({
-        query: /* GraphQL */ `
-          mutation UpdateProductCommerce($productId: ID!, $commerce: UpdateProductCommerceInput!) {
-            updateProductCommerce(productId: $productId, commerce: $commerce) {
-              _id
-            }
+    test('reject a price without isTaxable and store one without isNetPrice as gross', async () => {
+      const query = /* GraphQL */ `
+        mutation UpdateProductCommerce($productId: ID!, $commerce: UpdateProductCommerceInput!) {
+          updateProductCommerce(productId: $productId, commerce: $commerce) {
+            _id
           }
-        `,
-        variables: {
-          productId: SimpleProduct._id,
-          commerce: {
-            pricing: [{ amount: 200, currencyCode: 'CHF', countryCode: 'CH' }],
-          },
-        },
+        }
+      `;
+      const price = { amount: 200, currencyCode: 'CHF', countryCode: 'CH' };
+      const { errors } = await graphqlFetch({
+        query,
+        variables: { productId: SimpleProduct._id, commerce: { pricing: [price] } },
       });
-
       const messages = errors.map(({ message }) => message).join('\n');
       assert.match(messages, /required field "isTaxable"/);
-      assert.match(messages, /required field "isNetPrice"/);
+      assert.doesNotMatch(messages, /isNetPrice/);
+
+      await graphqlFetch({
+        query,
+        variables: {
+          productId: SimpleProduct._id,
+          commerce: { pricing: [{ ...price, isTaxable: true }] },
+        },
+      });
+      const { commerce } = await db.collection('products').findOne({ _id: SimpleProduct._id });
+      assert.deepStrictEqual(commerce.pricing, [
+        { ...price, minQuantity: 0, isTaxable: true, isNetPrice: false },
+      ]);
     });
 
     test('return not found error when attempting to update non existing product', async () => {

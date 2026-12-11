@@ -211,8 +211,8 @@ mutation CreateHamlet {
       durationMinutes: 150
       saleRules: { salesStart: { at: "2026-09-01T08:00:00Z" }, maxPerOrder: 6 }
       categories: [
-        { code: "adult", texts: [{ locale: "de", title: "Erwachsene" }], capacity: 100, pricing: [{ amount: 4500, isTaxable: true, isNetPrice: false, currencyCode: "CHF", countryCode: "CH" }] }
-        { code: "reduced", texts: [{ locale: "de", title: "Ermässigt" }], capacity: 20, pricing: [{ amount: 2500, isTaxable: true, isNetPrice: false, currencyCode: "CHF", countryCode: "CH" }] }
+        { code: "adult", texts: [{ locale: "de", title: "Erwachsene" }], capacity: 100, pricing: [{ amount: 4500, isTaxable: true, currencyCode: "CHF", countryCode: "CH" }] }
+        { code: "reduced", texts: [{ locale: "de", title: "Ermässigt" }], capacity: 20, pricing: [{ amount: 2500, isTaxable: true, currencyCode: "CHF", countryCode: "CH" }] }
       ]
       performances: [
         { startsAt: "2026-11-01T19:00:00Z" }
@@ -724,7 +724,7 @@ export default [
       currencyCode: String!
       countryCode: String!
       isTaxable: Boolean!
-      isNetPrice: Boolean!
+      isNetPrice: Boolean! = false
       minQuantity: Int
     }
 

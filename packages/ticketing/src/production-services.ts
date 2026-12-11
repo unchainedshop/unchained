@@ -34,7 +34,7 @@ export interface TicketPriceInput {
   currencyCode: string;
   countryCode: string;
   isTaxable: boolean;
-  isNetPrice: boolean;
+  isNetPrice?: boolean;
   minQuantity?: number | null;
 }
 
@@ -146,27 +146,29 @@ function normalizeSaleRules(input?: UpdateTicketSaleRulesInput | null) {
 
 function normalizePricing(pricing?: TicketPriceInput[] | null): ProductPrice[] | undefined {
   if (pricing === undefined || pricing === null) return undefined;
-  return pricing.map(({ amount, currencyCode, countryCode, isTaxable, isNetPrice, minQuantity }) => {
-    const tiered = minQuantity !== undefined && minQuantity !== null;
-    if (
-      !Number.isInteger(amount) ||
-      !currencyCode ||
-      !countryCode ||
-      typeof isTaxable !== 'boolean' ||
-      typeof isNetPrice !== 'boolean' ||
-      (tiered && !isCount(minQuantity))
-    ) {
-      throw fail('Invalid ticket price', 'INVALID_TICKET_PRICE');
-    }
-    return {
-      amount,
-      currencyCode,
-      countryCode,
-      isTaxable,
-      isNetPrice,
-      ...(tiered && { minQuantity }),
-    };
-  });
+  return pricing.map(
+    ({ amount, currencyCode, countryCode, isTaxable, isNetPrice = false, minQuantity }) => {
+      const tiered = minQuantity !== undefined && minQuantity !== null;
+      if (
+        !Number.isInteger(amount) ||
+        !currencyCode ||
+        !countryCode ||
+        typeof isTaxable !== 'boolean' ||
+        typeof isNetPrice !== 'boolean' ||
+        (tiered && !isCount(minQuantity))
+      ) {
+        throw fail('Invalid ticket price', 'INVALID_TICKET_PRICE');
+      }
+      return {
+        amount,
+        currencyCode,
+        countryCode,
+        isTaxable,
+        isNetPrice,
+        ...(tiered && { minQuantity }),
+      };
+    },
+  );
 }
 
 function normalizeCategories(categories?: TicketCategoryInput[] | null) {

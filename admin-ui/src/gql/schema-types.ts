@@ -4325,7 +4325,7 @@ export type IUpdateProductCommercePricingInput = {
   amount: Scalars['Int']['input'];
   countryCode: Scalars['String']['input'];
   currencyCode: Scalars['String']['input'];
-  isNetPrice: Scalars['Boolean']['input'];
+  isNetPrice?: Scalars['Boolean']['input'];
   isTaxable: Scalars['Boolean']['input'];
   minQuantity?: InputMaybe<Scalars['Int']['input']>;
 };

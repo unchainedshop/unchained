@@ -759,7 +759,6 @@
   "product_price_import_amount_required": "Required field amount missing",
   "product_price_import_countryCode_required": "Required field countryCode missing",
   "product_price_import_currencyCode_required": "Required field currencyCode missing",
-  "product_price_import_isNetPrice_required": "Required field isNetPrice must be true or false",
   "product_price_import_isTaxable_required": "Required field isTaxable must be true or false",
   "product_price_import_product_id_required": "Required field productId missing",
   "product_publish_error": "Failed to publish product",

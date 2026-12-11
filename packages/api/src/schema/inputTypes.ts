@@ -107,7 +107,7 @@ export default [
       amount: Int!
       minQuantity: Int
       isTaxable: Boolean!
-      isNetPrice: Boolean!
+      isNetPrice: Boolean! = false
       currencyCode: String!
       countryCode: String!
     }

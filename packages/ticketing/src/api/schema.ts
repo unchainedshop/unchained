@@ -361,7 +361,7 @@ export default [
       currencyCode: String!
       countryCode: String!
       isTaxable: Boolean!
-      isNetPrice: Boolean!
+      isNetPrice: Boolean! = false
       "Lowest quantity of the price tier; none or 0 is the base price"
       minQuantity: Int
     }

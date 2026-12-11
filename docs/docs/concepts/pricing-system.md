@@ -122,7 +122,7 @@ Before v5, tiers were keyed by `maxQuantity` (an inclusive *upper* bound). v5 us
 
 ### Set tiers (GraphQL)
 
-`UpdateProductCommercePricingInput` takes `minQuantity` (omit it for the base tier) and requires `isTaxable` and `isNetPrice` for every price:
+`UpdateProductCommercePricingInput` takes `minQuantity` (omit it for the base tier) and requires `isTaxable` for every price; `isNetPrice` defaults to `false`, a gross price:
 
 ```graphql
 mutation SetTiers($productId: ID!) {
@@ -130,9 +130,9 @@ mutation SetTiers($productId: ID!) {
     productId: $productId
     commerce: {
       pricing: [
-        { amount: 1000, isTaxable: true, isNetPrice: false, currencyCode: "CHF", countryCode: "CH" }
-        { amount: 900, minQuantity: 5, isTaxable: true, isNetPrice: false, currencyCode: "CHF", countryCode: "CH" }
-        { amount: 800, minQuantity: 10, isTaxable: true, isNetPrice: false, currencyCode: "CHF", countryCode: "CH" }
+        { amount: 1000, isTaxable: true, currencyCode: "CHF", countryCode: "CH" }
+        { amount: 900, minQuantity: 5, isTaxable: true, currencyCode: "CHF", countryCode: "CH" }
+        { amount: 800, minQuantity: 10, isTaxable: true, currencyCode: "CHF", countryCode: "CH" }
       ]
     }
   ) {

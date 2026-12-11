@@ -12,9 +12,12 @@ const validates = (pricing: Record<string, unknown>[]) => [
 ];
 
 describe('MCP product commerce', () => {
-  it('requires the tax flags of every price', () => {
+  it('requires isTaxable and reads a missing isNetPrice as gross', () => {
     assert.deepEqual(validates([{ ...price, isNetPrice: false }]), [false, false]);
-    assert.deepEqual(validates([{ ...price, isTaxable: true }]), [false, false]);
-    assert.deepEqual(validates([{ ...price, isTaxable: true, isNetPrice: false }]), [true, true]);
+    assert.deepEqual(validates([{ ...price, isTaxable: true }]), [true, true]);
+    const { product } = actionValidators.CREATE.parse({
+      product: { type: 'SIMPLE_PRODUCT', commerce: { pricing: [{ ...price, isTaxable: true }] } },
+    });
+    assert.equal(product.commerce?.pricing[0].isNetPrice, false);
   });
 });

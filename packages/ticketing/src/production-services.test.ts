@@ -470,17 +470,23 @@ test('a ticket price list keeps quantity tiers, invalid tiers are refused', asyn
   );
 });
 
-test('a ticket price without the tax flags is refused', async () => {
+test('a ticket price needs isTaxable and is gross without isNetPrice', async () => {
   const production = await createHamlet();
-  const { isTaxable, isNetPrice, ...price } = CHF(4500)[0];
-  for (const flags of [{ isTaxable }, { isNetPrice }]) {
-    await assert.rejects(
-      updateTicketPerformance.call(modules, production._id, first, {
-        tickets: [{ category: 'adult', pricing: [{ ...price, ...flags }] }],
-      }),
-      { cause: 'INVALID_TICKET_PRICE' },
-    );
-  }
+  const { isNetPrice, ...taxable } = CHF(4500)[0];
+  const { isTaxable, ...price } = taxable;
+  await assert.rejects(
+    updateTicketPerformance.call(modules, production._id, first, {
+      tickets: [{ category: 'adult', pricing: [{ ...price, isNetPrice }] }],
+    }),
+    { cause: 'INVALID_TICKET_PRICE' },
+  );
+  await updateTicketPerformance.call(modules, production._id, first, {
+    tickets: [{ category: 'adult', pricing: [taxable] }],
+  });
+  const [adult] = (await performancesOf(production._id)).filter(
+    ({ vector }: any) => vector.slot === first && vector.category === 'adult',
+  );
+  assert.deepEqual(adult.product.commerce.pricing, [{ ...taxable, isTaxable, isNetPrice: false }]);
 });
 
 test('the media of a production are shared with its performances', async () => {
