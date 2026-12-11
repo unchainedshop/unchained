@@ -244,7 +244,7 @@ const text = await parser.transformOrderToText({ order, locale: new Intl.Locale(
 
 // Or the structured data, for building your own HTML body:
 const summary = await parser.getOrderSummaryData(order, { locale }, api);
-// → { prices: { items, taxes, delivery, payment, gross }, rawPrices, payment,
+// → { prices: { items, discounts, taxes, delivery, payment, gross }, rawPrices, payment,
 //     delivery, deliveryAddress, billingAddress }
 const positions = await parser.getOrderPositionsData(order, { locale }, api);
 // → [{ productTexts, quantity, unitPrice, total, rawPrices, configuration }, ...]

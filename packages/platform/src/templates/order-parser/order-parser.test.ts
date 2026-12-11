@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { getOrderPositionsData, getOrderSummaryData } from './index.ts';
+import { getOrderPositionsData, getOrderSummaryData, transformOrderToText } from './index.ts';
 
 const NBSP = '\u00a0';
 
@@ -49,5 +49,24 @@ describe('order parser', () => {
       api,
     );
     assert.deepStrictEqual(formatted[0], { amount: 5900, currencyCode: 'JPY', decimals: 0 });
+  });
+
+  it('lists the discounts between the subtotal and the order total', async () => {
+    const locale = new Intl.Locale('de-CH');
+    const discounted = {
+      ...order,
+      ordered: new Date(),
+      calculation: [
+        { category: 'ITEMS', amount: 5900 },
+        { category: 'DISCOUNTS', amount: -900, discountId: 'code' },
+      ],
+    };
+    const summary = await getOrderSummaryData(discounted, { locale }, api);
+    assert.deepStrictEqual(summary.rawPrices.discounts, { amount: -900, currencyCode: 'JPY' });
+    const text = await transformOrderToText({ order: discounted, locale }, api);
+    assert.ok(
+      text.includes(`  Subtotal ${summary.prices.items}\n  Discount ${summary.prices.discounts}\n`),
+      text,
+    );
   });
 });

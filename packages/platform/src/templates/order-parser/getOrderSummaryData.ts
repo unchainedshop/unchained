@@ -64,6 +64,11 @@ export const getOrderSummaryData = async (
     useNetPrice,
   });
 
+  const discountsTotal = orderPricing.total({
+    category: OrderPricingRowCategory.Discounts,
+    useNetPrice,
+  });
+
   const total = orderPricing.total({ useNetPrice });
 
   const payment = paymentProvider?.adapterKey;
@@ -72,6 +77,7 @@ export const getOrderSummaryData = async (
   return {
     rawPrices: {
       items: itemsTotal,
+      discounts: discountsTotal,
       taxes: taxesTotal,
       delivery: deliveryTotal,
       payment: paymentTotal,
@@ -79,6 +85,7 @@ export const getOrderSummaryData = async (
     },
     prices: {
       items: formatPrice(itemsTotal),
+      discounts: formatPrice(discountsTotal),
       taxes: formatPrice(taxesTotal),
       delivery: formatPrice(deliveryTotal),
       payment: formatPrice(paymentTotal),
