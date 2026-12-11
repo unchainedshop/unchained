@@ -446,6 +446,7 @@ export const configureWorkerModule = async ({
         originalWorkId,
         retries,
         worker,
+        assignedWorker: worker,
       });
 
       logger.debug(`${type} scheduled @ ${new Date(scheduled || created).toISOString()}`, {
