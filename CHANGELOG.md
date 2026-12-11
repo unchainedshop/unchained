@@ -16,7 +16,7 @@
 
 ### Fixed
 - **The ticket sales report counts an exchanged ticket under its new date** (`@unchainedshop/ticketing`): it counted the ticket and its price under the date it was bought for.
-- **A failed work item is retried for the worker it was added for** (`@unchainedshop/core`, `@unchainedshop/core-worker`): the retry dropped the `worker` given to `addWork`, so work for one device could run on any instance after a failure. Work stores that worker as `assignedWorker`, and the retry goes to it instead of to the worker that ran it.
+- **A failed work item is retried for the worker it was added for** (`@unchainedshop/core`, `@unchainedshop/core-worker`): the retry dropped the `worker` given to `addWork`, so work for one device could run on any instance after a failure. Work stores that worker as `assignedWorker` and the retry is pinned to it; work added without a worker is retried on any worker, not on the one that ran it.
 - **`addMultipleCartProducts` adds all items or none** (`@unchainedshop/core`): an item that sold out or failed validation left the earlier items in the cart with their units reserved; it now validates and reserves every item before it adds any.
 - **Order mails list the discounts** (`@unchainedshop/platform`): `getOrderSummaryData` had no discounts total, so the subtotal, delivery and payment of a discounted order did not add up to its total. `prices.discounts` and `rawPrices.discounts` now carry it, and the text mail shows a Discount line.
 - **`contractConfiguration.supply` reports an unset supply as `-1`** (`@unchainedshop/api`): a ticket date without a capacity broke the Admin UI ticketing lists with "Unexpected error".
