@@ -28,6 +28,10 @@ The ticketing mutations no longer check `canAccessEvent` themselves. Roles that 
 
 Tokenized products are reserved when they are added to the cart, so a sold-out add or quantity change now fails with `ProductSoldOutError` (checkout: `OrderCheckoutError` with that `detailCode`) instead of `TicketSoldOutError`. Migration `20261130120000` counts the issued, not cancelled tokens as sold and reserves the tokens of `PENDING` orders on worker startup. The token tab, MCP and bulk import refuse a supply below the sold and reserved units (`ProductSupplyBelowReservedError`); custom code that sets `tokenization.supply` calls `services.products.updateProduct`. Pass `getProtectedQuantity` as `options.warehousing.getProtectedQuantity` to `startPlatform` instead of `createTicketingPlugin`. Read stock with `modules.warehousing.countAvailableTokens` instead of `passes.countAvailableTickets` and a virtual adapter's `stock`; capacity edits no longer wait for checkouts and never answer `TicketProductionLockedError`. Stripe ignores `capture_method` in the transaction context: set the provider configuration `captureMethod: manual` and subscribe the webhook to `payment_intent.amount_capturable_updated` instead.
 
+## Catalog price flags
+
+Every catalog price sent to `updateProductCommerce`, `TicketPriceInput`, the bulk import, the MCP product tools and the Admin UI price import needs `isTaxable` and `isNetPrice`, and both are required in the `ProductPrice` type. Prices stored without them are not migrated and still count as not taxable and gross, as do ticket category prices that new performances copy; find the products with `db.products.find({ 'commerce.pricing': { $elemMatch: { $or: [{ isTaxable: { $exists: false } }, { isNetPrice: { $exists: false } }] } } })` and save their prices again with both flags.
+
 ## Product draft status
 
 The public product status is `DRAFT`. The products module stores it as `null` on create and update. Migration `20261128130000` converts existing product records with status `"DRAFT"` to `null` on worker startup. Use `null` when writing a draft directly to the `products` collection.

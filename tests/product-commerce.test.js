@@ -93,6 +93,28 @@ test.describe('Product: Commerce', async () => {
       });
     });
 
+    test('reject a price without the tax flags', async () => {
+      const { errors } = await graphqlFetch({
+        query: /* GraphQL */ `
+          mutation UpdateProductCommerce($productId: ID!, $commerce: UpdateProductCommerceInput!) {
+            updateProductCommerce(productId: $productId, commerce: $commerce) {
+              _id
+            }
+          }
+        `,
+        variables: {
+          productId: SimpleProduct._id,
+          commerce: {
+            pricing: [{ amount: 200, currencyCode: 'CHF', countryCode: 'CH' }],
+          },
+        },
+      });
+
+      const messages = errors.map(({ message }) => message).join('\n');
+      assert.match(messages, /required field "isTaxable"/);
+      assert.match(messages, /required field "isNetPrice"/);
+    });
+
     test('return not found error when attempting to update non existing product', async () => {
       const { errors } = await graphqlFetch({
         query: /* GraphQL */ `

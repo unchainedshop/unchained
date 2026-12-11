@@ -57,8 +57,8 @@ export const ProductSpecificationFields = {
         z.object({
           amount: z.number(),
           minQuantity: z.optional(z.number().check(z.gte(0))),
-          isTaxable: z.optional(z.boolean()),
-          isNetPrice: z.optional(z.boolean()),
+          isTaxable: z.boolean(),
+          isNetPrice: z.boolean(),
           currencyCode: z.string().check(z.minLength(1, 'currencyCode is required')),
           countryCode: z.string().check(z.minLength(1, 'countryCode is required')),
         }),

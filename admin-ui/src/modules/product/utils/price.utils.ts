@@ -1,3 +1,5 @@
+import { IUpdateProductCommercePricingInput } from '../../../gql/types';
+
 export const toMinorUnit = (value: string, decimals: number): number => {
   if (!value || decimals < 0) return 0;
 
@@ -82,7 +84,10 @@ export const toPricingFormValues = (
     }),
   );
 
-export const toPricingInput = (rows = [], currencies = []): PriceListEntry[] =>
+export const toPricingInput = (
+  rows = [],
+  currencies = [],
+): IUpdateProductCommercePricingInput[] =>
   rows.map(
     ({
       amount,

@@ -163,6 +163,22 @@ export const validateProduct = (
         }),
       );
     }
+    if (!['true', 'false'].includes(price.isTaxable)) {
+      errors.push(
+        intl.formatMessage({
+          id: 'product_price_import_isTaxable_required',
+          defaultMessage: 'Required field isTaxable must be true or false',
+        }),
+      );
+    }
+    if (!['true', 'false'].includes(price.isNetPrice)) {
+      errors.push(
+        intl.formatMessage({
+          id: 'product_price_import_isNetPrice_required',
+          defaultMessage: 'Required field isNetPrice must be true or false',
+        }),
+      );
+    }
   }
 
   for (const price of bundleItemsCSV) {

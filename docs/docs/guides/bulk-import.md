@@ -203,7 +203,7 @@ curl -X POST \
       "published": "2026-09-01T00:00:00Z",
       "tags": ["concert"],
       "commerce": {
-        "pricing": [{ "amount": 4500, "currencyCode": "CHF", "countryCode": "CH" }]
+        "pricing": [{ "amount": 4500, "isTaxable": true, "isNetPrice": false, "currencyCode": "CHF", "countryCode": "CH" }]
       },
       "tokenization": {
         "contractStandard": "ERC721",

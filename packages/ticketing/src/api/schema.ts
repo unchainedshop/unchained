@@ -360,8 +360,8 @@ export default [
       amount: Int!
       currencyCode: String!
       countryCode: String!
-      isTaxable: Boolean
-      isNetPrice: Boolean
+      isTaxable: Boolean!
+      isNetPrice: Boolean!
       "Lowest quantity of the price tier; none or 0 is the base price"
       minQuantity: Int
     }

@@ -33,8 +33,8 @@ export interface TicketPriceInput {
   amount: number;
   currencyCode: string;
   countryCode: string;
-  isTaxable?: boolean | null;
-  isNetPrice?: boolean | null;
+  isTaxable: boolean;
+  isNetPrice: boolean;
   minQuantity?: number | null;
 }
 
@@ -152,6 +152,8 @@ function normalizePricing(pricing?: TicketPriceInput[] | null): ProductPrice[] |
       !Number.isInteger(amount) ||
       !currencyCode ||
       !countryCode ||
+      typeof isTaxable !== 'boolean' ||
+      typeof isNetPrice !== 'boolean' ||
       (tiered && !isCount(minQuantity))
     ) {
       throw fail('Invalid ticket price', 'INVALID_TICKET_PRICE');
@@ -160,8 +162,8 @@ function normalizePricing(pricing?: TicketPriceInput[] | null): ProductPrice[] |
       amount,
       currencyCode,
       countryCode,
-      ...(isTaxable !== undefined && isTaxable !== null && { isTaxable }),
-      ...(isNetPrice !== undefined && isNetPrice !== null && { isNetPrice }),
+      isTaxable,
+      isNetPrice,
       ...(tiered && { minQuantity }),
     };
   });

@@ -1089,6 +1089,8 @@
   "product_price_import_amount_required": "Pflichtfeld 'Betrag' fehlt",
   "product_price_import_countryCode_required": "Pflichtfeld 'Ländercode' fehlt",
   "product_price_import_currencyCode_required": "Pflichtfeld 'Währungscode' fehlt",
+  "product_price_import_isNetPrice_required": "Pflichtfeld 'isNetPrice' muss true oder false sein",
+  "product_price_import_isTaxable_required": "Pflichtfeld 'isTaxable' muss true oder false sein",
   "product_price_import_product_id_required": "Pflichtfeld 'Produkt-ID' fehlt",
   "product_variation_import_invalid_type_required": "Ungültiger Variationstyp angegeben ({type})",
   "product_variation_import_product_id_required": "Pflichtfeld 'Produkt-ID' der Variation fehlt",

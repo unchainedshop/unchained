@@ -101,7 +101,15 @@ test.describe('Ticketing: exchanging tickets between dates', () => {
             {
               code: 'kids',
               capacity: 3,
-              pricing: [{ amount: 3000, currencyCode: 'CHF', countryCode: 'CH' }],
+              pricing: [
+                {
+                  amount: 3000,
+                  isTaxable: true,
+                  isNetPrice: false,
+                  currencyCode: 'CHF',
+                  countryCode: 'CH',
+                },
+              ],
             },
           ],
           performances: [{ startsAt: first.toISOString() }, { startsAt: second.toISOString() }],
