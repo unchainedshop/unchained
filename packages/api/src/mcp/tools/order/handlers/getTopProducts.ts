@@ -18,12 +18,26 @@ export default async function getTopProducts(context: Context, params: Params<'T
     {
       projection: {
         _id: 1,
+        currencyCode: 1,
       },
     },
   );
-  const orderIds = orders.map(({ _id }) => _id);
 
-  const topProducts = await modules.orders.positions.getTopProducts(orderIds, { limit });
+  const ordersByCurrency = Map.groupBy(orders, ({ currencyCode }) => currencyCode);
+  const topProducts = (
+    await Promise.all(
+      [...ordersByCurrency].map(async ([currencyCode, currencyOrders]) => {
+        const records = await modules.orders.positions.getTopProducts(
+          currencyOrders.map(({ _id }) => _id),
+          { limit },
+        );
+        return records.map((record) => ({ ...record, currencyCode }));
+      }),
+    )
+  )
+    .flat()
+    .sort((a, b) => b.totalSold - a.totalSold)
+    .slice(0, limit);
 
   const normalizedTopSellingProducts = await Promise.all(
     topProducts.map(async (p) => {
@@ -31,6 +45,7 @@ export default async function getTopProducts(context: Context, params: Params<'T
       return {
         productId: p.productId?.toString?.() ?? null,
         product,
+        currencyCode: p.currencyCode,
         totalSold: p.totalSold,
         totalRevenue: p.totalRevenue,
       };

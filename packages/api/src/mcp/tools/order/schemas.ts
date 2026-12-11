@@ -191,7 +191,7 @@ export const OrderManagementSchema = {
       'REJECT_ORDER',
     ])
     .describe(
-      'Order action: LIST (get orders with filters), SALES_SUMMARY (daily sales analytics), MONTHLY_BREAKDOWN (12-month sales analysis), TOP_CUSTOMERS (highest spending customers), TOP_PRODUCTS (best-selling products), GET_CART (user cart), GET (single order), PAY_ORDER (mark single order as PAID), DELIVER_ORDER (mark single order as DELIVERED), CONFIRM_ORDER (manually mark order as CONFIRMED), REJECT_ORDER (reject order that is in progress)',
+      'Order action: LIST (get orders with filters), SALES_SUMMARY (daily sales per currency), MONTHLY_BREAKDOWN (12-month sales per currency), TOP_CUSTOMERS (highest spending customers per currency), TOP_PRODUCTS (best-selling products per currency), GET_CART (user cart), GET (single order), PAY_ORDER (mark single order as PAID), DELIVER_ORDER (mark single order as DELIVERED), CONFIRM_ORDER (manually mark order as CONFIRMED), REJECT_ORDER (reject order that is in progress)',
     ),
 
   ...PaginationSchema,

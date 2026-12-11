@@ -82,7 +82,7 @@ A new currency gets the ISO 4217 minor unit of its code unless `decimals` is giv
 
 ## Money amounts are `SafeInt`
 
-`Price.amount`, `ProductCatalogPrice.amount`, `UpdateProductCommercePricingInput.amount`, `TicketPriceInput.amount`, `TicketCategoryPrice.amount` and the amounts of the ticket sales report are `SafeInt` instead of `Int`: integers up to 2⁵³−1 minor units, the same JSON numbers as before. Operations that pass such an amount in an `Int` variable declare it as `SafeInt`, and GraphQL codegen maps the scalar with `scalars: { SafeInt: 'number' }`.
+`Price.amount`, `ProductCatalogPrice.amount`, `UpdateProductCommercePricingInput.amount`, `TicketPriceInput.amount`, `TicketCategoryPrice.amount` and the amounts of the ticket sales report are `SafeInt` instead of `Int`: integers up to 2⁵³−1 minor units, the same JSON numbers as before. Operations that pass such an amount in an `Int` variable declare it as `SafeInt`, and GraphQL codegen maps the scalar with `scalars: { SafeInt: 'number' }`. The MCP `SALES_SUMMARY` and `MONTHLY_BREAKDOWN` actions answer `{ orderCount, summary, currencies, dateRange }`: `summary` counts the orders per day or month, and every entry of `currencies` has the `currencyCode`, `totalSalesAmount`, `orderCount`, `averageOrderValue` and sales `summary` of one currency, which replace the former top-level fields. `TOP_PRODUCTS` answers one entry per product and currency, with its `currencyCode`.
 
 ## graphql-yoga 6
 
