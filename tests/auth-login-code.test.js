@@ -350,11 +350,12 @@ test.describe('Login with a code sent by mail', () => {
     );
     assert.strictEqual(secrets.length, 4);
     let mails = [];
-    for (let i = 0; i < 100 && mails.length < 2; i++) {
+    const forkingMessages = () => new Set(mails.map(({ originalWorkId }) => originalWorkId)).size;
+    for (let i = 0; i < 100 && forkingMessages() < 2; i++) {
       await setTimeout(100);
       mails = await WorkQueue.find({ type: 'EMAIL', 'input.to': email }).toArray();
     }
-    assert.strictEqual(mails.length, 2);
+    assert.strictEqual(forkingMessages(), 2);
     for (const { _id } of [...messages, ...mails]) {
       await findEvent({ type: 'WORK_ADDED', 'payload._id': _id });
     }

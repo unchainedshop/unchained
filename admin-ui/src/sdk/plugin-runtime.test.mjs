@@ -24,7 +24,10 @@ test('exposes the same runtime graph to import and require consumers', () => {
 });
 
 test('makes every host plugin API export visible to shim generation', () => {
-  assert.deepEqual(Object.keys(pluginAPI).sort(), ['definePlugin', 'usePluginRuntime']);
+  assert.deepEqual(Object.keys(pluginAPI).sort(), [
+    'definePlugin',
+    'usePluginRuntime',
+  ]);
   assert.throws(
     () => pluginAPI.usePluginRuntime(),
     /only available inside an admin-ui plugin component/,

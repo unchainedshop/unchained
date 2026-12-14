@@ -244,7 +244,7 @@ export default function CustomPage() {
 |---------|-------------|
 | `npm run dev` | Start dev server with debugging |
 | `npm run build` | Production build |
-| `npm run lint` | Run ESLint |
+| `npm run lint` | Run Oxlint |
 | `npm run format` | Format with Prettier |
 | `npm run codegen` | Generate GraphQL types |
 | `npm run test:e2e` | Run Cypress E2E tests |

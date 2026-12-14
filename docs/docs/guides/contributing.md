@@ -76,7 +76,7 @@ Higher-level packages should only import from lower-level packages. Specifically
 npm run dev          # Start development with hot-reload
 npm run build        # Clean and rebuild all packages
 npm run dev:watch    # Watch mode for TypeScript compilation
-npm run lint         # Lint and fix code (ESLint + Prettier)
+npm run lint         # Lint and fix code (Oxlint + Prettier)
 npm run test         # Run all tests
 npm run test:run:unit        # Unit tests only
 npm run test:run:integration # Integration tests

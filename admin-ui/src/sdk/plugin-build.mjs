@@ -6,7 +6,9 @@ import { PLUGIN_EXTERNALS } from './plugin-runtime.mjs';
 // bundle banner so the engine can warn about plugin/host version skew.
 const SDK_VERSION = (() => {
   try {
-    return JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')).version;
+    return JSON.parse(
+      readFileSync(new URL('../../package.json', import.meta.url), 'utf-8'),
+    ).version;
   } catch {
     return null;
   }
