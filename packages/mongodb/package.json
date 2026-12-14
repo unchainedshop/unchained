@@ -42,7 +42,7 @@
   "peerDependencies": {
     "@mongodb-js/zstd": ">= 7 < 8",
     "mongodb": ">= 7 < 8",
-    "mongodb-memory-server": ">= 11 < 12"
+    "mongodb-memory-server": ">= 11 < 13"
   },
   "peerDependenciesMeta": {
     "mongodb": {

@@ -93,7 +93,7 @@
     "globals": "^17.0.0",
     "graphql": "^17.0.2",
     "mongodb": "^7.0.0",
-    "mongodb-memory-server": "^11.0.0",
+    "mongodb-memory-server": "^12.0.0",
     "npm-run-all": "^4.1.5",
     "prettier": "^3.7.4",
     "typedoc": "^0.28.15",
@@ -117,7 +117,7 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "fsevents@2.3.3": true,
-    "mongodb-memory-server@11.3.0": true,
+    "mongodb-memory-server@12.0.0": true,
     "cypress@16.3.0": true
   }
 }
