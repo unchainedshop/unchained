@@ -720,7 +720,7 @@ export default [
     }
 
     input TicketPriceInput {
-      amount: Int!
+      amount: SafeInt!
       currencyCode: String!
       countryCode: String!
       isTaxable: Boolean!
@@ -859,11 +859,11 @@ export default [
       paymentAdapterKey: String
       currencyCode: String!
       tickets: Int!
-      items: Int!
-      discounts: Int!
-      delivery: Int!
-      payment: Int!
-      total: Int!
+      items: SafeInt!
+      discounts: SafeInt!
+      delivery: SafeInt!
+      payment: SafeInt!
+      total: SafeInt!
     }
 
     type TicketSalesReportPerformance {
@@ -873,8 +873,8 @@ export default [
       categoryTitle: String
       currencyCode: String!
       tickets: Int!
-      items: Int!
-      discounts: Int!
+      items: SafeInt!
+      discounts: SafeInt!
     }
 
     type TicketSalesReportPaymentProvider {
@@ -883,16 +883,16 @@ export default [
       currencyCode: String!
       orders: Int!
       tickets: Int!
-      total: Int!
+      total: SafeInt!
     }
 
     type TicketSalesReportTotal {
       currencyCode: String!
       orders: Int!
       tickets: Int!
-      items: Int!
-      discounts: Int!
-      total: Int!
+      items: SafeInt!
+      discounts: SafeInt!
+      total: SafeInt!
     }
 
     extend type TokenizedProduct {
@@ -900,7 +900,7 @@ export default [
     }
 
     type TicketCategoryPrice {
-      amount: Int!
+      amount: SafeInt!
       currencyCode: String!
       countryCode: String!
       isTaxable: Boolean

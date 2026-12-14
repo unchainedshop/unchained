@@ -61,7 +61,7 @@ Order queries, fulfillment actions, and analytics.
 | Fulfillment | `CONFIRM_ORDER`, `PAY_ORDER`, `DELIVER_ORDER`, `REJECT_ORDER` |
 | Analytics | `SALES_SUMMARY` (daily), `MONTHLY_BREAKDOWN` (12 months), `TOP_CUSTOMERS`, `TOP_PRODUCTS` |
 
-Supports date-range filtering and provider-based segmentation.
+Supports date-range filtering and provider-based segmentation. The analytics actions report amounts per currency.
 
 ### 3. Assortment Management (`assortment_management`)
 

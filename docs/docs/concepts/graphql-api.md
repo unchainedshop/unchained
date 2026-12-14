@@ -24,6 +24,7 @@ This page only covers the high-traffic operations of a typical storefront flow. 
 | `LowerCaseString` | String that enforces lowercase |
 | `Locale` | BCP 47 locale code (e.g., `en`, `de-CH`) |
 | `PhoneNumber` | Phone number string |
+| `SafeInt` | Signed integer up to ±(2⁵³−1), used for amounts in the minor unit of their currency |
 
 ## Directives
 

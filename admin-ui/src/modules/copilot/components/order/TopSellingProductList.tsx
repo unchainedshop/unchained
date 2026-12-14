@@ -112,7 +112,10 @@ const TopSellingProductList = ({ products, dateRange }) => {
       )}
 
       {products.map((product) => (
-        <TopSellingProductListItem key={product.productId} product={product} />
+        <TopSellingProductListItem
+          key={`${product.productId}:${product.currencyCode}`}
+          product={product}
+        />
       ))}
     </div>
   );

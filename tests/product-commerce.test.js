@@ -153,6 +153,45 @@ test.describe('Product: Commerce', async () => {
       assert.strictEqual(errors[0]?.extensions?.code, 'ProductNotFoundError');
     });
 
+    test('Keep amounts above 32 bits', async () => {
+      const amount = Number.MAX_SAFE_INTEGER;
+      const { data, errors } = await graphqlFetch({
+        query: /* GraphQL */ `
+          mutation UpdateProductCommerce($productId: ID!, $commerce: UpdateProductCommerceInput!) {
+            updateProductCommerce(productId: $productId, commerce: $commerce) {
+              ... on SimpleProduct {
+                catalogPrice {
+                  amount
+                }
+              }
+            }
+          }
+        `,
+        variables: {
+          productId: SimpleProduct._id,
+          commerce: {
+            pricing: [
+              { amount, isTaxable: true, isNetPrice: false, currencyCode: 'CHF', countryCode: 'CH' },
+            ],
+          },
+        },
+      });
+      assert.ifError(errors?.[0]);
+      assert.strictEqual(data.updateProductCommerce.catalogPrice.amount, amount);
+
+      const { data: { productCatalogPrices } = {} } = await graphqlFetch({
+        query: /* GraphQL */ `
+          query ProductCatalogPrices($productId: ID!) {
+            productCatalogPrices(productId: $productId) {
+              amount
+            }
+          }
+        `,
+        variables: { productId: SimpleProduct._id },
+      });
+      assert.deepStrictEqual(productCatalogPrices, [{ amount }]);
+    });
+
     test('return error when passed invalid productId', async () => {
       const { errors } = await graphqlFetch({
         query: /* GraphQL */ `

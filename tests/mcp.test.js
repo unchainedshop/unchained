@@ -5,7 +5,7 @@ import { ADMIN_TOKEN, USER_TOKEN } from './seeds/users.js';
 import { JpegMedia, ProxyProduct, SimpleProduct } from './seeds/products.js';
 import { AssortmentProduct } from './seeds/assortments.js';
 import { MultiChoiceFilter } from './seeds/filters.js';
-import { ConfirmedOrder } from './seeds/orders.js';
+import { ConfirmedOrder, ConfirmedOrderPosition } from './seeds/orders.js';
 
 let baseUrl;
 let db;
@@ -280,6 +280,37 @@ test.describe('MCP server (stateless, SDK v2)', () => {
       }
     } finally {
       await orders.deleteOne({ _id: newerOrder._id });
+    }
+  });
+
+  test('top products report their revenue per currency', async () => {
+    const topSimpleProduct = async () => {
+      const { products } = await callTool('order_management', 'TOP_PRODUCTS', {
+        from: '2019-01-01T00:00:00Z',
+      });
+      return products
+        .filter(({ productId }) => productId === SimpleProduct._id)
+        .map(({ currencyCode, totalSold, totalRevenue }) => ({ currencyCode, totalSold, totalRevenue }))
+        .sort((a, b) => String(a.currencyCode).localeCompare(String(b.currencyCode)));
+    };
+    const before = await topSimpleProduct();
+    const order = {
+      ...ConfirmedOrder,
+      _id: 'mcp-eur-order',
+      orderNumber: 'MCP-EUR',
+      currencyCode: 'EUR',
+    };
+    const position = { ...ConfirmedOrderPosition, _id: 'mcp-eur-position', orderId: order._id };
+    await db.collection('orders').insertOne(order);
+    await db.collection('order_positions').insertOne(position);
+    try {
+      assert.deepStrictEqual(await topSimpleProduct(), [
+        ...before,
+        { currencyCode: 'EUR', totalSold: 3, totalRevenue: 30000 },
+      ]);
+    } finally {
+      await db.collection('orders').deleteOne({ _id: order._id });
+      await db.collection('order_positions').deleteOne({ _id: position._id });
     }
   });
 

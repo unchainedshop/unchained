@@ -7,5 +7,6 @@ export default [
     scalar LowerCaseString
     scalar Locale
     scalar PhoneNumber
+    scalar SafeInt
   `,
 ];

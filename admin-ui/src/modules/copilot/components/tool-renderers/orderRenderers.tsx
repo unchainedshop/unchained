@@ -1,7 +1,7 @@
 import CopilotOrderList, {
   CopilotOrderListItem,
 } from '../order/CopilotOrderList';
-import SalesSummeryReport from '../order/SalesSummaryReport';
+import SalesSummaryReport from '../../../common/components/SalesSummaryReport';
 import TopCustomerList from '../order/TopCustomerList';
 import TopSellingProductList from '../order/TopSellingProductList';
 import {
@@ -11,7 +11,7 @@ import {
 } from './shared/createRenderer';
 
 const renderSalesSummary = (data: any) =>
-  data ? <SalesSummeryReport {...data} /> : null;
+  data ? <SalesSummaryReport {...data} /> : null;
 
 const renderTopSellingProducts = (data: any) =>
   data ? <TopSellingProductList {...data} /> : null;

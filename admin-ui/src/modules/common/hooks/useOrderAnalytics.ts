@@ -7,6 +7,7 @@ import {
   IOrderAnalyticsQuery,
   IOrderAnalyticsQueryVariables,
 } from '../../../gql/types';
+import type { SalesSummary } from '../components/SalesSummaryReport';
 
 const ORDER_ANALYTICS_QUERY = gql`
   query OrderAnalytics($dateRange: DateFilterInput) {
@@ -24,48 +25,19 @@ const ORDER_ANALYTICS_QUERY = gql`
   }
 `;
 
-export interface SalesData {
-  date: string;
-  sales: number;
-  orders: number;
-  avgOrderValue: number;
-}
+type Sales = Map<string, { sales: number; orders: number }>;
 
-export interface SalesAnalyticsResult {
-  totalSales: number;
-  totalOrders: number;
-  averageOrderValue: number;
-  salesData: SalesData[];
-  loading: boolean;
-  dateRange?: { start: string; end: string };
-  currencyCode?: string;
-  error: any;
-}
-
-const initializeDailySales = (
-  days: number,
-  endDate: Date,
-  formatDay: (date: Date) => string,
+const addSales = (
+  sales: Sales,
+  date: string,
+  amount: number,
+  orders: number,
 ) => {
-  const map = new Map<string, { sales: number; orders: number }>();
-  for (let i = 0; i < days; i++) {
-    const date = formatDay(subDays(endDate, i));
-    map.set(date, { sales: 0, orders: 0 });
-  }
-  return map;
+  const entry = sales.get(date) ?? { sales: 0, orders: 0 };
+  entry.sales += amount;
+  entry.orders += orders;
+  sales.set(date, entry);
 };
-
-const buildSalesData = (
-  dailySales: Map<string, { sales: number; orders: number }>,
-): SalesData[] =>
-  Array.from(dailySales.entries())
-    .map(([date, { sales, orders }]) => ({
-      date,
-      sales: Number(sales.toFixed(2)),
-      orders,
-      avgOrderValue: orders > 0 ? Math.round(sales / orders) : 0,
-    }))
-    .reverse();
 
 const useOrderAnalytics = ({
   days = 30,
@@ -73,7 +45,7 @@ const useOrderAnalytics = ({
 }: {
   days?: number;
   skip?: boolean;
-}): SalesAnalyticsResult => {
+}): SalesSummary & { loading: boolean } => {
   const { locale } = useIntl();
   const formatDay = useCallback(
     (date: Date) =>
@@ -91,7 +63,7 @@ const useOrderAnalytics = ({
     [startDate, endDate],
   );
 
-  const { data, loading, error } = useQuery<
+  const { data, loading } = useQuery<
     IOrderAnalyticsQuery,
     IOrderAnalyticsQueryVariables
   >(ORDER_ANALYTICS_QUERY, {
@@ -101,50 +73,67 @@ const useOrderAnalytics = ({
   });
 
   return useMemo(() => {
-    const stats = data?.orderStatistics;
-    if (!data?.orderStatistics?.confirmCount) {
-      return {
-        totalSales: 0,
-        totalOrders: 0,
-        averageOrderValue: 0,
-        salesData: [],
-        loading,
-        error,
-        dateRange,
-      };
-    }
-
-    const dailySales = initializeDailySales(days, endDate, formatDay);
-    let totalSales = 0;
-    const currencyCode = stats.confirmRecords[0]?.total?.currencyCode;
-    stats.confirmRecords.forEach((record) => {
-      if (!record.date || !record.total?.amount || !record.count) return;
-      const date = formatDay(parseISO(record.date));
-      const daily = dailySales.get(date);
-      const amount = Number(record.total.amount ?? 0);
-      const count = record.count ?? 0;
-
-      if (daily) {
-        daily.sales += amount;
-        daily.orders += count;
-      }
-      totalSales += amount;
+    const dates = [
+      ...new Set(
+        Array.from({ length: days }, (_, index) =>
+          formatDay(subDays(endDate, days - 1 - index)),
+        ),
+      ),
+    ];
+    const orderCounts = new Map<string, number>();
+    const salesByCurrency = new Map<string, Sales>();
+    data?.orderStatistics?.confirmRecords.forEach(({ date, total, count }) => {
+      if (!date || !count) return;
+      const day = formatDay(parseISO(date));
+      orderCounts.set(day, (orderCounts.get(day) ?? 0) + count);
+      if (!salesByCurrency.has(total.currencyCode))
+        salesByCurrency.set(total.currencyCode, new Map());
+      addSales(
+        salesByCurrency.get(total.currencyCode),
+        day,
+        total.amount,
+        count,
+      );
     });
 
-    const totalOrders = stats.confirmCount;
-    const averageOrderValue = totalOrders > 0 ? totalSales / totalOrders : 0;
+    const currencies = [...salesByCurrency]
+      .map(([currencyCode, sales]) => {
+        const entries = [...sales.values()];
+        const totalSalesAmount = entries.reduce((sum, e) => sum + e.sales, 0);
+        const orderCount = entries.reduce((sum, e) => sum + e.orders, 0);
+        return {
+          currencyCode,
+          totalSalesAmount,
+          orderCount,
+          averageOrderValue: totalSalesAmount / orderCount,
+          summary: dates.map((date) => {
+            const { sales: amount = 0, orders = 0 } = sales.get(date) ?? {};
+            return {
+              date,
+              sales: amount,
+              orders,
+              avgOrderValue: orders > 0 ? Math.round(amount / orders) : 0,
+            };
+          }),
+        };
+      })
+      .sort(
+        (a, b) =>
+          b.orderCount - a.orderCount ||
+          a.currencyCode.localeCompare(b.currencyCode),
+      );
 
     return {
-      totalSales: Math.round(totalSales),
-      totalOrders,
-      currencyCode,
-      averageOrderValue: Math.round(averageOrderValue),
-      salesData: buildSalesData(dailySales),
-      loading,
-      error,
+      orderCount: data?.orderStatistics?.confirmCount ?? 0,
+      summary: dates.map((date) => ({
+        date,
+        orders: orderCounts.get(date) ?? 0,
+      })),
+      currencies,
       dateRange,
+      loading,
     };
-  }, [data, loading, error, dateRange, days, endDate, formatDay]);
+  }, [data, loading, dateRange, days, endDate, formatDay]);
 };
 
 export default useOrderAnalytics;
