@@ -15,6 +15,15 @@ describe('buildObfuscatedFieldsFilter', () => {
     });
   });
 
+  it('masks the code and the bodies of messages when nothing is configured', () => {
+    const mask = buildObfuscatedFieldsFilter();
+
+    assert.deepStrictEqual(
+      mask({ to: 'a@b.c', subject: 'Login', code: '123456', text: 'link', html: '<a>link</a>' }),
+      { to: 'a@b.c', subject: 'Login', code: '******', text: '******', html: '******' },
+    );
+  });
+
   it('masks nested objects and arrays', () => {
     const mask = buildObfuscatedFieldsFilter();
 
