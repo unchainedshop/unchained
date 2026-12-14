@@ -65,7 +65,7 @@ const CommerceForm = ({ productId, disabled = false }) => {
               {
                 minQuantity: '',
                 amount: null,
-                isTaxable: false,
+                isTaxable: true,
                 isNetPrice: false,
                 currencyCode: defaultCurrencyValue,
                 countryCode: defaultCountryValue,

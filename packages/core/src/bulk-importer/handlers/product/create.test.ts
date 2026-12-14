@@ -59,6 +59,17 @@ describe('Bulk import product schemas', () => {
         assert.throws(() => schema.parse(payload({ published: 'not a date' })));
         assert.throws(() => schema.parse(payload({ published: new Date('invalid') })));
       });
+
+      it('requires isTaxable and reads a missing isNetPrice as gross', () => {
+        const price = { amount: 100, currencyCode: 'CHF', countryCode: 'CH' };
+        assert.throws(() =>
+          schema.parse(payload({ commerce: { pricing: [{ ...price, isNetPrice: false }] } })),
+        );
+        const pricing = [{ ...price, isTaxable: true }];
+        assert.deepEqual(schema.parse(payload({ commerce: { pricing } })).specification?.commerce, {
+          pricing: [{ ...price, isTaxable: true, isNetPrice: false }],
+        });
+      });
     });
   }
 });

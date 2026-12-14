@@ -61,7 +61,9 @@ after(async () => {
   await server?.stop();
 });
 
-const CHF = (amount: number) => [{ amount, currencyCode: 'CHF', countryCode: 'CH' }];
+const CHF = (amount: number) => [
+  { amount, currencyCode: 'CHF', countryCode: 'CH', isTaxable: true, isNetPrice: false },
+];
 const first = '2026-11-01T18:00:00.000Z';
 const second = '2026-11-02T18:00:00.000Z';
 
@@ -466,6 +468,25 @@ test('a ticket price list keeps quantity tiers, invalid tiers are refused', asyn
     }),
     { cause: 'INVALID_TICKET_PRICE' },
   );
+});
+
+test('a ticket price needs isTaxable and is gross without isNetPrice', async () => {
+  const production = await createHamlet();
+  const { isNetPrice, ...taxable } = CHF(4500)[0];
+  const { isTaxable, ...price } = taxable;
+  await assert.rejects(
+    updateTicketPerformance.call(modules, production._id, first, {
+      tickets: [{ category: 'adult', pricing: [{ ...price, isNetPrice }] }],
+    }),
+    { cause: 'INVALID_TICKET_PRICE' },
+  );
+  await updateTicketPerformance.call(modules, production._id, first, {
+    tickets: [{ category: 'adult', pricing: [taxable] }],
+  });
+  const [adult] = (await performancesOf(production._id)).filter(
+    ({ vector }: any) => vector.slot === first && vector.category === 'adult',
+  );
+  assert.deepEqual(adult.product.commerce.pricing, [{ ...taxable, isTaxable, isNetPrice: false }]);
 });
 
 test('the media of a production are shared with its performances', async () => {

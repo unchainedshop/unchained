@@ -7,6 +7,10 @@ import seedTicketing, { ConcertEventId, TheaterEventId, PRODUCER_B_TOKEN } from 
 
 const DAY = 24 * 60 * 60 * 1000;
 
+const CHF = (amount) => [
+  { amount, isTaxable: true, isNetPrice: false, currencyCode: 'CHF', countryCode: 'CH' },
+];
+
 const PRODUCTION_FIELDS = /* GraphQL */ `
   fragment ProductionFields on Product {
     _id
@@ -233,13 +237,13 @@ test.describe('Ticketing: productions', () => {
               code: 'adult',
               texts: [{ locale: 'de', title: 'Erwachsene' }],
               capacity: 100,
-              pricing: [{ amount: 4500, currencyCode: 'CHF', countryCode: 'CH' }],
+              pricing: CHF(4500),
             },
             {
               code: 'reduced',
               texts: [{ locale: 'de', title: 'Ermässigt' }],
               capacity: 20,
-              pricing: [{ amount: 2500, currencyCode: 'CHF', countryCode: 'CH' }],
+              pricing: CHF(2500),
             },
           ],
           performances: [
@@ -514,9 +518,7 @@ test.describe('Ticketing: productions', () => {
           performances: [
             {
               startsAt: first.toISOString(),
-              tickets: [
-                { supply: 10, pricing: [{ amount: 3000, currencyCode: 'CHF', countryCode: 'CH' }] },
-              ],
+              tickets: [{ supply: 10, pricing: CHF(3000) }],
             },
           ],
         },
@@ -694,7 +696,7 @@ test.describe('Ticketing: production changes', () => {
             {
               code: 'adult',
               capacity: 10,
-              pricing: [{ amount: 3000, currencyCode: 'CHF', countryCode: 'CH' }],
+              pricing: CHF(3000),
             },
           ],
           performances: [{ startsAt: start.toISOString() }],
@@ -737,7 +739,7 @@ test.describe('Ticketing: production changes', () => {
           code: 'box',
           texts: [{ locale: 'de', title: 'Loge' }],
           capacity: 4,
-          pricing: [{ amount: 9000, currencyCode: 'CHF', countryCode: 'CH' }],
+          pricing: CHF(9000),
         },
       },
     );

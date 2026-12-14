@@ -115,8 +115,11 @@ export const ProductSchema = z.object({
               .describe(
                 'Optional inclusive minimum quantity (tier floor) this price applies to; defaults to the base tier (0).',
               ),
-            isTaxable: z.boolean().optional().describe('Whether tax applies to this price'),
-            isNetPrice: z.boolean().optional().describe('Whether this is a net price (without tax)'),
+            isTaxable: z.boolean().describe('Whether tax applies to this price'),
+            isNetPrice: z
+              .boolean()
+              .default(false)
+              .describe('Whether this is a net price (without tax); defaults to false (gross)'),
             currencyCode: z
               .string()
               .min(3)

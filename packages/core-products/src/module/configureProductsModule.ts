@@ -26,6 +26,7 @@ import { configureProductVariationsModule } from './configureProductVariationsMo
 import { productsSettings, type ProductsSettingsOptions } from '../products-settings.ts';
 import migrateCommercePricingToMinQuantity from '../migrations/20260611120000-pricing-maxquantity-to-minquantity.ts';
 import migrateProductDraftStatus from '../migrations/20261128130000-product-draft-status.ts';
+import migratePriceFlags from '../migrations/20261211120000-price-flags.ts';
 
 export interface ProductQuery {
   queryString?: string;
@@ -156,6 +157,7 @@ export const configureProductsModule = async (moduleInput: ModuleInput<ProductsS
 
   migrateCommercePricingToMinQuantity(migrationRepository);
   migrateProductDraftStatus(migrationRepository);
+  migratePriceFlags(migrationRepository);
 
   /*
    * Product sub entities

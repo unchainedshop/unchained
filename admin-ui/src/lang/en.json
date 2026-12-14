@@ -2139,6 +2139,9 @@
   "product_price_import_currencyCode_required": {
     "defaultMessage": "Required field currencyCode missing"
   },
+  "product_price_import_isTaxable_required": {
+    "defaultMessage": "Required field isTaxable must be true or false"
+  },
   "product_price_import_product_id_required": {
     "defaultMessage": "Required field productId missing"
   },

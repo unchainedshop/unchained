@@ -60,8 +60,8 @@ export interface ProductBundleItem {
 }
 
 export interface ProductPrice extends Price {
-  isTaxable?: boolean;
-  isNetPrice?: boolean;
+  isTaxable: boolean;
+  isNetPrice: boolean;
   countryCode: string;
   // Lower bound (inclusive) of the quantity tier this price applies to. `0` (or
   // absent on legacy data) is the base tier. The tier runs until the next

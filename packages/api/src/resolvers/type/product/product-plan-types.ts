@@ -57,7 +57,7 @@ export const PlanProduct = {
 
     return {
       ...unitPrice,
-      isNetPrice: useNetPrice,
+      isNetPrice: !!useNetPrice,
       isTaxable: pricing.taxSum() !== 0,
       currencyCode: pricing.currencyCode || requestContext.currencyCode,
       countryCode: requestContext.countryCode,

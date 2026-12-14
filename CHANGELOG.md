@@ -13,6 +13,7 @@
 ### Breaking
 - **A token supply of `0` is sold out, `-1` has no limit** (`@unchainedshop/core-warehousing`, `@unchainedshop/ticketing`): a `protection.supply` snapshot of 0, e.g. an external quota that ran out, opened unlimited sales; the supply and capacity fields of the Admin UI and the ticketing plugin get an Unlimited checkbox, see MIGRATION.md.
 - **The date scalar is `DateTimeISO` in the SDL too** (`@unchainedshop/api`, `@unchainedshop/ticketing`): the schema declared `DateTime`, while introspection and client operations used `DateTimeISO`; custom `typeDefs` switch to `DateTimeISO`, see MIGRATION.md.
+- **A catalog price states `isTaxable`** (`@unchainedshop/api`, `@unchainedshop/core`, `@unchainedshop/core-products`, `@unchainedshop/ticketing`, `@unchainedshop/admin-ui`): `updateProductCommerce`, the ticket price inputs, the bulk import, the MCP product tools and the Admin UI price import reject a price without it, because an omitted `isTaxable` sold the product tax-free without a warning (#726). `isNetPrice` defaults to `false` (gross), a migration stores `false` for the missing flags of stored prices, and a new price row in the Admin UI starts taxable, see MIGRATION.md.
 
 ### Fixed
 - **The ticket sales report counts an exchanged ticket under its new date** (`@unchainedshop/ticketing`): it counted the ticket and its price under the date it was bought for.

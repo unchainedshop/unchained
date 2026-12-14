@@ -106,8 +106,8 @@ export default [
     input UpdateProductCommercePricingInput {
       amount: Int!
       minQuantity: Int
-      isTaxable: Boolean
-      isNetPrice: Boolean
+      isTaxable: Boolean!
+      isNetPrice: Boolean! = false
       currencyCode: String!
       countryCode: String!
     }
