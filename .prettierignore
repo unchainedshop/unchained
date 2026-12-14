@@ -1,0 +1,14 @@
+.context/
+examples/
+docs/
+**/lib/
+**/dist/
+admin-ui/out/
+admin-ui/.next/
+admin-ui/.next-dev/
+admin-ui/public/
+admin-ui/cypress/
+admin-ui/next-env.d.ts
+admin-ui/src/gql/*-types.ts
+admin-ui/src/sdk/shims/*
+!admin-ui/src/sdk/shims/host.ts

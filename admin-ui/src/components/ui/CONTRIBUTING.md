@@ -9,7 +9,7 @@
 5. **Dark mode**: Use semantic token classes (`bg-surface`, `text-text-primary`, `border-border-default`, etc.) defined in `globals.css`. Do not add new `bg-X dark:bg-Y` pairs — use existing tokens or propose a new one.
 6. **No standalone `types.ts`** for internal types. Place types in the implementation file.
 7. **Barrel exports**: update `index.ts` (or `form/index.ts`) when adding a new component.
-8. **ESLint guard**: old import paths are blocked by `no-restricted-imports`. Do not bypass.
+8. **Lint guard**: old import paths are blocked by `no-restricted-imports`. Do not bypass.
 
 ## Adding a new component
 

@@ -46,7 +46,7 @@ jobs:
       - name: Build
         run: npm run build
       - name: Lint
-        run: npx eslint .
+        run: npx oxlint && npx prettier --check '**/*.{js,mjs,cjs,ts,mts,cts,tsx}'
       - name: Test
         run: npm run test
 

@@ -15,7 +15,7 @@
       "Bash(npm run dev*)",
       "Bash(npm ls:*)",
       "Bash(npx tsx:*)",
-      "Bash(npx eslint:*)",
+      "Bash(npx oxlint:*)",
       "Bash(npx tsc:*)",
       "mcp__playwright__browser_navigate",
       "mcp__playwright__browser_click",

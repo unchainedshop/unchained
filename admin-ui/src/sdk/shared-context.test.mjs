@@ -34,7 +34,10 @@ test('the contexts with host providers are shared', () => {
     ['common/components/FormWrapper.tsx', 'FormWrapperContext'],
     ['forms/lib/FormContext.ts', 'FormContext'],
   ]) {
-    const source = readFileSync(new URL(`../modules/${file}`, import.meta.url), 'utf8');
+    const source = readFileSync(
+      new URL(`../modules/${file}`, import.meta.url),
+      'utf8',
+    );
     assert.match(source, new RegExp(`sharedContext\\(\\s*'${name}'`), file);
   }
 });

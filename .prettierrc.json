@@ -1,0 +1,5 @@
+{
+  "printWidth": 105,
+  "singleQuote": true,
+  "overrides": [{ "files": "admin-ui/**", "options": { "printWidth": 80 } }]
+}

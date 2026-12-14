@@ -34,8 +34,8 @@ node --test --watch src/path/to/test.test.ts # Watch a unit test
 
 ### Code Quality
 ```bash
-npm run lint     # Lint and fix code (ESLint + Prettier)
-npx eslint .     # Run ESLint without fixing
+npm run lint     # Lint and fix code (Oxlint + Prettier)
+npx oxlint       # Lint without fixing
 ```
 
 ## Import Conventions

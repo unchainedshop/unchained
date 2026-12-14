@@ -27,7 +27,6 @@ import seedWorkQueue from './seeds/work.js';
 import seedEvents from './seeds/events.js';
 import seedTokens from './seeds/tokens.js';
 
-// eslint-disable-next-line
 // @ts-expect-error
 Collection.prototype.findOrInsertOne = async function findOrInsertOne(doc, ...args) {
   try {
@@ -174,7 +173,6 @@ export const putFile = async (file, { url, type }) => {
     signal,
     method: 'PUT',
     body: file,
-    // eslint-disable-next-line
     // @ts-expect-error
     duplex: 'half',
     headers: type
