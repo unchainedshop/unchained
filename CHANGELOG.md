@@ -9,6 +9,7 @@
 - **A reimbursement code counts what it paid with the VAT of the discount** (`@unchainedshop/ticketing`): the usage summed only the net discount rows, so on taxable orders a code paid about 8 % more than its value.
 - **Payrexx, Saferpay and PostFinance Checkout store the transaction id the provider reports, refuse to confirm a voided transaction, and release only the order payment's own** (`@unchainedshop/plugins`): `confirm()` returned `false` for a cancelled gateway or transaction, which confirmed the order without capturing.
 - **The Datatrans webhook compares signatures in constant time and answers a malformed signature header with 403** (`@unchainedshop/plugins`).
+- **The work queue obfuscates `code`, `text` and `html` by default** (`@unchainedshop/utils`): password reset, enrollment, verification and login links and login codes reached the `events` collection, `Work.input`, the MCP work tools and the event transports, so a role with `viewEvents`, `viewWorkQueue`, `viewWork` or `manageWorker` could request a password reset for any user, admins included, and read the link.
 
 ### Breaking
 - **A token supply of `0` is sold out, `-1` has no limit** (`@unchainedshop/core-warehousing`, `@unchainedshop/ticketing`): a `protection.supply` snapshot of 0, e.g. an external quota that ran out, opened unlimited sales; the supply and capacity fields of the Admin UI and the ticketing plugin get an Unlimited checkbox, see MIGRATION.md.

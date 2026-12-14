@@ -2,8 +2,15 @@ import assert from 'node:assert';
 import test from 'node:test';
 import { setTimeout } from 'node:timers/promises';
 import { userSettings } from '@unchainedshop/core-users';
-import { setupDatabase, createAnonymousGraphqlFetch, disconnect, tokenCookieOf } from './helpers.js';
-import { User } from './seeds/users.js';
+import {
+  setupDatabase,
+  createAnonymousGraphqlFetch,
+  createLoggedInGraphqlFetch,
+  disconnect,
+  getServerBaseUrl,
+  tokenCookieOf,
+} from './helpers.js';
+import { ADMIN_TOKEN, User } from './seeds/users.js';
 
 let Users;
 let Events;
@@ -317,5 +324,90 @@ test.describe('Login with a code sent by mail', () => {
     const { code } = await requestMailedCode(email);
     const login = await loginWithLoginCode({ email, code });
     assert.strictEqual(login.data.loginWithLoginCode.user._id, 'code-after-reset');
+  });
+
+  test('keeps the codes and links of account mails out of events, the work queue and MCP', async (t) => {
+    enableLoginCode(t);
+    const email = await insertUser('code-private');
+    await anonymousGraphqlFetch({
+      query: /* GraphQL */ `
+        mutation ForgotPassword($email: String!) {
+          forgotPassword(email: $email) {
+            success
+          }
+        }
+      `,
+      variables: { email },
+    });
+    await requestMailedCode(email);
+
+    const messages = await WorkQueue.find({
+      type: 'MESSAGE',
+      'input.recipientEmail': email,
+    }).toArray();
+    const secrets = messages.flatMap(({ input }) =>
+      [input.token, input.code, input.code?.replace(/(\d{3})(?=\d)/g, '$1 ')].filter(Boolean),
+    );
+    assert.strictEqual(secrets.length, 4);
+    let mails = [];
+    for (let i = 0; i < 100 && mails.length < 2; i++) {
+      await setTimeout(100);
+      mails = await WorkQueue.find({ type: 'EMAIL', 'input.to': email }).toArray();
+    }
+    assert.strictEqual(mails.length, 2);
+    for (const { _id } of [...messages, ...mails]) {
+      await findEvent({ type: 'WORK_ADDED', 'payload._id': _id });
+    }
+
+    const exposes = (output) => secrets.some((secret) => JSON.stringify(output).includes(secret));
+    assert.strictEqual(exposes(await Events.find({}).toArray()), false);
+
+    const { data, errors } = await createLoggedInGraphqlFetch(ADMIN_TOKEN)({
+      query: /* GraphQL */ `
+        query AccountMails($workId: ID!) {
+          workQueue(types: [MESSAGE, EMAIL], limit: 1000) {
+            _id
+            input
+            result
+            error
+            original {
+              input
+            }
+          }
+          work(workId: $workId) {
+            input
+          }
+          events(limit: 1000) {
+            payload
+          }
+        }
+      `,
+      variables: { workId: mails[0]._id },
+    });
+    assert.strictEqual(errors, undefined);
+    assert.strictEqual(data.work.input.to, email);
+    assert.strictEqual(data.work.input.text, '******');
+    assert.strictEqual(exposes(data), false);
+
+    const mcp = await fetch(`${getServerBaseUrl()}/mcp`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        authorization: ADMIN_TOKEN,
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'system_management',
+          arguments: { action: 'WORKER_LIST', types: ['MESSAGE', 'EMAIL'], limit: 100 },
+        },
+      }),
+    });
+    const listed = await mcp.text();
+    assert.ok(listed.includes(mails[0]._id));
+    assert.strictEqual(exposes(listed), false);
   });
 });
