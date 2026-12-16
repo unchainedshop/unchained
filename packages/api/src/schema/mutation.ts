@@ -892,6 +892,7 @@ export default [
       """
       invalidateToken(tokenId: ID!): Token!
       exportToken(tokenId: ID!, quantity: Int! = 1, recipientWalletAddress: String!): Token!
+      updateTokenOwnership(tokenId: ID!, walletAddress: String, userId: ID): Token!
 
       """
       Publish or unpublish multiple products at once

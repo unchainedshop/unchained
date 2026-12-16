@@ -477,6 +477,112 @@ test.describe('Tokens', () => {
     });
   });
 
+  test.describe('A token exported by an external worker', () => {
+    const tokenId = 'token-exported-by-a-worker';
+    const recipientWalletAddress = '0xexportrecipient';
+
+    const updateTokenOwnership = (fetch, variables) =>
+      fetch({
+        query: /* GraphQL */ `
+          mutation UpdateTokenOwnership($tokenId: ID!, $walletAddress: String, $userId: ID) {
+            updateTokenOwnership(tokenId: $tokenId, walletAddress: $walletAddress, userId: $userId) {
+              _id
+              walletAddress
+              user {
+                _id
+              }
+            }
+          }
+        `,
+        variables,
+      });
+
+    test.before(async () => {
+      await getTestPlatform()
+        .db.collection('token_surrogates')
+        .insertOne({ ...TestToken3, _id: tokenId, tokenSerialNumber: 'TOKEN-EXPORTED-BY-A-WORKER' });
+    });
+
+    test.after(async () => {
+      const { db } = getTestPlatform();
+      await db.collection('token_surrogates').deleteOne({ _id: tokenId });
+      await db.collection('work_queue').deleteMany({ type: 'EXPORT_TOKEN' });
+    });
+
+    test('moves to the wallet the worker sets before finishing the work', async () => {
+      const exported = await graphqlFetch({
+        query: /* GraphQL */ `
+          mutation ExportToken($tokenId: ID!, $recipientWalletAddress: String!) {
+            exportToken(tokenId: $tokenId, recipientWalletAddress: $recipientWalletAddress) {
+              _id
+            }
+          }
+        `,
+        variables: { tokenId, recipientWalletAddress },
+      });
+      assert.strictEqual(exported.errors, undefined, JSON.stringify(exported.errors));
+
+      const {
+        data: { allocateWork: work },
+      } = await graphqlFetch({
+        query: /* GraphQL */ `
+          mutation AllocateWork {
+            allocateWork(types: [EXPORT_TOKEN], worker: "minter") {
+              _id
+              input
+            }
+          }
+        `,
+      });
+      assert.strictEqual(work.input.token._id, tokenId);
+      assert.strictEqual(work.input.recipientWalletAddress, recipientWalletAddress);
+
+      const { data, errors } = await updateTokenOwnership(graphqlFetch, {
+        tokenId: work.input.token._id,
+        walletAddress: work.input.recipientWalletAddress,
+      });
+      assert.strictEqual(errors, undefined, JSON.stringify(errors));
+      assert.deepStrictEqual(data.updateTokenOwnership, {
+        _id: tokenId,
+        walletAddress: recipientWalletAddress,
+        user: null,
+      });
+
+      const finished = await graphqlFetch({
+        query: /* GraphQL */ `
+          mutation FinishWork($workId: ID!) {
+            finishWork(workId: $workId, success: true, worker: "minter") {
+              status
+            }
+          }
+        `,
+        variables: { workId: work._id },
+      });
+      assert.strictEqual(finished.data?.finishWork.status, 'SUCCESS', JSON.stringify(finished.errors));
+    });
+
+    test('needs exactly one new owner', async () => {
+      const withoutOwner = await updateTokenOwnership(graphqlFetch, { tokenId });
+      assert.strictEqual(withoutOwner.errors?.[0]?.extensions?.code, 'InvalidIdError');
+      const withTwoOwners = await updateTokenOwnership(graphqlFetch, {
+        tokenId,
+        walletAddress: recipientWalletAddress,
+        userId: 'user',
+      });
+      assert.strictEqual(withTwoOwners.errors?.[0]?.extensions?.code, 'InvalidIdError');
+      const withUnknownUser = await updateTokenOwnership(graphqlFetch, { tokenId, userId: 'unknown' });
+      assert.strictEqual(withUnknownUser.errors?.[0]?.extensions?.code, 'UserNotFoundError');
+    });
+
+    test('is not open to the owner of a token', async () => {
+      const { errors } = await updateTokenOwnership(graphqlFetchAsNormalUser, {
+        tokenId: TestToken3._id,
+        walletAddress: '0xownwallet',
+      });
+      assert.strictEqual(errors?.[0]?.extensions?.code, 'NoPermissionError');
+    });
+  });
+
   test.describe('Token access keys', () => {
     const configuredSecret = process.env.UNCHAINED_SECRET;
     const tokenQuery = /* GraphQL */ `

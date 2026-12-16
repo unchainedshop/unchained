@@ -1450,6 +1450,7 @@ export type IMutation = {
   updateProductVariationTexts: Array<IProductVariationTexts>;
   /** Modify warehousing part of a product */
   updateProductWarehousing?: Maybe<IProduct>;
+  updateTokenOwnership: IToken;
   /** Update Profile of any user or logged in user if userId is not provided */
   updateUserProfile: IUser;
   /** Updates warehousing provider information with the provided ID */
@@ -2399,6 +2400,13 @@ export type IMutationUpdateProductVariationTextsArgs = {
 export type IMutationUpdateProductWarehousingArgs = {
   productId: Scalars['ID']['input'];
   warehousing: IUpdateProductWarehousingInput;
+};
+
+
+export type IMutationUpdateTokenOwnershipArgs = {
+  tokenId: Scalars['ID']['input'];
+  userId?: InputMaybe<Scalars['ID']['input']>;
+  walletAddress?: InputMaybe<Scalars['String']['input']>;
 };
 
 

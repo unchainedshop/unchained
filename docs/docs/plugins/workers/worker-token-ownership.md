@@ -60,7 +60,8 @@ External worker placeholder for the actual ownership verification process.
 
 1. External system receives `UPDATE_TOKEN_OWNERSHIP` work
 2. Verifies token ownership on the blockchain
-3. Marks work as complete via GraphQL
+3. Applies each change with `updateTokenOwnership(tokenId, walletAddress)` or `updateTokenOwnership(tokenId, userId)`
+4. Marks work as complete via GraphQL
 
 ## Manual Trigger
 
