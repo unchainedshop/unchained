@@ -28,42 +28,40 @@ The Export Token Worker:
 
 - Acts as a placeholder for external token minting systems
 - Tracks the state of token export/minting processes
-- Automatically updates token ownership when work completes successfully — the event listener is wired on registration
 
 ## How It Works
 
-1. **Create Export Work**: External system creates work with token details
-2. **External Processing**: The minting/export happens outside Unchained
-3. **Complete Work**: External system marks work as finished via GraphQL
-4. **Ownership Update**: Worker automatically updates token ownership in the database
+1. **Request the export**: `exportToken(tokenId, recipientWalletAddress)` adds `EXPORT_TOKEN` work with the token and the recipient
+2. **Allocate the work**: the external system takes it with `allocateWork(types: [EXPORT_TOKEN])`
+3. **External processing**: the minting/export happens outside Unchained
+4. **Set the owner**: `updateTokenOwnership(tokenId, walletAddress)` moves the token to the wallet
+5. **Finish the work**: `finishWork`; failed work is retried up to 5 times
+
+`allocateWork`, `updateTokenOwnership` and `finishWork` need the `manageWorker` permission.
 
 ## Usage
 
-### Create Export Work (from external system)
+### Allocate Export Work (from external system)
 
 ```graphql
-mutation CreateExportWork {
-  addWork(
-    type: EXPORT_TOKEN
-    input: {
-      token: {
-        _id: "token-id"
-        contractAddress: "0x..."
-        tokenId: "123"
-      }
-      recipientWalletAddress: "0xRecipientAddress..."
-    }
-  ) {
+mutation AllocateExportWork {
+  allocateWork(types: [EXPORT_TOKEN], worker: "minter") {
     _id
-    status
+    input
   }
 }
 ```
+
+The input holds the `token` and the `recipientWalletAddress`.
 
 ### Complete Export Work (from external system)
 
 ```graphql
 mutation CompleteExport {
+  updateTokenOwnership(tokenId: "token-id", walletAddress: "0xRecipientAddress...") {
+    _id
+    walletAddress
+  }
   finishWork(
     workId: "work-id"
     success: true
@@ -77,14 +75,6 @@ mutation CompleteExport {
   }
 }
 ```
-
-## Event Handling
-
-When a work item of type `EXPORT_TOKEN` completes successfully, the worker:
-
-1. Extracts the token ID from `work.input.token._id`
-2. Extracts the wallet address from `work.input.recipientWalletAddress`
-3. Updates the token ownership in the warehousing module
 
 ## Adapter Details
 

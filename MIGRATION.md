@@ -4,6 +4,10 @@
 
 ---
 
+## Token export
+
+External `EXPORT_TOKEN` workers call `updateTokenOwnership(tokenId, walletAddress)` before `finishWork`: finishing the work no longer changes the owner of the token. `configureExportToken` is removed from `@unchainedshop/plugins/worker/export-token`.
+
 ## Work retries
 
 Move `workQueueOptions.transformRetry` to `options.worker.transformRetry(retry, failedWork)`; it may return `null` to skip the retry. `FailedRescheduler`, `FailedReschedulerParams` and `IScheduler` are removed from `@unchainedshop/core`: drop `FailedRescheduler` from custom `enabledQueueManagers`, the worker adds the retries of failed work itself.

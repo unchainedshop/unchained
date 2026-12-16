@@ -1,6 +1,4 @@
-import { WorkerEventTypes, type Work } from '@unchainedshop/core-worker';
-import { type IWorkerAdapter, type UnchainedCore, WorkerAdapter } from '@unchainedshop/core';
-import { subscribe } from '@unchainedshop/events';
+import { type IWorkerAdapter, WorkerAdapter } from '@unchainedshop/core';
 
 export const ExportTokenWorker: IWorkerAdapter<void, void> = {
   ...WorkerAdapter,
@@ -14,17 +12,6 @@ export const ExportTokenWorker: IWorkerAdapter<void, void> = {
   async doWork() {
     throw new Error('Cannot do work for external workers');
   },
-};
-
-export const configureExportToken = (unchainedAPI: UnchainedCore) => {
-  subscribe<Work>(WorkerEventTypes.FINISHED, async ({ payload: work }) => {
-    if (work.type === 'EXPORT_TOKEN' && work.success) {
-      await unchainedAPI.modules.warehousing.updateTokenOwnership({
-        tokenId: work.input.token._id,
-        walletAddress: work.input.recipientWalletAddress,
-      });
-    }
-  });
 };
 
 export default ExportTokenWorker;
