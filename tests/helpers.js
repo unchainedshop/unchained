@@ -151,6 +151,24 @@ export const waitForWork = async (graphqlFetch, workId, { status = ['SUCCESS', '
   throw new Error(`Work ${workId} did not reach ${status.join('/')} in time`);
 };
 
+// Wait until the background workers have run all due work and added its retries, so the
+// events of a previous test file's work can't land in the next reseed.
+export const waitForBackgroundWork = async () => {
+  const workQueue = getTestPlatform().db.collection('work_queue');
+  for (let i = 0; i < 100; i++) {
+    const busy = await workQueue.countDocuments({
+      deleted: null,
+      $or: [
+        { finished: null, scheduled: { $lte: new Date() } },
+        { success: false, retries: { $gt: 0 } },
+      ],
+    });
+    if (!busy) return;
+    await setTimeout(100);
+  }
+  throw new Error('The background workers did not run the due work in time');
+};
+
 // Enqueue a work item, wait for it to finish, and return its terminal status.
 export const runWorkToCompletion = async (graphqlFetch, type, input) => {
   const { data } = await graphqlFetch({
