@@ -948,6 +948,8 @@
   "work_queue_header": "Arbeitsqueue",
   "work_queue_problem_detected": "Probleme in der Arbeitswarteschlange erkannt",
   "work_retries": "Wiederholungen",
+  "work_retry_of": "Wiederholung von",
+  "work_retry_pending": "Wiederholung ausstehend",
   "work_scheduled": "Geplant",
   "work_started": "Gestartet",
   "work_status": "Work Status",

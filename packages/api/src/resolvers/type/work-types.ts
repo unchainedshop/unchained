@@ -12,6 +12,7 @@ export interface WorkHelperTypes {
   input: HelperType<never, any>;
   error: HelperType<never, any>;
   original: HelperType<never, Promise<WorkType | null>>;
+  retryOf: HelperType<never, Promise<WorkType | null>>;
 }
 
 export const Work: WorkHelperTypes = {
@@ -26,9 +27,14 @@ export const Work: WorkHelperTypes = {
     return 'UNKNOWN';
   },
 
-  original: async (obj, _, { modules }) => {
+  original: async (obj, _, { loaders }) => {
     if (!obj.originalWorkId) return null;
-    return modules.worker.findWork({ workId: obj.originalWorkId });
+    return loaders.workLoader.load({ workId: obj.originalWorkId });
+  },
+
+  retryOf: async (obj, _, { loaders }) => {
+    if (!obj.retryOf) return null;
+    return loaders.workLoader.load({ workId: obj.retryOf });
   },
 
   input: (obj, _, { options }: Context) => {

@@ -4558,6 +4558,7 @@ export type IWork = {
   priority: Scalars['Int']['output'];
   result?: Maybe<Scalars['JSON']['output']>;
   retries: Scalars['Int']['output'];
+  retryOf?: Maybe<IWork>;
   scheduled?: Maybe<Scalars['DateTimeISO']['output']>;
   started?: Maybe<Scalars['DateTimeISO']['output']>;
   status: IWorkStatus;

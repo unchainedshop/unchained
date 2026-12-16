@@ -1119,6 +1119,8 @@
   "work_queue_header": "Work queue",
   "work_queue_problem_detected": "Problems detected in the Work Queue",
   "work_retries": "Retries",
+  "work_retry_of": "Retry of",
+  "work_retry_pending": "Retry pending",
   "work_scheduled": "Scheduled",
   "work_started": "Started",
   "work_status": "Work Status",

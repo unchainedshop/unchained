@@ -415,7 +415,7 @@ test.describe('Auth for admin users', () => {
       const work = await intervalUntilTimeout(async () => {
         const w2 = await db
           .collection('work_queue')
-          .find({ type: 'EMAIL', 'input.to': email, retries: 20 })
+          .find({ type: 'EMAIL', 'input.to': email, retryOf: { $exists: false } })
           .toArray();
         if (w2?.length) return w2;
         return false;
@@ -453,7 +453,7 @@ test.describe('Auth for admin users', () => {
       const work = await intervalUntilTimeout(async () => {
         const w2 = await db
           .collection('work_queue')
-          .find({ type: 'EMAIL', 'input.to': email, retries: 20 })
+          .find({ type: 'EMAIL', 'input.to': email, retryOf: { $exists: false } })
           .toArray();
         if (w2.length >= 2) return w2;
         return false;

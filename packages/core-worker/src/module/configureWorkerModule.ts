@@ -21,6 +21,7 @@ import {
   WorkStatus,
 } from '../db/WorkQueueCollection.ts';
 import migrateWorkQueueExpiry from '../migrations/20261104120100-work-queue-expires.ts';
+import migrateFailedWorkRetries from '../migrations/20261216120000-failed-work-retries.ts';
 
 const { UNCHAINED_WORKER_ID = os.hostname() } = process.env;
 
@@ -52,6 +53,7 @@ export type WorkerEventTypes = (typeof WorkerEventTypes)[keyof typeof WorkerEven
 
 export interface WorkerSettingsOptions {
   blacklistedVariables?: string[];
+  transformRetry?: (retry: WorkData, failedWork: Work) => Promise<WorkData | null>;
 }
 
 export interface WorkerReport {
@@ -64,6 +66,7 @@ export interface WorkerReport {
 }
 
 export interface WorkQueueQuery {
+  workIds?: string[];
   created?: { end?: Date; start?: Date };
   types?: string[];
   status?: WorkStatus[];
@@ -100,6 +103,7 @@ export const buildQuerySelector = ({
   types,
   status,
   workId,
+  workIds,
   queryString,
   ...rest
 }: mongodb.Filter<Work> & {
@@ -107,6 +111,7 @@ export const buildQuerySelector = ({
   scheduled?: { end?: Date; start?: Date };
   status?: WorkStatus[];
   workId?: string;
+  workIds?: string[];
   queryString?: string;
   types?: string[];
 }) => {
@@ -136,6 +141,9 @@ export const buildQuerySelector = ({
 
   if (workId) {
     query = generateDbFilterById(workId, query);
+  }
+  if (workIds) {
+    query._id = { $in: workIds };
   }
   if (queryString) {
     (query as any).$text = { $search: queryString };
@@ -204,6 +212,7 @@ export const configureWorkerModule = async ({
   migrationRepository,
 }: ModuleInput<WorkerSettingsOptions>) => {
   migrateWorkQueueExpiry(migrationRepository);
+  migrateFailedWorkRetries(migrationRepository);
 
   registerEvents(Object.values(WorkerEventTypes));
 
@@ -263,7 +272,7 @@ export const configureWorkerModule = async ({
     if (!workBeforeUpdate) return null;
 
     const work = await WorkQueue.findOneAndUpdate(
-      generateDbFilterById(workId),
+      buildQuerySelector({ workId, status: [WorkStatus.ALLOCATED] }),
       {
         $set: {
           updated: new Date(),
@@ -432,8 +441,9 @@ export const configureWorkerModule = async ({
       originalWorkId,
       worker = null,
       retries = 20,
+      retryOf,
     }: Pick<Work, 'type' | 'originalWorkId' | 'worker'> &
-      Pick<Partial<Work>, 'scheduled' | 'priority' | 'input' | 'retries'>): Promise<Work> {
+      Pick<Partial<Work>, 'scheduled' | 'priority' | 'input' | 'retries' | 'retryOf'>): Promise<Work> {
       const created = new Date();
       const { insertedId: workId } = await WorkQueue.insertOne({
         _id: generateDbObjectId(),
@@ -447,6 +457,7 @@ export const configureWorkerModule = async ({
         retries,
         worker,
         assignedWorker: worker,
+        ...(retryOf ? { retryOf } : {}),
       });
 
       logger.debug(`${type} scheduled @ ${new Date(scheduled || created).toISOString()}`, {
@@ -474,6 +485,37 @@ export const configureWorkerModule = async ({
       if (existingWork) return null;
 
       return this.addWork(workData);
+    },
+
+    async addPendingRetries(): Promise<void> {
+      const failedWork = await WorkQueue.find({ success: false, retries: { $gt: 0 } }).toArray();
+      for (const work of failedWork) {
+        // Double the delay of the failed work or retry 5 seconds after it failed
+        const delay = work.scheduled.getTime() - work.created.getTime();
+        const retry: WorkData = {
+          type: work.type,
+          priority: work.priority,
+          input: work.input,
+          originalWorkId: work.originalWorkId,
+          retries: work.retries - 1,
+          scheduled: new Date(work.finished!.getTime() + (delay > 1000 ? delay * 2 : 5000)),
+          worker: work.assignedWorker,
+        };
+        try {
+          const transformedRetry = options?.transformRetry
+            ? await options.transformRetry(retry, work)
+            : retry;
+          if (transformedRetry) await this.addWork({ ...transformedRetry, retryOf: work._id });
+        } catch (error) {
+          if (error?.code !== 11000) {
+            logger.error(`Retrying ${work.type} failed: ${error?.message}`, { workId: work._id });
+            continue;
+          }
+        }
+        await WorkQueue.updateOne(generateDbFilterById(work._id), {
+          $set: { retries: 0, updated: new Date() },
+        });
+      }
     },
 
     rescheduleWork: async (currentWork: Work, scheduled: Date) => {

@@ -46,7 +46,6 @@ export * from './WorkerAdapter.ts';
 export * from './WorkerDirector.ts';
 export * from './EventListenerWorker.ts';
 export * from './IntervalWorker.ts';
-export * from './FailedRescheduler.ts';
 export * from './BaseWorker.ts';
 
 export * from './QuotationAdapter.ts';

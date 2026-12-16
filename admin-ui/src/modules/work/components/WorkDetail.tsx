@@ -56,7 +56,18 @@ const WorkDetail = ({ work }) => {
                 defaultMessage: 'Work Status',
               })}
             </div>
-            <Badge text={work?.status} color={WORK_STATUSES[work?.status]} />
+            <div className="flex gap-2">
+              <Badge text={work?.status} color={WORK_STATUSES[work?.status]} />
+              {work?.status === 'FAILED' && work?.retries > 0 && (
+                <Badge
+                  text={formatMessage({
+                    id: 'work_retry_pending',
+                    defaultMessage: 'Retry pending',
+                  })}
+                  color="amber"
+                />
+              )}
+            </div>
           </div>
 
           <div className="mb-2 flex flex-wrap items-center justify-between">
@@ -79,7 +90,7 @@ const WorkDetail = ({ work }) => {
               })}
             </div>
             <div className="mt-2 max-w-prose space-y-5 text-sm">
-              <RetryStatistics work={work} />
+              <RetryStatistics work={work}>{work?.retries}</RetryStatistics>
             </div>
           </div>
 
@@ -110,7 +121,7 @@ const WorkDetail = ({ work }) => {
             </div>
           </div>
 
-          {work?.retries || work?.original ? (
+          {work?.original ? (
             <div className="mb-2 flex flex-wrap items-center justify-between">
               <div className="mr-4 text-base text-text-muted ">
                 {formatMessage({
@@ -129,6 +140,25 @@ const WorkDetail = ({ work }) => {
             </div>
           ) : (
             ''
+          )}
+
+          {work?.retryOf && (
+            <div className="mb-2 flex flex-wrap items-center justify-between">
+              <div className="mr-4 text-base text-text-muted ">
+                {formatMessage({
+                  id: 'work_retry_of',
+                  defaultMessage: 'Retry of',
+                })}
+              </div>
+              <div className="mt-2 max-w-prose space-y-5 text-sm">
+                <Link
+                  href={`/works?workerId=${work.retryOf._id}`}
+                  className="text-text-primary"
+                >
+                  {work.retryOf._id}
+                </Link>
+              </div>
+            </div>
           )}
         </div>
 

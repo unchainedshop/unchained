@@ -14,6 +14,7 @@ The worker module manages background job processing and work queue security.
 ```typescript
 export interface WorkerSettingsOptions {
   blacklistedVariables?: string[];
+  transformRetry?: (retry: WorkData, failedWork: Work) => Promise<WorkData | null>;
 }
 ```
 
@@ -37,7 +38,36 @@ await startPlatform({
 });
 ```
 
-A blacklisted key that holds a plain object (for example the warehousing token in the input of `EXPORT_TOKEN` work) keeps it and has its keys obfuscated in turn. The work queue stores and processes the plain values: worker adapters and the work returned by `modules.worker` see them. Event subscribers that need them, like the retries of failed work, read the work with `modules.worker.findWork({ workId })`. See [buildObfuscatedFieldsFilter](https://github.com/unchainedshop/unchained/blob/master/packages/utils/src/build-obfuscated-fields-filter.ts).
+A blacklisted key that holds a plain object (for example the warehousing token in the input of `EXPORT_TOKEN` work) keeps it and has its keys obfuscated in turn. The work queue stores and processes the plain values: worker adapters and the work returned by `modules.worker` see them. Event subscribers that need them read the work with `modules.worker.findWork({ workId })`. See [buildObfuscatedFieldsFilter](https://github.com/unchainedshop/unchained/blob/master/packages/utils/src/build-obfuscated-fields-filter.ts).
+
+## Retries
+
+Failed work with `retries` left waits for its retry. After each run over the work queue, the worker adds the retries and hands the retries on: the failed work keeps `retries: 0`. The retry:
+
+- has the same type, priority and input;
+- has one retry less;
+- is pinned to the worker that `addWork` was given for the failed work, if any;
+- has `retryOf` set to the failed work;
+- keeps `originalWorkId` only if the failed work was forked from another one, like the mails of a `MESSAGE`.
+
+It is scheduled after the failure at twice the time the failed work waited from `created` to `scheduled`, or 5 seconds if that was a second or less.
+
+A unique index on `retryOf` allows one retry per failed work, so concurrent workers don't double it. Failed work that a crash left with its retries, or that was finished on an instance without the worker, is picked up by the next worker run.
+
+`transformRetry` changes the retry before it is added, for example its `scheduled` date or `worker`. Returning `null` skips the retry. If it throws, the failed work keeps its retries and the next worker run tries again:
+
+```typescript
+await startPlatform({
+  options: {
+    worker: {
+      transformRetry: async (retry, failedWork) => {
+        if (failedWork.error?.permanent) return null;
+        return { ...retry, scheduled: new Date(Date.now() + 60 * 1000) };
+      },
+    },
+  },
+});
+```
 
 ## Retention
 

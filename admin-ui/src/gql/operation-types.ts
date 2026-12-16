@@ -2598,7 +2598,7 @@ export type IWarehousingProvidersQueryVariables = Exact<{
 
 export type IWarehousingProvidersQuery = { warehousingProvidersCount: number, warehousingProviders: Array<{ _id: string, created: unknown, updated: unknown, deleted: unknown, isActive: boolean | null, type: Types.IWarehousingProviderType | null, configuration: unknown, configurationError: Types.IWarehousingProviderError | null, interface: { _id: string, label: string | null, version: string | null } | null }> };
 
-export type IWorkFragment = { _id: string, type: Types.IWorkType, scheduled: unknown, status: Types.IWorkStatus, started: unknown, success: boolean | null, finished: unknown, created: unknown, deleted: unknown, retries: number, input: unknown, result: unknown, original: { _id: string, retries: number } | null };
+export type IWorkFragment = { _id: string, type: Types.IWorkType, scheduled: unknown, status: Types.IWorkStatus, started: unknown, success: boolean | null, finished: unknown, created: unknown, deleted: unknown, retries: number, input: unknown, result: unknown, original: { _id: string } | null, retryOf: { _id: string } | null };
 
 
 export type IWorkFragmentVariables = Exact<{ [key: string]: never; }>;
@@ -2640,7 +2640,7 @@ export type IWorkQueryVariables = Exact<{
 }>;
 
 
-export type IWorkQuery = { work: { error: unknown, priority: number, worker: string | null, timeout: number | null, _id: string, type: Types.IWorkType, scheduled: unknown, status: Types.IWorkStatus, started: unknown, success: boolean | null, finished: unknown, created: unknown, deleted: unknown, retries: number, input: unknown, result: unknown, original: { _id: string, retries: number } | null } | null };
+export type IWorkQuery = { work: { error: unknown, priority: number, worker: string | null, timeout: number | null, _id: string, type: Types.IWorkType, scheduled: unknown, status: Types.IWorkStatus, started: unknown, success: boolean | null, finished: unknown, created: unknown, deleted: unknown, retries: number, input: unknown, result: unknown, original: { _id: string } | null, retryOf: { _id: string } | null } | null };
 
 export type IWorkQueueQueryVariables = Exact<{
   queryString?: string | null | undefined;
@@ -2653,4 +2653,4 @@ export type IWorkQueueQueryVariables = Exact<{
 }>;
 
 
-export type IWorkQueueQuery = { activeWorkTypes: Array<Types.IWorkType>, workQueueCount: number, workQueue: Array<{ _id: string, type: Types.IWorkType, scheduled: unknown, status: Types.IWorkStatus, started: unknown, success: boolean | null, finished: unknown, created: unknown, deleted: unknown, retries: number, input: unknown, result: unknown, original: { _id: string, retries: number } | null }> };
+export type IWorkQueueQuery = { activeWorkTypes: Array<Types.IWorkType>, workQueueCount: number, workQueue: Array<{ _id: string, type: Types.IWorkType, scheduled: unknown, status: Types.IWorkStatus, started: unknown, success: boolean | null, finished: unknown, created: unknown, deleted: unknown, retries: number, input: unknown, result: unknown, original: { _id: string } | null, retryOf: { _id: string } | null }> };
