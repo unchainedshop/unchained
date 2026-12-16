@@ -108,6 +108,8 @@ export const BaseWorker: IWorker<WorkerParams> = {
 
           processedCount++;
         }
+
+        await unchainedAPI.modules.worker.addPendingRetries();
       },
     };
 

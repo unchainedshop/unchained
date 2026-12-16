@@ -48,6 +48,7 @@ export type Work = {
   assignedWorker?: string | null;
   autoscheduled?: boolean;
   scheduleId?: string;
+  retryOf?: string;
   // The TTL index deletes the work at this date, see computeWorkExpiry
   expires?: Date;
 } & TimestampFields;
@@ -111,6 +112,16 @@ export const WorkQueueCollection = async (db: mongodb.Db) => {
           name: 'work_queue_allocated_by_type',
           partialFilterExpression: { started: { $exists: true } },
         },
+      },
+      {
+        // A failed attempt is retried once.
+        index: { retryOf: 1 },
+        options: { unique: true, partialFilterExpression: { retryOf: { $exists: true } } },
+      },
+      {
+        // Failed work with retries left waits for the worker to add its retry.
+        index: { retries: 1 },
+        options: { partialFilterExpression: { success: false, retries: { $gt: 0 } } },
       },
     ],
     { rebuild: false },

@@ -4,6 +4,12 @@
 
 ---
 
+## Work retries
+
+Move `workQueueOptions.transformRetry` to `options.worker.transformRetry(retry, failedWork)`; it may return `null` to skip the retry. `FailedRescheduler`, `FailedReschedulerParams` and `IScheduler` are removed from `@unchainedshop/core`: drop `FailedRescheduler` from custom `enabledQueueManagers`, the worker adds the retries of failed work itself.
+
+A retry gets the `originalWorkId` of the work it retries instead of that work's id: `originalWorkId` (`Work.original`) points only to the work a work was forked or copied from, like the `MESSAGE` of a mail. Find the retry of a work by its `retryOf` (`Work.retryOf`). Failed work has `retries: 0` once its retry is added, the retries left move to the retry. Migration `20261216120000` brings the retries older versions added into this shape. Failed work whose retry got lost keeps its retries and is retried after the upgrade; `transformRetry` can return `null` to skip stale ones.
+
 ## The date scalar is `DateTimeISO`
 
 Custom `typeDefs` write `DateTimeISO` instead of `DateTime`, the name that introspection and client operations already used; `DateTime` now fails at boot as an unknown type.

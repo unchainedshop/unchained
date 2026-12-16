@@ -14,7 +14,9 @@ const WorkFragment = gql`
     retries
     original {
       _id
-      retries
+    }
+    retryOf {
+      _id
     }
     input
     result

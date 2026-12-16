@@ -46,8 +46,11 @@ export default [
       # If set, the work will not be allocated before this date
       scheduled: DateTimeISO
 
-      # Link to original work: For retries, clones, ...
+      # The work this work was forked or copied from, like the MESSAGE of an EMAIL
       original: Work
+
+      # The failed attempt this work retries
+      retryOf: Work
 
       # How many times this work should be retried. A retried work is a clone
       # with \`retries = parent.retries - 1\` usually. Plugins can implement

@@ -31,6 +31,7 @@ import enrollmentByOrderLoader from './enrollmentByOrderLoader.ts';
 import cartLoader from './cartLoader.ts';
 import quotationLoader from './quotationLoader.ts';
 import tokenExportStatusLoader from './tokenExportStatusLoader.ts';
+import workLoader from './workLoader.ts';
 
 const loaders = (unchainedAPI: UnchainedCore) => {
   return {
@@ -78,6 +79,8 @@ const loaders = (unchainedAPI: UnchainedCore) => {
     quotationLoader: quotationLoader(unchainedAPI),
 
     tokenExportStatusLoader: tokenExportStatusLoader(unchainedAPI),
+
+    workLoader: workLoader(unchainedAPI),
   };
 };
 

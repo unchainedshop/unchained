@@ -3165,6 +3165,12 @@
   "work_retries": {
     "defaultMessage": "Retries"
   },
+  "work_retry_of": {
+    "defaultMessage": "Retry of"
+  },
+  "work_retry_pending": {
+    "defaultMessage": "Retry pending"
+  },
   "work_scheduled": {
     "defaultMessage": "Scheduled"
   },

@@ -397,7 +397,7 @@ test.describe('Work Queue', () => {
               status
               type
               worker
-              original {
+              retryOf {
                 _id
               }
               retries
@@ -406,12 +406,12 @@ test.describe('Work Queue', () => {
         `,
       });
 
-      const matchingWork = workQueue.filter(({ type, _id, original }) => {
+      const matchingWork = workQueue.filter(({ type, _id, retryOf }) => {
         if (type !== 'HEARTBEAT') return false;
         // Original work item (FAILED status, retries=2)
         if (_id === createdWorkId) return true;
-        // Retry work item (references original)
-        if (original?._id === createdWorkId) return true;
+        // Retry work item
+        if (retryOf?._id === createdWorkId) return true;
         return false;
       });
 
@@ -451,7 +451,7 @@ test.describe('Work Queue', () => {
 
       let retry;
       for (let i = 0; i < 50 && !retry; i += 1) {
-        retry = await db.collection('work_queue').findOne({ originalWorkId: addWork._id });
+        retry = await db.collection('work_queue').findOne({ retryOf: addWork._id });
         if (!retry) await new Promise((resolve) => setTimeout(resolve, 100));
       }
       assert.ok(retry, 'the failed work is retried');
@@ -496,8 +496,23 @@ test.describe('Work Queue', () => {
           variables: { workId: addWork._id, success: false, worker: ranBy },
         });
         for (let i = 0; i < 50; i += 1) {
-          const retry = await db.collection('work_queue').findOne({ originalWorkId: addWork._id });
-          if (retry) return retry;
+          const retry = await db.collection('work_queue').findOne({ retryOf: addWork._id });
+          if (retry) {
+            const { data: { work } = {} } = await graphqlFetchAsAdminUser({
+              query: /* GraphQL */ `
+                query work($workId: ID!) {
+                  work(workId: $workId) {
+                    retryOf {
+                      _id
+                    }
+                  }
+                }
+              `,
+              variables: { workId: retry._id },
+            });
+            assert.strictEqual(work.retryOf._id, addWork._id);
+            return retry;
+          }
           await new Promise((resolve) => setTimeout(resolve, 100));
         }
         return assert.fail('the failed work is retried');
@@ -508,9 +523,9 @@ test.describe('Work Queue', () => {
       const unpinned = await failedRetry({ addedFor: null, ranBy: 'TEST-GRAPHQL' });
       assert.strictEqual(unpinned.worker, null);
 
-      const added = [pinned.originalWorkId, unpinned.originalWorkId];
+      const added = [pinned.retryOf, unpinned.retryOf];
       await db.collection('work_queue').deleteMany({
-        $or: [{ _id: { $in: added } }, { originalWorkId: { $in: added } }],
+        $or: [{ _id: { $in: added } }, { retryOf: { $in: added } }],
       });
     });
   });

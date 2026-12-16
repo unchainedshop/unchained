@@ -1,10 +1,7 @@
 import {
   EventListenerWorker,
-  FailedRescheduler,
-  type FailedReschedulerParams,
   IntervalWorker,
   type IntervalWorkerParams,
-  type IScheduler,
   type IWorker,
   type UnchainedCore,
 } from '@unchainedshop/core';
@@ -14,8 +11,8 @@ import type { MigrationRepository } from '@unchainedshop/mongodb';
 import { createLogger } from '@unchainedshop/logger';
 const logger = createLogger('unchained:worker');
 
-export type WorkQueueQueueManager = IWorker<any> | IScheduler<any>;
-export interface SetupWorkqueueOptions extends IntervalWorkerParams, FailedReschedulerParams {
+export type WorkQueueQueueManager = IWorker<any>;
+export interface SetupWorkqueueOptions extends IntervalWorkerParams {
   enabledQueueManagers?: WorkQueueQueueManager[];
   invalidateProviders?: boolean;
   providerInvalidationMaxAgeDays?: number;
@@ -30,11 +27,7 @@ const {
   UNCHAINED_ASSIGN_CART_FOR_USERS,
 } = process.env;
 
-export const defaultQueueManagers: WorkQueueQueueManager[] = [
-  FailedRescheduler,
-  EventListenerWorker,
-  IntervalWorker,
-];
+export const defaultQueueManagers: WorkQueueQueueManager[] = [EventListenerWorker, IntervalWorker];
 
 export const queueWorkers: any[] = [];
 
