@@ -12,7 +12,7 @@ import useModal from '../../modal/hooks/useModal';
 import { useIntl } from 'react-intl';
 import { toast } from 'react-toastify';
 
-const ProductMediaListItem = ({ media, id }) => {
+const ProductMediaListItem = ({ media, id, removeMedia = null }) => {
   const { setModal } = useModal();
   const { removeProductMedia } = useRemoveProductMedia();
   const { formatMessage } = useIntl();
@@ -37,7 +37,7 @@ const ProductMediaListItem = ({ media, id }) => {
         })}
         onOkClick={async () => {
           setModal('');
-          await removeProductMedia({ productMediaId });
+          await (removeMedia ?? removeProductMedia)({ productMediaId });
           toast.success(
             formatMessage({
               id: 'product_media_deleted',

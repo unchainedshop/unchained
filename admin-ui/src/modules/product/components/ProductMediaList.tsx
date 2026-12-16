@@ -8,7 +8,7 @@ import NoData from '@/components/ui/NoData';
 import ProductMediaListItem from './ProductMediaListItem';
 import { IProductMedia } from '../../../gql/types';
 
-const ProductMediaList = ({ medias, items }) => {
+const ProductMediaList = ({ medias, items, removeMedia = null }) => {
   const { formatMessage } = useIntl();
 
   return (
@@ -34,6 +34,7 @@ const ProductMediaList = ({ medias, items }) => {
                       id={id}
                       key={media._id}
                       media={media}
+                      removeMedia={removeMedia}
                     />
                   );
                 })

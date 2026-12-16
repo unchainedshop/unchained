@@ -19,7 +19,12 @@ import ProductMediaList from './ProductMediaList';
 import useReOrderProductMedia from '../hooks/useReOrderProductMedia';
 import useAuth from '../../Auth/useAuth';
 
-const ProductMediaForm = ({ productId }) => {
+const ProductMediaForm = ({
+  productId,
+  addMedia = null,
+  reorderMedia = null,
+  removeMedia = null,
+}) => {
   const { productMedia } = useProductMedia({ productId });
   const { formatMessage } = useIntl();
   const { hasRole } = useAuth();
@@ -29,7 +34,7 @@ const ProductMediaForm = ({ productId }) => {
 
   const onAddMedia = async (media) => {
     try {
-      await addProductMedia({ productId, media });
+      await (addMedia ?? addProductMedia)({ productId, media });
       toast.success(
         formatMessage({
           id: 'product_media_upload',
@@ -60,7 +65,7 @@ const ProductMediaForm = ({ productId }) => {
       }));
 
       try {
-        await reOrderProductMedia({ sortKeys: sortedItems });
+        await (reorderMedia ?? reOrderProductMedia)({ sortKeys: sortedItems });
         toast.success(
           formatMessage({
             id: 'link_reorder',
@@ -109,7 +114,11 @@ const ProductMediaForm = ({ productId }) => {
         collisionDetection={closestCenter}
         onDragEnd={handleDragEnd}
       >
-        <ProductMediaList medias={productMedia} items={items} />
+        <ProductMediaList
+          medias={productMedia}
+          items={items}
+          removeMedia={removeMedia}
+        />
       </DndContext>
     </div>
   );

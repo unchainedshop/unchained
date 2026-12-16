@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client';
 import { useMutation } from '@apollo/client/react';
+import { PUTMedia, useConfirmMediaUpload } from '@unchainedshop/admin-ui/hooks';
 
 // The mutations return the production id only; the production and the lists are fetched again.
 const CreateTicketProductionMutation = gql`
@@ -43,6 +44,31 @@ const UnpublishTicketProductionMutation = gql`
 const SyncTicketProductionMutation = gql`
   mutation SyncTicketProduction($productionId: ID!) {
     syncTicketProduction(productionId: $productionId) {
+      _id
+    }
+  }
+`;
+
+const PrepareTicketProductionMediaUploadMutation = gql`
+  mutation PrepareTicketProductionMediaUpload($productionId: ID!, $mediaName: String!) {
+    prepareTicketProductionMediaUpload(productionId: $productionId, mediaName: $mediaName) {
+      _id
+      putURL
+    }
+  }
+`;
+
+const ReorderTicketProductionMediaMutation = gql`
+  mutation ReorderTicketProductionMedia($productionId: ID!, $sortKeys: [ReorderProductMediaInput!]!) {
+    reorderTicketProductionMedia(productionId: $productionId, sortKeys: $sortKeys) {
+      _id
+    }
+  }
+`;
+
+const RemoveTicketProductionMediaMutation = gql`
+  mutation RemoveTicketProductionMedia($productionId: ID!, $productMediaId: ID!) {
+    removeTicketProductionMedia(productionId: $productionId, productMediaId: $productMediaId) {
       _id
     }
   }
@@ -142,8 +168,16 @@ const refetchQueries = ['TicketProductionDetail', 'TicketProductions', 'TicketEv
 /** All changes of productions, their performances and categories. Needs manageProducts. */
 const useTicketProductionMutations = () => {
   const options = { refetchQueries, awaitRefetchQueries: true };
+  const mediaOptions = { ...options, refetchQueries: [...refetchQueries, 'ProductMedia'] };
   const [create] = useMutation<any>(CreateTicketProductionMutation, options);
-  const [update] = useMutation<any>(UpdateTicketProductionMutation, options);
+  const [update] = useMutation<any>(UpdateTicketProductionMutation, {
+    ...options,
+    refetchQueries: [...refetchQueries, 'TranslatedProductTexts'],
+  });
+  const [prepareMediaUpload] = useMutation<any>(PrepareTicketProductionMediaUploadMutation);
+  const { confirmMediaUpload } = useConfirmMediaUpload(mediaOptions);
+  const [reorderMedia] = useMutation<any>(ReorderTicketProductionMediaMutation, mediaOptions);
+  const [removeMedia] = useMutation<any>(RemoveTicketProductionMediaMutation, mediaOptions);
   const [publish] = useMutation<any>(PublishTicketProductionMutation, options);
   const [unpublish] = useMutation<any>(UnpublishTicketProductionMutation, options);
   const [sync] = useMutation<any>(SyncTicketProductionMutation, options);
@@ -166,6 +200,18 @@ const useTicketProductionMutations = () => {
     publishTicketProduction: (productionId: string) => publish({ variables: { productionId } }),
     unpublishTicketProduction: (productionId: string) => unpublish({ variables: { productionId } }),
     syncTicketProduction: (productionId: string) => sync({ variables: { productionId } }),
+    addTicketProductionMedia: async (productionId: string, media: File) => {
+      const { data } = await prepareMediaUpload({
+        variables: { productionId, mediaName: media.name },
+      });
+      const { _id, putURL } = data.prepareTicketProductionMediaUpload;
+      await PUTMedia(media, putURL);
+      return confirmMediaUpload({ mediaUploadTicketId: _id, size: media.size, type: media.type });
+    },
+    reorderTicketProductionMedia: (productionId: string, sortKeys) =>
+      reorderMedia({ variables: { productionId, sortKeys } }),
+    removeTicketProductionMedia: (productionId: string, productMediaId: string) =>
+      removeMedia({ variables: { productionId, productMediaId } }),
     removeTicketProduction: (productionId: string) => remove({ variables: { productionId } }),
     addTicketPerformance: (productionId: string, performance) =>
       addPerformance({ variables: { productionId, performance } }),

@@ -24,6 +24,7 @@ const ProductTextsForm = ({
   productId,
 
   disabled = false,
+  updateTexts = null,
 }) => {
   const { selectedLocale, setSelectedLocale, languageDialectList } = useApp();
   const { formatMessage } = useIntl();
@@ -45,7 +46,7 @@ const ProductTextsForm = ({
     brand,
     labels,
   }) => {
-    await updateProductTexts({
+    await (updateTexts ?? updateProductTexts)({
       productId,
       texts: [
         {

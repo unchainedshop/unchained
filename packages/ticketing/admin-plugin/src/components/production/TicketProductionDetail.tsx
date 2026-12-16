@@ -28,20 +28,34 @@ import { errorMessage } from './fields.tsx';
 const ProductionTab = ({
   selectedView = 'dates',
   production,
+  mutations,
 }: {
   selectedView?: string;
   production: any;
+  mutations: ReturnType<typeof useTicketProductionMutations>;
 }) => {
   if (selectedView === 'texts')
     return (
       <LocaleWrapper>
-        <ProductTextsForm productId={production._id} />
+        <ProductTextsForm
+          productId={production._id}
+          updateTexts={({ texts }) => mutations.updateTicketProduction(production._id, { texts })}
+        />
       </LocaleWrapper>
     );
   if (selectedView === 'media')
     return (
       <LocaleWrapper>
-        <ProductMediaForm productId={production._id} />
+        <ProductMediaForm
+          productId={production._id}
+          addMedia={({ media }) => mutations.addTicketProductionMedia(production._id, media)}
+          reorderMedia={({ sortKeys }) =>
+            mutations.reorderTicketProductionMedia(production._id, sortKeys)
+          }
+          removeMedia={({ productMediaId }) =>
+            mutations.removeTicketProductionMedia(production._id, productMediaId)
+          }
+        />
       </LocaleWrapper>
     );
   if (selectedView === 'event') return <ProductionEventForm production={production} />;
@@ -264,7 +278,7 @@ const TicketProductionDetail = ({ productId }: { productId: string }) => {
         />
       </div>
       <Tab tabItems={tabItems} defaultTab="dates">
-        <ProductionTab production={production} />
+        <ProductionTab production={production} mutations={mutations} />
       </Tab>
     </div>
   );
