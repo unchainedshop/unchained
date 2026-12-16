@@ -53,6 +53,7 @@ function createContext(user?: { _id: string; roles: string[]; guest?: boolean })
     getCookie: () => 'legacy-pass',
     services: { warehousing: { isTokenInvalidateable: async () => true } },
     modules: {
+      passes: { requestWalletPassRefresh: async () => null },
       products: {
         findProduct: async ({ productId }: any) =>
           [event, draft].find((product) => product._id === productId) || null,
@@ -237,7 +238,7 @@ function createScopedPlatform() {
         },
       },
       modules: {
-        passes: { cancelTicket: async () => null },
+        passes: { cancelTicket: async () => null, requestWalletPassRefresh: async () => null },
         orders: { findOrder: async () => null },
         products: {
           findProduct: async ({ productId }: any) => products.find((p) => p._id === productId) || null,

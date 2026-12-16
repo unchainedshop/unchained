@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { MongoClient } from 'mongodb';
-import { MessagingDirector } from '@unchainedshop/core';
+import { MessagingDirector, WorkerDirector } from '@unchainedshop/core';
 import { roles } from '@unchainedshop/api';
 import { EventEmitter } from 'node:events';
-import { WorkerEventTypes } from '@unchainedshop/core-worker';
-import { emit, getEmitAdapter, registerEvents, setEmitAdapter } from '@unchainedshop/events';
+import { getEmitAdapter, setEmitAdapter } from '@unchainedshop/events';
 import { createTicketingPlugin } from './plugin.ts';
 import { withTicketing } from './with-ticketing.ts';
+import { REFRESH_WALLET_PASSES_WORK_TYPE } from './wallet-passes.ts';
 import { RendererTypes, getRenderer, renderers } from './template-registry.ts';
 import {
   TicketingMessageTypes,
@@ -60,6 +60,7 @@ describe('ticketing plugin', () => {
     if (unchainedSecret === undefined) delete process.env.UNCHAINED_SECRET;
     else process.env.UNCHAINED_SECRET = unchainedSecret;
     setEmitAdapter(previousAdapter);
+    WorkerDirector.disableAutoscheduling(REFRESH_WALLET_PASSES_WORK_TYPE);
     restoreRoles();
   });
 
@@ -193,31 +194,20 @@ describe('ticketing plugin', () => {
     assert.deepEqual(bare.resolvers, [ticketingResolvers]);
   });
 
-  test('an Apple renderer refreshes the pass of the invalidated or exported ticket only', async () => {
-    registerEvents(['TOKEN_INVALIDATED', WorkerEventTypes.FINISHED]);
-    const refreshed: (string | null)[] = [];
-    const api = {
-      modules: {
-        passes: {
-          invalidateAppleWalletPasses: async (_api: unknown, token?: { _id: string } | null) => {
-            refreshed.push(token?._id ?? null);
-          },
-        },
-      },
-    } as any;
-    await createTicketingPlugin({ createAppleWalletPass: async () => ({}) as any }).onRegister!(api);
-
-    await emit('TOKEN_INVALIDATED', { token: { _id: 'redeemed' } });
-    await emit(WorkerEventTypes.FINISHED, {
-      type: 'EXPORT_TOKEN',
-      success: true,
-      input: { token: { _id: 'exported' } },
-    });
-    // A changed owner concerns many tickets, so all passes are reconciled.
-    await emit(WorkerEventTypes.FINISHED, { type: 'UPDATE_TOKEN_OWNERSHIP', success: true });
-    await emit(WorkerEventTypes.FINISHED, { type: 'EXPORT_TOKEN', success: false });
-    await new Promise((resolve) => setImmediate(resolve));
-
-    assert.deepEqual(refreshed, ['redeemed', 'exported', null]);
+  test('the saved wallet passes are refreshed every 10 minutes only with a wallet renderer', async () => {
+    const isScheduled = () =>
+      WorkerDirector.getAutoSchedules().some(([, { type }]) => type === REFRESH_WALLET_PASSES_WORK_TYPE);
+    const plugin = createTicketingPlugin({ createGoogleWalletPass: async () => null });
+    assert.ok(
+      createTicketingPlugin().adapters?.some(
+        (adapter) => (adapter as { type?: string }).type === REFRESH_WALLET_PASSES_WORK_TYPE,
+      ),
+    );
+    await createTicketingPlugin().onRegister!(unchainedAPI);
+    assert.equal(isScheduled(), false);
+    await plugin.onRegister!(unchainedAPI);
+    assert.equal(isScheduled(), true);
+    await plugin.onShutdown!(unchainedAPI);
+    assert.equal(isScheduled(), false);
   });
 });

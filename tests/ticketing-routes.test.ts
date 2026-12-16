@@ -8,7 +8,12 @@ import {
   registerTicketingTemplates,
 } from '@unchainedshop/ticketing';
 import { registerRenderer } from '@unchainedshop/ticketing/lib/template-registry.js';
-import { setupDatabase, createLoggedInGraphqlFetch, getServerBaseUrl } from './helpers.js';
+import {
+  setupDatabase,
+  createLoggedInGraphqlFetch,
+  getServerBaseUrl,
+  waitForBackgroundWork,
+} from './helpers.js';
 import { ADMIN_TOKEN, USER_TOKEN } from './seeds/users.js';
 import seedTicketing, { GATE_TOKEN, TheaterEventId, buyTickets } from './seeds/ticketing.js';
 
@@ -31,6 +36,7 @@ test.describe('Ticketing: routes', () => {
   let orderId: string;
   let magicKey: string;
   let ticket;
+  let secondTicket;
   let baseUrl: string;
 
   test.before(async () => {
@@ -44,7 +50,7 @@ test.describe('Ticketing: routes', () => {
       attendees: ['Ada Lovelace', 'Alan Turing'],
     });
     orderId = order._id;
-    [ticket] = tickets;
+    [ticket, secondTicket] = tickets;
     const { data, errors } = await userFetch({
       query: /* GraphQL */ `
         query MagicKey($orderId: ID!) {
@@ -108,6 +114,10 @@ test.describe('Ticketing: routes', () => {
         const link = await fetch(data.order.ticketsPdfUrl);
         assert.equal(link.status, 200);
         assert.equal(await link.text(), `%PDF-1.4 ${orderId}`);
+        assert.deepEqual(calls, [
+          { orderId, variant: 'receipt' },
+          { orderId, variant: undefined },
+        ]);
       });
     });
   });
@@ -128,45 +138,57 @@ test.describe('Ticketing: routes', () => {
       assert.deepEqual(await withoutRenderer.json(), { error: 'Google Wallet not configured' });
     });
 
-    test('redirects to the save link of the renderer', async () => {
-      const saveLink = `https://pay.google.com/gp/v/save/${ticket._id}`;
-      await withRenderers({ [RendererTypes.GOOGLE_WALLET]: async () => saveLink }, async () => {
-        const response = await fetch(googleUrl(ticket._id, ticket.accessKey), { redirect: 'manual' });
-        assert.equal(response.status, 302);
-        assert.equal(response.headers.get('location'), saveLink);
-      });
-      await withRenderers(
-        { [RendererTypes.GOOGLE_WALLET]: async () => ({ asURL: async () => saveLink }) },
-        async () => {
+    test('redirects to the save link of the renderer, rendered once while the ticket is unchanged', async () => {
+      const rendered: string[] = [];
+      const createGoogleWalletPass = async (token) => {
+        rendered.push(token._id);
+        return { asURL: async () => `https://pay.google.com/gp/v/save/${token._id}` };
+      };
+      await withRenderers({ [RendererTypes.GOOGLE_WALLET]: createGoogleWalletPass }, async () => {
+        for (let download = 0; download < 2; download += 1) {
           const response = await fetch(googleUrl(ticket._id, ticket.accessKey), { redirect: 'manual' });
           assert.equal(response.status, 302);
-          assert.equal(response.headers.get('location'), saveLink);
-        },
-      );
+          assert.equal(
+            response.headers.get('location'),
+            `https://pay.google.com/gp/v/save/${ticket._id}`,
+          );
+        }
+        assert.deepEqual(rendered, [ticket._id]);
+      });
       await withRenderers({ [RendererTypes.GOOGLE_WALLET]: async () => null }, async () => {
-        const response = await fetch(googleUrl(ticket._id, ticket.accessKey), { redirect: 'manual' });
+        const response = await fetch(googleUrl(secondTicket._id, secondTicket.accessKey), {
+          redirect: 'manual',
+        });
         assert.equal(response.status, 404);
       });
     });
   });
 
-  test('Apple Wallet: download and the PassKit web service under the default path', async () => {
-    const createAppleWalletPass = async (token) => ({
+  const renderedApplePasses: string[] = [];
+  const createAppleWalletPass = async (token) => {
+    renderedApplePasses.push(token._id);
+    const status = token.invalidatedDate ? 'redeemed' : 'valid';
+    return {
       serialNumber: token._id,
       passTypeIdentifier: PASS_TYPE,
-      asBuffer: async () => Buffer.from(`pkpass ${token._id}`),
+      asBuffer: async () => Buffer.from(`pkpass ${token._id} ${status}`),
       asURL: async () => `${baseUrl}/rest/apple-wallet/download/${token._id}.pkpass`,
-    });
+    };
+  };
+  const downloadApplePass = (token) =>
+    fetch(`${baseUrl}/rest/apple-wallet/download/${token._id}.pkpass?hash=${token.accessKey}`);
+
+  test('Apple Wallet: download and the PassKit web service under the default path', async () => {
     await withRenderers({ [RendererTypes.APPLE_WALLET]: createAppleWalletPass }, async () => {
       const wrongHash = await fetch(`${baseUrl}/rest/apple-wallet/download/${ticket._id}.pkpass?hash=x`);
       assert.equal(wrongHash.status, 403);
 
-      const download = await fetch(
-        `${baseUrl}/rest/apple-wallet/download/${ticket._id}.pkpass?hash=${ticket.accessKey}`,
-      );
+      const download = await downloadApplePass(ticket);
       assert.equal(download.status, 200);
       assert.equal(download.headers.get('content-type'), 'application/vnd.apple.pkpass');
-      assert.equal(await download.text(), `pkpass ${ticket._id}`);
+      assert.equal(await download.text(), `pkpass ${ticket._id} valid`);
+      assert.equal(await (await downloadApplePass(ticket)).text(), `pkpass ${ticket._id} valid`);
+      assert.deepEqual(renderedApplePasses, [ticket._id]);
 
       const webService = `${baseUrl}/rest/apple-wallet/v1`;
       const registration = `${webService}/devices/device-1/registrations/${PASS_TYPE}/${ticket._id}`;
@@ -190,7 +212,8 @@ test.describe('Ticketing: routes', () => {
         headers: { authorization },
       });
       assert.equal(latest.status, 200);
-      assert.equal(await latest.text(), `pkpass ${ticket._id}`);
+      assert.equal(await latest.text(), `pkpass ${ticket._id} valid`);
+      assert.deepEqual(renderedApplePasses, [ticket._id]);
       const notModified = await fetch(`${webService}/passes/${PASS_TYPE}/${ticket._id}`, {
         headers: { authorization, 'if-modified-since': new Date(Date.now() + 60000).toUTCString() },
       });
@@ -207,6 +230,62 @@ test.describe('Ticketing: routes', () => {
         body: JSON.stringify({ logs: ['device log line'] }),
       });
       assert.equal(log.status, 200);
+    });
+  });
+
+  test('Apple Wallet: a redeemed ticket is announced to its devices, which fetch it rendered once', async () => {
+    await withRenderers({ [RendererTypes.APPLE_WALLET]: createAppleWalletPass }, async () => {
+      renderedApplePasses.length = 0;
+      const webService = `${baseUrl}/rest/apple-wallet/v1`;
+      const authorization = `ApplePass ${secondTicket._id}`;
+      const latestPass = `${webService}/passes/${PASS_TYPE}/${secondTicket._id}`;
+      const updatablePasses = `${webService}/devices/device-2/registrations/${PASS_TYPE}`;
+      assert.equal((await downloadApplePass(secondTicket)).status, 200);
+      const registered = await fetch(`${updatablePasses}/${secondTicket._id}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization },
+        body: JSON.stringify({ pushToken: 'push-token-2' }),
+      });
+      assert.equal(registered.status, 201);
+      const { lastUpdated } = await (await fetch(updatablePasses)).json();
+      const saved = await fetch(latestPass, { headers: { authorization } });
+      const savedAt = saved.headers.get('last-modified');
+      assert.equal(await saved.text(), `pkpass ${secondTicket._id} valid`);
+
+      const { errors } = await createLoggedInGraphqlFetch(GATE_TOKEN)({
+        query: /* GraphQL */ `
+          mutation ScanTicket($tokenId: ID!) {
+            scanTicket(tokenId: $tokenId) {
+              _id
+            }
+          }
+        `,
+        variables: { tokenId: secondTicket._id },
+      });
+      assert.ifError(errors?.[0]);
+      await waitForBackgroundWork();
+
+      const updated = await fetch(`${updatablePasses}?passesUpdatedSince=${lastUpdated}`);
+      assert.deepEqual((await updated.json()).serialNumbers, [secondTicket._id]);
+      const redeemed = await fetch(latestPass, {
+        headers: { authorization, 'if-modified-since': savedAt },
+      });
+      assert.equal(redeemed.status, 200);
+      assert.equal(await redeemed.text(), `pkpass ${secondTicket._id} redeemed`);
+      const unchanged = await fetch(latestPass, {
+        headers: { authorization, 'if-modified-since': redeemed.headers.get('last-modified') },
+      });
+      assert.equal(unchanged.status, 304);
+      assert.deepEqual(renderedApplePasses, [secondTicket._id, secondTicket._id]);
+      assert.equal(
+        await db.collection('work_queue').countDocuments({
+          type: 'REFRESH_WALLET_PASSES',
+          'input.tokenId': secondTicket._id,
+          success: true,
+          retryOf: { $exists: false },
+        }),
+        1,
+      );
     });
   });
 

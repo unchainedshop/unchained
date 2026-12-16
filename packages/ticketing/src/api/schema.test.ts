@@ -187,6 +187,7 @@ test('GraphQL lets scanner staff list attendees and redeem without exposing priv
         findProducts: async () => [event],
         findProduct: async () => event,
       },
+      passes: { requestWalletPassRefresh: async () => null },
       warehousing: {
         findTokens: async () => [token],
         findToken: async ({ tokenId }: any) => (tokenId === token._id ? token : null),

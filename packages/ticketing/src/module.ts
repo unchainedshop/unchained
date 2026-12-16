@@ -1,23 +1,25 @@
-import { createLogger } from '@unchainedshop/logger';
-import { buildDbIndexes, type ModuleInput, type mongodb } from '@unchainedshop/mongodb';
-import { MediaObjectsCollection } from '@unchainedshop/core-files';
+import { buffer } from 'node:stream/consumers';
+import type { ModuleInput, mongodb } from '@unchainedshop/mongodb';
 import { TokenSurrogateCollection } from '@unchainedshop/core-warehousing';
 import { OrderPricingSheet, type UnchainedCore } from '@unchainedshop/core';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
-import type { File } from '@unchainedshop/core-files';
+import { sha256 } from '@unchainedshop/utils';
 
-import { RendererTypes, getRenderer, hasRenderer } from './template-registry.ts';
-import { buildPassBinary, pushToApplePushNotificationService } from './mobile-tickets/apple-wallet.ts';
+import { RendererTypes, getRenderer } from './template-registry.ts';
 import { type DiscountCodeHandlers, createDefaultDiscountCodeHandlers } from './discount-codes.ts';
 import { registerTicketingEvents } from './events.ts';
 import { OrderDiscountsCollection, OrdersCollection, OrderStatus } from '@unchainedshop/core-orders';
+import { configureRenderCache } from './render-cache.ts';
+import { getTicketEventFingerprint, getTicketFingerprint } from './ticket-details.ts';
+import { configureWalletPasses } from './wallet-passes.ts';
+import migrateWalletPassRecords from './migrations/20261216170000-wallet-pass-records.ts';
 
-export const APPLE_WALLET_PASSES_FILE_DIRECTORY = 'apple-wallet-passes';
-
-const logger = createLogger('unchained:apple-wallet-webservice');
+export const TICKET_PDFS_FILE_DIRECTORY = 'ticket-pdfs';
 
 export interface TicketingOptions {
   discountCode?: DiscountCodeHandlers;
+  /** A new value renders every pass and tickets PDF again on its next download, e.g. for a new design. */
+  rendererVersion?: string;
 }
 
 /** The last ticket serial handed out per product. */
@@ -31,250 +33,58 @@ const DUPLICATE_KEY_ERROR = 11000;
 
 const notCancelled = { 'meta.cancelled': { $ne: true } };
 
-// A pass file is outdated when its ticket was redeemed or cancelled after it was rendered.
-const isAppleWalletPassOutdated = (rawData: TokenSurrogate | undefined, token: TokenSurrogate) =>
-  !rawData ||
-  Boolean(rawData.invalidatedDate) !== Boolean(token.invalidatedDate) ||
-  Boolean(rawData.meta?.cancelled) !== Boolean(token.meta?.cancelled);
-
-const configurePasses = async ({ db, options }: ModuleInput<TicketingOptions>) => {
+const configurePasses = async ({ db, migrationRepository, options }: ModuleInput<TicketingOptions>) => {
   const discountCodeHandlers = options?.discountCode || createDefaultDiscountCodeHandlers();
-  const MediaObjects = await MediaObjectsCollection(db);
   const TokenSurrogates = await TokenSurrogateCollection(db);
   const Orders = await OrdersCollection(db);
   const OrderDiscounts = await OrderDiscountsCollection(db);
   const TicketSerials = db.collection<TicketSerialCounter>('ticket_serials');
 
   registerTicketingEvents();
+  migrateWalletPassRecords(migrationRepository);
 
-  await buildDbIndexes(MediaObjects as any, [
-    { index: { path: 1, 'meta.passTypeIdentifier': 1, 'meta.serialNumber': 1 } },
-    {
-      index: {
-        path: 1,
-        'meta.passTypeIdentifier': 1,
-        'meta.registrations.deviceLibraryIdentifier': 1,
-      },
-    } as any,
-    { index: { path: 1, 'meta.rawData._id': 1, created: -1 } } as any,
-  ]);
+  const versionedFingerprint = (...data: unknown[]) =>
+    sha256(JSON.stringify([options?.rendererVersion ?? null, ...data]));
+  const renderCache = await configureRenderCache(db);
+  const walletPasses = await configureWalletPasses(db, { renderCache, versionedFingerprint });
 
-  const upsertAppleWalletPass = async (token: TokenSurrogate, unchainedAPI: UnchainedCore) => {
-    const createAppleWalletPass = getRenderer(RendererTypes.APPLE_WALLET);
-    const pass = await createAppleWalletPass(token, unchainedAPI);
-    const rawFile = Promise.resolve(
-      // wrap in promise to make stream upload work
-      await buildPassBinary(token.tokenSerialNumber, pass as any),
-    );
-
-    const previousFile = await MediaObjects.findOne({
-      path: APPLE_WALLET_PASSES_FILE_DIRECTORY,
-      'meta.passTypeIdentifier': pass.passTypeIdentifier,
-      'meta.serialNumber': pass.serialNumber,
-    });
-
-    const registrations: any = previousFile?.meta?.registrations || [];
-    const pkpassFile = await unchainedAPI.services.files.uploadFileFromStream({
-      directoryName: APPLE_WALLET_PASSES_FILE_DIRECTORY,
-      rawFile,
-      meta: {
-        rawData: token,
-        passTypeIdentifier: pass.passTypeIdentifier,
-        serialNumber: pass.serialNumber,
-        registrations,
-      },
-    });
-
-    if (previousFile) {
-      await unchainedAPI.services.files.removeFiles({
-        fileIds: [previousFile._id],
-      });
-    }
-
-    // Push updates!
-    if (registrations?.length) {
-      try {
-        const pushTokens = registrations.map(({ pushToken }) => pushToken);
-        logger.info(`Send update pass notification to ${pushTokens.join(',')}`);
-        const inactivePushTokens = await pushToApplePushNotificationService(
-          pushTokens,
-          pass.passTypeIdentifier,
-        );
-        if (inactivePushTokens.length) {
-          await MediaObjects.updateMany(
-            {
-              path: APPLE_WALLET_PASSES_FILE_DIRECTORY,
-              'meta.registrations.pushToken': { $in: inactivePushTokens },
-            },
-            { $pull: { 'meta.registrations': { pushToken: { $in: inactivePushTokens } } } },
+  /** The tickets PDF of an order, rendered only when the order or one of its tickets changed since the cached one. */
+  const loadTicketsPdf = async (
+    { orderId, variant }: { orderId: string; variant?: string },
+    unchainedAPI: UnchainedCore,
+  ) => {
+    const { modules } = unchainedAPI;
+    const order = await modules.orders.findOrder({ orderId });
+    const positions = await modules.orders.positions.findOrderPositions({ orderId });
+    const tokens = positions.length
+      ? await modules.warehousing.findTokens(
+          { orderPositionId: { $in: positions.map(({ _id }) => _id) } },
+          { sort: { _id: 1 } },
+        )
+      : [];
+    const eventFingerprints = new Map<string, ReturnType<typeof getTicketEventFingerprint>>();
+    const ticketFingerprints = await Promise.all(
+      tokens.map((token) => {
+        if (!eventFingerprints.has(token.productId)) {
+          eventFingerprints.set(
+            token.productId,
+            getTicketEventFingerprint(token.productId, unchainedAPI),
           );
         }
-      } catch (e) {
-        logger.error(e);
-      }
-    }
-
-    return pkpassFile;
-  };
-
-  const upsertGoogleWalletPass = async (token: TokenSurrogate, unchainedAPI: UnchainedCore) => {
-    const createGoogleWalletPass = getRenderer(RendererTypes.GOOGLE_WALLET);
-    const pass = await createGoogleWalletPass(token, unchainedAPI);
-    return pass;
-  };
-
-  const findAppleWalletPass = async (passTypeIdentifier, serialNumber) => {
-    const mediaObject = await MediaObjects.findOne({
-      path: APPLE_WALLET_PASSES_FILE_DIRECTORY,
-      'meta.passTypeIdentifier': passTypeIdentifier,
-      'meta.serialNumber': serialNumber,
-    });
-    return mediaObject;
-  };
-
-  const registerDeviceForAppleWalletPass = async (
-    passTypeIdentifier,
-    serialNumber,
-    { deviceLibraryIdentifier, pushToken },
-  ) => {
-    const result = await MediaObjects.updateOne(
-      {
-        path: APPLE_WALLET_PASSES_FILE_DIRECTORY,
-        'meta.passTypeIdentifier': passTypeIdentifier,
-        'meta.serialNumber': serialNumber,
-        'meta.registrations.deviceLibraryIdentifier': {
-          $ne: deviceLibraryIdentifier,
-        },
-      },
-      {
-        $push: {
-          'meta.registrations': {
-            deviceLibraryIdentifier,
-            pushToken,
-          },
-        },
-      },
+        return getTicketFingerprint(token, unchainedAPI, eventFingerprints.get(token.productId));
+      }),
     );
-    return Boolean(result.modifiedCount);
-  };
-
-  const unregisterDeviceForAppleWalletPass = async (
-    passTypeIdentifier,
-    serialNumber,
-    deviceLibraryIdentifier,
-  ) => {
-    const result = await MediaObjects.updateOne(
+    return renderCache(
       {
-        path: APPLE_WALLET_PASSES_FILE_DIRECTORY,
-        'meta.passTypeIdentifier': passTypeIdentifier,
-        'meta.serialNumber': serialNumber,
-        'meta.registrations.deviceLibraryIdentifier': deviceLibraryIdentifier,
+        directoryName: TICKET_PDFS_FILE_DIRECTORY,
+        cacheKey: `${orderId}:${variant ?? ''}`,
+        fingerprint: await versionedFingerprint(variant ?? null, order?.updated, ticketFingerprints),
+        extension: 'pdf',
+        mimetype: 'application/pdf',
       },
-      {
-        $pull: {
-          'meta.registrations': {
-            deviceLibraryIdentifier,
-          },
-        },
-      },
+      async () => buffer(await getRenderer(RendererTypes.ORDER_PDF)({ orderId, variant }, unchainedAPI)),
+      unchainedAPI,
     );
-    return Boolean(result.modifiedCount);
-  };
-
-  const findUpdatedAppleWalletPasses = async (
-    passTypeIdentifier,
-    deviceLibraryIdentifier,
-    passesUpdatedSince,
-  ): Promise<File[]> => {
-    const selector = {
-      $or: [
-        {
-          updated: passesUpdatedSince ? { $gt: passesUpdatedSince } : { $exists: true },
-        },
-        {
-          created: passesUpdatedSince ? { $gt: passesUpdatedSince } : { $exists: true },
-        },
-      ],
-      'meta.registrations.deviceLibraryIdentifier': deviceLibraryIdentifier,
-      'meta.passTypeIdentifier': passTypeIdentifier,
-      path: APPLE_WALLET_PASSES_FILE_DIRECTORY,
-    };
-    const updatedPasses = await MediaObjects.find(selector).toArray();
-    return updatedPasses;
-  };
-
-  // Re-renders the pass of one ticket if the stored pass predates its redemption or cancellation.
-  const refreshAppleWalletPass = async (tokenId: string, unchainedAPI: UnchainedCore) => {
-    const latestPass = await MediaObjects.findOne(
-      { path: APPLE_WALLET_PASSES_FILE_DIRECTORY, 'meta.rawData._id': tokenId },
-      { sort: { created: -1 }, projection: { 'meta.rawData': 1 } },
-    );
-    // Tickets without a pass have nothing to void or push.
-    if (!latestPass) return null;
-    const token = await TokenSurrogates.findOne({ _id: tokenId });
-    if (!token || !isAppleWalletPassOutdated(latestPass.meta?.rawData as TokenSurrogate, token)) {
-      return null;
-    }
-    logger.info('Ticket redeemed or cancelled, void pass', { tokenId });
-    return upsertAppleWalletPass(token, unchainedAPI);
-  };
-
-  // Finds the passes that are still valid while their ticket no longer is, loading ids only.
-  const reconcileAppleWalletPasses = async (unchainedAPI: UnchainedCore) => {
-    const openPasses = await MediaObjects.find(
-      { path: APPLE_WALLET_PASSES_FILE_DIRECTORY, 'meta.rawData.invalidatedDate': null },
-      { projection: { 'meta.rawData._id': 1 } },
-    ).toArray();
-    const tokenIds = [
-      ...new Set(openPasses.map((pass) => (pass.meta?.rawData as TokenSurrogate)?._id)),
-    ].filter(Boolean);
-    if (!tokenIds.length) return;
-    const outdatedTokens = await TokenSurrogates.find(
-      { _id: { $in: tokenIds }, invalidatedDate: { $ne: null } },
-      { projection: { _id: 1 } },
-    ).toArray();
-    for (const { _id } of outdatedTokens) {
-      await refreshAppleWalletPass(_id, unchainedAPI);
-    }
-  };
-
-  // Calls without a ticket arrive in bursts (one per ticket of a cancelled event), so they share
-  // one running reconciliation plus at most one follow-up run instead of racing each other.
-  let runningReconciliation: Promise<void> | null = null;
-  let reconcileAgain = false;
-  const reconcileAppleWalletPassesOnce = (unchainedAPI: UnchainedCore) => {
-    if (runningReconciliation) {
-      reconcileAgain = true;
-      return runningReconciliation;
-    }
-    runningReconciliation = (async () => {
-      try {
-        do {
-          reconcileAgain = false;
-          await reconcileAppleWalletPasses(unchainedAPI);
-        } while (reconcileAgain);
-      } finally {
-        runningReconciliation = null;
-      }
-    })();
-    return runningReconciliation;
-  };
-
-  /**
-   * Voids the Apple Wallet passes of redeemed or cancelled tickets and pushes the update to the
-   * registered devices. Pass the ticket (e.g. the TOKEN_INVALIDATED payload) to refresh only its
-   * pass; without one, all passes that are still valid are checked against their tickets.
-   */
-  const invalidateAppleWalletPasses = async (
-    unchainedAPI: UnchainedCore,
-    token?: Pick<TokenSurrogate, '_id'> | null,
-  ): Promise<void> => {
-    if (!hasRenderer(RendererTypes.APPLE_WALLET)) return;
-    if (token?._id) {
-      await refreshAppleWalletPass(token._id, unchainedAPI);
-      return;
-    }
-    await reconcileAppleWalletPassesOnce(unchainedAPI);
   };
 
   const buildMagicKey = async (orderId: string) => {
@@ -495,13 +305,8 @@ const configurePasses = async ({ db, options }: ModuleInput<TicketingOptions>) =
   };
 
   return {
-    upsertAppleWalletPass,
-    findAppleWalletPass,
-    registerDeviceForAppleWalletPass,
-    unregisterDeviceForAppleWalletPass,
-    findUpdatedAppleWalletPasses,
-    invalidateAppleWalletPasses,
-    upsertGoogleWalletPass,
+    ...walletPasses,
+    loadTicketsPdf,
     buildMagicKey,
     cancelTicket,
     isTicketCancelled,

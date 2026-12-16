@@ -37,7 +37,7 @@ const purchaseOf = (token: TokenSurrogate) => ({
   userId: token.userId || undefined,
 });
 
-// The cancellation is written first, so TOKEN_INVALIDATED and the Apple pass it re-renders already
+// The cancellation is written first, so TOKEN_INVALIDATED and the refreshed wallet passes already
 // see a cancelled ticket, and its seat goes back on sale once. Tickets redeemed earlier are not
 // invalidated again and keep their date. With onlyValid nothing happens (null) unless the ticket is
 // still valid when the cancel is written.
@@ -56,6 +56,7 @@ async function cancelAndInvalidateTicket(
     );
   }
   const invalidatedToken = await modules.warehousing.invalidateToken(tokenId);
+  if (cancelledToken || invalidatedToken) await passes.requestWalletPassRefresh(modules, tokenId);
   return invalidatedToken || cancelledToken;
 }
 

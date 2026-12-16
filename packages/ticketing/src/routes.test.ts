@@ -42,15 +42,15 @@ describe('ticketing routes', () => {
   });
 
   function createPassStore() {
-    const passFile = {
-      _id: 'pass-file',
+    const lastModified = new Date('2026-09-01T10:00:00.000Z');
+    const walletPass = {
+      _id: 'wallet-pass',
+      tokenId: buyersTicket._id,
+      type: RendererTypes.APPLE_WALLET,
       updated: new Date('2026-09-01T10:00:00.500Z'),
-      meta: {
-        rawData: buyersTicket,
-        passTypeIdentifier: PASS_TYPE,
-        serialNumber: 'serial-1',
-        registrations: [] as { deviceLibraryIdentifier: string; pushToken: string }[],
-      },
+      passTypeIdentifier: PASS_TYPE,
+      serialNumber: 'serial-1',
+      registrations: [] as { deviceLibraryIdentifier: string; pushToken: string }[],
     };
     const calls: Record<string, any[]> = {};
     const track = (name: string, args: any[]) => {
@@ -58,15 +58,25 @@ describe('ticketing routes', () => {
     };
     const passes = {
       buildMagicKey: async (orderId: string) => `magic-${orderId}`,
-      upsertAppleWalletPass: async (...args: any[]) => {
-        track('upsertAppleWalletPass', args);
-        return passFile;
+      loadTicketsPdf: async (order: { orderId: string; variant?: string }, context: any) =>
+        renderers.get(RendererTypes.ORDER_PDF)!(order as any, context),
+      loadAppleWalletPass: async (
+        token: typeof buyersTicket,
+        _context: unknown,
+        options: { walletPass?: typeof walletPass; ifModifiedSince?: Date } = {},
+      ) => {
+        track('loadAppleWalletPass', [token, options]);
+        if (options.ifModifiedSince && options.ifModifiedSince >= lastModified) return { lastModified };
+        return { lastModified, pass: Readable.from([Buffer.from(`pkpass:${token._id}`)]) };
       },
-      upsertGoogleWalletPass: async (token: any, context: any) =>
+      loadGoogleWalletPass: async (token: any, context: any) =>
         renderers.get(RendererTypes.GOOGLE_WALLET)!(token, context),
       findAppleWalletPass: async (passTypeIdentifier: string, serialNumber: string) => {
         track('findAppleWalletPass', [passTypeIdentifier, serialNumber]);
-        return passTypeIdentifier === PASS_TYPE && serialNumber === 'serial-1' ? passFile : null;
+        if (passTypeIdentifier !== PASS_TYPE) return null;
+        if (serialNumber === 'serial-1') return walletPass;
+        if (serialNumber === 'serial-of-deleted-ticket') return { ...walletPass, tokenId: 'deleted' };
+        return null;
       },
       registerDeviceForAppleWalletPass: async (
         passTypeIdentifier: string,
@@ -74,10 +84,10 @@ describe('ticketing routes', () => {
         registration: { deviceLibraryIdentifier: string; pushToken: string },
       ) => {
         track('registerDeviceForAppleWalletPass', [passTypeIdentifier, serialNumber, registration]);
-        const exists = passFile.meta.registrations.some(
+        const exists = walletPass.registrations.some(
           (r) => r.deviceLibraryIdentifier === registration.deviceLibraryIdentifier,
         );
-        if (!exists) passFile.meta.registrations.push(registration);
+        if (!exists) walletPass.registrations.push(registration);
         return !exists;
       },
       unregisterDeviceForAppleWalletPass: async (...args: any[]) => {
@@ -86,10 +96,10 @@ describe('ticketing routes', () => {
       },
       findUpdatedAppleWalletPasses: async (...args: any[]) => {
         track('findUpdatedAppleWalletPasses', args);
-        return args[1] === 'device-with-passes' ? [passFile] : [];
+        return args[1] === 'device-with-passes' ? [walletPass] : [];
       },
     };
-    return { passes, passFile, calls };
+    return { passes, walletPass, calls };
   }
 
   function createContext({
@@ -118,12 +128,6 @@ describe('ticketing routes', () => {
           buildAccessKeyFromToken: async (token: { _id: string }) => accessKeyOf(token),
         },
         passes: store.passes,
-      },
-      services: {
-        files: {
-          createDownloadStream: async ({ fileId }: { fileId: string }) =>
-            Readable.from([Buffer.from(`pkpass:${fileId}`)]),
-        },
       },
     };
     return { context, permissionChecks, ...store };
@@ -236,17 +240,13 @@ describe('ticketing routes', () => {
       assert.equal((await dispatch(routes, url(accessKeyOf(buyersTicket)), context)).status, 404);
     });
 
-    test('redirects to the save link returned as a string or through asURL()', async () => {
+    test('redirects to the save link of the ticket', async () => {
       const { context } = createContext();
-      for (const renderer of [
-        async () => 'https://pay.google.com/gp/v/save/jwt',
-        async () => ({ asURL: async () => 'https://pay.google.com/gp/v/save/jwt' }),
-      ]) {
-        registerRenderer(RendererTypes.GOOGLE_WALLET, renderer);
-        const response = await dispatch(routes, url(accessKeyOf(buyersTicket)), context);
-        assert.equal(response.status, 302);
-        assert.equal(response.headers.get('location'), 'https://pay.google.com/gp/v/save/jwt');
-      }
+      registerRenderer(RendererTypes.GOOGLE_WALLET, async () => 'https://pay.google.com/gp/v/save/jwt');
+      const response = await dispatch(routes, url(accessKeyOf(buyersTicket)), context);
+      assert.equal(response.status, 302);
+      assert.equal(response.headers.get('location'), 'https://pay.google.com/gp/v/save/jwt');
+      assert.equal(response.headers.get('cache-control'), 'no-store');
     });
   });
 
@@ -268,18 +268,18 @@ describe('ticketing routes', () => {
       assert.equal(unknown.status, 404);
       assert.deepEqual(await unknown.json(), { error: 'Token not found' });
       assert.equal((await dispatch(routes, download('wrong'), context)).status, 403);
-      assert.equal(calls.upsertAppleWalletPass, undefined);
+      assert.equal(calls.loadAppleWalletPass, undefined);
     });
 
-    test('download renders the pass of the token named by the .pkpass file', async () => {
+    test('download answers with the pass of the token named by the .pkpass file', async () => {
       registerRenderer(RendererTypes.APPLE_WALLET, createAppleWalletPass);
       const { context, calls } = createContext();
       const response = await dispatch(routes, download(accessKeyOf(buyersTicket)), context);
       assert.equal(response.status, 200);
       assert.equal(response.headers.get('content-type'), 'application/vnd.apple.pkpass');
       assert.match(response.headers.get('content-disposition') || '', /ticket-1\.pkpass/);
-      assert.equal(await response.text(), 'pkpass:pass-file');
-      assert.equal(calls.upsertAppleWalletPass[0][0], buyersTicket);
+      assert.equal(await response.text(), 'pkpass:ticket-1');
+      assert.deepEqual(calls.loadAppleWalletPass, [[buyersTicket, {}]]);
     });
 
     test('registers a device for a pass: 201 when new, 200 when known, 401 with a wrong token', async () => {
@@ -342,19 +342,30 @@ describe('ticketing routes', () => {
     });
 
     test('serves the latest pass with Last-Modified and answers 304 when unchanged', async () => {
-      const { context } = createContext();
+      const { context, calls, walletPass } = createContext();
       assert.equal((await dispatch(routes, applePass, context)).status, 401);
       const unknown = applePass.replace('serial-1', 'serial-2');
       assert.equal((await dispatch(routes, unknown, context, { headers: applePassAuth })).status, 404);
+      const deleted = applePass.replace('serial-1', 'serial-of-deleted-ticket');
+      assert.equal(
+        (await dispatch(routes, deleted, context, { headers: { authorization: 'ApplePass deleted' } }))
+          .status,
+        404,
+      );
       const response = await dispatch(routes, applePass, context, { headers: applePassAuth });
       assert.equal(response.status, 200);
       assert.equal(response.headers.get('content-type'), 'application/vnd.apple.pkpass');
       assert.equal(response.headers.get('last-modified'), 'Tue, 01 Sep 2026 10:00:00 GMT');
-      assert.equal(await response.text(), 'pkpass:pass-file');
+      assert.equal(await response.text(), 'pkpass:ticket-1');
+      const ifModifiedSince = 'Tue, 01 Sep 2026 10:00:00 GMT';
       const unchanged = await dispatch(routes, applePass, context, {
-        headers: { ...applePassAuth, 'if-modified-since': 'Tue, 01 Sep 2026 10:00:00 GMT' },
+        headers: { ...applePassAuth, 'if-modified-since': ifModifiedSince },
       });
       assert.equal(unchanged.status, 304);
+      assert.deepEqual(calls.loadAppleWalletPass.at(-1), [
+        buyersTicket,
+        { walletPass, ifModifiedSince: new Date(ifModifiedSince) },
+      ]);
     });
 
     test('accepts device logs', async () => {
@@ -452,7 +463,7 @@ describe('ticketing routes', () => {
 
         const pass = await fetch(`${baseUrl}${applePass}`, { headers: applePassAuth });
         assert.equal(pass.status, 200);
-        assert.equal(await pass.text(), 'pkpass:pass-file');
+        assert.equal(await pass.text(), 'pkpass:ticket-1');
 
         const google = await fetch(
           `${baseUrl}/rest/google-wallet/download/${buyersTicket._id}?hash=${accessKeyOf(buyersTicket)}`,

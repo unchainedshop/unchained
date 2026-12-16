@@ -1,7 +1,7 @@
 import type { UnchainedCore } from '../core-index.ts';
 import { createLogger } from '@unchainedshop/logger';
 import type { IBaseAdapter } from '@unchainedshop/utils';
-import type { mongodb } from '@unchainedshop/mongodb';
+import type { MigrationRepository, mongodb } from '@unchainedshop/mongodb';
 import type { User } from '@unchainedshop/core-users';
 import type { RolesInterface } from '@unchainedshop/roles';
 
@@ -59,9 +59,13 @@ export interface PluginHttpRoute {
 
 /**
  * Module factory function
- * Returns module configuration object that will be merged into platform modules
+ * Returns module configuration object that will be merged into platform modules.
+ * Migrations registered on the repository run once, on worker instances.
  */
-export type PluginModuleFactory = (options: { db: mongodb.Db }) => Record<string, any>;
+export type PluginModuleFactory = (options: {
+  db: mongodb.Db;
+  migrationRepository: MigrationRepository;
+}) => Record<string, any>;
 
 /**
  * Unified Plugin Interface

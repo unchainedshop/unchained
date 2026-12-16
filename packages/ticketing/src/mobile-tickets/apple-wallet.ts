@@ -2,7 +2,6 @@ import { createPrivateKey } from 'node:crypto';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { connect } from 'node:http2';
-import { Readable } from 'node:stream';
 import { text } from 'node:stream/consumers';
 import { createLogger } from '@unchainedshop/logger';
 
@@ -101,21 +100,4 @@ export const pushToApplePushNotificationService = async (
   } finally {
     client.close();
   }
-};
-
-export const buildPassBinary = async (
-  tokenSerialNumber: string,
-  pass: {
-    serialNumber: string;
-    asBuffer: () => Promise<Buffer>;
-  },
-) => {
-  const passBuffer = await pass.asBuffer();
-  const rawFile = {
-    _id: pass.serialNumber,
-    filename: `${tokenSerialNumber}-${new Date().getTime()}.pkpass`,
-    createReadStream: () => Readable.from(passBuffer),
-    mimetype: 'application/vnd.apple.pkpass',
-  };
-  return rawFile;
 };

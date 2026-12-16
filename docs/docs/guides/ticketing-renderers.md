@@ -33,10 +33,12 @@ The setup of the package itself (plugin, ticket issuer, gate staff) is in [Event
 | Option of `createTicketingPlugin()` | Type | Called by | Returns |
 |------|------|-----------|---------|
 | `renderOrderPDF` | `PDFRenderer` | `GET /rest/print_tickets?orderId&otp[&variant]` | a Node.js readable stream of the PDF |
-| `createAppleWalletPass` | `PassRenderer` | `GET /rest/apple-wallet/download/<tokenId>.pkpass?hash=`, and again when a ticket with a saved pass is redeemed or cancelled | `{ serialNumber, passTypeIdentifier, asBuffer(), asURL() }` |
-| `createGoogleWalletPass` | `GoogleWalletPassRenderer` | `GET /rest/google-wallet/download/<tokenId>?hash=` | the "Add to Google Wallet" link as a string or as `{ asURL() }`; the route redirects to it with `302`, `null` answers `404` |
+| `createAppleWalletPass` | `PassRenderer` | `GET /rest/apple-wallet/download/<tokenId>.pkpass?hash=` and the devices that saved the pass | `{ serialNumber, passTypeIdentifier, asBuffer(), asURL() }` |
+| `createGoogleWalletPass` | `GoogleWalletPassRenderer` | `GET /rest/google-wallet/download/<tokenId>?hash=`, and again when a ticket with a saved pass is redeemed or cancelled | the "Add to Google Wallet" link as a string or as `{ asURL() }`; the route redirects to it with `302`, `null` answers `404` |
 
 The types are exported from `@unchainedshop/ticketing`. The second argument is the request context on the routes and the Unchained API when a pass is refreshed in the background; both carry `modules` and `services`.
+
+Renderers are only called when the data they show changed. The plugin keeps the last PDF of each order and variant, the last Apple pass and the last Google link of each ticket, together with a fingerprint of what `getTicketDetails` reads: the ticket and its access key, its event with the category texts, and for the PDF the order. The PDFs and passes are stored in the file storage (`ticket-pdfs`, `apple-wallet-passes`). Data your renderer reads beyond that, like images, your own texts or a new design, does not change the fingerprint: change `rendererVersion` of `createTicketingPlugin()` with such changes, and every PDF and pass renders again on its next download.
 
 The routes check access before they call you: the print route requires `viewOrder` (the order owner, an admin, or the order's magic key as `otp`), the wallet routes require the ticket's access key as `hash`. See [Delivering tickets](./ticketing-setup#delivering-tickets) for the links.
 
@@ -403,7 +405,7 @@ export function createAppleWalletPassRenderer(options: AppleWalletPassOptions): 
         authenticationToken: token._id,
         // Wallet only accepts https web services; leave it out in local development.
         ...(webServiceURL.startsWith('https://') && { webServiceURL }),
-        // Redeemed and cancelled tickets are re-rendered by the ticketing plugin and show as void.
+        // Devices fetch a redeemed or cancelled ticket again and show it as void.
         voided: ticket.status !== TicketStatus.VALID,
       },
     );
@@ -461,19 +463,19 @@ export function createAppleWalletPassRenderer(options: AppleWalletPassOptions): 
 
 ### Updates and voiding
 
-The plugin stores every rendered pass as a file and implements Apple's PassKit web service under `APPLE_WALLET_WEBSERVICE_PATH` (default `/rest/apple-wallet`):
+The plugin implements Apple's PassKit web service under `APPLE_WALLET_WEBSERVICE_PATH` (default `/rest/apple-wallet`) and keeps the device registrations of every saved pass in `ticket_wallet_passes`:
 
 1. The pass carries `webServiceURL = ROOT_URL + APPLE_WALLET_WEBSERVICE_PATH` (`getTicketingPaths().appleWallet`) and `authenticationToken = token._id`. When someone adds the pass, the device registers itself there.
-2. When a ticket is redeemed (`scanTicket`) or cancelled (`cancelTicket`, `cancelEvent`), the plugin renders its stored pass again, now with `voided: true`, and pushes a notification through APNs to the registered devices.
-3. The device then downloads the new version from the web service.
+2. When a ticket is redeemed (`scanTicket`) or cancelled (`cancelTicket`, `cancelEvent`, `cancelTicketPerformance`, `exchangeTickets`), a `REFRESH_WALLET_PASSES` work pushes a notification through APNs to the registered devices. Every 10 minutes the worker also finds tickets invalidated without it, for example through the core `invalidateToken` mutation.
+3. The device then fetches the pass from the web service, which renders it once, now with `voided: true`.
 
-For step 2, set `PASS_CERTIFICATE_PATH` / `PASS_CERTIFICATE_SECRET` as above. Without them the pass is re-rendered but devices only see the change when they refresh the pass themselves. `ROOT_URL` must be the public `https://` URL of the engine, and `APPLE_WALLET_WEBSERVICE_PATH` must not change once passes are out: saved passes keep the URL they were issued with.
+For step 2, set `PASS_CERTIFICATE_PATH` / `PASS_CERTIFICATE_SECRET` as above. Without them devices only see the change when they refresh the pass themselves. `ROOT_URL` must be the public `https://` URL of the engine, and `APPLE_WALLET_WEBSERVICE_PATH` must not change once passes are out: saved passes keep the URL they were issued with.
 
-Changing an event's details (`updateTicketEvent`) or transferring a ticket to someone else does not re-render saved passes; the new version is rendered when the pass is downloaded again.
+Other changes, like new event details (`updateTicketEvent`) or a ticket transferred to someone else, are not pushed: devices get them the next time the pass is downloaded or fetched.
 
 ### Pitfalls
 
-- **`serialNumber` must be stable.** Renderers have used the access key as serial number. It changes when a ticket is transferred, which orphans the device registrations of the old pass and leaves a second pass file behind. Use `token._id`.
+- **`serialNumber` must be stable.** Renderers have used the access key as serial number. It changes when a ticket is transferred, which orphans the device registrations of the old pass. Use `token._id`.
 - **`authenticationToken`** must be `token._id`: the web service compares the `Authorization: ApplePass …` header with it. Apple requires at least 16 characters, which ticket ids have.
 - **Latitude and longitude.** A production pass had them swapped (latitude 8.8, longitude 47.3), which moves a Swiss venue to the Horn of Africa. Latitude comes first.
 - **`http` web service URLs.** Wallet only accepts `https` web services, unless "Allow HTTP Services" is switched on in the developer settings of the device, and refuses such passes otherwise. Only set `webServiceURL` when `ROOT_URL` is `https`, as above.
@@ -497,19 +499,7 @@ A pass consists of a **class** (one per event) and an **object** (one per ticket
 ```ts title="src/tickets/google-wallet.ts"
 import { createSign } from 'node:crypto';
 import { google, type walletobjects_v1 } from 'googleapis';
-import type { UnchainedCore } from '@unchainedshop/core';
-import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
-import { subscribe, type RawPayloadType } from '@unchainedshop/events';
-import { createLogger } from '@unchainedshop/logger';
-import {
-  TicketStatus,
-  TicketingEventTypes,
-  registerTicketingEvents,
-  type GoogleWalletPassRenderer,
-  type TicketCancelledEventPayload,
-  type TicketEventCancelledEventPayload,
-  type TicketRedeemedEventPayload,
-} from '@unchainedshop/ticketing';
+import { TicketStatus, type GoogleWalletPassRenderer } from '@unchainedshop/ticketing';
 import { loadTicketData, type TicketDataOptions } from './ticket-data.ts';
 
 export interface GoogleWalletOptions extends TicketDataOptions {
@@ -525,8 +515,6 @@ export interface GoogleWalletOptions extends TicketDataOptions {
   /** Storefront origins that show the "Add to Google Wallet" button (not needed for plain links) */
   origins?: string[];
 }
-
-const logger = createLogger('google-wallet');
 
 const isNotFound = (error: unknown) => (error as { status?: number })?.status === 404;
 
@@ -620,80 +608,16 @@ export function createGoogleWallet(options: GoogleWalletOptions) {
     return buildSaveLink(objectId);
   };
 
-  // Tickets someone never saved have no object: 404 is fine here.
-  async function patchSavedObject(token: TokenSurrogate, body: walletobjects_v1.Schema$EventTicketObject) {
-    try {
-      await client.eventticketobject.patch({ resourceId: objectIdOf(token._id), requestBody: body });
-    } catch (error) {
-      if (!isNotFound(error)) throw error;
-    }
-  }
-
-  /**
-   * Keeps saved Google passes in sync: redeemed and cancelled tickets expire, a cancelled event
-   * gets a message, a ticket that changed hands gets the QR code with the new access key.
-   * Call it once after startPlatform.
-   */
-  function subscribeToTicketEvents(unchainedAPI: UnchainedCore) {
-    registerTicketingEvents();
-    // Event listeners are not awaited: never let a Google API error become an unhandled rejection.
-    const safely =
-      <T>(handler: (payload: T) => Promise<void>) =>
-      async ({ payload }: RawPayloadType<T>) => {
-        try {
-          await handler(payload);
-        } catch (error) {
-          logger.error('Google Wallet sync failed', error);
-        }
-      };
-
-    subscribe(
-      TicketingEventTypes.TICKET_REDEEMED,
-      safely<TicketRedeemedEventPayload>(({ token }) => patchSavedObject(token, { state: 'EXPIRED' })),
-    );
-    subscribe(
-      TicketingEventTypes.TICKET_CANCELLED,
-      safely<TicketCancelledEventPayload>(({ token }) => patchSavedObject(token, { state: 'EXPIRED' })),
-    );
-    subscribe(
-      TicketingEventTypes.TICKET_EVENT_CANCELLED,
-      safely<TicketEventCancelledEventPayload>(async ({ productId }) => {
-        try {
-          await client.eventticketclass.addmessage({
-            resourceId: classIdOf(productId),
-            requestBody: { message: { header: 'Cancelled', body: 'This event has been cancelled.' } },
-          });
-        } catch (error) {
-          if (!isNotFound(error)) throw error;
-        }
-      }),
-    );
-    // The access key in the QR code depends on the owner.
-    subscribe(
-      'TOKEN_OWNERSHIP_CHANGED',
-      safely<{ token: TokenSurrogate }>(async ({ token }) => {
-        const ticket = await loadTicketData(token, unchainedAPI, options);
-        await patchSavedObject(token, {
-          barcode: {
-            type: 'QR_CODE',
-            value: ticket.scanPayload,
-            alternateText: `#${token.tokenSerialNumber}`,
-          },
-        });
-      }),
-    );
-  }
-
-  return { createGoogleWalletPass, subscribeToTicketEvents };
+  return { createGoogleWalletPass };
 }
 ```
 
-The ticketing events fire for every redemption through `scanTicket` (`TICKET_REDEEMED`) and for every cancelled ticket (`TICKET_CANCELLED`, also for each ticket of a cancelled event, followed by one `TICKET_EVENT_CANCELLED`). The core `invalidateToken` mutation does not emit `TICKET_REDEEMED`. With several engine instances behind a shared event emitter (Redis, EventBridge), every instance receives the events and sends the same idempotent `PATCH`.
+The plugin calls the renderer again for a ticket with a saved pass when the ticket is redeemed or cancelled, through the same `REFRESH_WALLET_PASSES` work as for Apple, and when the link of a changed ticket is asked for. The renderer upserts the object with the current state, so a redeemed or cancelled ticket expires and a transferred one gets the QR code with the new access key. A failed Google API call fails the work, which is retried.
 
 ### Pitfalls
 
 - **Object ids from the serial number.** Renderers have used `issuerId.tokenSerialNumber`. Serial numbers start again for every event, so ticket #12 of one event overwrote ticket #12 of another, including its QR code: one customer's wallet showed another customer's valid ticket. Use `token._id`. Passes already saved under serial-based ids cannot be mapped back; re-issue links.
-- **Never expired.** Renderers had an `expireObject` function that nothing called, and every render wrote `state: 'ACTIVE'`, so asking for the link again revived a redeemed ticket. Subscribe to the ticketing events and derive the state from the ticket, as above.
+- **Never expired.** Renderers had an `expireObject` function that nothing called, and every render wrote `state: 'ACTIVE'`, so asking for the link again revived a redeemed ticket. Derive the state from the ticket, as above.
 - **Barcode on the class.** `EventTicketClass` has no `barcode` field, and one class serves all tickets of an event anyway. The barcode belongs on each ticket's object.
 - **SVG logos.** Google Wallet rejects SVG images. Use PNG or JPEG over `https`.
 - **One issuer for staging and production.** Class and object ids are global per issuer. Without `idPrefix`, a staging system on a copy of the production database overwrites production passes.
@@ -748,12 +672,13 @@ pluginRegistry.register(
         })
       : undefined,
     createGoogleWalletPass: googleWallet?.createGoogleWalletPass,
+    // Change it with a new design: every PDF and pass renders again on its next download.
+    rendererVersion: '2026-12',
   }),
 );
 pluginRegistry.register(TicketWarehousingPlugin);
 
-const platform = await startPlatform(withTicketing({ /* your platform options */ }));
-googleWallet?.subscribeToTicketEvents(platform.unchainedAPI);
+await startPlatform(withTicketing({ /* your platform options */ }));
 ```
 
 `createTicketingPlugin()` reads the route paths when it is called, so load your environment before. Everything else about the plugin is in [Event Ticketing](./ticketing-setup).

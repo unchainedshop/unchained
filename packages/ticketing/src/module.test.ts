@@ -2,9 +2,12 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { MongoClient } from 'mongodb';
+import { MongoClient, type Db } from 'mongodb';
+import { Readable } from 'node:stream';
+import { buffer, text } from 'node:stream/consumers';
 import { OrderStatus } from '@unchainedshop/core-orders';
-import ticketingModules, { APPLE_WALLET_PASSES_FILE_DIRECTORY } from './module.ts';
+import type { Migration } from '@unchainedshop/mongodb';
+import ticketingModules from './module.ts';
 import { RendererTypes, registerRenderer, renderers } from './template-registry.ts';
 
 test('voucher usage counts checkout reservations of carts and the gross discount of placed orders', async () => {
@@ -71,7 +74,7 @@ test('voucher usage counts checkout reservations of carts and the gross discount
   }
 });
 
-describe('ticket serials, ticket counts and Apple pass refresh', () => {
+describe('ticket serials, ticket counts and cached renders', () => {
   let server: MongoMemoryServer | undefined;
   let client: MongoClient;
   before(async () => {
@@ -218,70 +221,274 @@ describe('ticket serials, ticket counts and Apple pass refresh', () => {
     assert.equal((await passes.cancelTicket('redeemed'))?.meta.cancelled, true);
   });
 
-  test('Apple passes are refreshed for the invalidated ticket only', async () => {
-    const { db, passes } = await configure('apple-refresh');
+  const withRenderers = async (rendered: string[], run: () => Promise<void>) => {
     const registered = new Map(renderers);
-    const rendered: string[] = [];
-    const files = db.collection<any>('media_objects');
-    const unchainedAPI = {
-      services: {
-        files: {
-          uploadFileFromStream: async ({ directoryName, meta }) => {
-            const file = { _id: randomUUID(), path: directoryName, meta, created: new Date() };
-            await files.insertOne(file);
-            return file;
-          },
-          removeFiles: async ({ fileIds }) => files.deleteMany({ _id: { $in: fileIds } }),
-        },
-      },
-    } as any;
-    // Without an Apple renderer there is nothing to refresh.
-    registerRenderer(RendererTypes.APPLE_WALLET, null);
-    await passes.invalidateAppleWalletPasses(unchainedAPI, { _id: 'a' });
-    await passes.invalidateAppleWalletPasses(unchainedAPI);
     registerRenderer(RendererTypes.APPLE_WALLET, async (token) => {
-      rendered.push(token._id);
+      rendered.push(`apple:${token._id}`);
+      const version = rendered.length;
       return {
         serialNumber: `serial-${token._id}`,
         passTypeIdentifier: 'pass.test',
-        asBuffer: async () => Buffer.from(token._id),
+        asBuffer: async () => Buffer.from(`${token._id}@${version}`),
         asURL: async () => '',
       };
     });
+    registerRenderer(RendererTypes.GOOGLE_WALLET, async (token) => {
+      rendered.push(`google:${token._id}`);
+      return `https://pay.google.com/gp/v/save/${token._id}@${rendered.length}`;
+    });
+    registerRenderer(RendererTypes.ORDER_PDF, async ({ orderId, variant }) => {
+      rendered.push(`pdf:${orderId}:${variant ?? ''}`);
+      return Readable.from([Buffer.from(`${orderId}@${rendered.length}`)]);
+    });
     try {
-      const tokens = db.collection<any>('token_surrogates');
-      await tokens.insertMany([ticket('a'), ticket('b'), ticket('no-pass')]);
-      for (const tokenId of ['a', 'b']) {
-        await passes.upsertAppleWalletPass((await tokens.findOne({ _id: tokenId }))!, unchainedAPI);
-      }
-      rendered.length = 0;
-
-      await tokens.updateOne({ _id: 'a' }, { $set: { invalidatedDate: new Date() } });
-      await tokens.updateOne({ _id: 'no-pass' }, { $set: { invalidatedDate: new Date() } });
-      await passes.invalidateAppleWalletPasses(unchainedAPI, { _id: 'a' });
-      await passes.invalidateAppleWalletPasses(unchainedAPI, { _id: 'no-pass' });
-      assert.deepEqual(rendered, ['a']);
-      const [passOfA] = await files.find({ 'meta.rawData._id': 'a' }).toArray();
-      assert.ok(passOfA.meta.rawData.invalidatedDate instanceof Date);
-      assert.equal(await files.countDocuments({ path: APPLE_WALLET_PASSES_FILE_DIRECTORY }), 2);
-
-      // An unchanged ticket is not rendered again.
-      await passes.invalidateAppleWalletPasses(unchainedAPI, { _id: 'a' });
-      assert.deepEqual(rendered, ['a']);
-
-      // Cancelled tickets are refreshed as well; concurrent calls without a ticket are coalesced.
-      await tokens.updateOne(
-        { _id: 'b' },
-        { $set: { invalidatedDate: new Date(), 'meta.cancelled': true } },
-      );
-      await Promise.all(
-        Array.from({ length: 5 }, () => passes.invalidateAppleWalletPasses(unchainedAPI)),
-      );
-      assert.deepEqual(rendered, ['a', 'b']);
-      assert.equal(await files.countDocuments({ path: APPLE_WALLET_PASSES_FILE_DIRECTORY }), 2);
+      await run();
     } finally {
       renderers.clear();
       for (const [type, renderer] of registered) renderers.set(type, renderer);
     }
+  };
+
+  const createAPI = (db: Db) => {
+    const files = db.collection<any>('media_objects');
+    const tokens = db.collection<any>('token_surrogates');
+    const contents = new Map<string, Buffer>();
+    const work: any[] = [];
+    const unchainedAPI = {
+      modules: {
+        products: {
+          findProduct: async ({ productId }) =>
+            db.collection<any>('products').findOne({ _id: productId }),
+          findProducts: async () => [],
+        },
+        warehousing: {
+          buildAccessKeyFromToken: async (token) => `key:${token.userId}`,
+          findToken: async ({ tokenId }) => tokens.findOne({ _id: tokenId }),
+          findTokens: async (selector, options) => tokens.find(selector, options).toArray(),
+        },
+        orders: {
+          findOrder: async ({ orderId }) => db.collection<any>('orders').findOne({ _id: orderId }),
+          positions: {
+            findOrderPositions: async ({ orderId }) =>
+              db.collection<any>('order_positions').find({ orderId }).toArray(),
+          },
+        },
+        worker: { addWork: async (data) => work.push(data) },
+      },
+      services: {
+        files: {
+          uploadFileFromStream: async ({ directoryName, rawFile, meta }) => {
+            const { createReadStream } = await rawFile;
+            const file = { _id: randomUUID(), path: directoryName, meta, created: new Date() };
+            contents.set(file._id, await buffer(createReadStream()));
+            await files.insertOne(file);
+            return file;
+          },
+          createDownloadStream: async ({ fileId }) =>
+            contents.has(fileId) ? Readable.from([contents.get(fileId)]) : null,
+          removeFiles: async ({ fileIds }) => files.deleteMany({ _id: { $in: fileIds } }),
+        },
+      },
+    } as any;
+    return { unchainedAPI, files, tokens, work };
+  };
+
+  test('an Apple pass renders once per ticket version, and voiding it is announced without rendering', async () => {
+    const { db, passes } = await configure('apple-passes');
+    const { unchainedAPI, files, tokens, work } = createAPI(db);
+    const records = db.collection<any>('ticket_wallet_passes');
+    await db.collection<any>('products').insertOne({ _id: 'event', updated: new Date() });
+    await tokens.insertMany([ticket('a', { userId: 'buyer' }), ticket('no-pass')]);
+    const rendered: string[] = [];
+    await withRenderers(rendered, async () => {
+      const load = async (options = {}) => {
+        const { pass, lastModified } = await passes.loadAppleWalletPass(
+          (await tokens.findOne({ _id: 'a' }))!,
+          unchainedAPI,
+          options,
+        );
+        return { content: pass && (await text(pass)), lastModified };
+      };
+      assert.equal((await load()).content, 'a@1');
+      assert.equal((await load()).content, 'a@1');
+      assert.deepEqual(rendered, ['apple:a']);
+      assert.equal(
+        await passes.registerDeviceForAppleWalletPass('pass.test', 'serial-a', {
+          deviceLibraryIdentifier: 'device',
+          pushToken: 'push',
+        }),
+        true,
+      );
+
+      const beforeRedemption = new Date();
+      await tokens.updateOne({ _id: 'a' }, { $set: { invalidatedDate: new Date() } });
+      await passes.requestWalletPassRefresh(unchainedAPI.modules, 'a');
+      await passes.requestWalletPassRefresh(unchainedAPI.modules, 'no-pass');
+      assert.deepEqual(work, [{ type: 'REFRESH_WALLET_PASSES', input: { tokenId: 'a' } }]);
+      await passes.refreshWalletPasses(unchainedAPI, 'a');
+      assert.deepEqual(rendered, ['apple:a']);
+      const walletPass = await passes.findAppleWalletPass('pass.test', 'serial-a');
+      assert.equal(walletPass?.voided, true);
+      assert.ok(walletPass!.updated >= beforeRedemption);
+      const updated = await passes.findUpdatedAppleWalletPasses('pass.test', 'device', beforeRedemption);
+      assert.deepEqual(
+        updated.map(({ serialNumber }) => serialNumber),
+        ['serial-a'],
+      );
+
+      const unchanged = await load({ walletPass, ifModifiedSince: walletPass!.updated });
+      assert.equal(unchanged.content, undefined);
+      assert.equal(
+        unchanged.lastModified?.getTime(),
+        Math.floor(walletPass!.updated.getTime() / 1000) * 1000,
+      );
+      assert.equal((await load({ walletPass })).content, 'a@2');
+      assert.deepEqual(rendered, ['apple:a', 'apple:a']);
+      assert.equal(await files.countDocuments({ 'meta.cacheKey': 'a' }), 1);
+      assert.equal(await records.countDocuments(), 1);
+    });
+  });
+
+  test('the reconcile voids the passes of redeemed tickets, and a new rendererVersion renders again', async () => {
+    const { db, passes } = await configure('wallet-pass-reconcile');
+    const { unchainedAPI, tokens } = createAPI(db);
+    await db.collection<any>('products').insertOne({ _id: 'event', updated: new Date() });
+    await tokens.insertMany([ticket('a'), ticket('b')]);
+    const rendered: string[] = [];
+    await withRenderers(rendered, async () => {
+      for (const tokenId of ['a', 'b']) {
+        const token = (await tokens.findOne({ _id: tokenId }))!;
+        await passes.loadAppleWalletPass(token, unchainedAPI);
+        await passes.loadGoogleWalletPass(token, unchainedAPI);
+      }
+      await tokens.updateOne({ _id: 'b' }, { $set: { invalidatedDate: new Date() } });
+      await passes.refreshWalletPasses(unchainedAPI);
+      assert.deepEqual(rendered, ['apple:a', 'google:a', 'apple:b', 'google:b', 'google:b']);
+      const voided = await db
+        .collection<any>('ticket_wallet_passes')
+        .find({ voided: true }, { sort: { type: 1 } })
+        .toArray();
+      assert.deepEqual(
+        voided.map(({ tokenId, type }) => `${type}:${tokenId}`),
+        ['apple-wallet:b', 'google-wallet:b'],
+      );
+
+      const redesigned = await ticketingModules.passes.configure({
+        db,
+        options: { rendererVersion: '2' },
+      } as any);
+      await redesigned.loadAppleWalletPass((await tokens.findOne({ _id: 'a' }))!, unchainedAPI);
+      assert.equal(rendered.at(-1), 'apple:a');
+      assert.equal(rendered.length, 6);
+    });
+  });
+
+  test('the Google Wallet link is cached until its ticket changes', async () => {
+    const { db, passes } = await configure('google-passes');
+    const { unchainedAPI, tokens } = createAPI(db);
+    await db.collection<any>('products').insertOne({ _id: 'event', updated: new Date() });
+    await tokens.insertOne(ticket('g', { userId: 'buyer' }));
+    const rendered: string[] = [];
+    await withRenderers(rendered, async () => {
+      const load = async () =>
+        passes.loadGoogleWalletPass((await tokens.findOne({ _id: 'g' }))!, unchainedAPI);
+      const link = await load();
+      assert.equal(await load(), link);
+      await tokens.updateOne({ _id: 'g' }, { $set: { userId: 'new-owner' } });
+      const transferredLink = await load();
+      assert.notEqual(transferredLink, link);
+      assert.equal(await load(), transferredLink);
+      assert.deepEqual(rendered, ['google:g', 'google:g']);
+
+      registerRenderer(RendererTypes.GOOGLE_WALLET, async () => 'javascript:alert(1)');
+      await tokens.updateOne({ _id: 'g' }, { $set: { 'meta.attendeeName': 'Ada' } });
+      await assert.rejects(load(), /unsupported link/);
+    });
+  });
+
+  test('the tickets PDF of an order is cached per variant until one of its tickets changes', async () => {
+    const { db, passes } = await configure('tickets-pdf');
+    const { unchainedAPI, tokens } = createAPI(db);
+    await db.collection<any>('products').insertOne({ _id: 'event', updated: new Date() });
+    await db.collection<any>('orders').insertOne({ _id: 'order', updated: new Date() });
+    await db.collection<any>('order_positions').insertMany([
+      { _id: 'a-position', orderId: 'order' },
+      { _id: 'b-position', orderId: 'order' },
+    ]);
+    await tokens.insertMany([ticket('a'), ticket('b')]);
+    const rendered: string[] = [];
+    await withRenderers(rendered, async () => {
+      const print = async (variant?: string) =>
+        text(await passes.loadTicketsPdf({ orderId: 'order', variant }, unchainedAPI));
+      assert.equal(await print(), 'order@1');
+      assert.equal(await print(), 'order@1');
+      assert.equal(await print('receipt'), 'order@2');
+      await tokens.updateOne({ _id: 'b' }, { $set: { invalidatedDate: new Date() } });
+      assert.equal(await print(), 'order@3');
+      assert.equal(await print(), 'order@3');
+      assert.deepEqual(rendered, ['pdf:order:', 'pdf:order:receipt', 'pdf:order:']);
+    });
+  });
+
+  test('the migration keeps the device registrations of Apple pass files', async () => {
+    const db = client.db('wallet-pass-migration');
+    const migrations = new Map<number, Migration>();
+    const passes = await ticketingModules.passes.configure({
+      db,
+      migrationRepository: {
+        db,
+        migrations,
+        register: (migration) => migrations.set(migration.id, migration),
+        allMigrations: () => [...migrations.values()],
+      },
+      options: {},
+    } as any);
+    const { unchainedAPI, files, tokens } = createAPI(db);
+    await db.collection<any>('products').insertOne({ _id: 'event', updated: new Date() });
+    await tokens.insertOne(ticket('m', { invalidatedDate: new Date() }));
+    const registration = { deviceLibraryIdentifier: 'device', pushToken: 'push' };
+    await files.insertOne({
+      _id: 'pass-file',
+      path: 'apple-wallet-passes',
+      created: new Date('2026-12-01T10:00:00Z'),
+      updated: new Date('2026-12-02T10:00:00Z'),
+      meta: {
+        rawData: ticket('m'),
+        passTypeIdentifier: 'pass.test',
+        serialNumber: 'serial-m',
+        registrations: [registration],
+      },
+    });
+    const migrate = () =>
+      migrations.get(20261216170000)!.up({ logger: undefined, unchainedAPI: undefined } as any);
+    await migrate();
+    await migrate();
+
+    const walletPass = await passes.findAppleWalletPass('pass.test', 'serial-m');
+    assert.equal(walletPass?.tokenId, 'm');
+    assert.equal(walletPass?.voided, false);
+    assert.equal(walletPass?.fingerprint, null);
+    assert.deepEqual(walletPass?.updated, new Date('2026-12-02T10:00:00Z'));
+    assert.deepEqual(walletPass?.registrations, [registration]);
+    assert.deepEqual((await files.findOne({ _id: 'pass-file' }))?.meta, {
+      cacheKey: 'm',
+      fingerprint: null,
+    });
+
+    const rendered: string[] = [];
+    await withRenderers(rendered, async () => {
+      await passes.refreshWalletPasses(unchainedAPI);
+      assert.deepEqual(rendered, []);
+      assert.equal((await passes.findAppleWalletPass('pass.test', 'serial-m'))?.voided, true);
+      const { pass } = await passes.loadAppleWalletPass(
+        (await tokens.findOne({ _id: 'm' }))!,
+        unchainedAPI,
+      );
+      assert.equal(await text(pass!), 'm@1');
+      assert.deepEqual(
+        (await files.find({ 'meta.cacheKey': 'm' }).toArray()).map(({ _id }) => _id === 'pass-file'),
+        [false],
+      );
+    });
   });
 });

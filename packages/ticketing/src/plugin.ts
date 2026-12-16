@@ -1,8 +1,4 @@
-import type { IPlugin } from '@unchainedshop/core';
-import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
-import { WorkerEventTypes, type Work } from '@unchainedshop/core-worker';
-import { subscribe, type RawPayloadType } from '@unchainedshop/events';
-import { createLogger } from '@unchainedshop/logger';
+import { WorkerDirector, schedule, type IPlugin } from '@unchainedshop/core';
 import ticketingModules from './module.ts';
 import type { DiscountCodeHandlers } from './discount-codes.ts';
 import setupMagicKey from './magic-key.ts';
@@ -21,9 +17,7 @@ import {
   type PDFRenderer,
   type PassRenderer,
 } from './template-registry.ts';
-import type { TicketingAPI } from './index.ts';
-
-const logger = createLogger('unchained:ticketing');
+import { REFRESH_WALLET_PASSES_WORK_TYPE, RefreshWalletPassesWorker } from './wallet-passes.ts';
 
 export interface TicketingPluginOptions {
   /** Renders the tickets PDF of an order, served on UNCHAINED_PDF_PRINT_HANDLER_PATH. */
@@ -35,33 +29,16 @@ export interface TicketingPluginOptions {
   /** Reimbursement code handlers, passed to the passes module unchanged. */
   discountCode?: DiscountCodeHandlers;
   /**
+   * Passes and tickets PDFs are cached until the data of their tickets changes. Change this value
+   * when a renderer changes, and each of them renders again on its next download.
+   */
+  rendererVersion?: string;
+  /**
    * E-mails the ticket sales report of the previous day with its CSV files on a schedule. Without it
    * the TICKET_SALES_REPORT worker only runs when work is added.
    */
   salesReport?: TicketSalesReportScheduleOptions;
 }
-
-// Voids the Apple passes of redeemed, exported or transferred tickets and pushes the update to devices.
-// With a ticket only its pass is refreshed; without one all passes are reconciled.
-const subscribeAppleWalletPassInvalidation = (unchainedAPI: TicketingAPI) => {
-  const invalidateAppleWalletPasses = async (token?: TokenSurrogate | null) => {
-    try {
-      await unchainedAPI.modules.passes.invalidateAppleWalletPasses(unchainedAPI, token);
-    } catch (e) {
-      logger.error(e);
-    }
-  };
-
-  subscribe('TOKEN_INVALIDATED', async ({ payload }: RawPayloadType<{ token?: TokenSurrogate }>) => {
-    await invalidateAppleWalletPasses(payload?.token);
-  });
-  subscribe(WorkerEventTypes.FINISHED, async ({ payload: work }: RawPayloadType<Work>) => {
-    if (!work.success) return;
-    // An ownership update concerns many tickets and carries none.
-    if (work.type === 'EXPORT_TOKEN') await invalidateAppleWalletPasses(work.input?.token);
-    if (work.type === 'UPDATE_TOKEN_OWNERSHIP') await invalidateAppleWalletPasses();
-  });
-};
 
 /**
  * The ticketing plugin: the passes module, the ticket PDF and wallet routes, the magic-key access
@@ -70,8 +47,14 @@ const subscribeAppleWalletPassInvalidation = (unchainedAPI: TicketingAPI) => {
  * renderers that are not given. Route paths are read from the environment when this is called.
  */
 export function createTicketingPlugin(options: TicketingPluginOptions = {}): IPlugin {
-  const { renderOrderPDF, createAppleWalletPass, createGoogleWalletPass, discountCode, salesReport } =
-    options;
+  const {
+    renderOrderPDF,
+    createAppleWalletPass,
+    createGoogleWalletPass,
+    discountCode,
+    rendererVersion,
+    salesReport,
+  } = options;
 
   return {
     key: 'shop.unchained.ticketing',
@@ -79,27 +62,27 @@ export function createTicketingPlugin(options: TicketingPluginOptions = {}): IPl
     version: '1.0.0',
 
     // Checked here and not in onRegister: a failing onRegister is only logged and drops the routes.
-    module: ({ db }) => {
+    module: ({ db, migrationRepository }) => {
       if (!process.env.UNCHAINED_SECRET) {
         throw new Error(
           'Unchained Ticketing needs the UNCHAINED_SECRET environment variable to build the magic keys that give access to orders and tickets.',
           { cause: 'TICKETING_SECRET_MISSING' },
         );
       }
-      type PassesModuleInput = Parameters<typeof ticketingModules.passes.configure>[0];
       return {
         passes: ticketingModules.passes.configure({
           db,
-          options: { discountCode },
-        } as PassesModuleInput),
+          migrationRepository,
+          options: { discountCode, rendererVersion },
+        }),
       };
     },
 
     routes: createTicketingRoutes(),
 
-    adapters: [TicketSalesReportWorker],
+    adapters: [TicketSalesReportWorker, RefreshWalletPassesWorker],
 
-    onRegister: (unchainedAPI) => {
+    onRegister: () => {
       if (renderOrderPDF) registerRenderer(RendererTypes.ORDER_PDF, renderOrderPDF);
       if (createAppleWalletPass) registerRenderer(RendererTypes.APPLE_WALLET, createAppleWalletPass);
       if (createGoogleWalletPass) registerRenderer(RendererTypes.GOOGLE_WALLET, createGoogleWalletPass);
@@ -109,8 +92,17 @@ export function createTicketingPlugin(options: TicketingPluginOptions = {}): IPl
       if (salesReport) configureTicketSalesReportAutoscheduling(salesReport);
       registerTicketProductionMediaUpload();
 
-      // Without an Apple renderer there are no passes to refresh.
-      if (createAppleWalletPass) subscribeAppleWalletPassInvalidation(unchainedAPI as TicketingAPI);
+      if (createAppleWalletPass || createGoogleWalletPass) {
+        WorkerDirector.configureAutoscheduling({
+          type: REFRESH_WALLET_PASSES_WORK_TYPE,
+          schedule: schedule.parse.cron('*/10 * * * *'),
+          retries: 0,
+        });
+      }
+    },
+
+    onShutdown: () => {
+      WorkerDirector.disableAutoscheduling(REFRESH_WALLET_PASSES_WORK_TYPE);
     },
   };
 }

@@ -2,7 +2,7 @@ import { ProductPricingRowCategory, ProductPricingSheet, type UnchainedCore } fr
 import type { Order, OrderPosition } from '@unchainedshop/core-orders';
 import type { Product, ProductVariation, ProductVariationText } from '@unchainedshop/core-products';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
-import { currencyDecimals, formatAmount, type Price } from '@unchainedshop/utils';
+import { currencyDecimals, formatAmount, sha256, type Price } from '@unchainedshop/utils';
 import {
   TicketEventProperty,
   TicketStatus,
@@ -186,3 +186,38 @@ export async function getTicketDetails(
 }
 
 export type TicketDetails = Awaited<ReturnType<typeof getTicketDetails>>;
+
+/** What the event of a ticket contributes to its renders: the date, its production and category texts. */
+export async function getTicketEventFingerprint(productId: string, { modules }: TicketDetailsAPI) {
+  const product = await modules.products.findProduct({ productId });
+  if (!product) return null;
+  const production = await findPerformanceParent(modules.products, product._id);
+  const { category } = getTicketEventDetails(product);
+  const variation =
+    production && category
+      ? await modules.products.variations.findProductVariationByKey({
+          productId: production._id,
+          key: TicketEventProperty.CATEGORY,
+        })
+      : null;
+  const categoryTexts = variation
+    ? await modules.products.variations.texts.findVariationTexts(
+        { productVariationId: variation._id, productVariationOptionValue: category },
+        { sort: { locale: 1 }, projection: { _id: 0, locale: 1, title: 1, subtitle: 1 } },
+      )
+    : [];
+  return [product.updated, production?._id, production?.updated, categoryTexts];
+}
+
+/**
+ * Changes whenever what getTicketDetails shows of a ticket changes, without rendering: the ticket,
+ * its access key, its event and category. The price is left out, it is fixed once ordered.
+ */
+export async function getTicketFingerprint(
+  token: TokenSurrogate,
+  unchainedAPI: TicketDetailsAPI,
+  eventFingerprint = getTicketEventFingerprint(token.productId, unchainedAPI),
+) {
+  const accessKey = await unchainedAPI.modules.warehousing.buildAccessKeyFromToken(token);
+  return sha256(JSON.stringify([token, accessKey, await eventFingerprint]));
+}

@@ -54,7 +54,7 @@ interface IPlugin {
   label: string;
   version: string;
   adapters?: IBaseAdapter[];                  // self-route to their director
-  module?: PluginModuleFactory;               // DB-backed module
+  module?: PluginModuleFactory;               // ({ db, migrationRepository }) => DB-backed module
   routes?: PluginHttpRoute[];                 // WHATWG Fetch handlers (e.g. webhooks)
   onRegister?: (api) => void | boolean | Promise<void | boolean>;
   onShutdown?: (api) => void | Promise<void>;

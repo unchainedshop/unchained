@@ -42,6 +42,10 @@ The dates of a ticket production no longer follow the product events. Change pro
 
 Custom `typeDefs` write `DateTimeISO` instead of `DateTime`, the name that introspection and client operations already used; `DateTime` now fails at boot as an unknown type.
 
+## Ticket renders
+
+Ticket PDFs and wallet passes are cached until their ticket, its event or its order changes: pass `rendererVersion` to `createTicketingPlugin` and change it with a new renderer design. In the `passes` module, `loadAppleWalletPass`, `loadGoogleWalletPass` and `loadTicketsPdf` replace `upsertAppleWalletPass` and `upsertGoogleWalletPass`, and `refreshWalletPasses(unchainedAPI, tokenId?)` replaces `invalidateAppleWalletPasses`. Google renderers drop their subscribers to the ticketing events: the plugin renders a saved pass again when its ticket is redeemed or cancelled. Migration `20261216170000` moves the device registrations of the Apple pass files to `ticket_wallet_passes`.
+
 ## A token supply of 0 is sold out
 
 A `tokenization.supply` or a `protection.supply` snapshot of `0` stops the sales instead of lifting the limit; `-1`, like no supply, means no limit. Set the supply of tokenized products and the ticket category capacities that are 0 to -1 to keep them unlimited.
@@ -763,9 +767,9 @@ Gate Control's camera only accepts ticket QR codes, a ticket id with its access 
 - `GET /rest/google-wallet/download/<tokenId>` redirects (`302`) to the save link again; v5 alphas answered JSON `{ passLink }`. The renderer returns the link as a string or as `{ asURL }`; `null` answers `404`.
 - The Apple PassKit web service works under the default `/rest/apple-wallet` path again (v5 alphas answered `404` to device registrations and pass updates).
 - Routes answer `404` for renderers you do not register.
-- Use the canonical QR payload (`buildTicketScanPayload`), key Google objects by `token._id` instead of the serial number (serials repeat across events), expire Google objects on `TICKET_REDEEMED` / `TICKET_CANCELLED`, use `token._id` as Apple `serialNumber`, and check latitude/longitude. The [Ticket Renderers guide](https://docs.unchained.shop/guides/ticketing-renderers) has complete renderers. Google objects saved under serial-based ids and Apple passes with other serial numbers are not updated by the new renderers.
+- Use the canonical QR payload (`buildTicketScanPayload`), key Google objects by `token._id` instead of the serial number (serials repeat across events), derive the state of Google objects from the ticket, use `token._id` as Apple `serialNumber`, and check latitude/longitude. The [Ticket Renderers guide](https://docs.unchained.shop/guides/ticketing-renderers) has complete renderers. Google objects saved under serial-based ids and Apple passes with other serial numbers are not updated by the new renderers.
 
-**11. Passes module.** `getTicketsCreated` is removed; use `countIssuedTickets(productId, { skipCancelled })`, which sums token quantities and treats `meta.cancelled: false` as not cancelled. `invalidateAppleWalletPasses(unchainedAPI, token?)` re-renders only the given ticket's pass. New: `reserveTicketSerials`, `countIssuedTickets`, `countReservedTickets`. `cancelTicket(tokenId, { onlyValid })` only marks a ticket that is neither redeemed nor cancelled yet and returns `null` otherwise.
+**11. Passes module.** `getTicketsCreated` is removed; use `countIssuedTickets(productId, { skipCancelled })`, which sums token quantities and treats `meta.cancelled: false` as not cancelled. `upsertAppleWalletPass` and `upsertGoogleWalletPass` are replaced by `loadAppleWalletPass` and `loadGoogleWalletPass`, which render only when the ticket changed; attach passes to e-mails with `getTicketAttachments(orderId, context, { appleWalletPasses: true })`. New: `reserveTicketSerials`, `countIssuedTickets`, `countReservedTickets`. `cancelTicket(tokenId, { onlyValid })` only marks a ticket that is neither redeemed nor cancelled yet and returns `null` otherwise.
 
 **12. Productions instead of CMS event forms.** Productions with several dates and ticket categories are created and edited in the Admin UI (**Ticketing → Events → New production**) or with `createTicketProduction` and its sibling mutations, so a CMS collection and a periodic sync that builds `ticket-proxy` configurable products are no longer needed for tickets ([Productions](https://docs.unchained.shop/guides/ticketing-setup#productions)). Sale rules are enforced by the engine instead of the storefront. To move existing events:
 

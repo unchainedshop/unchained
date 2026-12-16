@@ -1,11 +1,11 @@
 import { Readable } from 'node:stream';
 import { acl, roles, type Context } from '@unchainedshop/api';
 import type { PluginHttpRoute } from '@unchainedshop/core';
-import type { File } from '@unchainedshop/core-files';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { createLogger } from '@unchainedshop/logger';
 import { timingSafeStringEqual } from '@unchainedshop/utils';
-import { RendererTypes, getRenderer, hasRenderer } from './template-registry.ts';
+import { RendererTypes, hasRenderer } from './template-registry.ts';
+import type { WalletPass } from './wallet-passes.ts';
 import type { TicketingAPI } from './index.ts';
 
 const logger = createLogger('unchained:ticketing');
@@ -52,26 +52,11 @@ const hasValidAccessKey = async (
 const toWebStream = (stream: NodeJS.ReadableStream) =>
   Readable.toWeb(stream instanceof Readable ? stream : new Readable().wrap(stream)) as ReadableStream;
 
-async function sendPassFile(
-  file: File,
-  { services }: TicketingRouteContext,
-  headers: Record<string, string> = {},
-): Promise<Response> {
-  const stream = await services.files.createDownloadStream({ fileId: file._id });
-  if (!stream) return json(404, { error: 'Pass file not found' });
-  return new Response(toWebStream(stream), {
-    status: 200,
-    headers: { 'Content-Type': 'application/vnd.apple.pkpass', ...headers },
-  });
-}
-
 // PassKit authenticates with the authenticationToken baked into the pass, which is the token id.
-const isAuthorizedForPass = async (request: Request, pass: File) => {
-  const rawData = pass.meta?.rawData as { _id?: string; tokenId?: string } | undefined;
-  const authenticationToken = rawData?._id || rawData?.tokenId;
+const isAuthorizedForPass = async (request: Request, { tokenId }: WalletPass) => {
   const authorization = request.headers.get('authorization');
-  if (!authenticationToken || !authorization) return false;
-  return timingSafeStringEqual(authorization, `ApplePass ${authenticationToken}`);
+  if (!tokenId || !authorization) return false;
+  return timingSafeStringEqual(authorization, `ApplePass ${tokenId}`);
 };
 
 /** GET {print}?orderId&otp[&variant]: the order's ticket PDF for viewers of the order. */
@@ -97,8 +82,7 @@ export async function printTicketsHandler(
   if (!order) return json(404, { error: 'Order not found' });
 
   try {
-    const render = getRenderer(RendererTypes.ORDER_PDF);
-    const pdfStream = await render({ orderId, variant }, context);
+    const pdfStream = await context.modules.passes.loadTicketsPdf({ orderId, variant }, context);
     return new Response(toWebStream(pdfStream), {
       status: 200,
       headers: { 'Content-Type': 'application/pdf', 'Cache-Control': 'private, no-store' },
@@ -127,14 +111,8 @@ export async function googleWalletDownloadHandler(
   }
 
   try {
-    const pass = await context.modules.passes.upsertGoogleWalletPass(token, context);
-    const passLink = typeof pass === 'string' ? pass : await pass?.asURL();
+    const passLink = await context.modules.passes.loadGoogleWalletPass(token, context);
     if (!passLink) return json(404, { error: 'Google Wallet pass not available' });
-
-    // Reject anything but an absolute http(s) URL before it ends up in the Location header.
-    if (!['https:', 'http:'].includes(new URL(passLink).protocol)) {
-      throw new Error(`Google Wallet renderer returned an unsupported link for token ${token._id}`);
-    }
     return new Response(null, {
       status: 302,
       headers: { Location: passLink, 'Cache-Control': 'no-store' },
@@ -163,10 +141,14 @@ export async function appleWalletDownloadHandler(
   }
 
   try {
-    const passFile = await context.modules.passes.upsertAppleWalletPass(token, context);
-    return await sendPassFile(passFile, context, {
-      'Content-Disposition': `attachment; filename=${token._id}.pkpass`,
-      'Cache-Control': 'no-store',
+    const { pass } = await context.modules.passes.loadAppleWalletPass(token, context);
+    return new Response(toWebStream(pass!), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/vnd.apple.pkpass',
+        'Content-Disposition': `attachment; filename=${token._id}.pkpass`,
+        'Cache-Control': 'no-store',
+      },
     });
   } catch (e) {
     logger.error(e);
@@ -244,7 +226,7 @@ export async function appleUpdatablePassesHandler(
       deviceLibraryIdentifier,
       passesUpdatedSince,
     );
-    const serialNumbers = passes.map((pass) => pass.meta?.serialNumber).filter(Boolean) as string[];
+    const serialNumbers = passes.map((pass) => pass.serialNumber).filter(Boolean) as string[];
     if (!serialNumbers.length) return new Response(null, { status: 204 });
     return json(200, { serialNumbers, lastUpdated: new Date().toISOString() });
   } catch (e) {
@@ -259,24 +241,29 @@ export async function appleLatestPassHandler(
   context: TicketingRouteContext,
 ): Promise<Response> {
   const { passTypeIdentifier, serialNumber } = context.params;
+  const { modules } = context;
   try {
-    const pass = await context.modules.passes.findAppleWalletPass(passTypeIdentifier, serialNumber);
-    if (!pass) return new Response(null, { status: 404 });
-    if (!(await isAuthorizedForPass(request, pass))) return new Response(null, { status: 401 });
-
-    const lastModifiedDate = new Date(pass.updated || pass.created);
-    lastModifiedDate.setMilliseconds(0);
+    const walletPass = await modules.passes.findAppleWalletPass(passTypeIdentifier, serialNumber);
+    if (!walletPass) return new Response(null, { status: 404 });
+    if (!(await isAuthorizedForPass(request, walletPass))) {
+      return new Response(null, { status: 401 });
+    }
+    const token = await modules.warehousing.findToken({ tokenId: walletPass.tokenId });
+    if (!token) return new Response(null, { status: 404 });
 
     const ifModifiedSinceHeader = request.headers.get('if-modified-since');
-    if (ifModifiedSinceHeader) {
-      const ifModifiedSinceDate = new Date(ifModifiedSinceHeader);
-      ifModifiedSinceDate.setMilliseconds(0);
-      if (ifModifiedSinceDate.getTime() >= lastModifiedDate.getTime()) {
-        return new Response(null, { status: 304 });
-      }
-    }
-
-    return await sendPassFile(pass, context, { 'Last-Modified': lastModifiedDate.toUTCString() });
+    const { lastModified, pass } = await modules.passes.loadAppleWalletPass(token, context, {
+      walletPass,
+      ifModifiedSince: ifModifiedSinceHeader ? new Date(ifModifiedSinceHeader) : undefined,
+    });
+    if (!pass) return new Response(null, { status: 304 });
+    return new Response(toWebStream(pass), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/vnd.apple.pkpass',
+        ...(lastModified && { 'Last-Modified': lastModified.toUTCString() }),
+      },
+    });
   } catch (e) {
     logger.error(e);
     return new Response(null, { status: 500 });

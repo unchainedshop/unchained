@@ -14,6 +14,7 @@ function createContext(data: {
   invalidateToken?: () => Promise<any>;
   findToken?: () => Promise<any>;
 }) {
+  const refreshes: string[] = [];
   return {
     userId: 'scanner',
     modules: {
@@ -24,8 +25,14 @@ function createContext(data: {
         allProviders: async () => data.providers || [],
         buildAccessKeyFromToken: async (t: any) => `key-${t._id}-${t.userId ?? ''}`,
       },
+      passes: {
+        requestWalletPassRefresh: async (_modules: unknown, tokenId: string) => {
+          refreshes.push(tokenId);
+        },
+      },
     },
     services: { warehousing: { isTokenInvalidateable: async () => data.eligible } },
+    refreshes,
   } as any;
 }
 
@@ -177,6 +184,7 @@ test('a valid ticket is redeemed once and announced as TICKET_REDEEMED', async (
   });
   assert.equal(result, redeemed);
   assert.equal(invalidations, 1);
+  assert.deepEqual(context.refreshes, ['ticket']);
   assert.deepEqual(events, [
     { name: 'TICKET_REDEEMED', payload: { token: redeemed, redeemedBy: 'scanner' } },
   ]);
@@ -225,6 +233,7 @@ test('a ticket cancelled while it is being scanned is refused, not admitted', as
     }),
   );
   assert.deepEqual(events, []);
+  assert.deepEqual(context.refreshes, []);
 });
 
 test('a scanned access key must match the ticket, so outdated and forged QR codes are refused', async () => {
