@@ -6,7 +6,7 @@ import { createLogger } from '@unchainedshop/logger';
 import ticketingModules from './module.ts';
 import type { DiscountCodeHandlers } from './discount-codes.ts';
 import setupMagicKey from './magic-key.ts';
-import { subscribeTicketProductionSync } from './production-services.ts';
+import { registerTicketProductionMediaUpload } from './production-services.ts';
 import { createTicketingRoutes } from './routes.ts';
 import {
   TicketSalesReportWorker,
@@ -107,7 +107,7 @@ export function createTicketingPlugin(options: TicketingPluginOptions = {}): IPl
       registerTicketingTemplates();
       setupMagicKey();
       if (salesReport) configureTicketSalesReportAutoscheduling(salesReport);
-      subscribeTicketProductionSync(unchainedAPI as TicketingAPI);
+      registerTicketProductionMediaUpload();
 
       // Without an Apple renderer there are no passes to refresh.
       if (createAppleWalletPass) subscribeAppleWalletPassInvalidation(unchainedAPI as TicketingAPI);

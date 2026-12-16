@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { setupDatabase, createLoggedInGraphqlFetch } from './helpers.js';
+import { createReadStream, statSync } from 'node:fs';
+import { setupDatabase, createLoggedInGraphqlFetch, putFile } from './helpers.js';
 import { getTestPlatform } from './setup.js';
 import { ADMIN_TOKEN, USER_TOKEN } from './seeds/users.js';
 import seedTicketing, { ConcertEventId, TheaterEventId, PRODUCER_B_TOKEN } from './seeds/ticketing.js';
@@ -91,6 +92,35 @@ const CREATE_PRODUCTION = /* GraphQL */ `
 
 const vectorOf = (assignment) =>
   Object.fromEntries(assignment.vectors.map(({ variation, option }) => [variation.key, option.value]));
+
+const IMAGE = new URL('./assets/zurich.jpg', import.meta.url);
+
+const uploadProductionImage = async (graphqlFetch, productionId: string, mediaName: string) => {
+  const prepared = await graphqlFetch({
+    query: /* GraphQL */ `
+      mutation Prepare($productionId: ID!, $mediaName: String!) {
+        prepareTicketProductionMediaUpload(productionId: $productionId, mediaName: $mediaName) {
+          _id
+          putURL
+        }
+      }
+    `,
+    variables: { productionId, mediaName },
+  });
+  if (prepared.errors) return prepared;
+  const { _id, putURL } = prepared.data.prepareTicketProductionMediaUpload;
+  await putFile(createReadStream(IMAGE), { url: putURL, type: 'image/jpeg' });
+  return graphqlFetch({
+    query: /* GraphQL */ `
+      mutation Confirm($mediaUploadTicketId: ID!, $size: Int!, $type: String!) {
+        confirmMediaUpload(mediaUploadTicketId: $mediaUploadTicketId, size: $size, type: $type) {
+          _id
+        }
+      }
+    `,
+    variables: { mediaUploadTicketId: _id, size: statSync(IMAGE).size, type: 'image/jpeg' },
+  });
+};
 
 test.describe('Ticketing: productions', () => {
   let adminFetch;
@@ -543,6 +573,14 @@ test.describe('Ticketing: productions', () => {
       variables: { productionId },
     });
     assert.match(foreign.errors?.[0]?.message ?? '', /permission/i);
+    const foreignUpload = await uploadProductionImage(producerFetch, productionId, 'poster.jpg');
+    assert.match(foreignUpload.errors?.[0]?.message ?? '', /permission/i);
+    const ownUpload = await uploadProductionImage(
+      producerFetch,
+      own.data.createTicketProduction._id,
+      'poster.jpg',
+    );
+    assert.ifError(ownUpload.errors?.[0]);
 
     const listed = await producerFetch({
       query: '{ ticketProductions { _id } ticketProductionsCount }',
@@ -670,7 +708,8 @@ test.describe('Ticketing: production changes', () => {
   start.setUTCHours(19, 30, 0, 0);
 
   const run = async (query: string, variables: Record<string, unknown>) => {
-    const { data, errors } = await adminFetch({ query: `${query}\n${PRODUCTION_FIELDS}`, variables });
+    const fragment = query.includes('...ProductionFields') ? PRODUCTION_FIELDS : '';
+    const { data, errors } = await adminFetch({ query: `${query}\n${fragment}`, variables });
     assert.ifError(errors?.[0]);
     return Object.values(data)[0] as any;
   };
@@ -845,5 +884,138 @@ test.describe('Ticketing: production changes', () => {
       variables: { productId: afterCancel.assignments[0].product._id },
     });
     assert.equal(performance.product?.status ?? 'DELETED', 'DELETED');
+  });
+
+  test('texts and images of a production reach its dates through the ticketing mutations', async () => {
+    const production = await run(
+      /* GraphQL */ `
+        mutation Create($production: CreateTicketProductionInput!) {
+          createTicketProduction(production: $production) {
+            ...ProductionFields
+          }
+        }
+      `,
+      {
+        production: {
+          texts: [{ locale: 'de', title: 'Nathan', slug: 'nathan' }],
+          categories: [{ code: 'adult', capacity: 10, pricing: CHF(3000) }],
+          performances: [
+            { startsAt: start.toISOString() },
+            { startsAt: new Date(start.getTime() + DAY).toISOString() },
+          ],
+        },
+      },
+    );
+    const productionId = production._id;
+    const productIds = [productionId, ...production.assignments.map(({ product }) => product._id)];
+
+    await run(
+      /* GraphQL */ `
+        mutation Texts($productionId: ID!, $production: UpdateTicketProductionInput!) {
+          updateTicketProduction(productionId: $productionId, production: $production) {
+            _id
+          }
+        }
+      `,
+      {
+        productionId,
+        production: {
+          texts: [
+            {
+              locale: 'de',
+              slug: 'nathan',
+              title: 'Nathan der Weise',
+              subtitle: '',
+              vendor: '',
+              description: 'Ringparabel',
+              brand: '',
+              labels: [],
+            },
+          ],
+        },
+      },
+    );
+    const texts = await Promise.all(
+      productIds.map(
+        async (productId) =>
+          (
+            await run(
+              `query Texts($productId: ID!) { product(productId: $productId) { texts(forceLocale: "de") { title description } } }`,
+              { productId },
+            )
+          ).texts,
+      ),
+    );
+    assert.deepEqual(
+      texts,
+      productIds.map(() => ({ title: 'Nathan der Weise', description: 'Ringparabel' })),
+    );
+
+    const mediaOf = async (productId: string) =>
+      (
+        await run(
+          `query Media($productId: ID!) { product(productId: $productId) { media { _id file { _id } } } }`,
+          { productId },
+        )
+      ).media;
+    const filesOf = () =>
+      Promise.all(
+        productIds.map(async (productId) => (await mediaOf(productId)).map(({ file }) => file._id)),
+      );
+    const upload = async (mediaName: string) => {
+      const { data, errors } = await uploadProductionImage(adminFetch, productionId, mediaName);
+      assert.ifError(errors?.[0]);
+      return data.confirmMediaUpload._id;
+    };
+
+    const poster = await upload('poster.jpg');
+    const photo = await upload('photo.jpg');
+    assert.deepEqual(await filesOf(), [
+      [poster, photo],
+      [poster, photo],
+      [poster, photo],
+    ]);
+
+    const [posterMedia, photoMedia] = await mediaOf(productionId);
+    await run(
+      /* GraphQL */ `
+        mutation Reorder($productionId: ID!, $sortKeys: [ReorderProductMediaInput!]!) {
+          reorderTicketProductionMedia(productionId: $productionId, sortKeys: $sortKeys) {
+            _id
+          }
+        }
+      `,
+      {
+        productionId,
+        sortKeys: [
+          { productMediaId: photoMedia._id, sortKey: 0 },
+          { productMediaId: posterMedia._id, sortKey: 1 },
+        ],
+      },
+    );
+    assert.deepEqual(await filesOf(), [
+      [photo, poster],
+      [photo, poster],
+      [photo, poster],
+    ]);
+
+    const remove = (productMediaId: string) =>
+      adminFetch({
+        query: /* GraphQL */ `
+          mutation Remove($productionId: ID!, $productMediaId: ID!) {
+            removeTicketProductionMedia(productionId: $productionId, productMediaId: $productMediaId) {
+              _id
+            }
+          }
+        `,
+        variables: { productionId, productMediaId },
+      });
+    const [dateMedia] = await mediaOf(productIds[1]);
+    const refused = await remove(dateMedia._id);
+    assert.equal(refused.errors?.[0]?.extensions?.code, 'TicketProductionMediaNotFoundError');
+
+    const removed = await remove(posterMedia._id);
+    assert.ifError(removed.errors?.[0]);
+    assert.deepEqual(await filesOf(), [[photo], [photo], [photo]]);
   });
 });

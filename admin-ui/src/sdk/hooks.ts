@@ -14,3 +14,5 @@ export { default as useApp } from '../modules/common/hooks/useApp';
 export { default as useAuth } from '../modules/Auth/useAuth';
 export { default as useFormatDateTime } from '../modules/common/utils/useFormatDateTime';
 export { useFormatPrice } from '../modules/common/utils/utils';
+export { default as useConfirmMediaUpload } from '../modules/common/hooks/useConfirmMediaUpload';
+export { default as PUTMedia } from '../modules/common/utils/PUTMedia';

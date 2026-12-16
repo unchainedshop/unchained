@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { MongoClient } from 'mongodb';
 import { configureProductsModule, productsSettings } from '@unchainedshop/core-products';
-import productionServices, { createTicketProductionSyncHandlers } from './production-services.ts';
+import productionServices, { addTicketProductionMedia } from './production-services.ts';
 import { TICKET_PRODUCTION_TAG } from './production.ts';
 
 const {
@@ -18,6 +18,8 @@ const {
   removeTicketCategory,
   updateTicketProduction,
   syncTicketProduction,
+  reorderTicketProductionMedia,
+  removeTicketProductionMedia,
   removeTicketProduction,
 } = productionServices.ticketing;
 
@@ -27,6 +29,7 @@ let modules: any;
 const reserved: Record<string, number> = {};
 const issued: Record<string, number> = {};
 const removed: string[] = [];
+const deletedFiles: string[] = [];
 const unchainedAPI = {
   services: {
     products: {
@@ -46,6 +49,7 @@ before(async () => {
   const { slugify } = productsSettings;
   modules = {
     products: await configureProductsModule({ db, migrationRepository: undefined as any }),
+    files: { delete: async (fileId: string) => deletedFiles.push(fileId) },
     warehousing: {
       allProviders: async () => [],
       tokensCount: async ({ productId }: any) => issued[productId] ?? 0,
@@ -512,13 +516,77 @@ test('the media of a production are shared with its performances', async () => {
     1,
   );
 
-  await modules.products.media.deleteMediaFiles({ productId: production._id });
-  await createTicketProductionSyncHandlers({ modules }).PRODUCT_REMOVE_MEDIA({
-    payload: { productId: production._id, productMediaId: cover._id },
+  const photo = await modules.products.media.create({ productId: production._id, mediaId: 'photo' });
+  await modules.products.media.updateManualOrder({
+    sortKeys: [
+      { productMediaId: photo._id, sortKey: 1 },
+      { productMediaId: cover._id, sortKey: 2 },
+    ],
   });
+  await syncTicketProduction.call(modules, production._id);
+  for (const { product } of await performancesOf(production._id)) {
+    const medias = await modules.products.media.findProductMedias({ productId: product._id });
+    assert.deepEqual(
+      medias.map(({ mediaId }: any) => mediaId),
+      ['photo', 'cover-file'],
+    );
+  }
+
+  await modules.products.media.deleteMediaFiles({ productId: production._id });
+  await syncTicketProduction.call(modules, production._id);
   for (const { product } of await performancesOf(production._id)) {
     assert.deepEqual(await modules.products.media.findProductMedias({ productId: product._id }), []);
   }
+});
+
+test('images added, ordered and removed through the production reach its performances', async () => {
+  const production = await createHamlet();
+  const performances = await performancesOf(production._id);
+  const mediaOf = async (productId: string) =>
+    (await modules.products.media.findProductMedias({ productId })).map(({ mediaId }: any) => mediaId);
+  const forEachPerformance = async (check: (productId: string) => Promise<void>) => {
+    for (const { product } of performances) await check(product._id);
+  };
+
+  await Promise.all(
+    ['poster', 'photo'].map((fileId) =>
+      addTicketProductionMedia({ _id: fileId, meta: { productionId: production._id } }, { modules }),
+    ),
+  );
+  await forEachPerformance(async (productId) =>
+    assert.deepEqual((await mediaOf(productId)).sort(), ['photo', 'poster']),
+  );
+  const medias = await modules.products.media.findProductMedias({ productId: production._id });
+  const idOf = (fileId: string) => medias.find(({ mediaId }: any) => mediaId === fileId)._id;
+
+  for (const order of [
+    ['photo', 'poster'],
+    ['poster', 'photo'],
+  ]) {
+    await reorderTicketProductionMedia.call(
+      modules,
+      production._id,
+      order.map((fileId, sortKey) => ({ productMediaId: idOf(fileId), sortKey })),
+    );
+    await forEachPerformance(async (productId) => assert.deepEqual(await mediaOf(productId), order));
+  }
+
+  const [copy] = await modules.products.media.findProductMedias({
+    productId: performances[0].product._id,
+  });
+  const notFound = { cause: 'TICKET_PRODUCTION_MEDIA_NOT_FOUND' };
+  await assert.rejects(removeTicketProductionMedia.call(modules, production._id, copy._id), notFound);
+  await assert.rejects(
+    reorderTicketProductionMedia.call(modules, production._id, [
+      { productMediaId: copy._id, sortKey: 0 },
+    ]),
+    notFound,
+  );
+
+  await removeTicketProductionMedia.call(modules, production._id, idOf('poster'));
+  assert.deepEqual(await mediaOf(production._id), ['photo']);
+  await forEachPerformance(async (productId) => assert.deepEqual(await mediaOf(productId), ['photo']));
+  assert.deepEqual(deletedFiles, ['poster']);
 });
 
 test('a production without tickets is removed with its performances', async () => {
@@ -536,70 +604,4 @@ test('a production without tickets is removed with its performances', async () =
     'performances first, the production last',
   );
   assert.deepEqual(removed.splice(0), productIds, 'removed in that order');
-});
-
-test('media, texts and tags changed on a production in the core tabs reach its performances', async () => {
-  // The handlers subscribed to the product events, called with the payloads core emits
-  const handlers = createTicketProductionSyncHandlers({ modules });
-  const production = await createHamlet();
-  const performances = await performancesOf(production._id);
-  const mediaOf = async (productId: string) =>
-    (await modules.products.media.findProductMedias({ productId })).map(({ mediaId }: any) => mediaId);
-  const forEachPerformance = async (check: (product: any) => Promise<void>) => {
-    for (const { product } of performances) await check(product);
-  };
-
-  const poster = await modules.products.media.create({ productId: production._id, mediaId: 'poster' });
-  const photo = await modules.products.media.create({ productId: production._id, mediaId: 'photo' });
-  // Added together, synced one after another: no media is copied twice
-  await Promise.all([
-    handlers.PRODUCT_ADD_MEDIA({ payload: { productMedia: poster } }),
-    handlers.PRODUCT_ADD_MEDIA({ payload: { productMedia: photo } }),
-  ]);
-  await forEachPerformance(async (product) =>
-    assert.deepEqual(await mediaOf(product._id), ['poster', 'photo']),
-  );
-
-  const productMedias = await modules.products.media.updateManualOrder({
-    sortKeys: [
-      { productMediaId: photo._id, sortKey: 1 },
-      { productMediaId: poster._id, sortKey: 2 },
-    ],
-  });
-  await handlers.PRODUCT_REORDER_MEDIA({ payload: { productMedias } });
-  await forEachPerformance(async (product) =>
-    assert.deepEqual(await mediaOf(product._id), ['photo', 'poster']),
-  );
-
-  await modules.products.media.delete(poster._id);
-  await handlers.PRODUCT_REMOVE_MEDIA({
-    payload: { productId: production._id, productMediaId: poster._id },
-  });
-  await forEachPerformance(async (product) => assert.deepEqual(await mediaOf(product._id), ['photo']));
-
-  // The core texts tab changes texts one locale at a time; the slugs of the dates stay
-  const [slugBefore] = await modules.products.texts.findTexts({
-    productId: performances[0].product._id,
-  });
-  await modules.products.texts.updateTexts(production._id, [
-    { locale: 'de', title: 'Hamlet (Gastspiel)', description: 'Neu' },
-  ]);
-  await handlers.PRODUCT_UPDATE_TEXT({ payload: { productId: production._id } });
-  await forEachPerformance(async (product) => {
-    const [text] = await modules.products.texts.findTexts({ productId: product._id });
-    assert.equal(text.title, 'Hamlet (Gastspiel)');
-    assert.equal(text.description, 'Neu');
-  });
-  const [slugAfter] = await modules.products.texts.findTexts({ productId: performances[0].product._id });
-  assert.equal(slugAfter.slug, slugBefore.slug);
-
-  // Tags changed in the core product list or tag editor; other updates are ignored
-  const tags = [TICKET_PRODUCTION_TAG, 'organizer-b'];
-  await modules.products.update(production._id, { tags });
-  await handlers.PRODUCT_UPDATE({ payload: { productId: production._id, tags } });
-  await forEachPerformance(async (product) => {
-    const stored = await modules.products.findProduct({ productId: product._id });
-    assert.deepEqual(stored.tags, ['organizer-b']);
-  });
-  await handlers.PRODUCT_UPDATE({ payload: { productId: performances[0].product._id } });
 });

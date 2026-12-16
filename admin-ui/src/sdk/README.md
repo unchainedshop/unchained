@@ -89,7 +89,10 @@ admin-ui modal, `useApp` returns the selected locale, the shop info and all curr
 `PageHeader`, `Tab`, `FormWrapper` and `LocaleWrapper` from
 `@unchainedshop/admin-ui/ui`; core forms such as `ProductTextsForm` and
 `ProductMediaForm` (`@unchainedshop/admin-ui/modules/product`) can be embedded
-as they are.
+as they are. `ProductTextsForm` takes `updateTexts` and `ProductMediaForm` takes
+`addMedia`, `reorderMedia` and `removeMedia` to save through other mutations, called
+like the core hooks they replace; `PUTMedia` and `useConfirmMediaUpload` finish an
+upload your mutation prepared.
 
 Form fields read their state from the `Form` provider, so wrap them in `Form`
 from the same `form` entry and pass it the result of `useForm`:

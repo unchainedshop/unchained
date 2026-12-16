@@ -19,6 +19,9 @@ import publishTicketProduction from './resolvers/mutations/publishTicketProducti
 import unpublishTicketProduction from './resolvers/mutations/unpublishTicketProduction.ts';
 import updateTicketProduction from './resolvers/mutations/updateTicketProduction.ts';
 import syncTicketProduction from './resolvers/mutations/syncTicketProduction.ts';
+import prepareTicketProductionMediaUpload from './resolvers/mutations/prepareTicketProductionMediaUpload.ts';
+import reorderTicketProductionMedia from './resolvers/mutations/reorderTicketProductionMedia.ts';
+import removeTicketProductionMedia from './resolvers/mutations/removeTicketProductionMedia.ts';
 import removeTicketProduction from './resolvers/mutations/removeTicketProduction.ts';
 import cancelTicketPerformance from './resolvers/mutations/cancelTicketPerformance.ts';
 import addTicketCategory from './resolvers/mutations/addTicketCategory.ts';
@@ -69,6 +72,11 @@ const ticketingResolvers = {
     unpublishTicketProduction: checkResolver('unpublishTicketProduction')(unpublishTicketProduction),
     updateTicketProduction: checkResolver('manageProducts')(updateTicketProduction),
     syncTicketProduction: checkResolver('manageProducts')(syncTicketProduction),
+    prepareTicketProductionMediaUpload: checkResolver('manageProducts')(
+      prepareTicketProductionMediaUpload,
+    ),
+    reorderTicketProductionMedia: checkResolver('manageProducts')(reorderTicketProductionMedia),
+    removeTicketProductionMedia: checkResolver('manageProducts')(removeTicketProductionMedia),
     removeTicketProduction: checkResolver('manageProducts')(removeTicketProduction),
     cancelTicketPerformance: checkResolver('cancelTicket')(cancelTicketPerformance),
     addTicketCategory: checkResolver('manageProducts')(addTicketCategory),

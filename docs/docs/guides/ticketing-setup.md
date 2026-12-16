@@ -199,6 +199,7 @@ The Events page, `ticketProductions` and `ticketProductionsCount` require `viewT
 | `cancelTicketPerformance(productionId, startsAt, generateDiscount)` | Cancels the tickets of a date in all categories (requires `cancelTicket`) |
 | `addTicketCategory` / `updateTicketCategory` / `removeTicketCategory` | Manages the categories and their defaults for new dates |
 | `removeTicketProduction` | Removes a production without tickets with its dates |
+| `prepareTicketProductionMediaUpload` / `reorderTicketProductionMedia` / `removeTicketProductionMedia` | Adds (with `confirmMediaUpload`), orders and removes the images of the production and its dates |
 | `syncTicketProduction` | Takes texts, tags, details, status and images over to all dates again |
 
 ```graphql schema=page
@@ -250,15 +251,15 @@ mutation CreateHamlet {
 What the dates take over from their production:
 
 - **Texts** (title, subtitle, description in every language; the slug of a date ends with its start and category), **tags** (without `ticket-production`, so tag-based organizer scopes keep working) and the **status**.
-- **Images**: images added to the production are shared with every date (the same file). Add and remove them on the production only; removing an image of a date in the core media tab deletes the shared file. Texts and tags changed in the Texts tab or the product list reach the dates as well.
+- **Images**: images added to the production are shared with every date (the same file). Add, order and remove them with the production media mutations; removing an image of a date in the core media tab deletes the shared file.
 - **Details** (`location`, `durationMinutes`, `doorsOpenMinutesBefore`) are copied into each date unless the date sets its own (`TicketEvent.overridden`); clearing a date's detail takes the production value back.
 - **Sale rules** are not copied: a date's unset rules come from the production when a ticket is sold.
 - **Categories** (`ticketProduction.categories`) hold the capacity and price of a new date; `updateTicketCategory(applyToPerformances: true)` also sets them in every date. A date's supply and price can differ per category. Prices are lists per country, currency and quantity tier (`minQuantity`), replaced as a whole like product prices. In the admin plugin a category edits the prices of new dates in every currency, and each date or event has a Prices tab, the product commerce form.
 
 The start and category of a date only change through the production: `updateTicketEvent` refuses `startsAt` and `category` of a date with `TicketPerformanceManagedError`. Rescheduling a date with sold tickets keeps the tickets valid (they belong to the product); the supply can never go below the tickets that are sold or reserved (`TicketSupplyBelowSoldError`), and dates or categories with tickets can only be cancelled, not removed. Seats reserved in carts count as well, also when the core token tab, MCP `updateProduct` or the bulk importer set the supply (`ProductSupplyBelowReservedError`). `ticketEvents(productionId)` lists the dates of a production, `ticketEvents(standalone: true)` the events that are not a date of a production, and `ticketProductions` the productions.
 
-:::caution Core product tabs
-Changing a production in the core product tabs (texts, tags) reaches the dates with `syncTicketProduction` or the next production change. Do not remove a production through the core product list: its dates would stay on sale as single events; use `removeTicketProduction`.
+:::caution Core product mutations
+The ticketing mutations change a production and its dates, the core product mutations only the product they name; the production editor of the admin plugin saves with the ticketing ones. Texts, tags and images of a production changed in the core product tabs, through MCP, the API or the bulk import reach the dates with `syncTicketProduction` ("Update all dates" in the production editor). Do not remove a production through the core product list: its dates would stay on sale as single events; use `removeTicketProduction`.
 :::
 
 ## Selling tickets
@@ -679,6 +680,9 @@ export default [
       publishTicketProduction(productionId: ID!): Product!
       unpublishTicketProduction(productionId: ID!): Product!
       syncTicketProduction(productionId: ID!): Product!
+      prepareTicketProductionMediaUpload(productionId: ID!, mediaName: String!): MediaUploadTicket!
+      reorderTicketProductionMedia(productionId: ID!, sortKeys: [ReorderProductMediaInput!]!): [ProductMedia!]!
+      removeTicketProductionMedia(productionId: ID!, productMediaId: ID!): ProductMedia!
       removeTicketProduction(productionId: ID!): Product!
       addTicketPerformance(productionId: ID!, performance: TicketPerformanceInput!): Product!
       updateTicketPerformance(

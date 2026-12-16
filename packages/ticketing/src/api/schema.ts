@@ -164,6 +164,21 @@ export default [
       """
       syncTicketProduction(productionId: ID!): Product!
 
+      """
+      Prepare the upload of an image of a production; confirmMediaUpload adds it to the production
+      and its performances
+      """
+      prepareTicketProductionMediaUpload(productionId: ID!, mediaName: String!): MediaUploadTicket!
+
+      "Order the images of a production and of its performances"
+      reorderTicketProductionMedia(
+        productionId: ID!
+        sortKeys: [ReorderProductMediaInput!]!
+      ): [ProductMedia!]!
+
+      "Remove an image of a production from the production, its performances and the file storage"
+      removeTicketProductionMedia(productionId: ID!, productMediaId: ID!): ProductMedia!
+
       "Remove a production without tickets with its performances; cancel it otherwise"
       removeTicketProduction(productionId: ID!): Product!
 

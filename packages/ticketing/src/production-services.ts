@@ -1,14 +1,13 @@
-import { type Bound, type UnchainedCore, WarehousingDirector } from '@unchainedshop/core';
+import { type Bound, FileDirector, type UnchainedCore, WarehousingDirector } from '@unchainedshop/core';
 import {
   ProductStatus,
   ProductType,
   type Product,
   type ProductAssignment,
+  type ProductMedia,
   type ProductPrice,
   type ProductText,
 } from '@unchainedshop/core-products';
-import { registerEvents, subscribe, type RawPayloadType } from '@unchainedshop/events';
-import { createLogger } from '@unchainedshop/logger';
 import { TicketEventProperty } from './event-details.ts';
 import { TICKET_PRODUCTION_TAG, isTicketProduction } from './production.ts';
 import { normalizeTicketSaleRulesInput, type UpdateTicketSaleRulesInput } from './sale-rules.ts';
@@ -274,6 +273,21 @@ async function writeChildTexts(
   );
 }
 
+const performanceIds = (production: Product) =>
+  (production.proxy?.assignments ?? []).map(({ productId }) => productId);
+
+const findPerformanceMedias = (modules: Modules, production: Product) =>
+  modules.products.media.findProductMedias({ productIds: performanceIds(production) });
+
+const copyProductionMedia = (modules: Modules, media: ProductMedia, productId: string) =>
+  modules.products.media.create({
+    productId,
+    mediaId: media.mediaId,
+    tags: media.tags ?? [],
+    sortKey: media.sortKey,
+    meta: { productionMediaId: media._id },
+  });
+
 /**
  * Media of a performance: rows that point to the files of the production media, in the same order.
  * Rows of production media that are gone are removed; only the rows, the files belong to the
@@ -287,13 +301,7 @@ async function syncProductionMedia(modules: Modules, productionId: string, produ
   for (const media of medias) {
     const copy = copies.find(({ meta }) => meta?.productionMediaId === media._id);
     if (!copy) {
-      await modules.products.media.create({
-        productId,
-        mediaId: media.mediaId,
-        tags: media.tags ?? [],
-        sortKey: media.sortKey,
-        meta: { productionMediaId: media._id },
-      });
+      await copyProductionMedia(modules, media, productId);
     } else if (copy.sortKey !== media.sortKey) {
       await modules.products.media.update(copy._id, { sortKey: media.sortKey });
     }
@@ -982,88 +990,91 @@ async function removeTicketProduction(
 /** Shares the media of a production with all its performances again. */
 async function syncTicketProductionMedia(this: Modules, productionId: string) {
   const production = await findTicketProduction(this, productionId);
-  for (const { productId } of production.proxy?.assignments ?? []) {
+  for (const productId of performanceIds(production)) {
     await syncProductionMedia(this, productionId, productId);
   }
 }
 
-const logger = createLogger('unchained:ticketing');
-
-/** Takes the texts of a production over to its performances (not their slugs). */
-async function syncTicketProductionTexts(this: Modules, productionId: string) {
-  const production = await findTicketProduction(this, productionId);
-  const texts = await this.products.texts.findTexts({ productId: productionId });
-  for (const { productId } of production.proxy?.assignments ?? []) {
-    await writeChildTexts(this, productId, texts, { date: new Date(), code: null, slugs: false });
-  }
-}
-
-/** Takes the tags of a production over to its performances. */
-async function syncTicketProductionTags(this: Modules, productionId: string) {
-  const production = await findTicketProduction(this, productionId);
-  for (const { productId } of production.proxy?.assignments ?? []) {
-    await this.products.update(productId, { tags: childTags(production) });
-  }
-}
+const TICKET_PRODUCTION_MEDIA_DIRECTORY = 'ticket-production-media';
 
 /**
- * The handlers of the product events that concern productions, by event name. Each returns once
- * the performances are in step (errors are logged).
+ * The upload of an image of a production, added to it by addTicketProductionMedia. The uploader
+ * confirms it without the admin role (`meta.userId`).
  */
-export function createTicketProductionSyncHandlers({ modules }: { modules: Modules }) {
-  const run = (task: () => Promise<unknown>) => task().catch((error) => logger.error(error));
-  // One sync per production at a time, so media added together are not copied twice
-  const queues = new Map<string, Promise<unknown>>();
-  const enqueue = (
-    productId: string | undefined,
-    syncProduction: (this: Modules, productionId: string) => Promise<unknown>,
-  ) => {
-    if (!productId) return Promise.resolve();
-    const next = (queues.get(productId) ?? Promise.resolve()).then(() =>
-      run(async () => {
-        const product = await modules.products.findProduct({ productId });
-        if (isTicketProduction(product) && product!.status !== ProductStatus.DELETED) {
-          await syncProduction.call(modules, productId);
-        }
-      }),
-    );
-    queues.set(productId, next);
-    return next.finally(() => {
-      if (queues.get(productId) === next) queues.delete(productId);
-    });
-  };
-
-  return {
-    PRODUCT_ADD_MEDIA: ({ payload }: RawPayloadType<{ productMedia?: { productId?: string } }>) =>
-      enqueue(payload?.productMedia?.productId, syncTicketProductionMedia),
-    PRODUCT_REORDER_MEDIA: ({ payload }: RawPayloadType<{ productMedias?: { productId?: string }[] }>) =>
-      enqueue(payload?.productMedias?.[0]?.productId, syncTicketProductionMedia),
-    PRODUCT_UPDATE_TEXT: ({ payload }: RawPayloadType<{ productId?: string }>) =>
-      enqueue(payload?.productId, syncTicketProductionTexts),
-    // Only changed tags matter; the other product updates do not reach the performances
-    PRODUCT_UPDATE: ({ payload }: RawPayloadType<{ productId?: string; tags?: string[] }>) =>
-      payload?.tags ? enqueue(payload.productId, syncTicketProductionTags) : Promise.resolve(),
-    PRODUCT_REMOVE_MEDIA: ({ payload }: RawPayloadType<{ productId?: string }>) =>
-      enqueue(payload?.productId, syncTicketProductionMedia),
-  };
+async function prepareTicketProductionMediaUpload(
+  this: Modules,
+  productionId: string,
+  mediaName: string,
+  { services, userId }: Pick<UnchainedCore, 'services'> & { userId?: string },
+) {
+  await findTicketProduction(this, productionId);
+  return services.files.createSignedURL({
+    directoryName: TICKET_PRODUCTION_MEDIA_DIRECTORY,
+    fileName: mediaName,
+    meta: { productionId, userId },
+  });
 }
 
-/**
- * Keeps the performances in step with their production when its media, texts or tags change,
- * also through the core product tabs (media, texts, tags).
- */
-export function subscribeTicketProductionSync(unchainedAPI: { modules: Modules }) {
-  const handlers = createTicketProductionSyncHandlers(unchainedAPI);
-  // The products module may register its events after the plugins
-  registerEvents(Object.keys(handlers));
-  for (const [eventName, handler] of Object.entries(handlers)) {
-    subscribe(eventName, handler as (payload: RawPayloadType<any>) => void);
+/** Adds an uploaded image to its production and each performance, copying only this image. */
+export async function addTicketProductionMedia(
+  file: { _id: string; meta?: Record<string, any> | null },
+  { modules }: { modules: Modules },
+) {
+  const production = await findTicketProduction(modules, file.meta?.productionId);
+  const media = await modules.products.media.create({ productId: production._id, mediaId: file._id });
+  for (const productId of performanceIds(production)) {
+    await copyProductionMedia(modules, media, productId);
   }
+}
+
+export function registerTicketProductionMediaUpload() {
+  FileDirector.registerFileUploadCallback(TICKET_PRODUCTION_MEDIA_DIRECTORY, addTicketProductionMedia);
+}
+
+const productionMediaNotFound = (productionId: string, productMediaId: string) =>
+  fail(`Production ${productionId} has no media ${productMediaId}`, 'TICKET_PRODUCTION_MEDIA_NOT_FOUND');
+
+/** Orders the media of a production and their rows in the performances. */
+async function reorderTicketProductionMedia(
+  this: Modules,
+  productionId: string,
+  sortKeys: { productMediaId: string; sortKey: number }[],
+) {
+  const production = await findTicketProduction(this, productionId);
+  const medias = await this.products.media.findProductMedias({ productId: productionId });
+  const foreign = sortKeys.find(
+    ({ productMediaId }) => !medias.some(({ _id }) => _id === productMediaId),
+  );
+  if (foreign) throw productionMediaNotFound(productionId, foreign.productMediaId);
+  const reordered = await this.products.media.updateManualOrder({ sortKeys });
+  for (const copy of await findPerformanceMedias(this, production)) {
+    const media = reordered.find(({ _id }) => _id === copy.meta?.productionMediaId);
+    if (media && media.sortKey !== copy.sortKey) {
+      await this.products.media.update(copy._id, { sortKey: media.sortKey });
+    }
+  }
+  return reordered;
+}
+
+/** Removes an image of a production with its rows in the performances and its file. */
+async function removeTicketProductionMedia(this: Modules, productionId: string, productMediaId: string) {
+  const production = await findTicketProduction(this, productionId);
+  const media = await this.products.media.findProductMedia({ productMediaId });
+  if (media?.productId !== productionId) throw productionMediaNotFound(productionId, productMediaId);
+  for (const copy of await findPerformanceMedias(this, production)) {
+    if (copy.meta?.productionMediaId === productMediaId) await this.products.media.delete(copy._id);
+  }
+  await this.files.delete(media.mediaId);
+  await this.products.media.delete(productMediaId);
+  return media;
 }
 
 export default {
   ticketing: {
     syncTicketProductionMedia,
+    prepareTicketProductionMediaUpload,
+    reorderTicketProductionMedia,
+    removeTicketProductionMedia,
     createTicketProduction,
     updateTicketProduction,
     syncTicketProduction,
@@ -1094,5 +1105,8 @@ export interface TicketProductionServices {
     updateTicketCategory: Bound<typeof updateTicketCategory>;
     removeTicketCategory: Bound<typeof removeTicketCategory>;
     syncTicketProductionMedia: Bound<typeof syncTicketProductionMedia>;
+    prepareTicketProductionMediaUpload: Bound<typeof prepareTicketProductionMediaUpload>;
+    reorderTicketProductionMedia: Bound<typeof reorderTicketProductionMedia>;
+    removeTicketProductionMedia: Bound<typeof removeTicketProductionMedia>;
   };
 }

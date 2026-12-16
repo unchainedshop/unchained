@@ -74,6 +74,11 @@ export const TicketPerformanceNotFoundError = createError(
   'The production has no performance with this start',
 );
 
+export const TicketProductionMediaNotFoundError = createError(
+  'TicketProductionMediaNotFoundError',
+  'The production has no image with this id',
+);
+
 export const TicketPerformanceExistsError = createError(
   'TicketPerformanceExistsError',
   'The production already has a performance with this start',
@@ -117,6 +122,7 @@ export const TicketPerformanceManagedError = createError(
 const PRODUCTION_ERRORS = {
   TICKET_PRODUCTION_NOT_FOUND: TicketProductionNotFoundError,
   TICKET_PERFORMANCE_NOT_FOUND: TicketPerformanceNotFoundError,
+  TICKET_PRODUCTION_MEDIA_NOT_FOUND: TicketProductionMediaNotFoundError,
   TICKET_PERFORMANCE_EXISTS: TicketPerformanceExistsError,
   TICKET_PERFORMANCE_HAS_TICKETS: TicketPerformanceHasTicketsError,
   TICKET_CATEGORY_HAS_TICKETS: TicketPerformanceHasTicketsError,
