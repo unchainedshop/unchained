@@ -19,7 +19,7 @@ const AuthWrapper = ({ children }) => {
     loading: usersCountLoading,
     usersCount,
     error: userCountError,
-  } = useUsersCount();
+  } = useUsersCount({ skip: loading || isUserAuthenticated(currentUser) });
 
   const ctx = useMemo(() => {
     return {
@@ -36,7 +36,8 @@ const AuthWrapper = ({ children }) => {
   }, [currentUser]);
 
   useEffect(() => {
-    if (loading || usersCountLoading) return;
+    if (loading || (usersCountLoading && !isUserAuthenticated(currentUser)))
+      return;
     let nextPathname = undefined;
     if (isUserAuthenticated(currentUser)) {
       if (!checkAccess(currentUser, router.pathname)) {

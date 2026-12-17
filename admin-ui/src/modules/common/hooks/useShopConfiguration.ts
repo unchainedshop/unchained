@@ -7,6 +7,8 @@ import getSetupStepsConfigurationsMeta, {
   ShopConfiguration,
 } from '../utils/getSetupStepsConfigurationsMeta';
 import useFormatDateTime from '../utils/useFormatDateTime';
+import useAuth from '../../Auth/useAuth';
+import { IRoleAction } from '../../../gql/types';
 
 const BASIC_SHOP_STATUS_QUERY = gql`
   query ShopStatus {
@@ -54,7 +56,12 @@ const buildConfiguration = (steps: ConfigurationStep): ShopConfiguration => {
 
 const useShopConfiguration = () => {
   const { formatMessage } = useIntl();
-  const { data, loading, error } = useQuery(BASIC_SHOP_STATUS_QUERY);
+  const { hasRole } = useAuth();
+  const { data, loading, error } = useQuery(BASIC_SHOP_STATUS_QUERY, {
+    skip:
+      !hasRole(IRoleAction.ViewDeliveryProviders) ||
+      !hasRole(IRoleAction.ViewPaymentProviders),
+  });
 
   const configuration = useMemo(() => {
     const configurationSeptsMeta =

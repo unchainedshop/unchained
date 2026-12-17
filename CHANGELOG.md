@@ -39,6 +39,7 @@
 - **Saferpay `cancel()` reports a cancelled authorization** (`@unchainedshop/plugins`): it compared Saferpay's id with the local one, so a rejected order's payment stayed PAID.
 - **Order mails name the payment and delivery methods and date the order in the message locale** (`@unchainedshop/platform`): they showed adapter keys like `shop.unchained.invoice` and the server's date format; `getOrderSummaryData` returns the adapter labels in `payment` and `delivery`.
 - **Orders without a contact e-mail address get no confirmation or rejection mail** (`@unchainedshop/platform`): an anonymous box office sale queued an e-mail without recipient, whose work failed with `RECIPIENT_REQUIRED`.
+- **Admin UI: pages skip the lists and counts the user may not see** (`@unchainedshop/admin-ui`): every page loaded the languages, countries and currencies, and the dashboard the users count and the shop setup counts, so staff without the view permissions, such as gate staff, got `NoPermissionError`s; the users count is only asked for while logged out, where it decides the redirect to `/install`.
 
 ### Improvements
 - **Stripe capture, cancel and refund requests carry an idempotency key per payment intent** (`@unchainedshop/plugins`), so a webhook release and a rejection at the same time refund once.
