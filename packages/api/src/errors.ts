@@ -6,8 +6,8 @@ export const createError = (code: string, message: string): any =>
     constructor({ message: explicitMessage, ...data }: { message?: string; [key: string]: any } = {}) {
       super(explicitMessage || message, {
         extensions: {
-          code,
           ...data,
+          code,
         },
       });
     }

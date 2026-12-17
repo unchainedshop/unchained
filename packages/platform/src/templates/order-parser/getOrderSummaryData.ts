@@ -1,5 +1,11 @@
 import type { Order } from '@unchainedshop/core-orders';
-import { type UnchainedCore, OrderPricingSheet, OrderPricingRowCategory } from '@unchainedshop/core';
+import {
+  type UnchainedCore,
+  DeliveryDirector,
+  OrderPricingSheet,
+  OrderPricingRowCategory,
+  PaymentDirector,
+} from '@unchainedshop/core';
 import { ch } from '@unchainedshop/utils';
 import { orderPriceFormatter, type PriceFormatter } from './orderPriceFormatter.ts';
 
@@ -71,8 +77,12 @@ export const getOrderSummaryData = async (
 
   const total = orderPricing.total({ useNetPrice });
 
-  const payment = paymentProvider?.adapterKey;
-  const delivery = deliveryProvider?.adapterKey;
+  const payment = paymentProvider
+    ? (PaymentDirector.getAdapter(paymentProvider.adapterKey)?.label ?? paymentProvider.adapterKey)
+    : undefined;
+  const delivery = deliveryProvider
+    ? (DeliveryDirector.getAdapter(deliveryProvider.adapterKey)?.label ?? deliveryProvider.adapterKey)
+    : undefined;
 
   return {
     rawPrices: {

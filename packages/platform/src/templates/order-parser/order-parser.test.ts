@@ -51,6 +51,18 @@ describe('order parser', () => {
     assert.deepStrictEqual(formatted[0], { amount: 5900, currencyCode: 'JPY', decimals: 0 });
   });
 
+  it('dates the order in the message locale and names unknown adapters by their key', async () => {
+    const text = await transformOrderToText(
+      {
+        order: { ...order, ordered: new Date('2030-01-02T12:04:00.000Z') },
+        locale: new Intl.Locale('de-CH'),
+      },
+      api,
+    );
+    assert.match(text, /Order Date: +02\.01\.2030, \d\d:\d\d\n/);
+    assert.match(text, /Payment Method: +invoice\n/);
+  });
+
   it('lists the discounts between the subtotal and the order total', async () => {
     const locale = new Intl.Locale('de-CH');
     const discounted = {

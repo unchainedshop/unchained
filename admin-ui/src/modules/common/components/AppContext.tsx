@@ -7,7 +7,12 @@ import useCurrencies from '../../currency/hooks/useCurrencies';
 import useShopInfo from '../hooks/useShopInfo';
 import useLocalStorage from '../hooks/useLocalStorage';
 import useCurrentUser from '../../accounts/hooks/useCurrentUser';
-import { ICurrenciesQuery, IShopInfoQuery } from '../../../gql/types';
+import useAuth from '../../Auth/useAuth';
+import {
+  ICurrenciesQuery,
+  IRoleAction,
+  IShopInfoQuery,
+} from '../../../gql/types';
 
 const isSupportedLocale = (locale) => {
   try {
@@ -59,16 +64,25 @@ export const AppContextWrapper = ({
   onlyFull?: boolean;
 }) => {
   const { currentUser } = useCurrentUser();
+  const { hasRole } = useAuth();
   const isAuthenticated = !!currentUser?._id && !currentUser?.isGuest;
-  const { languages } = useLanguages({ skip: !isAuthenticated });
+  const mayView = (action: IRoleAction) => isAuthenticated && hasRole(action);
+  const { languages } = useLanguages({
+    skip: !mayView(IRoleAction.ViewLanguages),
+  });
   const { locale } = useIntl();
   const [storedLocale, setStoredLocale] = useLocalStorage(
     'selectedLocale',
     null,
   );
   const { shopInfo, loading: shopInfoLoading } = useShopInfo();
-  const { countries } = useCountries({ skip: !isAuthenticated });
-  const { currencies } = useCurrencies({ limit: 0, skip: !isAuthenticated });
+  const { countries } = useCountries({
+    skip: !mayView(IRoleAction.ViewCountries),
+  });
+  const { currencies } = useCurrencies({
+    limit: 0,
+    skip: !mayView(IRoleAction.ViewCurrencies),
+  });
 
   const [selectedLocale, setSelectedLocale] = useState<string>(locale);
   const setSelectedLocaleWrapper = (newLocale: string) => {

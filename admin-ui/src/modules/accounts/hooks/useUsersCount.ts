@@ -26,12 +26,14 @@ const useUsersCount = ({
   queryString = null,
   lastLogin = null,
   emailVerified = null,
-}: IUsersCountQueryVariables = {}) => {
+  skip = false,
+}: IUsersCountQueryVariables & { skip?: boolean } = {}) => {
   const { data, loading, error } = useQuery<
     IUsersCountQuery,
     IUsersCountQueryVariables
   >(UsersCountQuery, {
     errorPolicy: 'all',
+    skip,
     variables: {
       includeGuests,
       queryString,

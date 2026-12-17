@@ -8,7 +8,10 @@ export const transformOrderToText = async (
   { order, locale }: { order: Order; locale: Intl.Locale },
   context: UnchainedCore,
 ) => {
-  const orderDate = new Date(order.ordered!).toLocaleString();
+  const orderDate = new Date(order.ordered!).toLocaleString(locale, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
   const orderNumber = order.orderNumber;
   const currency = await context.modules.currencies.findCurrency({ isoCode: order.currencyCode });
   const decimals = currencyDecimals(currency?.decimals);
