@@ -128,4 +128,14 @@ test.describe('Order mail templates', () => {
       assert.match(billingAddressText, /Rechnungsstrasse 1/);
     }
   });
+
+  test('the order confirmation names the payment and delivery methods by their adapter', async () => {
+    const { unchainedAPI } = getTestPlatform();
+    const [confirmation] = await resolveOrderConfirmationTemplate(
+      { orderId, locale: 'de-CH' },
+      unchainedAPI,
+    );
+    assert.match(confirmation.input.text, /Payment Method: +Invoice\n/);
+    assert.match(confirmation.input.text, /Delivery Method: +Forward via Messaging\n/);
+  });
 });

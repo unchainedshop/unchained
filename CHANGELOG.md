@@ -37,6 +37,7 @@
 
 - **The Payrexx, Saferpay and PostFinance Checkout webhooks release an authorization that can no longer pay its order, as Stripe and Datatrans do** (`@unchainedshop/plugins`): they check out through `services.orders.checkoutOrRelease`, acknowledge notifications that cannot pay an order, and PostFinance Checkout also handles the authorization of a deferred transaction (listener on Transaction) and refunds each transaction once.
 - **Saferpay `cancel()` reports a cancelled authorization** (`@unchainedshop/plugins`): it compared Saferpay's id with the local one, so a rejected order's payment stayed PAID.
+- **Order mails name the payment and delivery methods and date the order in the message locale** (`@unchainedshop/platform`): they showed adapter keys like `shop.unchained.invoice` and the server's date format; `getOrderSummaryData` returns the adapter labels in `payment` and `delivery`.
 
 ### Improvements
 - **Stripe capture, cancel and refund requests carry an idempotency key per payment intent** (`@unchainedshop/plugins`), so a webhook release and a rejection at the same time refund once.

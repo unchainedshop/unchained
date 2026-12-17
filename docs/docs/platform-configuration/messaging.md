@@ -246,6 +246,7 @@ const text = await parser.transformOrderToText({ order, locale: new Intl.Locale(
 const summary = await parser.getOrderSummaryData(order, { locale }, api);
 // → { prices: { items, discounts, taxes, delivery, payment, gross }, rawPrices, payment,
 //     delivery, deliveryAddress, billingAddress }
+// payment and delivery are the labels of the providers' adapters, e.g. "Invoice"
 const positions = await parser.getOrderPositionsData(order, { locale }, api);
 // → [{ productTexts, quantity, unitPrice, total, rawPrices, configuration }, ...]
 ```
