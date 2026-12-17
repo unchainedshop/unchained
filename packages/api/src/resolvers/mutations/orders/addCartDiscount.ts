@@ -19,10 +19,10 @@ export default async function addCartDiscount(
 
   // 1. check if discount code is not already used
   if (await modules.orders.discounts.isDiscountCodeUsed({ code, orderId: order._id }))
-    throw new OrderDiscountCodeAlreadyPresentError({ orderId: order._id, code });
+    throw new OrderDiscountCodeAlreadyPresentError({ orderId: order._id });
 
   const discount = await services.orders.createManualOrderDiscount({ order, code });
-  if (!discount) throw new OrderDiscountCodeNotValidError({ code });
+  if (!discount) throw new OrderDiscountCodeNotValidError();
 
   await services.orders.updateCalculation(order._id);
   return discount;

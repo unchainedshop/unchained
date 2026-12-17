@@ -137,6 +137,24 @@ test.describe('Cart: Discounts', () => {
 
       assert.strictEqual(errors[0]?.extensions?.code, 'OrderNotFoundError');
     });
+
+    test('a refused code answers the error name in extensions.code', async () => {
+      const addCode = (code) =>
+        graphqlFetch({
+          query: /* GraphQL */ `
+            mutation addCartDiscount($orderId: ID, $code: String!) {
+              addCartDiscount(orderId: $orderId, code: $code) {
+                code
+              }
+            }
+          `,
+          variables: { orderId: SimpleOrder._id, code },
+        });
+      const { errors: notValid } = await addCode('NOT-A-CODE');
+      assert.strictEqual(notValid[0].extensions.code, 'OrderDiscountCodeNotValidError');
+      const { errors: present } = await addCode('HALFPRICE');
+      assert.strictEqual(present[0].extensions.code, 'OrderDiscountCodeAlreadyPresentError');
+    });
   });
 
   test.describe('Mutation.removeCartDiscount', () => {
