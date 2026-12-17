@@ -434,9 +434,9 @@ const BoxOfficePage = () => {
                   )}
                 </Table.Cell>
                 <Table.Cell>
-                  {remaining.every((count) => count === null)
-                    ? '-'
-                    : remaining.reduce((sum, count) => sum + (count || 0), 0)}
+                  {remaining.includes(null)
+                    ? formatMessage({ id: 'capacity_unlimited', defaultMessage: 'Unlimited' })
+                    : remaining.reduce((sum, count) => sum + count, 0)}
                 </Table.Cell>
                 <Table.Cell>
                   <Button

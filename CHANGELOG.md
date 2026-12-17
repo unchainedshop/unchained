@@ -53,6 +53,7 @@
 - **Admin UI: media images fall back to their file name as alt text** (`@unchainedshop/admin-ui`): images without a title or subtitle had the alt text "Error loading image", also when they loaded.
 - **Admin UI: the status selectors show the stored status** (`@unchainedshop/admin-ui`): after a refused change, the product, assortment, filter and ticket production status buttons showed the refused choice until a reload.
 - **The box office sells after the online sale end** (`@unchainedshop/ticketing`): `salesEnd` refused the carts of box office staff too, so the door could not sell once the online sale had closed; carts of users with `sellAtBoxOffice` are no longer bound by it.
+- **The Admin UI's ticket counts and order limit say what they count** (`@unchainedshop/ticketing`): "All dates" counted seats held in carts as sold, the box office showed "Available 0" for a date with an unlimited category, and "Tickets per order (max.)" limits each category of a date on its own; the list shows `soldTickets` (`-` for viewers who may not see tickets), the box office "Unlimited" and the label "Tickets per category and order (max.)".
 
 ### Improvements
 - **Stripe capture, cancel and refund requests carry an idempotency key per payment intent** (`@unchainedshop/plugins`), so a webhook release and a rejection at the same time refund once.

@@ -286,7 +286,7 @@ import { createTicketOrderPositionValidator, getDefaultTicketSaleRules } from '@
 const validateOrderPosition = createTicketOrderPositionValidator({
   getSaleRules: async (input) => {
     const rules = await getDefaultTicketSaleRules(input);
-    // e.g. never more than 10 tickets per order, whatever is stored
+    // e.g. never more than 10 tickets of a category per order, whatever is stored
     return { ...rules, maxPerOrder: Math.min(rules.maxPerOrder ?? 10, 10) };
   },
 });
@@ -299,7 +299,7 @@ await startPlatform(withTicketing({ options: { orders: { validateOrderPosition }
 | `onSale: false`, or a date that cannot be parsed | `TicketNotOnSaleError` |
 | before `salesStart` | `TicketSaleNotStartedError` (`salesStart`) |
 | from `salesEnd` on, except for users with `sellAtBoxOffice` (the box office sells at the door) | `TicketSaleEndedError` (`salesEnd`) |
-| more than `maxPerOrder` tickets of the event in the order | `TicketOrderLimitExceededError` (`maxPerOrder`) |
+| more than `maxPerOrder` tickets of one category of a date in the order | `TicketOrderLimitExceededError` (`maxPerOrder`) |
 
 Cart mutations return these codes in `extensions.code`; `checkoutCart` fails with `OrderCheckoutError` and the code in `extensions.detailCode`. At checkout the second argument of `getSaleRules` only holds `modules`: look users up through `order.userId`. Checkouts and confirmations of the same event take turns until the tickets are issued, so they count each other's tickets; a checkout that waits more than 2 seconds for the event answers `OrderLockedError`.
 

@@ -93,6 +93,8 @@ test('the event list pages and sorts by event start instead of loading everythin
   }
   assert.ok(selects(events, 'event'));
   assert.ok(selects(events, 'category'));
+  assert.equal(print(findField(operation, 'soldTickets')), 'soldTickets @include(if: $withSoldTickets)');
+  assert.equal(selects(events, 'tokensCount'), false);
   const count = findField(operation, 'ticketEventsCount');
   for (const arg of ['slotFrom', 'slotTo', 'queryString']) {
     assert.ok(argumentNames(count).includes(arg), arg);
