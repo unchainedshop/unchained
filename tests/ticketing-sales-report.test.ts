@@ -31,6 +31,7 @@ const SALES_REPORT = /* GraphQL */ `
       }
       paymentProviders {
         adapterKey
+        label
         orders
         tickets
         total
@@ -99,7 +100,13 @@ test.describe('Ticketing: sales report', () => {
       ],
     );
     assert.deepEqual(report.paymentProviders, [
-      { adapterKey: 'shop.unchained.invoice', orders: 1, tickets: 3, total: order.total },
+      {
+        adapterKey: 'shop.unchained.invoice',
+        label: 'Invoice',
+        orders: 1,
+        tickets: 3,
+        total: order.total,
+      },
     ]);
     assert.deepEqual(report.totals, [
       { currencyCode: 'CHF', orders: 1, tickets: 3, total: order.total },

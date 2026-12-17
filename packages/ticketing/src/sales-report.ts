@@ -1,6 +1,7 @@
 import {
   OrderPricingRowCategory,
   OrderPricingSheet,
+  PaymentDirector,
   ProductPricingRowCategory,
   ProductPricingSheet,
   type UnchainedCore,
@@ -8,7 +9,12 @@ import {
 import { OrderStatus, type Order, type OrderPosition } from '@unchainedshop/core-orders';
 import { ProductType, type Product } from '@unchainedshop/core-products';
 import { SortDirection } from '@unchainedshop/utils';
-import { getTicketEventDetails, getTicketEventStart } from './event-details.ts';
+import {
+  getTicketEventDetails,
+  getTicketEventStart,
+  isTicketCancelled,
+  isTicketEventCancelled,
+} from './event-details.ts';
 import { findTicketCategoryTitle } from './ticket-details.ts';
 
 type SalesReportAPI = Pick<UnchainedCore, 'modules'>;
@@ -32,6 +38,8 @@ export interface TicketSalesReportOrder {
   billingName?: string;
   paymentProviderId?: string;
   paymentAdapterKey?: string;
+  /** The label of the payment adapter, else its key */
+  paymentProviderLabel?: string;
   currencyCode: string;
   tickets: number;
   items: number;
@@ -46,8 +54,11 @@ export interface TicketSalesReportPerformance {
   title?: string;
   startsAt?: Date;
   categoryTitle?: string;
+  eventCancelled: boolean;
   currencyCode: string;
   tickets: number;
+  /** Of the tickets, those cancelled since; exchanged tickets count on their new date */
+  cancelledTickets: number;
   /** Ticket prices before discounts */
   items: number;
   /** Discounts on the tickets themselves (order discounts are in the order totals) */
@@ -57,6 +68,8 @@ export interface TicketSalesReportPerformance {
 export interface TicketSalesReportPaymentProvider {
   paymentProviderId?: string;
   adapterKey?: string;
+  /** The label of the payment adapter, else its key */
+  label?: string;
   currencyCode: string;
   orders: number;
   tickets: number;
@@ -190,10 +203,18 @@ export async function buildTicketSalesReport(
     getOrCreate(positionsOfOrder, position.orderId, () => []).push(position);
   }
   const ticketsOfPosition = new Map<string, Map<string, number>>();
-  for (const { orderPositionId, productId, quantity } of tokens) {
-    if (!ticketProducts.has(productId)) continue;
-    const tickets = getOrCreate(ticketsOfPosition, orderPositionId, () => new Map<string, number>());
+  const cancelledOfPosition = new Map<string, Map<string, number>>();
+  const addTickets = (
+    map: Map<string, Map<string, number>>,
+    { orderPositionId, productId, quantity }: (typeof tokens)[number],
+  ) => {
+    const tickets = getOrCreate(map, orderPositionId, () => new Map<string, number>());
     tickets.set(productId, (tickets.get(productId) ?? 0) + quantity);
+  };
+  for (const token of tokens) {
+    if (!ticketProducts.has(token.productId)) continue;
+    addTickets(ticketsOfPosition, token);
+    if (isTicketCancelled(token)) addTickets(cancelledOfPosition, token);
   }
 
   const reportOrders: TicketSalesReportOrder[] = [];
@@ -210,6 +231,9 @@ export async function buildTicketSalesReport(
     const paymentAdapterKey = paymentProviderId
       ? adapterKeyOfProvider.get(paymentProviderId)
       : undefined;
+    const paymentProviderLabel = paymentAdapterKey
+      ? (PaymentDirector.getAdapter(paymentAdapterKey)?.label ?? paymentAdapterKey)
+      : undefined;
 
     reportOrders.push({
       orderId: order._id,
@@ -220,6 +244,7 @@ export async function buildTicketSalesReport(
       billingName: billingName(order),
       paymentProviderId,
       paymentAdapterKey,
+      paymentProviderLabel,
       currencyCode,
       tickets,
       ...amounts,
@@ -239,12 +264,15 @@ export async function buildTicketSalesReport(
           Math.round((amount * (counted + quantity)) / count) - Math.round((amount * counted) / count);
         const performance = getOrCreate(performances, `${productId}:${currencyCode}`, () => ({
           productId,
+          eventCancelled: false,
           currencyCode,
           tickets: 0,
+          cancelledTickets: 0,
           items: 0,
           discounts: 0,
         }));
         performance.tickets += quantity;
+        performance.cancelledTickets += cancelledOfPosition.get(position._id)?.get(productId) ?? 0;
         performance.items += share(items);
         performance.discounts += share(discounts);
         counted += quantity;
@@ -254,6 +282,7 @@ export async function buildTicketSalesReport(
     const provider = getOrCreate(paymentProviders, `${paymentProviderId}:${currencyCode}`, () => ({
       paymentProviderId,
       adapterKey: paymentAdapterKey,
+      label: paymentProviderLabel,
       currencyCode,
       orders: 0,
       tickets: 0,
@@ -286,6 +315,7 @@ export async function buildTicketSalesReport(
     });
     performance.title = texts?.title || undefined;
     performance.startsAt = getTicketEventDetails(product).startsAt;
+    performance.eventCancelled = isTicketEventCancelled(product);
     performance.categoryTitle = await findTicketCategoryTitle(product, unchainedAPI, { locale });
   }
 

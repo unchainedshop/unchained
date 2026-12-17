@@ -229,6 +229,7 @@ test('the sales report sums orders, performances and providers per currency', as
     {
       paymentProviderId: 'card',
       adapterKey: 'adapter.card',
+      label: 'adapter.card',
       currencyCode: 'CHF',
       orders: 1,
       tickets: 2,
@@ -237,6 +238,7 @@ test('the sales report sums orders, performances and providers per currency', as
     {
       paymentProviderId: 'box',
       adapterKey: 'adapter.box',
+      label: 'adapter.box',
       currencyCode: 'CHF',
       orders: 1,
       tickets: 1,
@@ -245,6 +247,7 @@ test('the sales report sums orders, performances and providers per currency', as
     {
       paymentProviderId: 'box',
       adapterKey: 'adapter.box',
+      label: 'adapter.box',
       currencyCode: 'EUR',
       orders: 1,
       tickets: 1,
@@ -285,6 +288,33 @@ test('an exchanged ticket counts under its new date with the price of its positi
   });
 });
 
+test('cancelled tickets and events stay sold and are marked on their performance', async () => {
+  const unchainedAPI = withTokens([
+    { orderPositionId: 'o1-balcony', productId: 'balcony', quantity: 1, meta: { cancelled: true } },
+    { orderPositionId: 'o1-balcony', productId: 'balcony', quantity: 1 },
+  ]);
+  unchainedAPI.modules.products = {
+    ...api.modules.products,
+    findProducts: async (query: any) =>
+      (await api.modules.products.findProducts(query)).map((product: any) =>
+        product._id === 'balcony' ? { ...product, meta: { ...product.meta, cancelled: true } } : product,
+      ),
+  };
+  const report = await buildTicketSalesReport(unchainedAPI, { from, to });
+  assert.deepEqual(
+    report.performances.map(({ productId, eventCancelled, tickets, cancelledTickets }) => ({
+      productId,
+      eventCancelled,
+      tickets,
+      cancelledTickets,
+    })),
+    [
+      { productId: 'stalls', eventCancelled: false, tickets: 1, cancelledTickets: 0 },
+      { productId: 'balcony', eventCancelled: true, tickets: 3, cancelledTickets: 1 },
+    ],
+  );
+});
+
 test('the sales report refuses invalid dates', async () => {
   await assert.rejects(buildTicketSalesReport(api, { from: 'yesterday', to }), /Invalid from date/);
 });
@@ -302,9 +332,9 @@ test('the CSV files carry decimal amounts and keep negative numbers as numbers',
   );
   assert.match(
     csv.performances,
-    /\r\nbalcony,Title balcony,2030-03-01T19:00:00.000Z,balcony,CHF,3,90,-5\r\n/,
+    /\r\nbalcony,Title balcony,2030-03-01T19:00:00.000Z,balcony,false,CHF,3,0,90,-5\r\n/,
   );
-  assert.match(csv.paymentProviders, /\r\nbox,adapter.box,EUR,1,1,20\r\n/);
+  assert.match(csv.paymentProviders, /\r\nbox,adapter.box,adapter.box,EUR,1,1,20\r\n/);
   assert.equal(toDecimalAmount(1234, 0), 1234);
   assert.equal(toDecimalAmount(1234, 9), 0.000001234);
   assert.match(

@@ -432,12 +432,15 @@ query SalesReport {
       title
       startsAt
       categoryTitle
+      eventCancelled
       tickets
+      cancelledTickets
       items
       discounts
     }
     paymentProviders {
       adapterKey
+      label
       orders
       total
     }
@@ -445,7 +448,7 @@ query SalesReport {
 }
 ```
 
-- Orders are the confirmed and fulfilled orders placed (`ordered`) from `from` on and before `to`. Tickets are the order positions of ticket events; other products count in the order totals only.
+- Orders are the confirmed and fulfilled orders placed (`ordered`) from `from` on and before `to`. Tickets are the order positions of ticket events; other products count in the order totals only. Cancelled tickets stay sold: `cancelledTickets` counts them, `eventCancelled` marks a cancelled event. The reimbursement codes issued for them show up as discounts of the orders that spend them. `label` and `paymentProviderLabel` name the payment adapter.
 - Amounts are gross, in the smallest unit of the currency (cents), and never summed across currencies. `discounts` are negative: on performances the discounts of the tickets themselves, on orders all order discounts.
 - `buildTicketSalesReport(unchainedAPI, { from, to, locale })` and `buildSalesReportCsv(report, decimals)` (`decimals` maps currency codes to `Currency.decimals`) from `@unchainedshop/ticketing` build the same report and CSV files in your own code.
 

@@ -13,6 +13,7 @@ interface SalesReportData {
     billingName?: string | null;
     paymentAdapterKey?: string | null;
     paymentProviderId?: string | null;
+    paymentProviderLabel?: string | null;
     currencyCode: string;
     tickets: number;
     items: number;
@@ -26,14 +27,17 @@ interface SalesReportData {
     title?: string | null;
     startsAt?: DateLike;
     categoryTitle?: string | null;
+    eventCancelled?: boolean | null;
     currencyCode: string;
     tickets: number;
+    cancelledTickets?: number | null;
     items: number;
     discounts: number;
   }[];
   paymentProviders: {
     paymentProviderId?: string | null;
     adapterKey?: string | null;
+    label?: string | null;
     currencyCode: string;
     orders: number;
     tickets: number;
@@ -74,7 +78,7 @@ export function buildSalesReportCsv(report: SalesReportData, decimals: Record<st
         order.emailAddress,
         order.telNumber,
         order.billingName,
-        order.paymentAdapterKey || order.paymentProviderId,
+        order.paymentProviderLabel || order.paymentAdapterKey || order.paymentProviderId,
         order.currencyCode,
         order.tickets,
         amount(order.items, order.currencyCode),
@@ -85,23 +89,37 @@ export function buildSalesReportCsv(report: SalesReportData, decimals: Record<st
       ]),
     ]),
     performances: toCsv([
-      ['productId', 'title', 'startsAt', 'category', 'currency', 'tickets', 'items', 'discounts'],
+      [
+        'productId',
+        'title',
+        'startsAt',
+        'category',
+        'eventCancelled',
+        'currency',
+        'tickets',
+        'cancelledTickets',
+        'items',
+        'discounts',
+      ],
       ...report.performances.map((performance) => [
         performance.productId,
         performance.title,
         toIso(performance.startsAt),
         performance.categoryTitle,
+        Boolean(performance.eventCancelled),
         performance.currencyCode,
         performance.tickets,
+        performance.cancelledTickets ?? 0,
         amount(performance.items, performance.currencyCode),
         amount(performance.discounts, performance.currencyCode),
       ]),
     ]),
     paymentProviders: toCsv([
-      ['paymentProviderId', 'adapterKey', 'currency', 'orders', 'tickets', 'total'],
+      ['paymentProviderId', 'adapterKey', 'label', 'currency', 'orders', 'tickets', 'total'],
       ...report.paymentProviders.map((provider) => [
         provider.paymentProviderId,
         provider.adapterKey,
+        provider.label,
         provider.currencyCode,
         provider.orders,
         provider.tickets,

@@ -61,6 +61,7 @@
 - **The ticketing admin plugin lists the tickets of an order on its page** (`@unchainedshop/ticketing`): number, event date and category, attendee and status, with a link to each ticket.
 - **The order confirmation lists the tickets** (`@unchainedshop/ticketing`, `@unchainedshop/platform`): the ticketing plugin extends `ORDER_CONFIRMATION` with the quantity, event, category, date, location and attendees of each ticket position and the tickets PDF link, `withTicketSection(resolver)` adds them to a template of your own, and `startPlatform` registers the built-in templates before the plugins, so their `onRegister` can extend them.
 - **`Token.exchangedTo` names the ticket an exchanged ticket was replaced by** (`@unchainedshop/ticketing`): Gate Control shows an exchanged ticket as "Ticket exchanged" with the new date instead of "Ticket cancelled", and the `TICKET_CANCELLED` mail names the category and the attendee of the ticket.
+- **The sales report shows cancellations and payment method names** (`@unchainedshop/ticketing`): performances get `cancelledTickets` and `eventCancelled`, orders `paymentProviderLabel` and payment providers `label` (the adapter label, else its key); the Admin UI shows them and the CSV files get the columns `eventCancelled`, `cancelledTickets` and `label`.
 
 ## v5.0.0-alpha.15 (2026-12-01)
 
