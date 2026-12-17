@@ -196,7 +196,7 @@ The Events page, `ticketProductions` and `ticketProductionsCount` require `viewT
 | `updateTicketProduction(productionId, production)` | Changes texts, tags, details and sale rules |
 | `publishTicketProduction` / `unpublishTicketProduction` | Publishes or unpublishes the production with all dates |
 | `addTicketPerformance` / `updateTicketPerformance` / `removeTicketPerformance` | Adds a date, changes (reschedules) one, removes one without tickets |
-| `cancelTicketPerformance(productionId, startsAt, generateDiscount)` | Cancels the tickets of a date in all categories (requires `cancelTicket`) |
+| `cancelTicketPerformance(productionId, startsAt, generateDiscount)` | Cancels the tickets of a date in all categories, with one code and one `EVENT_CANCELLED` mail per order (requires `cancelTicket`) |
 | `addTicketCategory` / `updateTicketCategory` / `removeTicketCategory` | Manages the categories and their defaults for new dates |
 | `removeTicketProduction` | Removes a production without tickets with its dates |
 | `prepareTicketProductionMediaUpload` / `reorderTicketProductionMedia` / `removeTicketProductionMedia` | Adds (with `confirmMediaUpload`), orders and removes the images of the production and its dates |

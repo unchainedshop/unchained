@@ -183,8 +183,9 @@ export default [
       removeTicketProduction(productionId: ID!): Product!
 
       """
-      Cancel the tickets of the performance starting at startsAt, in all categories. Requires the
-      cancelTicket action. Returns the number of cancelled ticket records.
+      Cancel the tickets of the performance starting at startsAt, in all categories, with one code
+      and one message per order. Requires the cancelTicket action. Returns the number of cancelled
+      ticket records.
       """
       cancelTicketPerformance(productionId: ID!, startsAt: DateTimeISO!, generateDiscount: Boolean): Int!
 

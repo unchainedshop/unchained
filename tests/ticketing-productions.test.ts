@@ -4,7 +4,12 @@ import { createReadStream, statSync } from 'node:fs';
 import { setupDatabase, createLoggedInGraphqlFetch, putFile } from './helpers.js';
 import { getTestPlatform } from './setup.js';
 import { ADMIN_TOKEN, USER_TOKEN } from './seeds/users.js';
-import seedTicketing, { ConcertEventId, TheaterEventId, PRODUCER_B_TOKEN } from './seeds/ticketing.js';
+import seedTicketing, {
+  ConcertEventId,
+  TheaterEventId,
+  PRODUCER_B_TOKEN,
+  buyTickets,
+} from './seeds/ticketing.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -884,6 +889,60 @@ test.describe('Ticketing: production changes', () => {
       variables: { productId: afterCancel.assignments[0].product._id },
     });
     assert.equal(performance.product?.status ?? 'DELETED', 'DELETED');
+  });
+
+  test('cancelling a date tells each order once for all its categories', async () => {
+    const created = await run(
+      /* GraphQL */ `
+        mutation Create($production: CreateTicketProductionInput!) {
+          createTicketProduction(production: $production) {
+            _id
+          }
+        }
+      `,
+      {
+        production: {
+          texts: [{ locale: 'de', title: 'Familienkonzert', slug: 'familienkonzert' }],
+          categories: [
+            { code: 'adult', capacity: 10, pricing: CHF(3000) },
+            { code: 'child', capacity: 10, pricing: CHF(1500) },
+          ],
+          performances: [{ startsAt: start.toISOString() }],
+        },
+      },
+    );
+    const productionId = created._id;
+    await run(
+      `mutation Publish($productionId: ID!) { publishTicketProduction(productionId: $productionId) { _id } }`,
+      { productionId },
+    );
+    const { db } = getTestPlatform();
+    const { proxy } = await db.collection('products').findOne({ _id: productionId });
+    const categoryProduct = (code: string) =>
+      proxy.assignments.find(({ vector }) => vector.category === code).productId;
+    const { order } = await buyTickets(createLoggedInGraphqlFetch(USER_TOKEN), {
+      orderNumber: 'family-concert',
+      positions: [
+        { productId: categoryProduct('adult'), quantity: 1 },
+        { productId: categoryProduct('child'), quantity: 2 },
+      ],
+    });
+
+    const cancelled = await run(
+      `mutation Cancel($productionId: ID!, $startsAt: DateTimeISO!) { cancelTicketPerformance(productionId: $productionId, startsAt: $startsAt) }`,
+      { productionId, startsAt: start.toISOString() },
+    );
+    assert.equal(cancelled, 3);
+    const messages = await db
+      .collection('work_queue')
+      .find({
+        type: 'MESSAGE',
+        'input.template': 'EVENT_CANCELLED',
+        'input.orderId': order._id,
+        retryOf: null,
+      })
+      .toArray();
+    assert.equal(messages.length, 1);
   });
 
   test('texts and images of a production reach its dates through the ticketing mutations', async () => {

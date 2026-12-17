@@ -6,7 +6,11 @@ import { TicketEventProperty, isTicketCancelled, isTicketEventCancelled } from '
 import { findTicketIssuerSettings, generateTicketId } from './warehousing/ticket/adapter.ts';
 import { TicketingMessageTypes } from './templates/index.ts';
 import { TicketingEventTypes, emitTicketingEvent } from './events.ts';
-import productionServices, { type TicketProductionServices } from './production-services.ts';
+import productionServices, {
+  type TicketProductionServices,
+  findTicketPerformance,
+  findTicketProduction,
+} from './production-services.ts';
 import { findPerformanceParent } from './production.ts';
 
 type Modules = UnchainedCore['modules'];
@@ -55,16 +59,16 @@ async function cancelAndInvalidateTicket(
   return invalidatedToken || cancelledToken;
 }
 
-async function cancelTicketsForProduct(
-  this: Modules,
-  productId: string,
+async function cancelTicketsOfEvents(
+  modules: Modules,
+  productIds: string[],
   options?: DiscountOptions,
 ): Promise<{
   cancelledCount: number;
 }> {
-  const { passes } = this as unknown as TicketingModules;
-  const tokensToCancel = await this.warehousing.findTokens({
-    productId,
+  const { passes } = modules as TicketingModules;
+  const tokensToCancel = await modules.warehousing.findTokens({
+    productId: { $in: productIds },
     'meta.cancelled': null,
   });
 
@@ -73,7 +77,8 @@ async function cancelTicketsForProduct(
     {
       orderId?: string;
       userId?: string;
-      quantity: number;
+      productId: string;
+      quantities: Map<string, number>;
       discount?: { discountCode: string; amount: number; currencyCode: string };
     }
   >();
@@ -81,51 +86,71 @@ async function cancelTicketsForProduct(
     const { orderId, userId } = purchaseOf(token);
     if (!orderId && !userId) continue;
     const key = orderId ? `order:${orderId}` : `user:${userId}`;
-    const purchase = purchases.get(key) ?? { orderId, userId, quantity: 0 };
-    purchase.quantity += token.quantity;
+    const purchase = purchases.get(key) ?? {
+      orderId,
+      userId,
+      productId: token.productId,
+      quantities: new Map(),
+    };
+    purchase.quantities.set(
+      token.productId,
+      (purchase.quantities.get(token.productId) ?? 0) + token.quantity,
+    );
     purchases.set(key, purchase);
   }
 
   // Issue credit before touching any ticket: a missing signing secret must not leave
   // tickets cancelled without the requested compensation.
   if (options?.generateDiscount && purchases.size > 0 && options.countryCode) {
-    const product = await this.products.findProduct({ productId });
-    const price =
-      product &&
-      (await this.products.prices.price(product, {
-        countryCode: options.countryCode,
-        currencyCode: options.currencyCode,
-      }));
-
-    if (price?.amount) {
-      for (const purchase of purchases.values()) {
-        const amount = price.amount * purchase.quantity;
-        const discountCode = await passes.generateDiscountCode(amount, price.currencyCode);
-        purchase.discount = { discountCode, amount, currencyCode: price.currencyCode };
+    const prices = new Map<string, { amount: number; currencyCode: string } | null | undefined>();
+    for (const productId of productIds) {
+      const product = await modules.products.findProduct({ productId });
+      prices.set(
+        productId,
+        product &&
+          (await modules.products.prices.price(product, {
+            countryCode: options.countryCode,
+            currencyCode: options.currencyCode,
+          })),
+      );
+    }
+    for (const purchase of purchases.values()) {
+      let amount = 0;
+      let currencyCode: string | undefined;
+      for (const [productId, quantity] of purchase.quantities) {
+        const price = prices.get(productId);
+        if (!price?.amount) continue;
+        amount += price.amount * quantity;
+        currencyCode ??= price.currencyCode;
       }
+      if (!amount || !currencyCode) continue;
+      const discountCode = await passes.generateDiscountCode(amount, currencyCode);
+      purchase.discount = { discountCode, amount, currencyCode };
     }
   }
 
   for (const token of tokensToCancel) {
-    const cancelledToken = await cancelAndInvalidateTicket(this, token._id);
+    const cancelledToken = await cancelAndInvalidateTicket(modules, token._id);
     await emitTicketingEvent(TicketingEventTypes.TICKET_CANCELLED, {
       token: cancelledToken || token,
     });
   }
 
-  await this.products.update(productId, {
-    'meta.cancelled': true,
-    'meta.cancelledDate': new Date(),
-  });
-
-  await emitTicketingEvent(TicketingEventTypes.TICKET_EVENT_CANCELLED, {
-    productId,
-    cancelledCount: tokensToCancel.length,
-  });
+  const cancelledDate = new Date();
+  for (const productId of productIds) {
+    await modules.products.update(productId, {
+      'meta.cancelled': true,
+      'meta.cancelledDate': cancelledDate,
+    });
+    await emitTicketingEvent(TicketingEventTypes.TICKET_EVENT_CANCELLED, {
+      productId,
+      cancelledCount: tokensToCancel.filter((token) => token.productId === productId).length,
+    });
+  }
 
   await Promise.allSettled(
-    [...purchases.values()].map(async ({ orderId, userId, discount }) => {
-      await this.worker.addWork({
+    [...purchases.values()].map(async ({ orderId, userId, productId, discount }) => {
+      await modules.worker.addWork({
         type: 'MESSAGE',
         input: {
           template: TicketingMessageTypes.EVENT_CANCELLED,
@@ -141,6 +166,25 @@ async function cancelTicketsForProduct(
   );
 
   return { cancelledCount: tokensToCancel.length };
+}
+
+async function cancelTicketsForProduct(this: Modules, productId: string, options?: DiscountOptions) {
+  return cancelTicketsOfEvents(this, [productId], options);
+}
+
+/** Cancels one date of a production in all its categories, with one credit and message per order. */
+async function cancelTicketPerformance(
+  this: Modules,
+  { productionId, startsAt }: { productionId: string; startsAt: string },
+  options?: DiscountOptions,
+) {
+  const production = await findTicketProduction(this, productionId);
+  const performance = await findTicketPerformance(this, production, startsAt);
+  return cancelTicketsOfEvents(
+    this,
+    performance.map(({ product }) => product._id),
+    options,
+  );
 }
 
 async function cancelTicketWithDiscount(
@@ -338,6 +382,7 @@ async function exchangeTickets(
 export default {
   ticketing: {
     cancelTicketsForProduct,
+    cancelTicketPerformance,
     cancelTicketWithDiscount,
     exchangeTickets,
     ...productionServices.ticketing,
@@ -347,6 +392,7 @@ export default {
 export interface TicketingServices {
   ticketing: TicketProductionServices['ticketing'] & {
     cancelTicketsForProduct: Bound<typeof cancelTicketsForProduct>;
+    cancelTicketPerformance: Bound<typeof cancelTicketPerformance>;
     cancelTicketWithDiscount: Bound<typeof cancelTicketWithDiscount>;
     exchangeTickets: Bound<typeof exchangeTickets>;
   };
