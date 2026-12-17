@@ -41,6 +41,7 @@
 - **Orders without a contact e-mail address get no confirmation or rejection mail** (`@unchainedshop/platform`): an anonymous box office sale queued an e-mail without recipient, whose work failed with `RECIPIENT_REQUIRED`.
 - **Admin UI: pages skip the lists and counts the user may not see** (`@unchainedshop/admin-ui`): every page loaded the languages, countries and currencies, and the dashboard the users count and the shop setup counts, so staff without the view permissions, such as gate staff, got `NoPermissionError`s; the users count is only asked for while logged out, where it decides the redirect to `/install`.
 - **Admin UI: media images fall back to their file name as alt text** (`@unchainedshop/admin-ui`): images without a title or subtitle had the alt text "Error loading image", also when they loaded.
+- **Admin UI: the status selectors show the stored status** (`@unchainedshop/admin-ui`): after a refused change, the product, assortment, filter and ticket production status buttons showed the refused choice until a reload.
 
 ### Improvements
 - **Stripe capture, cancel and refund requests carry an idempotency key per payment intent** (`@unchainedshop/plugins`), so a webhook release and a rejection at the same time refund once.

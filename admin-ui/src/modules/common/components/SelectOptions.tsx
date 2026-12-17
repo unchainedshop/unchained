@@ -82,9 +82,7 @@ const SelectOptions = ({
   type?: string;
 }) => {
   const [isHover, setIsHover] = useState(false);
-  const [select, setSelected] = useState(
-    options?.find(({ current }) => current) || options?.[0],
-  );
+  const select = options?.find(({ current }) => current) || options?.[0];
   const { formatMessage } = useIntl();
 
   if (!select?.id || !options?.length) return null;
@@ -113,7 +111,7 @@ const SelectOptions = ({
   };
 
   return (
-    <Listbox value={select} onChange={setSelected}>
+    <Listbox value={select}>
       {({ open }) => (
         <div id={select.id}>
           <Listbox.Label className="sr-only">
