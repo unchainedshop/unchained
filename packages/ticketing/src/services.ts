@@ -2,7 +2,7 @@ import type { TicketingModule } from './module.ts';
 import { type Bound, type UnchainedCore, WarehousingDirector } from '@unchainedshop/core';
 import { ProductStatus } from '@unchainedshop/core-products';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
-import { isTicketCancelled, isTicketEventCancelled } from './event-details.ts';
+import { TicketEventProperty, isTicketCancelled, isTicketEventCancelled } from './event-details.ts';
 import { findTicketIssuerSettings, generateTicketId } from './warehousing/ticket/adapter.ts';
 import { TicketingMessageTypes } from './templates/index.ts';
 import { TicketingEventTypes, emitTicketingEvent } from './events.ts';
@@ -11,6 +11,8 @@ import { findPerformanceParent } from './production.ts';
 
 type Modules = UnchainedCore['modules'];
 type TicketingModules = Modules & TicketingModule;
+
+const { START, CATEGORY } = TicketEventProperty;
 
 export interface DiscountOptions {
   generateDiscount?: boolean;
@@ -208,9 +210,10 @@ async function cancelTicketWithDiscount(
 const EXCHANGE_CLEARED_META = ['cancelled', 'cancelledDate', 'exchangedTo'];
 
 /**
- * Moves tickets to another date of the same production, all or none: the seats of that date are
- * reserved first, then each ticket is cancelled and replaced by one with the same purchase, owner and
- * project metadata. A retry creates the replacements a failed run left out and moves nothing twice.
+ * Moves tickets to the same category on another date of their production, all or none: the seats
+ * of that date are reserved first, then each ticket is cancelled and replaced by one with the same
+ * purchase, owner and project metadata. A retry creates the replacements a failed run left out and
+ * moves nothing twice.
  * No credit, no message: subscribe to TICKET_EXCHANGED to tell the buyer.
  */
 async function exchangeTickets(
@@ -229,6 +232,9 @@ async function exchangeTickets(
   if (tokens.length !== new Set(tokenIds).size) {
     throw new Error('Ticket not found', { cause: 'TICKET_NOT_FOUND' });
   }
+  const vectorOf = (eventId: string) =>
+    production.proxy?.assignments?.find((assignment) => assignment.productId === eventId)?.vector;
+  const { [START]: targetStart, [CATEGORY]: targetCategory } = vectorOf(productId) ?? {};
 
   const toMove: TokenSurrogate[] = [];
   const toReplace: TokenSurrogate[] = [];
@@ -244,10 +250,12 @@ async function exchangeTickets(
       continue;
     }
     const source = await findPerformanceParent(this.products, token.productId);
-    if (token.productId === productId || source?._id !== production._id) {
-      throw new Error(`Ticket ${token._id} is not for another date of the production`, {
-        cause: 'TICKET_EXCHANGE_INVALID',
-      });
+    const { [START]: start, [CATEGORY]: category } = vectorOf(token.productId) ?? {};
+    if (source?._id !== production._id || category !== targetCategory || start === targetStart) {
+      throw new Error(
+        `Ticket ${token._id} is not for the same category on another date of the production`,
+        { cause: 'TICKET_EXCHANGE_INVALID' },
+      );
     }
     if (!token.userId || token.walletAddress) {
       throw new Error(`Ticket ${token._id} has been exported to a wallet`, {

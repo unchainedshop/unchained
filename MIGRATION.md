@@ -4,6 +4,10 @@
 
 ---
 
+## Ticket exchanges
+
+`exchangeTickets` refuses a target of another category or on the same date with `TicketExchangeInvalidError`. To change the category of a ticket, cancel it with a reimbursement code and check out a new order.
+
 ## Token export
 
 External `EXPORT_TOKEN` workers call `updateTokenOwnership(tokenId, walletAddress)` before `finishWork`: finishing the work no longer changes the owner of the token. `configureExportToken` is removed from `@unchainedshop/plugins/worker/export-token`.

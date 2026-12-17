@@ -36,6 +36,7 @@ test.describe('Ticketing: exchanging tickets between dates', () => {
   let dateB: string;
   let moved: { _id: string }[];
   let order;
+  let productionId: string;
 
   const availableOf = async (productId: string) => {
     const { data, errors } = await adminFetch({
@@ -118,6 +119,7 @@ test.describe('Ticketing: exchanging tickets between dates', () => {
     });
     assert.ifError(errors?.[0]);
     const production = data.createTicketProduction;
+    productionId = production._id;
     const productOf = (date: Date) =>
       production.assignments.find(
         ({ product }) => new Date(product.event.startsAt).getTime() === date.getTime(),
@@ -339,5 +341,31 @@ test.describe('Ticketing: exchanging tickets between dates', () => {
     });
     assert.equal(errors?.[0]?.extensions?.code, 'TicketExchangeInvalidError');
     assert.equal(await availableOf(dateA), available);
+  });
+
+  test('tickets keep their category and move to another date only', async () => {
+    const added = await adminFetch({
+      query: `mutation C($productionId: ID!) { addTicketCategory(productionId: $productionId, category: { code: "adults" }) { _id } }`,
+      variables: { productionId },
+    });
+    assert.ifError(added.errors?.[0]);
+    const { proxy } = await db.collection('products').findOne({ _id: productionId });
+    const vectorOf = (productId: string) =>
+      proxy.assignments.find((assignment) => assignment.productId === productId).vector;
+    const adultsOn = (productId: string) =>
+      proxy.assignments.find(
+        ({ vector }) => vector.category === 'adults' && vector.slot === vectorOf(productId).slot,
+      ).productId;
+
+    const ticket = moved[1];
+    for (const productId of [adultsOn(dateA), adultsOn(dateB)]) {
+      const { errors } = await adminFetch({
+        query: EXCHANGE,
+        variables: { tokenIds: [ticket._id], productId },
+      });
+      assert.equal(errors?.[0]?.extensions?.code, 'TicketExchangeInvalidError');
+      assert.match(errors[0].message, /same category on another date/);
+    }
+    assert.equal(await statusOf(ticket._id), 'VALID');
   });
 });
