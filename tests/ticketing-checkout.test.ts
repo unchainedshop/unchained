@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
+import { MessagingDirector } from '@unchainedshop/core';
 import { RendererTypes } from '@unchainedshop/ticketing';
 import { warehousingSettings } from '@unchainedshop/core-warehousing';
 import { registerRenderer } from '@unchainedshop/ticketing/lib/template-registry.js';
@@ -427,6 +428,27 @@ test.describe('Ticketing: checkout', () => {
       tickets.map(({ _id }) => _id).toSorted(),
     );
     assert.ok(events.every(({ payload }) => payload.token.productId === TheaterEventId));
+  });
+
+  test('the order confirmation lists the tickets with their date', async () => {
+    const { order } = await buyTickets(userFetch, {
+      orderNumber: 'tickets-confirmation',
+      positions: [{ productId: TheaterEventId, quantity: 1 }],
+    });
+    const [email] = await MessagingDirector.getTemplate('ORDER_CONFIRMATION')!(
+      { template: 'ORDER_CONFIRMATION', orderId: order._id, locale: 'de' },
+      getTestPlatform().unchainedAPI,
+    );
+    const theater = await db.collection('products').findOne({ _id: TheaterEventId });
+    const when = new Date(theater.meta.slot).toLocaleString('de', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    assert.ok(email.input.text.startsWith('\nThank you very much for your order.'), email.input.text);
+    assert.ok(
+      email.input.text.endsWith(`Your tickets:\n\n1 × Theater, concert\n${when}, Stadttheater\n`),
+      email.input.text,
+    );
   });
 
   test('next to an ETH minter the ticket issuer issues once, and its tickets keep asking it', async () => {

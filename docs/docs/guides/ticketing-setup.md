@@ -559,15 +559,15 @@ query OrderTickets {
 | `buildWalletPassUrls(token, context, { rootUrl })` | `{ appleWallet, googleWallet }` download links, only for registered renderers |
 | `getTicketAttachments(orderId, context, { pdf, appleWalletPasses, rootUrl })` | e-mail attachments `{ filename, href }`: the tickets PDF and, with `appleWalletPasses: true`, one `.pkpass` per ticket that is not cancelled |
 
-To attach the tickets to the order confirmation, register a template after `startPlatform` that extends the built-in one:
+**Order confirmation.** The plugin extends the `ORDER_CONFIRMATION` e-mail with the tickets of the order: per position the quantity, event title, category, date, location and the attendee names of the position configuration `attendees`, and the tickets PDF link when a PDF renderer is registered. A template you register after `startPlatform` replaces it; wrap yours with `withTicketSection(resolver)` from `@unchainedshop/ticketing` to keep the tickets. To attach the tickets as well, extend the registered template after `startPlatform`:
 
 ```ts
 import { MessagingDirector } from '@unchainedshop/core';
-import { resolveOrderConfirmationTemplate } from '@unchainedshop/platform';
 import { getTicketAttachments, type TicketingAPI } from '@unchainedshop/ticketing';
 
+const confirmationWithTickets = MessagingDirector.getTemplate('ORDER_CONFIRMATION')!;
 MessagingDirector.registerTemplate('ORDER_CONFIRMATION', async (params, context) => {
-  const messages = await resolveOrderConfirmationTemplate(params, context);
+  const messages = await confirmationWithTickets(params, context);
   const attachments = await getTicketAttachments(params.orderId, context as TicketingAPI, {
     appleWalletPasses: true,
   });

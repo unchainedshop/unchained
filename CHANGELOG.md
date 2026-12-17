@@ -57,6 +57,7 @@
 - **Stripe capture, cancel and refund requests carry an idempotency key per payment intent** (`@unchainedshop/plugins`), so a webhook release and a rejection at the same time refund once.
 - **`services.orders.checkoutOrRelease(orderPayment, { transactionId, paymentContext, paysOrder })` checks out an order with the transaction a payment webhook reports, or cancels the transaction through its adapter when it can no longer pay the order** (`@unchainedshop/core`): the Stripe and Datatrans webhooks share the rule through it.
 - **The ticketing admin plugin lists the tickets of an order on its page** (`@unchainedshop/ticketing`): number, event date and category, attendee and status, with a link to each ticket.
+- **The order confirmation lists the tickets** (`@unchainedshop/ticketing`, `@unchainedshop/platform`): the ticketing plugin extends `ORDER_CONFIRMATION` with the quantity, event, category, date, location and attendees of each ticket position and the tickets PDF link, `withTicketSection(resolver)` adds them to a template of your own, and `startPlatform` registers the built-in templates before the plugins, so their `onRegister` can extend them.
 
 ## v5.0.0-alpha.15 (2026-12-01)
 

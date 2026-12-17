@@ -115,6 +115,9 @@ export const startPlatform = async ({
     bulkExporter,
   });
 
+  // Setup Messaging Templates
+  setupTemplates();
+
   // Initialize plugins (call onRegister hooks)
   await pluginRegistry.initialize(unchainedAPI);
 
@@ -124,9 +127,6 @@ export const startPlatform = async ({
     auditLog = createAuditLog(auditLogConfig || {});
     setAuditLogInstance(auditLog);
   }
-
-  // Setup Messaging Templates
-  setupTemplates();
 
   // Setup File Upload Handlers
   setupUploadHandlers(unchainedAPI);

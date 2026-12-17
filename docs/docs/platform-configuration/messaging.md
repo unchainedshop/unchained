@@ -203,6 +203,8 @@ MessagingDirector.registerTemplate('ORDER_CONFIRMATION', async (params, api) => 
 
 For more than cosmetic changes, copy the built-in resolver from `packages/platform/src/templates/` into your project and adapt it — they are small, dependency-free functions.
 
+Plugins may extend the built-ins in their `onRegister` (the ticketing plugin adds the tickets to `ORDER_CONFIRMATION`). To keep their additions, wrap `MessagingDirector.getTemplate(name)` after `startPlatform` instead of the exported built-in.
+
 ### Localizing Your Copy
 
 The engine already determines the recipient's locale for you: every built-in `MESSAGE` payload carries a `locale` (derived via `modules.users.userLocale()`, falling back to the system locale), and `ACCOUNT_ACTION` resolvers can re-derive it from the user. Key the copy of your resolver by language and pick with a fallback:
