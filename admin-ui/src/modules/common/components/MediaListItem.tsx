@@ -64,12 +64,7 @@ const MediaListItem = ({
           <ImageWithFallback
             src={media?.file?.url}
             alt={
-              mediaText?.title ||
-              mediaText?.subtitle ||
-              formatMessage({
-                id: 'error-loading-image-alt',
-                defaultMessage: 'Error loading image',
-              })
+              mediaText?.title || mediaText?.subtitle || media?.file?.name || ''
             }
             className="h-36 w-36 flex-none rounded-md object-cover object-center"
             width={100}

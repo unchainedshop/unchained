@@ -1106,9 +1106,6 @@
   "error": {
     "defaultMessage": "Error"
   },
-  "error-loading-image-alt": {
-    "defaultMessage": "Error loading image"
-  },
   "error-something-went-wrong": {
     "defaultMessage": "Unable to complete the task successfully please try again"
   },
