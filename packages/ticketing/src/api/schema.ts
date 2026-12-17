@@ -500,6 +500,8 @@ export default [
       ticketStatus: TicketStatus!
       "The attendee name stored with the ticket when it was issued (ticket issuer ticketMeta hook)"
       attendeeName: String
+      "The ticket this one was exchanged for with exchangeTickets, which cancelled this one"
+      exchangedTo: Token
     }
 
     extend type Order {

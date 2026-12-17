@@ -357,6 +357,7 @@ query GateLookup {
 ```
 
 - `ticketStatus` is `VALID`, `REDEEMED` or `CANCELLED` (cancelled wins: a cancelled ticket also carries an `invalidatedDate`).
+- `exchangedTo` is the replacement of a ticket that `exchangeTickets` moved to another date; Gate Control shows such a ticket as "Ticket exchanged" with the new date.
 - `attendeeName` is what the ticket issuer stored at checkout (your `ticketMeta` hook, or the order position configuration `attendees`), nothing else.
 - `user` is the buyer. Gate staff see the public profile (name, avatar) and, through the `viewUserContactInfos` action of the `ticketing` role, the buyer's contact: `primaryEmail` and `lastContact { emailAddress telNumber }` (the e-mail and phone of the last checkout). The contact is only shown for holders of a ticket of an event the staff member may work with (organizer scope) that starts at most 24 hours ahead or started at most 12 hours ago (`GATE_CONTACT_HOURS_BEFORE_START`, `GATE_CONTACT_HOURS_AFTER_START`). Gate staff get no `viewUserPrivateInfos`, so other e-mail addresses, addresses and profile data stay hidden. Gate Control shows the contact next to the buyer and adds e-mail and phone columns to the CSV export; to hide it, give gate staff a custom role with `scanTicket` only.
 
@@ -936,6 +937,7 @@ export default [
       cancelledDate: DateTimeISO
       ticketStatus: TicketStatus!
       attendeeName: String
+      exchangedTo: Token
     }
 
     extend type Order {

@@ -1,4 +1,5 @@
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
+import type { Context } from '@unchainedshop/api';
 import { TicketStatus, getTicketStatus, isTicketCancelled } from '../../../event-details.ts';
 
 export { TicketStatus, getTicketStatus };
@@ -30,5 +31,11 @@ export const Token = {
   attendeeName(token: TokenSurrogate): string | null {
     const name = token.meta?.attendeeName;
     return typeof name === 'string' && name.trim() ? name.trim() : null;
+  },
+
+  async exchangedTo(token: TokenSurrogate, _params: never, { modules }: Pick<Context, 'modules'>) {
+    const tokenId = token.meta?.exchangedTo;
+    if (typeof tokenId !== 'string') return null;
+    return modules.warehousing.findToken({ tokenId });
   },
 };

@@ -168,6 +168,16 @@ test.describe('Ticketing: exchanging tickets between dates', () => {
       ],
     );
     for (const { _id } of tickets) assert.equal(await statusOf(_id), 'CANCELLED');
+    const replacements = [];
+    for (const { _id } of tickets) {
+      const { data: old, errors: oldErrors } = await userFetch({
+        query: `query T($tokenId: ID!) { token(tokenId: $tokenId) { exchangedTo { _id } } }`,
+        variables: { tokenId: _id },
+      });
+      assert.ifError(oldErrors?.[0]);
+      replacements.push(old.token.exchangedTo._id);
+    }
+    assert.deepEqual(replacements.sort(), moved.map(({ _id }) => _id).sort());
     assert.equal(await availableOf(dateA), 3, 'the seats on the old date are free again');
     assert.equal(await availableOf(dateB), 1);
 

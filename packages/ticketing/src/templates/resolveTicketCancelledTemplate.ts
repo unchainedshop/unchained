@@ -1,6 +1,6 @@
 import type { TemplateResolver } from '@unchainedshop/core';
 import { getTicketEventDetails } from '../event-details.ts';
-import { findPurchaseRecipient, formatCredit } from '../ticket-details.ts';
+import { findPurchaseRecipient, findTicketCategoryTitle, formatCredit } from '../ticket-details.ts';
 
 export const resolveTicketCancelledTemplate: TemplateResolver<{
   tokenId: string;
@@ -31,6 +31,10 @@ export const resolveTicketCancelledTemplate: TemplateResolver<{
     locale,
   });
   const eventTitle = productText?.title || 'Event';
+  const categoryTitle = await findTicketCategoryTitle(product, { modules }, { locale });
+  const ticketTitle = [eventTitle, categoryTitle].filter(Boolean).join(', ');
+  const attendeeName =
+    typeof token.meta?.attendeeName === 'string' ? token.meta.attendeeName.trim() : '';
 
   const { startsAt, location } = getTicketEventDetails(product);
   const slotText = startsAt
@@ -41,7 +45,7 @@ export const resolveTicketCancelledTemplate: TemplateResolver<{
 
   let text = `Hello
 
-Your ticket for "${eventTitle}"${eventDetails ? ` (${eventDetails})` : ''} has been cancelled.`;
+Your ticket for "${ticketTitle}"${eventDetails ? ` (${eventDetails})` : ''}${attendeeName ? `, issued to ${attendeeName},` : ''} has been cancelled.`;
 
   if (discountCode && discountAmount) {
     const worth = await formatCredit(

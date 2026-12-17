@@ -49,6 +49,21 @@ export const useVerdictText = () => {
             : null,
         };
       case TicketVerdict.CANCELLED:
+        if (check.scope !== 'EVENT' && ticket?.exchangedTo) {
+          const startsAt = time(ticket.exchangedTo.product?.event?.startsAt);
+          return {
+            title: formatMessage({ id: 'gate_verdict_exchanged', defaultMessage: 'Ticket exchanged' }),
+            detail: startsAt
+              ? formatMessage(
+                  { id: 'gate_verdict_exchanged_to', defaultMessage: 'Exchanged to {date}.' },
+                  { date: startsAt },
+                )
+              : formatMessage({
+                  id: 'gate_verdict_exchanged_detail',
+                  defaultMessage: 'This ticket was exchanged for another date.',
+                }),
+          };
+        }
         return {
           title:
             check.scope === 'EVENT'
