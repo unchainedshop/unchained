@@ -7,6 +7,7 @@ import {
 import { ProductType, type Product } from '@unchainedshop/core-products';
 import { createLogger } from '@unchainedshop/logger';
 import type { TicketingModule } from './module.ts';
+import { canUserSellAtBoxOffice } from './box-office.ts';
 import { isTicketEventCancelled } from './event-details.ts';
 import { findPerformanceParent } from './production.ts';
 import { getDefaultTicketSaleRules, resolveTicketSaleTime, type TicketSaleRules } from './sale-rules.ts';
@@ -59,6 +60,7 @@ async function checkSaleRules(
   rules: TicketSaleRules,
   product: Product,
   quantityAfterChange: () => Promise<number>,
+  sellsAtBoxOffice: () => Promise<boolean>,
 ) {
   const productId = product._id;
   if (rules.onSale === false) throw new TicketNotOnSaleError({ productId });
@@ -77,7 +79,7 @@ async function checkSaleRules(
     if (bound === 'salesStart' && now < date.getTime()) {
       throw new TicketSaleNotStartedError({ productId, salesStart: date });
     }
-    if (bound === 'salesEnd' && now >= date.getTime()) {
+    if (bound === 'salesEnd' && now >= date.getTime() && !(await sellsAtBoxOffice())) {
       throw new TicketSaleEndedError({ productId, salesEnd: date });
     }
   }
@@ -90,8 +92,9 @@ async function checkSaleRules(
 /**
  * An `ordersSettings.validateOrderPosition` for ticket shops. It runs core's default check
  * (the product is active) first; for TOKENIZED_PRODUCT tickets it then refuses cancelled events and
- * applies the sale rules. Reducing a quantity is always allowed. Core keeps the tickets within
- * `tokenization.supply` by reserving them in the cart.
+ * applies the sale rules; carts of users with sellAtBoxOffice are not bound by salesEnd. Reducing
+ * a quantity is always allowed. Core keeps the tickets within `tokenization.supply` by reserving
+ * them in the cart.
  */
 export function createTicketOrderPositionValidator(
   options: TicketOrderPositionValidatorOptions = {},
@@ -139,7 +142,12 @@ export function createTicketOrderPositionValidator(
         api,
       );
       if (rules) {
-        await checkSaleRules(rules, product, async () => (await getQuantityInOrder()) + quantityDiff);
+        await checkSaleRules(
+          rules,
+          product,
+          async () => (await getQuantityInOrder()) + quantityDiff,
+          () => canUserSellAtBoxOffice(order.userId, modules, order._id),
+        );
       }
     }
   };

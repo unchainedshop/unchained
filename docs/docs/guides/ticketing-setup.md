@@ -298,7 +298,7 @@ await startPlatform(withTicketing({ options: { orders: { validateOrderPosition }
 |------|---------------------------|
 | `onSale: false`, or a date that cannot be parsed | `TicketNotOnSaleError` |
 | before `salesStart` | `TicketSaleNotStartedError` (`salesStart`) |
-| from `salesEnd` on | `TicketSaleEndedError` (`salesEnd`) |
+| from `salesEnd` on, except for users with `sellAtBoxOffice` (the box office sells at the door) | `TicketSaleEndedError` (`salesEnd`) |
 | more than `maxPerOrder` tickets of the event in the order | `TicketOrderLimitExceededError` (`maxPerOrder`) |
 
 Cart mutations return these codes in `extensions.code`; `checkoutCart` fails with `OrderCheckoutError` and the code in `extensions.detailCode`. At checkout the second argument of `getSaleRules` only holds `modules`: look users up through `order.userId`. Checkouts and confirmations of the same event take turns until the tickets are issued, so they count each other's tickets; a checkout that waits more than 2 seconds for the event answers `OrderLockedError`.
@@ -412,7 +412,7 @@ How it works:
 - **The order is the staff member's own.** The page uses the regular cart mutations with the signed-in account: it empties that account's cart, adds the tickets (attendee names as the order position configuration `attendees`), sets the buyer contact and billing name (both cleared when not given, so a sale never keeps the buyer of the previous one) and checks out. Tickets belong to the staff account; the buyer e-mail gets the order confirmation of your delivery provider.
 - **Paid at the counter.** The adapter marks the payment as paid at checkout. `withTicketing` wraps `options.payment.filterSupportedProviders`: users whose roles grant `sellAtBoxOffice` get the box office providers first (the default of their carts) and keep the other providers; everyone else never gets them. Your own filter then runs on that result, for example to leave the online providers out for staff. Because checkout does not filter providers again, the adapter itself refuses to charge an order whose user lacks `sellAtBoxOffice`.
 - **Permissions, not role names.** Both checks run through the roles engine (`userHasPermission`) with the order's user, outside of a GraphQL request; allow rules of `sellAtBoxOffice` get `{ userId, user, modules }` as context. Administrators have every action, so their carts offer the box office too.
-- **Sale rules apply.** Supply, `maxPerOrder`, sale start and end and cancelled events are checked like any order (`ProductSoldOutError`, …).
+- **Sale rules apply, except the sale end.** Supply, `maxPerOrder`, the sale start and cancelled events are checked like any order (`ProductSoldOutError`, …). The online sale end does not stop the door: carts of users with `sellAtBoxOffice` keep selling after `salesEnd`.
 
 ## Sales report
 
