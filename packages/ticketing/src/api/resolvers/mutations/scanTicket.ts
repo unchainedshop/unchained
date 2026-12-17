@@ -3,11 +3,9 @@ import { InvalidIdError, TokenNotFoundError } from '@unchainedshop/api';
 import type { Product } from '@unchainedshop/core-products';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { log } from '@unchainedshop/logger';
-import { timingSafeStringEqual } from '@unchainedshop/utils';
 import type { TicketingContext } from '../../../index.ts';
 import { isActiveTicketEvent } from '../../roles.ts';
 import {
-  TicketAccessKeyInvalidError,
   TicketAlreadyRedeemedError,
   TicketCanceledError,
   TicketNotRedeemableError,
@@ -22,6 +20,7 @@ import {
 import { TicketNotRedeemableReason, explainEntryRefusal } from '../../../entry-window.ts';
 import { TicketingEventTypes, emitTicketingEvent } from '../../../events.ts';
 import { findTicketIssuerSettings } from '../../../warehousing/ticket/adapter.ts';
+import { assertTicketAccessKey } from '../assertTicketAccessKey.ts';
 
 export { TicketNotRedeemableReason };
 
@@ -66,15 +65,7 @@ export default async function scanTicket(
   if (!token) throw new TokenNotFoundError({ tokenId });
   const product = await modules.products.findProduct({ productId: token.productId });
 
-  // The access key depends on the current holder, so a QR code issued before a transfer no longer
-  // matches. Typed codes (serials, names) carry no key and rely on the staff member's judgement.
-  if (
-    accessKey !== undefined &&
-    accessKey !== null &&
-    !(await timingSafeStringEqual(accessKey, await modules.warehousing.buildAccessKeyFromToken(token)))
-  ) {
-    throw new TicketAccessKeyInvalidError({ tokenId, productId: token.productId });
-  }
+  await assertTicketAccessKey(token, accessKey, context);
   if (productId && token.productId !== productId) {
     throw new TicketWrongEventError({
       tokenId,

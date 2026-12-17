@@ -62,7 +62,8 @@ export default [
       """
       Resolve a scanned or typed ticket code: token id / QR payload, serial within productId, order number, or attendee name within productId.
       A token id or order number may return tickets of other events than productId; compare their product.
-      Cancelled and redeemed tickets are included. Requires the gateControl action.
+      Cancelled and redeemed tickets are included. A QR payload whose hash does not match its ticket
+      fails with TicketAccessKeyInvalidError. Requires the gateControl action.
       """
       ticketLookup(code: String!, productId: ID, limit: Int = 10): [Token!]!
 

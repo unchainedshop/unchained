@@ -28,6 +28,7 @@
 - **`cancelTicket` and `exchangeTickets` answer a redeemed ticket with `TicketAlreadyRedeemedError`, like `scanTicket`** (`@unchainedshop/ticketing`): `TokenAlreadyRedeemedError` is gone, and `exchangeTickets` refuses a cancelled ticket with `TicketCanceledError` instead of calling it redeemed, see MIGRATION.md.
 
 ### Fixed
+- **Gate Control shows an outdated ticket QR code as invalid before it is redeemed** (`@unchainedshop/ticketing`): `ticketLookup` returned the ticket for a QR code whose access key no longer matched, so the check showed "Valid ticket" until Redeem refused it; it now fails with `TicketAccessKeyInvalidError` like `scanTicket`.
 - **An Apple Wallet pass that changes twice within a second reaches its devices** (`@unchainedshop/ticketing`): `Last-Modified` has whole seconds, so devices that fetched the first change got 304 for the second and kept the older pass.
 - **The ticket sales report counts an exchanged ticket under its new date** (`@unchainedshop/ticketing`): it counted the ticket and its price under the date it was bought for.
 - **A failed work item is retried for the worker it was added for** (`@unchainedshop/core`, `@unchainedshop/core-worker`): the retry dropped the `worker` given to `addWork`, so work for one device could run on any instance after a failure. Work stores that worker as `assignedWorker` and the retry is pinned to it; work added without a worker is retried on any worker, not on the one that ran it.

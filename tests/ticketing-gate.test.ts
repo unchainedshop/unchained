@@ -376,6 +376,21 @@ test.describe('Ticketing: gate control', () => {
       );
     });
 
+    test('a QR payload with an outdated access key is refused', async () => {
+      const [ticket] = concertTickets;
+      const { errors } = await gateFetch({
+        query: TICKET_LOOKUP,
+        variables: {
+          code: buildTicketScanPayload(
+            { tokenId: ticket._id, accessKey: 'issued-to-someone-else' },
+            { baseUrl: 'https://shop.example.com/tickets' },
+          ),
+          productId: ConcertEventId,
+        },
+      });
+      assert.equal(errors?.[0]?.extensions?.code, 'TicketAccessKeyInvalidError');
+    });
+
     test('by serial within the event', async () => {
       // Serials restart per event, the event decides which ticket #1 is meant
       const concertFirst = concertTickets.find(({ tokenSerialNumber }) => tokenSerialNumber === '1');
