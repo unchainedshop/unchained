@@ -149,7 +149,11 @@ export default [
       "Publish a production with all its performances. Requires publishTicketProduction."
       publishTicketProduction(productionId: ID!): Product!
 
-      "Take a production with all its performances back to draft. Requires unpublishTicketProduction."
+      """
+      Take a production with all its performances back to draft. Refused while a performance that has
+      not ended has valid tickets, which the gate admits only on published performances. Requires
+      unpublishTicketProduction.
+      """
       unpublishTicketProduction(productionId: ID!): Product!
 
       """

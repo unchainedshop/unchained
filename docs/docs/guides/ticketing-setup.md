@@ -194,7 +194,7 @@ The Events page, `ticketProductions` and `ticketProductionsCount` require `viewT
 |---|---|
 | `createTicketProduction(production)` | Creates a draft production with texts, tags, details, sale rules, categories and dates |
 | `updateTicketProduction(productionId, production)` | Changes texts, tags, details and sale rules |
-| `publishTicketProduction` / `unpublishTicketProduction` | Publishes or unpublishes the production with all dates |
+| `publishTicketProduction` / `unpublishTicketProduction` | Publishes or unpublishes the production with all dates. The gate admits only tickets of published dates, so unpublishing fails with `InvalidTicketProductionError` while a date that has not ended has valid tickets |
 | `addTicketPerformance` / `updateTicketPerformance` / `removeTicketPerformance` | Adds a date, changes (reschedules) one, removes one without tickets |
 | `cancelTicketPerformance(productionId, startsAt, generateDiscount)` | Cancels the tickets of a date in all categories, with one code and one `EVENT_CANCELLED` mail per order (requires `cancelTicket`) |
 | `addTicketCategory` / `updateTicketCategory` / `removeTicketCategory` | Manages the categories and their defaults for new dates |

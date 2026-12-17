@@ -891,7 +891,7 @@ test.describe('Ticketing: production changes', () => {
     assert.equal(performance.product?.status ?? 'DELETED', 'DELETED');
   });
 
-  test('cancelling a date tells each order once for all its categories', async () => {
+  test('a date with valid tickets keeps its production published until it is cancelled', async () => {
     const created = await run(
       /* GraphQL */ `
         mutation Create($production: CreateTicketProductionInput!) {
@@ -927,6 +927,10 @@ test.describe('Ticketing: production changes', () => {
         { productId: categoryProduct('child'), quantity: 2 },
       ],
     });
+    const UNPUBLISH = `mutation U($productionId: ID!) { unpublishTicketProduction(productionId: $productionId) { _id status } }`;
+    const refused = await adminFetch({ query: UNPUBLISH, variables: { productionId } });
+    assert.equal(refused.errors?.[0]?.extensions?.code, 'InvalidTicketProductionError');
+    assert.match(refused.errors[0].message, /valid tickets/);
 
     const cancelled = await run(
       `mutation Cancel($productionId: ID!, $startsAt: DateTimeISO!) { cancelTicketPerformance(productionId: $productionId, startsAt: $startsAt) }`,
@@ -943,6 +947,7 @@ test.describe('Ticketing: production changes', () => {
       })
       .toArray();
     assert.equal(messages.length, 1);
+    assert.equal((await run(UNPUBLISH, { productionId })).status, 'DRAFT');
   });
 
   test('texts and images of a production reach its dates through the ticketing mutations', async () => {

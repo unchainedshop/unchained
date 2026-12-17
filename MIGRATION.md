@@ -4,6 +4,10 @@
 
 ---
 
+## Unpublishing ticket productions
+
+`unpublishTicketProduction` fails with `InvalidTicketProductionError` while a date that has not ended has valid tickets. To stop the sales of a production, close them with its sale rules (`onSale: false` or `salesEnd`) instead.
+
 ## Ticket exchanges
 
 `exchangeTickets` refuses a target of another category or on the same date with `TicketExchangeInvalidError`. To change the category of a ticket, cancel it with a reimbursement code and check out a new order.
