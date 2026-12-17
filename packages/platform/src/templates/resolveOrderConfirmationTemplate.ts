@@ -10,7 +10,7 @@ export const resolveOrderConfirmationTemplate: TemplateResolver<{
   const { modules } = context;
   const order = await modules.orders.findOrder({ orderId });
 
-  if (order.status === 'PENDING') {
+  if (order.status === 'PENDING' || !order.contact?.emailAddress) {
     return [];
   }
 

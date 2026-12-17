@@ -138,4 +138,13 @@ test.describe('Order mail templates', () => {
     assert.match(confirmation.input.text, /Payment Method: +Invoice\n/);
     assert.match(confirmation.input.text, /Delivery Method: +Forward via Messaging\n/);
   });
+
+  test('an order without a contact e-mail address gets no confirmation', async () => {
+    const { unchainedAPI } = getTestPlatform();
+    await db.collection('orders').updateOne({ _id: orderId }, { $unset: { contact: 1 } });
+    assert.deepStrictEqual(
+      await resolveOrderConfirmationTemplate({ orderId, locale: 'de-CH' }, unchainedAPI),
+      [],
+    );
+  });
 });

@@ -7,7 +7,7 @@ export const resolveOrderRejectionTemplate: TemplateResolver = async ({ orderId,
   const { modules } = context;
   const order = await modules.orders.findOrder({ orderId });
 
-  if (order.status !== 'REJECTED') {
+  if (order.status !== 'REJECTED' || !order.contact?.emailAddress) {
     return [];
   }
 
