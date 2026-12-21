@@ -4,6 +4,7 @@ import {
   ProductNotFoundError,
   ProductSoldOutError,
   OrderQuantityTooLowError,
+  ProductWrongStatusError,
   mapServiceError,
 } from '../../../errors.ts';
 import { lockCart } from '../../loadCart.ts';
@@ -36,6 +37,7 @@ export default async function addMultipleCartProducts(
   try {
     await services.orders.addMultipleCartProducts({ order, items }, context);
   } catch (error) {
+    if (error.cause === 'PRODUCT_INACTIVE') throw new ProductWrongStatusError();
     throw mapServiceError(error, {
       ProductSoldOutError,
       ProductNotFoundError,

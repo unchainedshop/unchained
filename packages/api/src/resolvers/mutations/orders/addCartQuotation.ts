@@ -11,6 +11,7 @@ import {
   QuotationItemConfigurationError,
   QuotationInvalidError,
   OrderItemNotFoundError,
+  ProductWrongStatusError,
   mapServiceError,
 } from '../../../errors.ts';
 import { lockCart } from '../../loadCart.ts';
@@ -56,6 +57,7 @@ export default async function addCartQuotation(
       context,
     );
   } catch (error) {
+    if (error.cause === 'PRODUCT_INACTIVE') throw new ProductWrongStatusError({ quotationId });
     throw mapServiceError(error, {
       QuotationWrongStatusError,
       QuotationInvalidError,

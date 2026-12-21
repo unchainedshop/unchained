@@ -148,6 +148,20 @@ test.describe('Cart: Product Items', () => {
       });
       assert.strictEqual(errors[0]?.extensions?.code, 'InvalidIdError');
     });
+
+    test('refuse a product that is not active', async () => {
+      const { errors } = await graphqlFetch({
+        query: /* GraphQL */ `
+          mutation addCartProduct($productId: ID!) {
+            addCartProduct(productId: $productId) {
+              _id
+            }
+          }
+        `,
+        variables: { productId: SimpleProductDraft._id },
+      });
+      assert.strictEqual(errors?.[0]?.extensions?.code, 'ProductWrongStatusError');
+    });
   });
 
   test.describe('Mutation.emptyCart', () => {
@@ -484,7 +498,7 @@ test.describe('Cart: Product Items', () => {
           ],
         },
       });
-      assert.ok(errors?.length);
+      assert.strictEqual(errors?.[0]?.extensions?.code, 'ProductWrongStatusError');
       assert.deepStrictEqual(await cartItems(), before);
     });
 

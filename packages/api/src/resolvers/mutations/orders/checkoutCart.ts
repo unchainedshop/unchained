@@ -3,6 +3,7 @@ import {
   OrderCheckoutError,
   OrderLockedError,
   OrderNotFoundError,
+  ProductWrongStatusError,
   publicMessage,
 } from '../../../errors.ts';
 import { createLogger, log } from '@unchainedshop/logger';
@@ -37,6 +38,7 @@ export default async function checkoutCart(
   } catch (error) {
     if (error.cause === 'LOCKED') throw new OrderLockedError({ orderId: order._id });
     logger.error(error, { userId, orderId: order._id });
+    const detail = error.cause === 'PRODUCT_INACTIVE' ? new ProductWrongStatusError() : error;
     throw new OrderCheckoutError({
       userId,
       orderId: order._id,
@@ -45,8 +47,8 @@ export default async function checkoutCart(
       // `.name` is the literal "GraphQLError" and whose real code lives in
       // `extensions.code`. Prefer that so the business code is not flattened to
       // "GraphQLError"; fall back to `.name` (createServiceError) / `.code`.
-      detailCode: error.extensions?.code || error.name || error.code,
-      detailMessage: publicMessage(error),
+      detailCode: detail.extensions?.code || detail.name || detail.code,
+      detailMessage: publicMessage(detail),
     });
   }
 }

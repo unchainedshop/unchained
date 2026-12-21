@@ -8,6 +8,7 @@ import {
   InvalidIdError,
   QuotationNotFoundError,
   QuotationItemConfigurationError,
+  ProductWrongStatusError,
   mapServiceError,
 } from '../../../errors.ts';
 import { lockCart } from '../../loadCart.ts';
@@ -40,6 +41,7 @@ export default async function updateCartItem(
   try {
     await services.orders.updateCartItem({ order, item, quantity, configuration }, context);
   } catch (error) {
+    if (error.cause === 'PRODUCT_INACTIVE') throw new ProductWrongStatusError({ itemId });
     throw mapServiceError(error, {
       ProductNotFoundError,
       ProductSoldOutError,

@@ -43,7 +43,7 @@ When users mutate their cart, you sometimes have cases where you want custom che
 
 With `validateOrderPosition` you can validate cart manipulations. Throw an error class made with `createError` from `@unchainedshop/api`: the cart mutations answer its code in `extensions.code`, and `checkoutCart` answers `OrderCheckoutError` with the code in `extensions.detailCode`. The cart mutations answer any other error as an internal server error.
 
-**The default validator checks if a product is active.** A custom validator replaces it; call `defaultValidateOrderPosition` from `@unchainedshop/core-orders` to keep that check.
+**The default validator checks if a product is active** and refuses an inactive one with `ProductWrongStatusError`. A custom validator replaces it; call `defaultValidateOrderPosition` from `@unchainedshop/core-orders` to keep that check.
 
 ```typescript
 import { createError } from '@unchainedshop/api';

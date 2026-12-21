@@ -4,6 +4,7 @@ import {
   ProductNotFoundError,
   ProductSoldOutError,
   OrderQuantityTooLowError,
+  ProductWrongStatusError,
   InvalidIdError,
   mapServiceError,
 } from '../../../errors.ts';
@@ -38,6 +39,8 @@ export default async function addCartProduct(
       context,
     );
   } catch (error) {
+    if (error.cause === 'PRODUCT_INACTIVE')
+      throw new ProductWrongStatusError({ productId: originalProductId });
     throw mapServiceError(error, { ProductSoldOutError });
   }
 

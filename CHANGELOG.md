@@ -37,6 +37,7 @@
 - **Stripe keeps a payment that confirmed its order when a later checkout step fails** (`@unchainedshop/plugins`): a failing delivery adapter got the payment refunded.
 - **Admin UI: an uploaded product image appears without a reload** (`@unchainedshop/admin-ui`): the upload refetched only the `Product` query, which the Media tab of a ticket production does not run.
 - **`addPushSubscription` refuses a subscription without `keys.p256dh` with `PushSubscriptionInvalidError`** (`@unchainedshop/api`): it answered an internal error.
+- **The cart mutations refuse an inactive product with `ProductWrongStatusError`** (`@unchainedshop/core-orders`, `@unchainedshop/api`): `addCartProduct`, `addMultipleCartProducts`, `updateCartItem` and `addCartQuotation` answered an internal error, and `checkoutCart` the `detailCode` `Error`.
 - **A refused `checkoutCart` no longer repeats its `paymentContext` and `deliveryContext`** (`@unchainedshop/api`): `OrderCheckoutError` copied both into `extensions`, so payment tokens ended up in client logs and error tracking.
 - **Datatrans stores the transaction id that Datatrans reports and refuses to confirm a cancelled or failed transaction** (`@unchainedshop/plugins`): a transaction id sent as `["…"]` was stored as sent, and confirming such an order answers `OrderPaymentNotCapturableError` instead of confirming it without settling.
 

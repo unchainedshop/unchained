@@ -333,6 +333,17 @@ test.describe('Cart Checkout Flow', () => {
       });
     });
 
+    test('refuses a cart whose product is no longer active', async (t) => {
+      const { cartId } = await createChargeableCart('inactive-product', 1);
+      const { modules } = getTestPlatform().unchainedAPI;
+      t.mock.method(modules.products, 'isActive', () => false);
+
+      const { errors } = await checkoutCart(cartId);
+
+      assert.strictEqual(errors?.[0]?.extensions?.code, 'OrderCheckoutError');
+      assert.strictEqual(errors[0].extensions.detailCode, 'ProductWrongStatusError');
+    });
+
     test('keeps a cart mutation exclusive beyond its lease', async (t) => {
       const { cartId, itemId } = await createChargeableCart('slow-mutation', 1);
       const { modules } = getTestPlatform().unchainedAPI;
