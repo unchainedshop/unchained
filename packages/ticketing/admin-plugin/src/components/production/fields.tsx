@@ -121,7 +121,7 @@ export const SaleRulesFields = ({ inherited = null }: { inherited?: SaleRulesFor
         type="number"
         label={formatMessage({
           id: 'sale_rules_max_per_order',
-          defaultMessage: 'Tickets per order (max.)',
+          defaultMessage: 'Tickets per category and order (max.)',
         })}
         placeholder={inherited?.maxPerOrder || ''}
       />
@@ -139,7 +139,7 @@ export const SaleRulesFields = ({ inherited = null }: { inherited?: SaleRulesFor
             {
               id: 'sale_rules_inherited_summary',
               defaultMessage:
-                'Empty rules are taken from the production: {onSale}{maxPerOrder, select, none {} other {, at most {maxPerOrder} per order}}{salesStart, select, none {} other {, from {salesStart}}}{salesEnd, select, none {} other {, until {salesEnd}}}.',
+                'Empty rules are taken from the production: {onSale}{maxPerOrder, select, none {} other {, at most {maxPerOrder} per category and order}}{salesStart, select, none {} other {, from {salesStart}}}{salesEnd, select, none {} other {, until {salesEnd}}}.',
             },
             {
               onSale:

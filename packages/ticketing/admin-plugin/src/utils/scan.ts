@@ -47,6 +47,7 @@ export interface GateTicket {
   cancelledDate?: string | null;
   isInvalidateable?: boolean | null;
   attendeeName?: string | null;
+  exchangedTo?: { _id: string; product?: { event?: { startsAt?: string | null } | null } | null } | null;
   user?: { _id: string; name?: string | null } | null;
   product?: {
     _id: string;

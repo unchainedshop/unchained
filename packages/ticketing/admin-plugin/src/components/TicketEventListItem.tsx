@@ -15,13 +15,8 @@ const TicketEventListItem = ({ product }) => {
   const { formatDateTime } = useFormatDateTime();
 
   const supply = product?.contractConfiguration?.supply ?? UNLIMITED;
-  const available = product?.event?.available;
-  const sold =
-    supply >= 0 && typeof available === 'number'
-      ? Math.max(0, supply - available)
-      : product?.tokensCount || 0;
-  // A cancelled event has no stock left, which says nothing about sales.
-  const showSales = !product?.event?.isCanceled;
+  const sold = product?.event?.soldTickets;
+  const showSales = typeof sold === 'number';
   const ticketUrl = `/ext/ticketing/${generateUniqueId(product)}`;
 
   return (

@@ -286,7 +286,7 @@ import { createTicketOrderPositionValidator, getDefaultTicketSaleRules } from '@
 const validateOrderPosition = createTicketOrderPositionValidator({
   getSaleRules: async (input) => {
     const rules = await getDefaultTicketSaleRules(input);
-    // e.g. never more than 10 tickets per order, whatever is stored
+    // e.g. never more than 10 tickets of a category per order, whatever is stored
     return { ...rules, maxPerOrder: Math.min(rules.maxPerOrder ?? 10, 10) };
   },
 });
@@ -298,8 +298,8 @@ await startPlatform(withTicketing({ options: { orders: { validateOrderPosition }
 |------|---------------------------|
 | `onSale: false`, or a date that cannot be parsed | `TicketNotOnSaleError` |
 | before `salesStart` | `TicketSaleNotStartedError` (`salesStart`) |
-| from `salesEnd` on | `TicketSaleEndedError` (`salesEnd`) |
-| more than `maxPerOrder` tickets of the event in the order | `TicketOrderLimitExceededError` (`maxPerOrder`) |
+| from `salesEnd` on, except for users with `sellAtBoxOffice` (the box office sells at the door) | `TicketSaleEndedError` (`salesEnd`) |
+| more than `maxPerOrder` tickets of one category of a date in the order | `TicketOrderLimitExceededError` (`maxPerOrder`) |
 
 Cart mutations return these codes in `extensions.code`; `checkoutCart` fails with `OrderCheckoutError` and the code in `extensions.detailCode`. At checkout the second argument of `getSaleRules` only holds `modules`: look users up through `order.userId`. Checkouts and confirmations of the same event take turns until the tickets are issued, so they count each other's tickets; a checkout that waits more than 2 seconds for the event answers `OrderLockedError`.
 
@@ -357,6 +357,7 @@ query GateLookup {
 ```
 
 - `ticketStatus` is `VALID`, `REDEEMED` or `CANCELLED` (cancelled wins: a cancelled ticket also carries an `invalidatedDate`).
+- `exchangedTo` is the replacement of a ticket that `exchangeTickets` moved to another date; Gate Control shows such a ticket as "Ticket exchanged" with the new date.
 - `attendeeName` is what the ticket issuer stored at checkout (your `ticketMeta` hook, or the order position configuration `attendees`), nothing else.
 - `user` is the buyer. Gate staff see the public profile (name, avatar) and, through the `viewUserContactInfos` action of the `ticketing` role, the buyer's contact: `primaryEmail` and `lastContact { emailAddress telNumber }` (the e-mail and phone of the last checkout). The contact is only shown for holders of a ticket of an event the staff member may work with (organizer scope) that starts at most 24 hours ahead or started at most 12 hours ago (`GATE_CONTACT_HOURS_BEFORE_START`, `GATE_CONTACT_HOURS_AFTER_START`). Gate staff get no `viewUserPrivateInfos`, so other e-mail addresses, addresses and profile data stay hidden. Gate Control shows the contact next to the buyer and adds e-mail and phone columns to the CSV export; to hide it, give gate staff a custom role with `scanTicket` only.
 
@@ -412,7 +413,7 @@ How it works:
 - **The order is the staff member's own.** The page uses the regular cart mutations with the signed-in account: it empties that account's cart, adds the tickets (attendee names as the order position configuration `attendees`), sets the buyer contact and billing name (both cleared when not given, so a sale never keeps the buyer of the previous one) and checks out. Tickets belong to the staff account; the buyer e-mail gets the order confirmation of your delivery provider.
 - **Paid at the counter.** The adapter marks the payment as paid at checkout. `withTicketing` wraps `options.payment.filterSupportedProviders`: users whose roles grant `sellAtBoxOffice` get the box office providers first (the default of their carts) and keep the other providers; everyone else never gets them. Your own filter then runs on that result, for example to leave the online providers out for staff. Because checkout does not filter providers again, the adapter itself refuses to charge an order whose user lacks `sellAtBoxOffice`.
 - **Permissions, not role names.** Both checks run through the roles engine (`userHasPermission`) with the order's user, outside of a GraphQL request; allow rules of `sellAtBoxOffice` get `{ userId, user, modules }` as context. Administrators have every action, so their carts offer the box office too.
-- **Sale rules apply.** Supply, `maxPerOrder`, sale start and end and cancelled events are checked like any order (`ProductSoldOutError`, …).
+- **Sale rules apply, except the sale end.** Supply, `maxPerOrder`, the sale start and cancelled events are checked like any order (`ProductSoldOutError`, …). The online sale end does not stop the door: carts of users with `sellAtBoxOffice` keep selling after `salesEnd`.
 
 ## Sales report
 
@@ -431,12 +432,15 @@ query SalesReport {
       title
       startsAt
       categoryTitle
+      eventCancelled
       tickets
+      cancelledTickets
       items
       discounts
     }
     paymentProviders {
       adapterKey
+      label
       orders
       total
     }
@@ -444,7 +448,7 @@ query SalesReport {
 }
 ```
 
-- Orders are the confirmed and fulfilled orders placed (`ordered`) from `from` on and before `to`. Tickets are the order positions of ticket events; other products count in the order totals only.
+- Orders are the confirmed and fulfilled orders placed (`ordered`) from `from` on and before `to`. Tickets are the order positions of ticket events; other products count in the order totals only. Cancelled tickets stay sold: `cancelledTickets` counts them, `eventCancelled` marks a cancelled event. The reimbursement codes issued for them show up as discounts of the orders that spend them. `label` and `paymentProviderLabel` name the payment adapter.
 - Amounts are gross, in the smallest unit of the currency (cents), and never summed across currencies. `discounts` are negative: on performances the discounts of the tickets themselves, on orders all order discounts.
 - `buildTicketSalesReport(unchainedAPI, { from, to, locale })` and `buildSalesReportCsv(report, decimals)` (`decimals` maps currency codes to `Currency.decimals`) from `@unchainedshop/ticketing` build the same report and CSV files in your own code.
 
@@ -558,25 +562,36 @@ query OrderTickets {
 | `buildTicketsPdfUrl(orderId, context, { variant, rootUrl })` | the tickets PDF link with the magic key, or `null` without a PDF renderer |
 | `buildWalletPassUrls(token, context, { rootUrl })` | `{ appleWallet, googleWallet }` download links, only for registered renderers |
 | `getTicketAttachments(orderId, context, { pdf, appleWalletPasses, rootUrl })` | e-mail attachments `{ filename, href }`: the tickets PDF and, with `appleWalletPasses: true`, one `.pkpass` per ticket that is not cancelled |
+| `getTicketsText(orderId, context, { locale })` | the tickets as e-mail text: per position the quantity, event title, category, date, location and the attendee names of the position configuration `attendees`, and the tickets PDF link when a PDF renderer is registered; `null` for an order without tickets |
 
-To attach the tickets to the order confirmation, register a template after `startPlatform` that extends the built-in one:
+**Order confirmation.** The built-in `ORDER_CONFIRMATION` e-mail lists the products of the order, not the dates of its tickets. To list and attach the tickets, register a template after `startPlatform` that extends the built-in one, as `examples/ticketing` does:
 
 ```ts
-import { MessagingDirector } from '@unchainedshop/core';
+import { MessagingDirector, type TemplateResolver } from '@unchainedshop/core';
 import { resolveOrderConfirmationTemplate } from '@unchainedshop/platform';
-import { getTicketAttachments, type TicketingAPI } from '@unchainedshop/ticketing';
+import { getTicketAttachments, getTicketsText } from '@unchainedshop/ticketing';
 
-MessagingDirector.registerTemplate('ORDER_CONFIRMATION', async (params, context) => {
+const confirmationWithTickets: TemplateResolver<{ orderId: string; locale: string }> = async (
+  params,
+  context,
+) => {
   const messages = await resolveOrderConfirmationTemplate(params, context);
-  const attachments = await getTicketAttachments(params.orderId, context as TicketingAPI, {
-    appleWalletPasses: true,
-  });
+  const tickets = await getTicketsText(params.orderId, context, { locale: params.locale });
+  const attachments = await getTicketAttachments(params.orderId, context, { appleWalletPasses: true });
   return messages.map((message) =>
     message.type === 'EMAIL'
-      ? { ...message, input: { ...message.input, attachments: [...(message.input.attachments || []), ...attachments] } }
+      ? {
+          ...message,
+          input: {
+            ...message.input,
+            text: tickets ? `${message.input.text}\n${tickets}\n` : message.input.text,
+            attachments: [...(message.input.attachments || []), ...attachments],
+          },
+        }
       : message,
   );
-});
+};
+MessagingDirector.registerTemplate('ORDER_CONFIRMATION', confirmationWithTickets);
 ```
 
 The e-mail worker downloads the attachments from `ROOT_URL` when it sends the message, so that URL must be reachable from the worker instances (pass `rootUrl` for an internal address).
@@ -936,6 +951,7 @@ export default [
       cancelledDate: DateTimeISO
       ticketStatus: TicketStatus!
       attendeeName: String
+      exchangedTo: Token
     }
 
     extend type Order {

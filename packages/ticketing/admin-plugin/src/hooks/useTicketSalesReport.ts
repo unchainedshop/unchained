@@ -21,14 +21,17 @@ const TicketSalesReportQuery = gql`
         title
         startsAt
         categoryTitle
+        eventCancelled
         currencyCode
         tickets
+        cancelledTickets
         items
         discounts
       }
       paymentProviders {
         paymentProviderId
         adapterKey
+        label
         currencyCode
         orders
         tickets
@@ -43,6 +46,7 @@ const TicketSalesReportQuery = gql`
         billingName
         paymentProviderId
         paymentAdapterKey
+        paymentProviderLabel
         currencyCode
         tickets
         items

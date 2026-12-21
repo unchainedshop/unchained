@@ -48,6 +48,7 @@ export {
   buildTicketsPdfUrl,
   buildWalletPassUrls,
   getTicketAttachments,
+  getTicketsText,
   type TicketAttachment,
 } from './ticket-delivery.ts';
 export {

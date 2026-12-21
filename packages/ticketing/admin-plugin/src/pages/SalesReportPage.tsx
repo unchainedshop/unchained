@@ -1,7 +1,15 @@
 import { useIntl } from 'react-intl';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import { BreadCrumbs, Button, Loading, NoData, PageHeader, Table } from '@unchainedshop/admin-ui/ui';
+import {
+  Badge,
+  BreadCrumbs,
+  Button,
+  Loading,
+  NoData,
+  PageHeader,
+  Table,
+} from '@unchainedshop/admin-ui/ui';
 import { useApp, useFormatPrice } from '@unchainedshop/admin-ui/hooks';
 import useTicketSalesReport from '../hooks/useTicketSalesReport.ts';
 import { buildSalesReportCsv } from '../../../src/sales-report-csv.ts';
@@ -224,11 +232,34 @@ const SalesReportPage = () => {
                               {performance.categoryTitle}
                             </span>
                           )}
+                          {performance.eventCancelled && (
+                            <Badge
+                              text={formatMessage({
+                                id: 'event_status_cancelled',
+                                defaultMessage: 'CANCELLED',
+                              })}
+                              color="rose"
+                              square
+                            />
+                          )}
                         </Table.Cell>
                         <Table.Cell>
                           {performance.startsAt ? dateTime(performance.startsAt) : '-'}
                         </Table.Cell>
-                        <Table.Cell>{performance.tickets}</Table.Cell>
+                        <Table.Cell>
+                          {performance.tickets}
+                          {performance.cancelledTickets > 0 && (
+                            <span className="block text-sm text-text-muted">
+                              {formatMessage(
+                                {
+                                  id: 'report_cancelled_tickets',
+                                  defaultMessage: '{count} cancelled',
+                                },
+                                { count: performance.cancelledTickets },
+                              )}
+                            </span>
+                          )}
+                        </Table.Cell>
                         <Table.Cell>
                           {formatAmount(
                             performance.items + performance.discounts,
@@ -275,7 +306,7 @@ const SalesReportPage = () => {
                       <Table.Row key={`${provider.paymentProviderId}:${provider.currencyCode}`}>
                         <Table.Cell>
                           <span className="font-medium text-text-primary">
-                            {provider.adapterKey || provider.paymentProviderId || '-'}
+                            {provider.label || provider.adapterKey || provider.paymentProviderId || '-'}
                           </span>
                         </Table.Cell>
                         <Table.Cell>{provider.orders}</Table.Cell>

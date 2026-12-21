@@ -64,6 +64,23 @@ describe('cancellation templates', () => {
     }
   });
 
+  test('a cancelled ticket is named by its category and attendee', async () => {
+    const api = context({ ...eventWithDetails, meta: { ...eventWithDetails.meta, category: 'adult' } });
+    api.modules.products.findProducts = async () => [];
+    api.modules.warehousing.findToken = async () => ({
+      _id: 'ticket',
+      productId: 'event',
+      meta: { attendeeName: ' Ada Lovelace ' },
+    });
+    const [message] = await resolveTicketCancelledTemplate({ tokenId: 'ticket', userId: 'buyer' }, api);
+    assert.ok(
+      message.input.text.includes(
+        `Your ticket for "Premiere, adult" ${eventText}, issued to Ada Lovelace, has been cancelled.`,
+      ),
+      message.input.text,
+    );
+  });
+
   test('cancellation e-mails show the credit in its currency', async () => {
     const credit = { discountCode: 'CODE', discountAmount: 4000, discountCurrencyCode: 'JPY' };
     for (const [resolve, params] of [

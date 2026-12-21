@@ -314,6 +314,8 @@ export default [
       billingName: String
       paymentProviderId: ID
       paymentAdapterKey: String
+      "The label of the payment adapter, else its key"
+      paymentProviderLabel: String
       currencyCode: String!
       tickets: Int!
       items: SafeInt!
@@ -329,8 +331,11 @@ export default [
       title: String
       startsAt: DateTimeISO
       categoryTitle: String
+      eventCancelled: Boolean!
       currencyCode: String!
       tickets: Int!
+      "Of the tickets, those cancelled since; exchanged tickets count on their new date"
+      cancelledTickets: Int!
       "Ticket prices before discounts"
       items: SafeInt!
       "Discounts on the tickets; order discounts are in the order totals"
@@ -340,6 +345,8 @@ export default [
     type TicketSalesReportPaymentProvider {
       paymentProviderId: ID
       adapterKey: String
+      "The label of the payment adapter, else its key"
+      label: String
       currencyCode: String!
       orders: Int!
       tickets: Int!
@@ -500,6 +507,8 @@ export default [
       ticketStatus: TicketStatus!
       "The attendee name stored with the ticket when it was issued (ticket issuer ticketMeta hook)"
       attendeeName: String
+      "The ticket this one was exchanged for with exchangeTickets, which cancelled this one"
+      exchangedTo: Token
     }
 
     extend type Order {

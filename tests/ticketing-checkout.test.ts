@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
-import { RendererTypes } from '@unchainedshop/ticketing';
+import { getTicketsText, RendererTypes } from '@unchainedshop/ticketing';
 import { warehousingSettings } from '@unchainedshop/core-warehousing';
 import { registerRenderer } from '@unchainedshop/ticketing/lib/template-registry.js';
 import {
@@ -427,6 +427,20 @@ test.describe('Ticketing: checkout', () => {
       tickets.map(({ _id }) => _id).toSorted(),
     );
     assert.ok(events.every(({ payload }) => payload.token.productId === TheaterEventId));
+  });
+
+  test('getTicketsText lists the tickets of an order with their date', async () => {
+    const { order } = await buyTickets(userFetch, {
+      orderNumber: 'tickets-confirmation',
+      positions: [{ productId: TheaterEventId, quantity: 1 }],
+    });
+    const text = await getTicketsText(order._id, getTestPlatform().unchainedAPI, { locale: 'de' });
+    const theater = await db.collection('products').findOne({ _id: TheaterEventId });
+    const when = new Date(theater.meta.slot).toLocaleString('de', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    assert.equal(text, `Your tickets:\n\n1 × Theater, concert\n${when}, Stadttheater`);
   });
 
   test('next to an ETH minter the ticket issuer issues once, and its tickets keep asking it', async () => {

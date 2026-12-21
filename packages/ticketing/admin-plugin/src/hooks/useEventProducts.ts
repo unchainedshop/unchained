@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
+import { useAuth } from '@unchainedshop/admin-ui/hooks';
 
 // DateTime arguments are served as the DateTimeISO scalar, so the variables are declared as such.
 const TicketEventsQuery = gql`
@@ -14,6 +15,7 @@ const TicketEventsQuery = gql`
     $forceLocale: Locale
     $standalone: Boolean
     $tags: [LowerCaseString!]
+    $withSoldTickets: Boolean! = false
   ) {
     ticketEvents(
       queryString: $queryString
@@ -47,10 +49,9 @@ const TicketEventsQuery = gql`
         contractConfiguration {
           supply
         }
-        tokensCount
         event {
           isCanceled
-          available
+          soldTickets @include(if: $withSoldTickets)
           startsAt
           location
           category
@@ -89,8 +90,12 @@ const useEventProducts = ({
   standalone?: boolean | null;
   tags?: string[];
 }) => {
+  const { hasRole } = useAuth();
+  const withSoldTickets = ['viewTokens', 'manageProducts', 'scanTicket'].some((action) =>
+    hasRole(action),
+  );
   const { data, loading, error } = useQuery<any>(TicketEventsQuery, {
-    variables: { queryString, limit, offset, slotFrom, slotTo, sort, standalone, tags },
+    variables: { queryString, limit, offset, slotFrom, slotTo, sort, standalone, tags, withSoldTickets },
   });
 
   return {

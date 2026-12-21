@@ -52,11 +52,16 @@
 - **Admin UI: pages skip the lists and counts the user may not see** (`@unchainedshop/admin-ui`): every page loaded the languages, countries and currencies, and the dashboard the users count and the shop setup counts, so staff without the view permissions, such as gate staff, got `NoPermissionError`s; the users count is only asked for while logged out, where it decides the redirect to `/install`.
 - **Admin UI: media images fall back to their file name as alt text** (`@unchainedshop/admin-ui`): images without a title or subtitle had the alt text "Error loading image", also when they loaded.
 - **Admin UI: the status selectors show the stored status** (`@unchainedshop/admin-ui`): after a refused change, the product, assortment, filter and ticket production status buttons showed the refused choice until a reload.
+- **The box office sells after the online sale end** (`@unchainedshop/ticketing`): `salesEnd` refused the carts of box office staff too, so the door could not sell once the online sale had closed; carts of users with `sellAtBoxOffice` are no longer bound by it.
+- **The Admin UI's ticket counts and order limit say what they count** (`@unchainedshop/ticketing`): "All dates" counted seats held in carts as sold, the box office showed "Available 0" for a date with an unlimited category, and "Tickets per order (max.)" limits each category of a date on its own; the list shows `soldTickets` (`-` for viewers who may not see tickets), the box office "Unlimited" and the label "Tickets per category and order (max.)".
 
 ### Improvements
 - **Stripe capture, cancel and refund requests carry an idempotency key per payment intent** (`@unchainedshop/plugins`), so a webhook release and a rejection at the same time refund once.
 - **`services.orders.checkoutOrRelease(orderPayment, { transactionId, paymentContext, paysOrder })` checks out an order with the transaction a payment webhook reports, or cancels the transaction through its adapter when it can no longer pay the order** (`@unchainedshop/core`): the Stripe and Datatrans webhooks share the rule through it.
 - **The ticketing admin plugin lists the tickets of an order on its page** (`@unchainedshop/ticketing`): number, event date and category, attendee and status, with a link to each ticket.
+- **`getTicketsText` lists the tickets of an order for the order confirmation** (`@unchainedshop/ticketing`): the quantity, event, category, date, location and attendees of each ticket position and the tickets PDF link; `examples/ticketing` and the guide append it to `ORDER_CONFIRMATION`.
+- **`Token.exchangedTo` names the ticket an exchanged ticket was replaced by** (`@unchainedshop/ticketing`): Gate Control shows an exchanged ticket as "Ticket exchanged" with the new date instead of "Ticket cancelled", and the `TICKET_CANCELLED` mail names the category and the attendee of the ticket.
+- **The sales report shows cancellations and payment method names** (`@unchainedshop/ticketing`): performances get `cancelledTickets` and `eventCancelled`, orders `paymentProviderLabel` and payment providers `label` (the adapter label, else its key); the Admin UI shows them and the CSV files get the columns `eventCancelled`, `cancelledTickets` and `label`.
 
 ## v5.0.0-alpha.15 (2026-12-01)
 

@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTicketsPdfUrl, buildWalletPassUrls, getTicketAttachments } from './ticket-delivery.ts';
-import { RendererTypes, registerRenderer, renderers } from './template-registry.ts';
+import { Readable } from 'node:stream';
+import {
+  buildTicketsPdfUrl,
+  buildWalletPassUrls,
+  getTicketAttachments,
+  getTicketsText,
+} from './ticket-delivery.ts';
+import { RendererTypes, getRenderer, registerRenderer, renderers } from './template-registry.ts';
 
 const tickets = [
   { _id: 'ticket-1', tokenSerialNumber: '1', userId: 'buyer', orderPositionId: 'position-1', meta: {} },
@@ -134,4 +140,85 @@ describe('ticket delivery links', () => {
       [],
     );
   });
+});
+
+describe('getTicketsText', () => {
+  const slot = '2026-10-01T18:00:00.000Z';
+  const when = new Date(slot).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' });
+  const products: Record<string, any> = {
+    event: {
+      _id: 'event',
+      type: 'TOKENIZED_PRODUCT',
+      meta: { slot, location: 'Main stage', category: 'Balcony' },
+    },
+    nft: { _id: 'nft', type: 'TOKENIZED_PRODUCT', meta: {} },
+    merch: { _id: 'merch', type: 'SIMPLE_PRODUCT' },
+  };
+  const orderOf = (positions: any[]) =>
+    ({
+      modules: {
+        orders: { positions: { findOrderPositions: async () => positions } },
+        products: {
+          findProduct: async ({ productId }: { productId: string }) => products[productId] ?? null,
+          findProducts: async () => [],
+          texts: { findLocalizedText: async () => ({ title: 'Premiere' }) },
+        },
+        passes: { buildMagicKey: async () => 'magic' },
+      },
+    }) as any;
+
+  const withPdfRenderer = async (renderer: any, run: () => Promise<void>) => {
+    const previous = getRenderer(RendererTypes.ORDER_PDF);
+    registerRenderer(RendererTypes.ORDER_PDF, renderer);
+    try {
+      await run();
+    } finally {
+      registerRenderer(RendererTypes.ORDER_PDF, previous ?? null);
+    }
+  };
+
+  test('lists the tickets with date, location, category and attendees', () =>
+    withPdfRenderer(null, async () => {
+      const text = await getTicketsText(
+        'order',
+        orderOf([
+          {
+            _id: 'seats',
+            productId: 'event',
+            quantity: 3,
+            configuration: [{ key: 'attendees', value: 'Ada Lovelace, , Alan Turing' }],
+          },
+          { _id: 'shirt', productId: 'merch', quantity: 1 },
+          { _id: 'token', productId: 'nft', quantity: 1 },
+        ]),
+        { locale: 'en' },
+      );
+      assert.equal(
+        text,
+        `Your tickets:\n\n3 × Premiere, Balcony\n${when}, Main stage\nAttendees: Ada Lovelace, Alan Turing`,
+      );
+    }));
+
+  test('links the tickets PDF when a PDF renderer is registered', () =>
+    withPdfRenderer(
+      async () => Readable.from(['%PDF-1.4 stub']),
+      async () => {
+        const text = await getTicketsText(
+          'order',
+          orderOf([{ _id: 'seats', productId: 'event', quantity: 1 }]),
+          { locale: 'en' },
+        );
+        assert.match(text!, /\n\nPrint your tickets: http\S+\?orderId=order&otp=magic$/, text!);
+      },
+    ));
+
+  test('is null for an order without tickets', () =>
+    withPdfRenderer(null, async () => {
+      const text = await getTicketsText(
+        'order',
+        orderOf([{ _id: 'shirt', productId: 'merch', quantity: 1 }]),
+        { locale: 'en' },
+      );
+      assert.equal(text, null);
+    }));
 });

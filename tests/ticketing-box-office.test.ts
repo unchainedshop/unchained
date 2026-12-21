@@ -258,4 +258,20 @@ test.describe('Ticketing: box office', () => {
       .toArray();
     assert.equal(payments.length, 0);
   });
+
+  test('the box office keeps selling after the online sale ended', async (t) => {
+    const products = db.collection('products');
+    await products.updateOne(
+      { _id: TheaterEventId },
+      { $set: { 'meta.saleRules': { salesEnd: new Date(Date.now() - 60_000) } } },
+    );
+    t.after(() => products.updateOne({ _id: TheaterEventId }, { $unset: { 'meta.saleRules': 1 } }));
+    const items = [{ productId: TheaterEventId, quantity: 1 }];
+
+    const online = await customerFetch({ query: ADD_ITEMS, variables: { items } });
+    assert.equal(online.errors?.[0]?.extensions?.code, 'TicketSaleEndedError');
+
+    const counter = await staffFetch({ query: ADD_ITEMS, variables: { items } });
+    assert.ifError(counter.errors?.[0]);
+  });
 });

@@ -1,6 +1,10 @@
+import { ProductType } from '@unchainedshop/core-products';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { RendererTypes, hasRenderer } from './template-registry.ts';
 import { getTicketingPaths } from './routes.ts';
+import { getTicketEventDetails } from './event-details.ts';
+import { findTicketCategoryTitle } from './ticket-details.ts';
+import { readAttendeeName } from './warehousing/ticket/adapter.ts';
 import type { TicketingAPI } from './index.ts';
 
 /** An e-mail attachment the EMAIL worker downloads from the engine when it sends the message. */
@@ -98,4 +102,46 @@ export async function getTicketAttachments(
   }
 
   return attachments;
+}
+
+/**
+ * The tickets of an order as e-mail text: per ticket position the quantity, event, category, date,
+ * location and attendees, and the tickets PDF link when a PDF renderer is registered. Null for an
+ * order without tickets.
+ */
+export async function getTicketsText(
+  orderId: string,
+  context: TicketingAPI,
+  { locale: localeName }: { locale: string },
+): Promise<string | null> {
+  const { modules } = context;
+  const locale = new Intl.Locale(localeName);
+  const tickets: string[] = [];
+  for (const position of await modules.orders.positions.findOrderPositions({ orderId })) {
+    const product = await modules.products.findProduct({ productId: position.productId });
+    if (product?.type !== ProductType.TOKENIZED_PRODUCT) continue;
+    const { startsAt, location } = getTicketEventDetails(product);
+    if (!startsAt) continue;
+    const texts = await modules.products.texts.findLocalizedText({ productId: product._id, locale });
+    const category = await findTicketCategoryTitle(product, context, { locale });
+    const attendees = Array.from({ length: position.quantity }, (_, index) =>
+      readAttendeeName({ orderPosition: position, index }),
+    ).filter(Boolean);
+    tickets.push(
+      [
+        `${position.quantity} × ${[texts?.title || product._id, category].filter(Boolean).join(', ')}`,
+        [startsAt.toLocaleString(locale.baseName, { dateStyle: 'medium', timeStyle: 'short' }), location]
+          .filter(Boolean)
+          .join(', '),
+        attendees.length ? `Attendees: ${attendees.join(', ')}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    );
+  }
+  if (!tickets.length) return null;
+  const pdfUrl = await buildTicketsPdfUrl(orderId, context);
+  return ['Your tickets:', ...tickets, pdfUrl ? `Print your tickets: ${pdfUrl}` : '']
+    .filter(Boolean)
+    .join('\n\n');
 }

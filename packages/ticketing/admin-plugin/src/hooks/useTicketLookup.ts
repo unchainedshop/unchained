@@ -14,6 +14,15 @@ const TicketLookupQuery = gql`
       cancelledDate
       isInvalidateable
       attendeeName
+      exchangedTo {
+        _id
+        product {
+          _id
+          event {
+            startsAt
+          }
+        }
+      }
       user {
         _id
         name
