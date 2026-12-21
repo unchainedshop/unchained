@@ -1,9 +1,10 @@
 import type { Context } from '@unchainedshop/api';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { log } from '@unchainedshop/logger';
+import { timingSafeStringEqual } from '@unchainedshop/utils';
+import { TicketAccessKeyInvalidError } from '../../errors.ts';
 import { canWorkWithTicketEvent } from '../../roles.ts';
 import { parseTicketScanPayload } from '../../../scan-payload.ts';
-import { assertTicketAccessKey } from '../assertTicketAccessKey.ts';
 
 const MAX_LOOKUP_RESULTS = 100;
 
@@ -36,7 +37,15 @@ export default async function ticketLookup(
   const ticket = payload && (await modules.warehousing.findToken({ tokenId: payload.tokenId }));
   if (ticket) {
     if (!(await isVisible(ticket.productId))) return [];
-    await assertTicketAccessKey(ticket, payload.accessKey, context);
+    if (
+      payload.accessKey &&
+      !(await timingSafeStringEqual(
+        payload.accessKey,
+        await modules.warehousing.buildAccessKeyFromToken(ticket),
+      ))
+    ) {
+      throw new TicketAccessKeyInvalidError({ tokenId: ticket._id, productId: ticket.productId });
+    }
     return [ticket];
   }
 
