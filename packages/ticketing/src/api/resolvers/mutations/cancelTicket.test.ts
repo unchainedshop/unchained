@@ -28,7 +28,7 @@ test('cancelTicket refuses a ticket that is redeemed while the cancellation runs
   await assert.rejects(
     cancelTicket(undefined as never, { tokenId: 'ticket', generateDiscount: true }, context),
     (error: any) => {
-      assert.equal(error.extensions?.code, 'TokenAlreadyRedeemedError');
+      assert.equal(error.extensions?.code, 'TicketAlreadyRedeemedError');
       assert.equal(error.extensions?.tokenId, 'ticket');
       return true;
     },

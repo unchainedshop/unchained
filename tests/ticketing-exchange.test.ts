@@ -318,6 +318,19 @@ test.describe('Ticketing: exchanging tickets between dates', () => {
     );
   });
 
+  test('a cancelled ticket is refused as cancelled', async () => {
+    const cancelled = await adminFetch({
+      query: `mutation C($tokenId: ID!) { cancelTicket(tokenId: $tokenId) { _id } }`,
+      variables: { tokenId: 'recovered-ticket' },
+    });
+    assert.ifError(cancelled.errors?.[0]);
+    const { errors } = await adminFetch({
+      query: EXCHANGE,
+      variables: { tokenIds: ['recovered-ticket'], productId: dateB },
+    });
+    assert.equal(errors?.[0]?.extensions?.code, 'TicketCanceledError');
+  });
+
   test('a retry cannot move tickets to another date than their replacements', async () => {
     const available = await availableOf(dateA);
     const { errors } = await adminFetch({

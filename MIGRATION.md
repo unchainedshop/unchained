@@ -22,6 +22,10 @@ A retry gets the `originalWorkId` of the work it retries instead of that work's 
 
 Code that calls `services.ticketing` and checks the causes `INVALID_TICKET_PERFORMANCE`, `INVALID_TICKET_PRICE`, `INVALID_TICKET_CATEGORY_CODE` or `INVALID_TICKET_CATEGORY` checks `INVALID_TICKET_PRODUCTION`.
 
+## Redeemed and cancelled tickets
+
+Clients that recognize a redeemed ticket in `cancelTicket` or `exchangeTickets` by `TokenAlreadyRedeemedError` check `TicketAlreadyRedeemedError`, which `scanTicket` already answers. `exchangeTickets` refuses a cancelled ticket with `TicketCanceledError`.
+
 ## Production sync
 
 The dates of a ticket production no longer follow the product events. Change productions with the ticketing mutations: `updateTicketProduction` for texts and tags, and `prepareTicketProductionMediaUpload` (then `confirmMediaUpload`), `reorderTicketProductionMedia` and `removeTicketProductionMedia` for images. Changes through the core product mutations (core product tabs, MCP, the API, the bulk import) reach the dates with `syncTicketProduction` or `services.ticketing.syncTicketProduction(productionId)`; `subscribeTicketProductionSync` and `createTicketProductionSyncHandlers` are removed.

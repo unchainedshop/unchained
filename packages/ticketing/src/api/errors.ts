@@ -1,10 +1,5 @@
 import { createError } from '@unchainedshop/api';
 
-export const TokenAlreadyRedeemedError = createError(
-  'TokenAlreadyRedeemedError',
-  'The ticket has already been redeemed',
-);
-
 // Buying tickets (validateTicketOrderPosition). Cart mutations return the code in
 // extensions.code, checkoutCart as OrderCheckoutError detailCode.
 

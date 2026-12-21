@@ -2,9 +2,10 @@ import { InvalidIdError, ProductNotFoundError, TokenNotFoundError } from '@uncha
 import type { TicketingContext } from '../../../index.ts';
 import { log } from '@unchainedshop/logger';
 import {
+  TicketAlreadyRedeemedError,
+  TicketCanceledError,
   TicketExchangeInvalidError,
   TicketSoldOutError,
-  TokenAlreadyRedeemedError,
 } from '../../errors.ts';
 
 export default async function exchangeTickets(
@@ -25,7 +26,8 @@ export default async function exchangeTickets(
     if (error.cause === 'TICKET_NOT_FOUND') throw new TokenNotFoundError({ tokenIds });
     if (error.cause === 'TICKET_EXCHANGE_INVALID')
       throw new TicketExchangeInvalidError({ productId, message: error.message });
-    if (error.cause === 'TICKET_ALREADY_REDEEMED') throw new TokenAlreadyRedeemedError({ tokenIds });
+    if (error.cause === 'TICKET_ALREADY_REDEEMED') throw new TicketAlreadyRedeemedError({ tokenIds });
+    if (error.cause === 'TICKET_CANCELLED') throw new TicketCanceledError({ tokenIds });
     if (error.cause === 'TICKET_SOLD_OUT') throw new TicketSoldOutError({ productId });
     throw error;
   }
