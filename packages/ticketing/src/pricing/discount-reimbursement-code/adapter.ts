@@ -1,9 +1,11 @@
+import { OrderDiscountCodeNotValidError } from '@unchainedshop/api';
 import {
   type IDiscountAdapter,
   type OrderDiscountConfiguration,
   OrderDiscountAdapter,
   OrderPricingSheet,
 } from '@unchainedshop/core';
+import { OrderDiscountCodeUsageLimitExceededError } from '../../api/errors.ts';
 
 export interface PassesModule {
   verifyDiscountCode: (code: string, currencyCode?: string) => Promise<number | null>;
@@ -43,7 +45,7 @@ export const ReimbursementCode: IDiscountAdapter<OrderDiscountConfiguration> = {
 
       reserveForCheckout: async () => {
         if (!voucher || !orderDiscount || amount === null) {
-          throw new Error('INVALID_REIMBURSEMENT_CODE');
+          throw new OrderDiscountCodeNotValidError();
         }
         const checkoutAmount = Math.abs(
           OrderPricingSheet({
@@ -58,10 +60,10 @@ export const ReimbursementCode: IDiscountAdapter<OrderDiscountConfiguration> = {
         await using lock = await modules.orders.acquireLock(voucher.code, 'reimbursement');
         const spent = await voucher.passes.discountCodeUsageBalance(voucher.code, order._id);
         if (checkoutAmount > Math.max(0, amount - spent)) {
-          throw new Error('DISCOUNT_USAGE_LIMIT_EXCEEDED');
+          throw new OrderDiscountCodeUsageLimitExceededError();
         }
         if (!(await setCheckoutAmount(checkoutAmount))) {
-          throw new Error('INVALID_REIMBURSEMENT_CODE');
+          throw new OrderDiscountCodeNotValidError();
         }
         return {
           release: async () => {
@@ -77,7 +79,7 @@ export const ReimbursementCode: IDiscountAdapter<OrderDiscountConfiguration> = {
         if (remaining) return true;
         // Exhausted vouchers are dropped from carts that hold them and rejected when newly added.
         if (orderDiscount?.reservation) return false;
-        throw new Error('DISCOUNT_USAGE_LIMIT_EXCEEDED');
+        throw new OrderDiscountCodeUsageLimitExceededError();
       },
 
       discountForPricingAdapterKey({ pricingAdapterKey }) {

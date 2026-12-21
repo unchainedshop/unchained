@@ -31,9 +31,6 @@ const purchaseOf = (token: TokenSurrogate) => ({
   userId: token.userId || undefined,
 });
 
-const alreadyRedeemed = (tokenId: string) =>
-  new Error(`Ticket ${tokenId} has already been redeemed`, { cause: 'TICKET_ALREADY_REDEEMED' });
-
 // The cancellation is written first, so TOKEN_INVALIDATED and the Apple pass it re-renders already
 // see a cancelled ticket, and its seat goes back on sale once. Tickets redeemed earlier are not
 // invalidated again and keep their date. With onlyValid nothing happens (null) unless the ticket is
@@ -152,7 +149,8 @@ async function cancelTicketWithDiscount(
   const { passes } = this as unknown as TicketingModules;
   const token = await this.warehousing.findToken({ tokenId });
   if (!token || token.meta?.cancelled) return { token };
-  if (options?.refuseRedeemed && token.invalidatedDate) throw alreadyRedeemed(tokenId);
+  if (options?.refuseRedeemed && token.invalidatedDate)
+    throw new Error(`Ticket ${tokenId} has already been redeemed`, { cause: 'TICKET_ALREADY_REDEEMED' });
 
   let discountCode: string | undefined;
   let discountAmount: number | undefined;
@@ -182,7 +180,7 @@ async function cancelTicketWithDiscount(
     // attempt is dropped unsent, so the ticket is reimbursed at most once and never after entry.
     const current = await this.warehousing.findToken({ tokenId });
     if (!current || current.meta?.cancelled) return { token: current };
-    throw alreadyRedeemed(tokenId);
+    throw new Error(`Ticket ${tokenId} has already been redeemed`, { cause: 'TICKET_ALREADY_REDEEMED' });
   }
   await emitTicketingEvent(TicketingEventTypes.TICKET_CANCELLED, {
     token: cancelledToken || token,
@@ -207,8 +205,6 @@ async function cancelTicketWithDiscount(
   return { token: cancelledToken };
 }
 
-const exchangeRefused = (message: string) => new Error(message, { cause: 'TICKET_EXCHANGE_INVALID' });
-
 const EXCHANGE_CLEARED_META = ['cancelled', 'cancelledDate', 'exchangedTo'];
 
 /**
@@ -225,7 +221,9 @@ async function exchangeTickets(
   const target = await this.products.findProduct({ productId });
   const production = await findPerformanceParent(this.products, productId);
   if (target?.status !== ProductStatus.ACTIVE || !production || isTicketEventCancelled(target)) {
-    throw exchangeRefused(`Event ${productId} does not take exchanged tickets`);
+    throw new Error(`Event ${productId} does not take exchanged tickets`, {
+      cause: 'TICKET_EXCHANGE_INVALID',
+    });
   }
   const tokens = await this.warehousing.findTokens({ _id: { $in: tokenIds } });
   if (tokens.length !== new Set(tokenIds).size) {
@@ -238,19 +236,28 @@ async function exchangeTickets(
     if (token.meta?.exchangedTo) {
       const replacement = await this.warehousing.findToken({ tokenId: token.meta.exchangedTo });
       if (replacement && replacement.productId !== productId) {
-        throw exchangeRefused(`Ticket ${token._id} was exchanged to another date`);
+        throw new Error(`Ticket ${token._id} was exchanged to another date`, {
+          cause: 'TICKET_EXCHANGE_INVALID',
+        });
       }
       if (!replacement) toReplace.push(token);
       continue;
     }
     const source = await findPerformanceParent(this.products, token.productId);
     if (token.productId === productId || source?._id !== production._id) {
-      throw exchangeRefused(`Ticket ${token._id} is not for another date of the production`);
+      throw new Error(`Ticket ${token._id} is not for another date of the production`, {
+        cause: 'TICKET_EXCHANGE_INVALID',
+      });
     }
     if (!token.userId || token.walletAddress) {
-      throw exchangeRefused(`Ticket ${token._id} has been exported to a wallet`);
+      throw new Error(`Ticket ${token._id} has been exported to a wallet`, {
+        cause: 'TICKET_EXCHANGE_INVALID',
+      });
     }
-    if (token.invalidatedDate || isTicketCancelled(token)) throw alreadyRedeemed(token._id);
+    if (token.invalidatedDate || isTicketCancelled(token))
+      throw new Error(`Ticket ${token._id} has already been redeemed`, {
+        cause: 'TICKET_ALREADY_REDEEMED',
+      });
     toMove.push(token);
   }
   const seats = [...toMove, ...toReplace].reduce((sum, { quantity }) => sum + quantity, 0);
@@ -272,7 +279,10 @@ async function exchangeTickets(
         onlyValid: true,
         meta: { exchangedTo },
       });
-      if (!cancelled) throw alreadyRedeemed(token._id);
+      if (!cancelled)
+        throw new Error(`Ticket ${token._id} has already been redeemed`, {
+          cause: 'TICKET_ALREADY_REDEEMED',
+        });
       await emitTicketingEvent(TicketingEventTypes.TICKET_CANCELLED, { token: cancelled });
       toReplace.push(cancelled);
     }

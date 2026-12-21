@@ -79,7 +79,7 @@ export default async function updateTicketEvent(
     }
   }
   const saleRules = normalizeTicketSaleRulesInput(event?.saleRules);
-  if (!saleRules) throw new InvalidTicketSaleRulesError({ productId, saleRules: event.saleRules });
+  if (!saleRules) throw new InvalidTicketSaleRulesError({ productId });
   if (Object.keys(saleRules).length) {
     // Sale rules that are not an object cannot take dotted keys, so they are replaced as a whole.
     if (isPlainObject(product.meta?.saleRules)) {

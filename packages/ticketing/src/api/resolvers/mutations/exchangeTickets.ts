@@ -7,13 +7,6 @@ import {
   TokenAlreadyRedeemedError,
 } from '../../errors.ts';
 
-const EXCHANGE_ERRORS = {
-  TICKET_NOT_FOUND: TokenNotFoundError,
-  TICKET_EXCHANGE_INVALID: TicketExchangeInvalidError,
-  TICKET_ALREADY_REDEEMED: TokenAlreadyRedeemedError,
-  TICKET_SOLD_OUT: TicketSoldOutError,
-};
-
 export default async function exchangeTickets(
   _root: never,
   { tokenIds, productId }: { tokenIds: string[]; productId: string },
@@ -29,8 +22,11 @@ export default async function exchangeTickets(
   try {
     return await context.services.ticketing.exchangeTickets({ tokenIds, productId });
   } catch (error) {
-    const ErrorClass = EXCHANGE_ERRORS[(error as Error)?.cause as keyof typeof EXCHANGE_ERRORS];
-    if (ErrorClass) throw new ErrorClass({ productId, tokenIds, message: (error as Error).message });
+    if (error.cause === 'TICKET_NOT_FOUND') throw new TokenNotFoundError({ tokenIds });
+    if (error.cause === 'TICKET_EXCHANGE_INVALID')
+      throw new TicketExchangeInvalidError({ productId, message: error.message });
+    if (error.cause === 'TICKET_ALREADY_REDEEMED') throw new TokenAlreadyRedeemedError({ tokenIds });
+    if (error.cause === 'TICKET_SOLD_OUT') throw new TicketSoldOutError({ productId });
     throw error;
   }
 }

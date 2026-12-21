@@ -1,6 +1,6 @@
 import type { TicketingContext } from '../../../index.ts';
 import { log } from '@unchainedshop/logger';
-import { withTicketProductionErrors } from '../../errors.ts';
+import { TicketProductionNotFoundError } from '../../errors.ts';
 
 export default async function publishTicketProduction(
   _root: never,
@@ -8,8 +8,11 @@ export default async function publishTicketProduction(
   context: TicketingContext,
 ) {
   log(`mutation publishTicketProduction ${productionId}`, { userId: context.userId });
-  const services = context.services.ticketing;
-  return withTicketProductionErrors(() => services.publishTicketProduction(productionId), {
-    productionId,
-  });
+  try {
+    return await context.services.ticketing.publishTicketProduction(productionId);
+  } catch (error) {
+    if (error.cause === 'TICKET_PRODUCTION_NOT_FOUND')
+      throw new TicketProductionNotFoundError({ productionId });
+    throw error;
+  }
 }
