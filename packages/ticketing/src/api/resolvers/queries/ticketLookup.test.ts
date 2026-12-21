@@ -75,6 +75,7 @@ function createContext(canManageProducts = false) {
         },
       },
       warehousing: {
+        buildAccessKeyFromToken: async (token: any) => `key-${token._id}`,
         findToken: async ({ tokenId }: any) => tickets.find((t) => t._id === tokenId) || null,
         findTokens: async (selector: any, options: any = {}) => {
           tokenQueries.push({ selector, options });
@@ -96,16 +97,22 @@ test('a ticket is found by its id, typed or inside any scanned QR payload', asyn
   for (const code of [
     'a1b2c3',
     '  a1b2c3 ',
-    'https://shop.example/download/a1b2c3?hash=abc',
-    'https://engine.example/rest/apple-wallet/download/a1b2c3.pkpass?hash=abc',
-    'unchained-scanner://a1b2c3?hash=abc',
-    'unchained://ticket/a1b2c3?hash=abc',
+    'https://shop.example/download/a1b2c3?hash=key-a1b2c3',
+    'https://engine.example/rest/apple-wallet/download/a1b2c3.pkpass?hash=key-a1b2c3',
+    'unchained-scanner://a1b2c3?hash=key-a1b2c3',
+    'unchained://ticket/a1b2c3?hash=key-a1b2c3',
   ]) {
     assert.deepEqual(await lookup({ code }), ['a1b2c3'], code);
   }
   // Tickets of other events are returned too, the gate tells them apart by their product.
   assert.deepEqual(await lookup({ code: 'g7h8i9', productId: 'event' }), ['g7h8i9']);
   assert.deepEqual(await lookup({ code: '' }), []);
+});
+
+test('a QR payload whose access key does not match its ticket is refused', async () => {
+  await assert.rejects(lookup({ code: 'https://shop.example/download/a1b2c3?hash=abc' }), {
+    extensions: { code: 'TicketAccessKeyInvalidError', tokenId: 'a1b2c3', productId: 'event' },
+  });
 });
 
 test('serials and attendee names are searched within the event, order numbers across events', async () => {

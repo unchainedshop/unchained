@@ -1,6 +1,8 @@
 import type { Context } from '@unchainedshop/api';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { log } from '@unchainedshop/logger';
+import { timingSafeStringEqual } from '@unchainedshop/utils';
+import { TicketAccessKeyInvalidError } from '../../errors.ts';
 import { canWorkWithTicketEvent } from '../../roles.ts';
 import { parseTicketScanPayload } from '../../../scan-payload.ts';
 
@@ -13,7 +15,8 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
  * code), a serial or an attendee name within productId, or an order number. Serials repeat across
  * events and names are only meaningful within one, so both need productId. Cancelled and redeemed
  * tickets are returned as well. gateControl decides on productId; token ids and order numbers
- * only query the tickets of events the viewer may work with.
+ * only query the tickets of events the viewer may work with. A ticket QR code whose access key does
+ * not match its ticket is refused with TicketAccessKeyInvalidError, like scanTicket does.
  */
 export default async function ticketLookup(
   _root: never,
@@ -32,7 +35,19 @@ export default async function ticketLookup(
   // A token id identifies exactly one ticket, whatever else the code might match.
   const payload = parseTicketScanPayload(text);
   const ticket = payload && (await modules.warehousing.findToken({ tokenId: payload.tokenId }));
-  if (ticket) return (await isVisible(ticket.productId)) ? [ticket] : [];
+  if (ticket) {
+    if (!(await isVisible(ticket.productId))) return [];
+    if (
+      payload.accessKey &&
+      !(await timingSafeStringEqual(
+        payload.accessKey,
+        await modules.warehousing.buildAccessKeyFromToken(ticket),
+      ))
+    ) {
+      throw new TicketAccessKeyInvalidError({ tokenId: ticket._id, productId: ticket.productId });
+    }
+    return [ticket];
+  }
 
   const candidates: TokenSurrogate[] = [];
   if (productId) {

@@ -4,6 +4,7 @@ import type { Product } from '@unchainedshop/core-products';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { log } from '@unchainedshop/logger';
 import { timingSafeStringEqual } from '@unchainedshop/utils';
+import type { TicketingContext } from '../../../index.ts';
 import { isActiveTicketEvent } from '../../roles.ts';
 import {
   TicketAccessKeyInvalidError,
@@ -56,7 +57,7 @@ export default async function scanTicket(
     productId,
     accessKey,
   }: { tokenId: string; productId?: string | null; accessKey?: string | null },
-  context: Context,
+  context: TicketingContext,
 ) {
   const { modules, services, userId } = context;
   log(`mutation scanTicket ${tokenId}`, { userId, productId });
@@ -132,6 +133,7 @@ export default async function scanTicket(
     throw new TicketCanceledError({ tokenId, productId: token.productId, ...cancelledMeanwhile });
   }
 
+  await services.ticketing.requestWalletPassRefresh(tokenId);
   await emitTicketingEvent(TicketingEventTypes.TICKET_REDEEMED, {
     token: redeemedToken,
     redeemedBy: userId,

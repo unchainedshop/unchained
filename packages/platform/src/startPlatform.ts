@@ -89,7 +89,7 @@ export const startPlatform = async ({
   const pluginModuleFactories = pluginRegistry.getModuleFactories();
   const pluginModules = pluginModuleFactories.reduce(
     (acc, factory) => {
-      const factoryModules = factory({ db });
+      const factoryModules = factory({ db, migrationRepository });
       // Wrap each module in the required { configure: fn } structure
       Object.entries(factoryModules).forEach(([key, moduleInstance]) => {
         acc[key] = {

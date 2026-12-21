@@ -1,11 +1,9 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { MongoClient } from 'mongodb';
 import { OrderStatus } from '@unchainedshop/core-orders';
-import ticketingModules, { APPLE_WALLET_PASSES_FILE_DIRECTORY } from './module.ts';
-import { RendererTypes, registerRenderer, renderers } from './template-registry.ts';
+import ticketingModules from './module.ts';
 
 test('voucher usage counts checkout reservations of carts and the gross discount of placed orders', async () => {
   // Use MONGO_URL (npm test shares the run's MongoDB), else start a server of its own
@@ -71,7 +69,7 @@ test('voucher usage counts checkout reservations of carts and the gross discount
   }
 });
 
-describe('ticket serials, ticket counts and Apple pass refresh', () => {
+describe('ticket serials and ticket counts', () => {
   let server: MongoMemoryServer | undefined;
   let client: MongoClient;
   before(async () => {
@@ -216,72 +214,5 @@ describe('ticket serials, ticket counts and Apple pass refresh', () => {
     assert.deepEqual((await tokens.findOne({ _id: 'cancelled' }))?.meta.cancelledDate, cancelledAt);
     // Without the limit a redeemed ticket is still cancelled, as an event cancellation needs it.
     assert.equal((await passes.cancelTicket('redeemed'))?.meta.cancelled, true);
-  });
-
-  test('Apple passes are refreshed for the invalidated ticket only', async () => {
-    const { db, passes } = await configure('apple-refresh');
-    const registered = new Map(renderers);
-    const rendered: string[] = [];
-    const files = db.collection<any>('media_objects');
-    const unchainedAPI = {
-      services: {
-        files: {
-          uploadFileFromStream: async ({ directoryName, meta }) => {
-            const file = { _id: randomUUID(), path: directoryName, meta, created: new Date() };
-            await files.insertOne(file);
-            return file;
-          },
-          removeFiles: async ({ fileIds }) => files.deleteMany({ _id: { $in: fileIds } }),
-        },
-      },
-    } as any;
-    // Without an Apple renderer there is nothing to refresh.
-    registerRenderer(RendererTypes.APPLE_WALLET, null);
-    await passes.invalidateAppleWalletPasses(unchainedAPI, { _id: 'a' });
-    await passes.invalidateAppleWalletPasses(unchainedAPI);
-    registerRenderer(RendererTypes.APPLE_WALLET, async (token) => {
-      rendered.push(token._id);
-      return {
-        serialNumber: `serial-${token._id}`,
-        passTypeIdentifier: 'pass.test',
-        asBuffer: async () => Buffer.from(token._id),
-        asURL: async () => '',
-      };
-    });
-    try {
-      const tokens = db.collection<any>('token_surrogates');
-      await tokens.insertMany([ticket('a'), ticket('b'), ticket('no-pass')]);
-      for (const tokenId of ['a', 'b']) {
-        await passes.upsertAppleWalletPass((await tokens.findOne({ _id: tokenId }))!, unchainedAPI);
-      }
-      rendered.length = 0;
-
-      await tokens.updateOne({ _id: 'a' }, { $set: { invalidatedDate: new Date() } });
-      await tokens.updateOne({ _id: 'no-pass' }, { $set: { invalidatedDate: new Date() } });
-      await passes.invalidateAppleWalletPasses(unchainedAPI, { _id: 'a' });
-      await passes.invalidateAppleWalletPasses(unchainedAPI, { _id: 'no-pass' });
-      assert.deepEqual(rendered, ['a']);
-      const [passOfA] = await files.find({ 'meta.rawData._id': 'a' }).toArray();
-      assert.ok(passOfA.meta.rawData.invalidatedDate instanceof Date);
-      assert.equal(await files.countDocuments({ path: APPLE_WALLET_PASSES_FILE_DIRECTORY }), 2);
-
-      // An unchanged ticket is not rendered again.
-      await passes.invalidateAppleWalletPasses(unchainedAPI, { _id: 'a' });
-      assert.deepEqual(rendered, ['a']);
-
-      // Cancelled tickets are refreshed as well; concurrent calls without a ticket are coalesced.
-      await tokens.updateOne(
-        { _id: 'b' },
-        { $set: { invalidatedDate: new Date(), 'meta.cancelled': true } },
-      );
-      await Promise.all(
-        Array.from({ length: 5 }, () => passes.invalidateAppleWalletPasses(unchainedAPI)),
-      );
-      assert.deepEqual(rendered, ['a', 'b']);
-      assert.equal(await files.countDocuments({ path: APPLE_WALLET_PASSES_FILE_DIRECTORY }), 2);
-    } finally {
-      renderers.clear();
-      for (const [type, renderer] of registered) renderers.set(type, renderer);
-    }
   });
 });

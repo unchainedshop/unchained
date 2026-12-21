@@ -12,6 +12,10 @@ import productionServices, {
   findTicketProduction,
 } from './production-services.ts';
 import { findPerformanceParent } from './production.ts';
+import renderServices, {
+  type TicketRenderServices,
+  requestWalletPassRefresh,
+} from './render-services.ts';
 
 type Modules = UnchainedCore['modules'];
 type TicketingModules = Modules & TicketingModule;
@@ -37,7 +41,7 @@ const purchaseOf = (token: TokenSurrogate) => ({
   userId: token.userId || undefined,
 });
 
-// The cancellation is written first, so TOKEN_INVALIDATED and the Apple pass it re-renders already
+// The cancellation is written first, so TOKEN_INVALIDATED and the refreshed wallet passes already
 // see a cancelled ticket, and its seat goes back on sale once. Tickets redeemed earlier are not
 // invalidated again and keep their date. With onlyValid nothing happens (null) unless the ticket is
 // still valid when the cancel is written.
@@ -56,6 +60,7 @@ async function cancelAndInvalidateTicket(
     );
   }
   const invalidatedToken = await modules.warehousing.invalidateToken(tokenId);
+  if (cancelledToken || invalidatedToken) await requestWalletPassRefresh.call(modules, tokenId);
   return invalidatedToken || cancelledToken;
 }
 
@@ -386,14 +391,16 @@ export default {
     cancelTicketWithDiscount,
     exchangeTickets,
     ...productionServices.ticketing,
+    ...renderServices.ticketing,
   },
 };
 
 export interface TicketingServices {
-  ticketing: TicketProductionServices['ticketing'] & {
-    cancelTicketsForProduct: Bound<typeof cancelTicketsForProduct>;
-    cancelTicketPerformance: Bound<typeof cancelTicketPerformance>;
-    cancelTicketWithDiscount: Bound<typeof cancelTicketWithDiscount>;
-    exchangeTickets: Bound<typeof exchangeTickets>;
-  };
+  ticketing: TicketProductionServices['ticketing'] &
+    TicketRenderServices['ticketing'] & {
+      cancelTicketsForProduct: Bound<typeof cancelTicketsForProduct>;
+      cancelTicketPerformance: Bound<typeof cancelTicketPerformance>;
+      cancelTicketWithDiscount: Bound<typeof cancelTicketWithDiscount>;
+      exchangeTickets: Bound<typeof exchangeTickets>;
+    };
 }

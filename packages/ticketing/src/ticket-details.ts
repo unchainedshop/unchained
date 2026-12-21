@@ -83,6 +83,16 @@ export async function findTicketPurchase(
   return order ? { order, position } : null;
 }
 
+/** The tickets bought with an order, sorted by id. */
+export async function findOrderTickets(orderId: string, { modules }: TicketDetailsAPI) {
+  const positions = await modules.orders.positions.findOrderPositions({ orderId });
+  if (!positions.length) return [];
+  return modules.warehousing.findTokens(
+    { orderPositionId: { $in: positions.map(({ _id }) => _id) } },
+    { sort: { _id: 1 } },
+  );
+}
+
 /** The price of one ticket as it was ordered, before order discounts; null without its order. */
 /**
  * Where news about a purchase goes: the contact of its order, also for box-office sales and tickets
@@ -186,3 +196,38 @@ export async function getTicketDetails(
 }
 
 export type TicketDetails = Awaited<ReturnType<typeof getTicketDetails>>;
+
+/** What the event of a ticket contributes to its renders: the date, its production and category texts. */
+export async function getTicketEventFingerprint(productId: string, { modules }: TicketDetailsAPI) {
+  const product = await modules.products.findProduct({ productId });
+  if (!product) return null;
+  const production = await findPerformanceParent(modules.products, product._id);
+  const { category } = getTicketEventDetails(product);
+  const variation =
+    production && category
+      ? await modules.products.variations.findProductVariationByKey({
+          productId: production._id,
+          key: TicketEventProperty.CATEGORY,
+        })
+      : null;
+  const categoryTexts = variation
+    ? await modules.products.variations.texts.findVariationTexts(
+        { productVariationId: variation._id, productVariationOptionValue: category },
+        { sort: { locale: 1 }, projection: { _id: 0, locale: 1, title: 1, subtitle: 1 } },
+      )
+    : [];
+  return [product.updated, production?._id, production?.updated, categoryTexts];
+}
+
+/**
+ * Changes whenever what getTicketDetails shows of a ticket changes, without rendering: the ticket,
+ * its access key, its event and category. The price is left out, it is fixed once ordered.
+ */
+export async function getTicketFingerprint(
+  token: TokenSurrogate,
+  unchainedAPI: TicketDetailsAPI,
+  eventFingerprint = getTicketEventFingerprint(token.productId, unchainedAPI),
+) {
+  const accessKey = await unchainedAPI.modules.warehousing.buildAccessKeyFromToken(token);
+  return [token, accessKey, await eventFingerprint];
+}

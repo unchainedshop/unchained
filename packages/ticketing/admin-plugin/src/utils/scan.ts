@@ -247,7 +247,8 @@ async function lookupTyped<T extends GateTicket>(code: string, gate: GateEvents,
  * ticket with that id counts; ticketLookup's serial, name and order number matches are dropped.
  * Typed codes are searched by serial, name and order number too, but only a typed ticket QR code
  * (barcode readers type them) is redeemed at once; other matches wait for staff (matchedBy
- * SEARCH). Only the server can verify the access key itself. Returns null for a blank code.
+ * SEARCH). ticketLookup refuses a ticket QR code with an outdated access key, so the check shows
+ * it as an invalid code. Returns null for a blank code.
  */
 export async function checkTicketCode<T extends GateTicket>(
   {

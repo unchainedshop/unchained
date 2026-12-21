@@ -205,7 +205,10 @@ test('GraphQL lets scanner staff list attendees and redeem without exposing priv
       },
     },
     loaders: { userLoader: { load: async () => buyer }, productLoader: { load: async () => event } },
-    services: { warehousing: { isTokenInvalidateable: async () => !token.invalidatedDate } },
+    services: {
+      warehousing: { isTokenInvalidateable: async () => !token.invalidatedDate },
+      ticketing: { requestWalletPassRefresh: async () => null },
+    },
   };
   const query = '{ ticketEvents { _id ... on TokenizedProduct { tokens { _id user { _id name } } } } }';
   const list = await graphql({ schema, source: query, contextValue: context });

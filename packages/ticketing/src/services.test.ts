@@ -15,7 +15,10 @@ test('cancels tickets and marks the product cancelled through the product module
       invalidateToken: async (id: string) => invalidated.push(id),
       restockTokens: async () => undefined,
     },
-    passes: { cancelTicket: async (id: string) => cancelled.push(id) },
+    passes: {
+      cancelTicket: async (id: string) => cancelled.push(id),
+      walletPassExists: async () => false,
+    },
     products: {
       update: async (id: string, fields: Record<string, unknown>) => {
         assert.equal(id, 'product');
@@ -52,6 +55,7 @@ test('both cancellation paths reimburse ticket units and validate issuance befor
       },
       passes: {
         cancelTicket: async () => token,
+        walletPassExists: async () => false,
         generateDiscountCode: async (amount: number, currency: string) => {
           if (failIssuance) throw new Error('issuance failed');
           issued.push([amount, currency]);
@@ -211,6 +215,10 @@ function createTicketModules(tokens: any[]) {
         token.meta = { ...token.meta, cancelled: true, cancelledDate: new Date() };
         return structuredClone(token);
       },
+      walletPassExists: async (tokenId: string) => {
+        calls.push(`refresh:${tokenId}`);
+        return false;
+      },
       // Runs between reading and cancelling the ticket; tests replace it to land a concurrent write.
       generateDiscountCode: async () => 'code',
     },
@@ -245,9 +253,11 @@ test('cancelling an event marks every ticket cancelled before invalidating it an
     'cancel:valid',
     'restock:event:1',
     'invalidate:valid',
+    'refresh:valid',
     'cancel:redeemed',
     'restock:event:1',
     'invalidate:redeemed',
+    'refresh:redeemed',
   ]);
   assert.equal(productUpdates.length, 1);
   assert.equal(productUpdates[0]['meta.cancelled'], true);
@@ -280,7 +290,7 @@ test('cancelling a single ticket cancels before invalidating and returns the can
   const events = await recordEvents(async () => {
     result = await services.ticketing.cancelTicketWithDiscount.call(modules as any, 'ticket');
   });
-  assert.deepEqual(calls, ['cancel:ticket', 'restock:event:1', 'invalidate:ticket']);
+  assert.deepEqual(calls, ['cancel:ticket', 'restock:event:1', 'invalidate:ticket', 'refresh:ticket']);
   assert.equal(result.token.meta.cancelled, true);
   assert.equal(result.token.meta.orderId, 'order');
   assert.ok(result.token.invalidatedDate instanceof Date);
