@@ -691,10 +691,7 @@ async function publishTicketProduction(this: Modules, productionId: string) {
   return setTicketProductionStatus.call(this, productionId, true);
 }
 
-/**
- * Takes a production and all its performances back to draft. The gate admits only tickets of
- * published dates, so this is refused while a date that has not ended has valid tickets.
- */
+/** Takes a production and all its performances back to draft. */
 async function unpublishTicketProduction(this: Modules, productionId: string) {
   const production = await findTicketProduction(this, productionId);
   const { passes } = this as Modules & TicketingModule;
