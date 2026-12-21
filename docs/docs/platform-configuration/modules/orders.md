@@ -41,23 +41,30 @@ The `orderNumberHashFn` is used to generate human-readable codes that can be eas
 
 When users mutate their cart, you sometimes have cases where you want custom checks. For example you want to restrict users to only buy 4 tickets in one go despite having a stock of 100 tickets.
 
-With `validateOrderPosition` you can validate cart manipulations and throw Errors that bubble through to the client.
+With `validateOrderPosition` you can validate cart manipulations. Throw an error class made with `createError` from `@unchainedshop/api`: the cart mutations answer its code in `extensions.code`, and `checkoutCart` answers `OrderCheckoutError` with the code in `extensions.detailCode`. The cart mutations answer any other error as an internal server error.
 
-**The default validator checks if a product is active.**
+**The default validator checks if a product is active.** A custom validator replaces it; call `defaultValidateOrderPosition` from `@unchainedshop/core-orders` to keep that check.
 
 ```typescript
+import { createError } from '@unchainedshop/api';
+import { defaultValidateOrderPosition } from '@unchainedshop/core-orders';
+
+const OneAtATimeError = createError('OneAtATimeError', 'This product can only be bought one at a time');
+
 await startPlatform({
   options: {
     orders: {
       orderNumberHashFn: (order, index) => `${100000 + index}`,
-      validateOrderPosition: async ({ order, product, quantityDiff, configuration }, context) => {
+      validateOrderPosition: async (params, context) => {
+        await defaultValidateOrderPosition(params, context);
+        const { order, product, quantityDiff } = params;
         const justOneAtATime = product.tags?.includes('one-at-a-time');
         const positions = await context.modules.orders.positions.findOrderPositions({
           orderId: order._id,
         });
         const userAlreadyHasProductInPositions = positions.some((p) => p.productId === product._id);
         if (justOneAtATime && userAlreadyHasProductInPositions && quantityDiff > 0) {
-          throw new Error('ONE_AT_A_TIME');
+          throw new OneAtATimeError({ productId: product._id });
         }
       },
     },
