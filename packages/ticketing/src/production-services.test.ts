@@ -189,9 +189,9 @@ test('a production without categories has one performance product per start', as
 test('invalid productions are refused before anything is stored', async () => {
   const count = await modules.products.count({ includeDrafts: true });
   for (const [input, cause] of [
-    [{ texts: [], categories: [{ code: 'Adult Price' }] }, 'INVALID_TICKET_CATEGORY_CODE'],
-    [{ texts: [], categories: [{ code: 'a' }, { code: 'a' }] }, 'INVALID_TICKET_CATEGORY_CODE'],
-    [{ texts: [], performances: [{ startsAt: 'soon' }] }, 'INVALID_TICKET_PERFORMANCE'],
+    [{ texts: [], categories: [{ code: 'Adult Price' }] }, 'INVALID_TICKET_PRODUCTION'],
+    [{ texts: [], categories: [{ code: 'a' }, { code: 'a' }] }, 'INVALID_TICKET_PRODUCTION'],
+    [{ texts: [], performances: [{ startsAt: 'soon' }] }, 'INVALID_TICKET_PRODUCTION'],
     [
       { texts: [], performances: [{ startsAt: first }, { startsAt: first }] },
       'TICKET_PERFORMANCE_EXISTS',
@@ -363,7 +363,7 @@ test('categories are added, changed and removed', async () => {
   );
   for (const [input, cause] of [
     [{ code: 'reduced' }, 'TICKET_CATEGORY_EXISTS'],
-    [{ code: 'Reduced!' }, 'INVALID_TICKET_CATEGORY_CODE'],
+    [{ code: 'Reduced!' }, 'INVALID_TICKET_PRODUCTION'],
   ] as const) {
     await assert.rejects(addTicketCategory.call(modules, production._id, input), { cause });
   }
@@ -419,7 +419,7 @@ test('categories are added, changed and removed', async () => {
     undefined,
   );
   await assert.rejects(removeTicketCategory.call(modules, production._id, 'adult', unchainedAPI), {
-    cause: 'INVALID_TICKET_CATEGORY',
+    cause: 'INVALID_TICKET_PRODUCTION',
   });
 });
 
@@ -470,7 +470,7 @@ test('a ticket price list keeps quantity tiers, invalid tiers are refused', asyn
     updateTicketPerformance.call(modules, production._id, first, {
       tickets: [{ category: 'adult', pricing: [{ ...CHF(4500)[0], minQuantity: -1 }] }],
     }),
-    { cause: 'INVALID_TICKET_PRICE' },
+    { cause: 'INVALID_TICKET_PRODUCTION' },
   );
 });
 
@@ -482,7 +482,7 @@ test('a ticket price needs isTaxable and is gross without isNetPrice', async () 
     updateTicketPerformance.call(modules, production._id, first, {
       tickets: [{ category: 'adult', pricing: [{ ...price, isNetPrice }] }],
     }),
-    { cause: 'INVALID_TICKET_PRICE' },
+    { cause: 'INVALID_TICKET_PRODUCTION' },
   );
   await updateTicketPerformance.call(modules, production._id, first, {
     tickets: [{ category: 'adult', pricing: [taxable] }],

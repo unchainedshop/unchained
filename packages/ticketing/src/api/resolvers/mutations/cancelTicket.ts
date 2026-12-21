@@ -16,20 +16,8 @@ export default async function cancelTicket(
   const token = await modules.warehousing.findToken({ tokenId });
   if (!token) throw new TokenNotFoundError({ tokenId });
 
-  if (token.meta?.cancelled) {
-    return token;
-  }
-
-  if (token.invalidatedDate) {
-    throw new TokenAlreadyRedeemedError({ tokenId });
-  }
-
-  const ticketingServices = context.services.ticketing;
-
-  // The check above read the ticket earlier; the service refuses a ticket that a scan redeems in
-  // the meantime, so it is never both admitted and reimbursed.
   try {
-    const result = await ticketingServices.cancelTicketWithDiscount(tokenId, {
+    const result = await context.services.ticketing.cancelTicketWithDiscount(tokenId, {
       generateDiscount,
       countryCode,
       currencyCode,
@@ -37,9 +25,7 @@ export default async function cancelTicket(
     });
     return result.token;
   } catch (error) {
-    if ((error as Error)?.cause === 'TICKET_ALREADY_REDEEMED') {
-      throw new TokenAlreadyRedeemedError({ tokenId });
-    }
+    if (error.cause === 'TICKET_ALREADY_REDEEMED') throw new TokenAlreadyRedeemedError({ tokenId });
     throw error;
   }
 }

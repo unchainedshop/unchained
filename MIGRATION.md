@@ -18,6 +18,10 @@ Move `workQueueOptions.transformRetry` to `options.worker.transformRetry(retry, 
 
 A retry gets the `originalWorkId` of the work it retries instead of that work's id: `originalWorkId` (`Work.original`) points only to the work a work was forked or copied from, like the `MESSAGE` of a mail. Find the retry of a work by its `retryOf` (`Work.retryOf`). Failed work has `retries: 0` once its retry is added, the retries left move to the retry. Migration `20261216120000` brings the retries older versions added into this shape. Failed work whose retry got lost keeps its retries and is retried after the upgrade; `transformRetry` can return `null` to skip stale ones.
 
+## Ticketing production errors
+
+Code that calls `services.ticketing` and checks the causes `INVALID_TICKET_PERFORMANCE`, `INVALID_TICKET_PRICE`, `INVALID_TICKET_CATEGORY_CODE` or `INVALID_TICKET_CATEGORY` checks `INVALID_TICKET_PRODUCTION`.
+
 ## Production sync
 
 The dates of a ticket production no longer follow the product events. Change productions with the ticketing mutations: `updateTicketProduction` for texts and tags, and `prepareTicketProductionMediaUpload` (then `confirmMediaUpload`), `reorderTicketProductionMedia` and `removeTicketProductionMedia` for images. Changes through the core product mutations (core product tabs, MCP, the API, the bulk import) reach the dates with `syncTicketProduction` or `services.ticketing.syncTicketProduction(productionId)`; `subscribeTicketProductionSync` and `createTicketProductionSyncHandlers` are removed.

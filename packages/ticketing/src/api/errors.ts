@@ -2,7 +2,7 @@ import { createError } from '@unchainedshop/api';
 
 export const TokenAlreadyRedeemedError = createError(
   'TokenAlreadyRedeemedError',
-  'Cannot cancel a redeemed ticket',
+  'The ticket has already been redeemed',
 );
 
 // Buying tickets (validateTicketOrderPosition). Cart mutations return the code in
@@ -86,7 +86,7 @@ export const TicketPerformanceExistsError = createError(
 
 export const TicketPerformanceHasTicketsError = createError(
   'TicketPerformanceHasTicketsError',
-  'Tickets exist, cancel instead of removing',
+  "Can't be removed while tickets exist",
 );
 
 export const TicketExchangeInvalidError = createError(
@@ -118,35 +118,3 @@ export const TicketPerformanceManagedError = createError(
   'TicketPerformanceManagedError',
   'The start and category of a performance are changed through its production',
 );
-
-const PRODUCTION_ERRORS = {
-  TICKET_PRODUCTION_NOT_FOUND: TicketProductionNotFoundError,
-  TICKET_PERFORMANCE_NOT_FOUND: TicketPerformanceNotFoundError,
-  TICKET_PRODUCTION_MEDIA_NOT_FOUND: TicketProductionMediaNotFoundError,
-  TICKET_PERFORMANCE_EXISTS: TicketPerformanceExistsError,
-  TICKET_PERFORMANCE_HAS_TICKETS: TicketPerformanceHasTicketsError,
-  TICKET_CATEGORY_HAS_TICKETS: TicketPerformanceHasTicketsError,
-  TICKET_SUPPLY_BELOW_SOLD: TicketSupplyBelowSoldError,
-  TICKET_CATEGORY_NOT_FOUND: TicketCategoryNotFoundError,
-  TICKET_CATEGORY_EXISTS: TicketCategoryExistsError,
-  INVALID_TICKET_SALE_RULES: InvalidTicketSaleRulesError,
-  INVALID_TICKET_CATEGORY_CODE: InvalidTicketProductionError,
-  INVALID_TICKET_CATEGORY: InvalidTicketProductionError,
-  INVALID_TICKET_PERFORMANCE: InvalidTicketProductionError,
-  INVALID_TICKET_PRODUCTION: InvalidTicketProductionError,
-  INVALID_TICKET_PRICE: InvalidTicketProductionError,
-} as const;
-
-/** Runs a production service and turns the cause codes of its errors into GraphQL errors. */
-export async function withTicketProductionErrors<T>(
-  run: () => Promise<T>,
-  data: Record<string, unknown> = {},
-): Promise<T> {
-  try {
-    return await run();
-  } catch (error: any) {
-    const ErrorClass = PRODUCTION_ERRORS[error?.cause as keyof typeof PRODUCTION_ERRORS];
-    if (ErrorClass) throw new ErrorClass({ ...data, message: error.message });
-    throw error;
-  }
-}

@@ -3,7 +3,7 @@ import { InvalidIdError } from '@unchainedshop/api';
 import { log } from '@unchainedshop/logger';
 import { isTicketProduction } from '../../../production.ts';
 import { findTicketPerformance } from '../../../production-services.ts';
-import { TicketProductionNotFoundError, withTicketProductionErrors } from '../../errors.ts';
+import { TicketPerformanceNotFoundError, TicketProductionNotFoundError } from '../../errors.ts';
 
 /** Cancels the tickets of one performance in all categories, like cancelEvent per product. */
 export default async function cancelTicketPerformance(
@@ -23,18 +23,21 @@ export default async function cancelTicketPerformance(
   if (!isTicketProduction(production)) throw new TicketProductionNotFoundError({ productionId });
 
   const slot = new Date(startsAt).toISOString();
-  const performance = await withTicketProductionErrors(
-    () => findTicketPerformance(modules, production!, slot),
-    { productionId, startsAt },
-  );
-  let cancelled = 0;
-  for (const { product } of performance) {
-    const { cancelledCount } = await services.cancelTicketsForProduct(product._id, {
-      generateDiscount,
-      countryCode,
-      currencyCode,
-    });
-    cancelled += cancelledCount;
+  try {
+    const performance = await findTicketPerformance(modules, production!, slot);
+    let cancelled = 0;
+    for (const { product } of performance) {
+      const { cancelledCount } = await services.cancelTicketsForProduct(product._id, {
+        generateDiscount,
+        countryCode,
+        currencyCode,
+      });
+      cancelled += cancelledCount;
+    }
+    return cancelled;
+  } catch (error) {
+    if (error.cause === 'TICKET_PERFORMANCE_NOT_FOUND')
+      throw new TicketPerformanceNotFoundError({ productionId });
+    throw error;
   }
-  return cancelled;
 }

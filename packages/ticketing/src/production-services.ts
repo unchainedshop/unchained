@@ -88,11 +88,11 @@ interface TicketCategoryDefaults {
   pricing?: ProductPrice[];
 }
 
-const fail = (message: string, cause: string) => new Error(message, { cause });
-
 const setTicketSupply = async (modules: Modules, product: Product, supply: number) => {
   if (!(await WarehousingDirector.setTokenSupply({ product, supply }, { modules }))) {
-    throw fail(`Supply ${supply} is below the tickets that are gone`, 'TICKET_SUPPLY_BELOW_SOLD');
+    throw new Error(`Supply ${supply} is below the tickets that are gone`, {
+      cause: 'TICKET_SUPPLY_BELOW_SOLD',
+    });
   }
 };
 
@@ -105,7 +105,7 @@ const isSupply = (value: unknown) => Number.isInteger(value) && (value as number
 function toSlot(startsAt: unknown) {
   const date = startsAt instanceof Date ? startsAt : new Date(startsAt as string);
   if (startsAt === null || startsAt === undefined || Number.isNaN(date.getTime())) {
-    throw fail(`Invalid performance start: ${startsAt}`, 'INVALID_TICKET_PERFORMANCE');
+    throw new Error(`Invalid performance start: ${startsAt}`, { cause: 'INVALID_TICKET_PRODUCTION' });
   }
   return { date, value: date.toISOString() };
 }
@@ -114,7 +114,7 @@ function toSlot(startsAt: unknown) {
 const slotStamp = (date: Date) => date.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
 
 /** The details of an input that are set (a value) or cleared (null), validated. */
-function normalizeDetails(input: TicketDetailsInput | null | undefined, cause: string) {
+function normalizeDetails(input: TicketDetailsInput | null | undefined) {
   const details: Partial<Record<TicketProductionDetail, string | number | null>> = {};
   for (const key of TICKET_PRODUCTION_DETAILS) {
     const value = input?.[key];
@@ -122,10 +122,12 @@ function normalizeDetails(input: TicketDetailsInput | null | undefined, cause: s
     if (value === null || (typeof value === 'string' && !value.trim())) {
       details[key] = null;
     } else if (key === TicketEventProperty.LOCATION) {
-      if (typeof value !== 'string') throw fail(`Invalid ${key}`, cause);
+      if (typeof value !== 'string')
+        throw new Error(`Invalid ${key}`, { cause: 'INVALID_TICKET_PRODUCTION' });
       details[key] = value.trim();
     } else {
-      if (!isCount(value)) throw fail(`Invalid ${key}: ${value}`, cause);
+      if (!isCount(value))
+        throw new Error(`Invalid ${key}: ${value}`, { cause: 'INVALID_TICKET_PRODUCTION' });
       details[key] = value as number;
     }
   }
@@ -135,9 +137,9 @@ function normalizeDetails(input: TicketDetailsInput | null | undefined, cause: s
 function normalizeSaleRules(input?: UpdateTicketSaleRulesInput | null) {
   const saleRules = normalizeTicketSaleRulesInput(input);
   if (!saleRules) {
-    throw fail(
+    throw new Error(
       'Sale rules need a date or whole minutes before the start for salesStart and salesEnd and a maxPerOrder of at least 0',
-      'INVALID_TICKET_SALE_RULES',
+      { cause: 'INVALID_TICKET_SALE_RULES' },
     );
   }
   return saleRules;
@@ -156,7 +158,7 @@ function normalizePricing(pricing?: TicketPriceInput[] | null): ProductPrice[] |
         typeof isNetPrice !== 'boolean' ||
         (tiered && !isCount(minQuantity))
       ) {
-        throw fail('Invalid ticket price', 'INVALID_TICKET_PRICE');
+        throw new Error('Invalid ticket price', { cause: 'INVALID_TICKET_PRODUCTION' });
       }
       return {
         amount,
@@ -174,11 +176,13 @@ function normalizeCategories(categories?: TicketCategoryInput[] | null) {
   const codes = new Set<string>();
   return (categories ?? []).map(({ code, texts, capacity, pricing }) => {
     if (typeof code !== 'string' || !CATEGORY_CODE.test(code) || codes.has(code)) {
-      throw fail(`Invalid or repeated ticket category code: ${code}`, 'INVALID_TICKET_CATEGORY_CODE');
+      throw new Error(`Invalid or repeated ticket category code: ${code}`, {
+        cause: 'INVALID_TICKET_PRODUCTION',
+      });
     }
     codes.add(code);
     if (capacity !== undefined && capacity !== null && !isSupply(capacity)) {
-      throw fail(`Invalid capacity of category ${code}`, 'INVALID_TICKET_CATEGORY');
+      throw new Error(`Invalid capacity of category ${code}`, { cause: 'INVALID_TICKET_PRODUCTION' });
     }
     const defaults: TicketCategoryDefaults = {
       ...(capacity !== undefined && capacity !== null && { capacity }),
@@ -195,10 +199,10 @@ function normalizeTickets(
   return (tickets ?? []).map(({ category = null, supply, pricing }) => {
     const code = category || null;
     if (!categoryCodes.includes(code)) {
-      throw fail(`Unknown ticket category: ${code}`, 'TICKET_CATEGORY_NOT_FOUND');
+      throw new Error(`Unknown ticket category: ${code}`, { cause: 'TICKET_CATEGORY_NOT_FOUND' });
     }
     if (supply !== undefined && supply !== null && !isSupply(supply)) {
-      throw fail(`Invalid supply: ${supply}`, 'INVALID_TICKET_PERFORMANCE');
+      throw new Error(`Invalid supply: ${supply}`, { cause: 'INVALID_TICKET_PRODUCTION' });
     }
     return {
       category: code,
@@ -215,7 +219,9 @@ const toMetaModifier = (changes: Record<string, unknown>) =>
 export async function findTicketProduction(modules: Modules, productionId: string) {
   const production = await modules.products.findProduct({ productId: productionId });
   if (!isTicketProduction(production) || production!.status === ProductStatus.DELETED) {
-    throw fail(`Ticket production ${productionId} not found`, 'TICKET_PRODUCTION_NOT_FOUND');
+    throw new Error(`Ticket production ${productionId} not found`, {
+      cause: 'TICKET_PRODUCTION_NOT_FOUND',
+    });
   }
   return production as Product;
 }
@@ -235,7 +241,7 @@ export async function findTicketPerformance(modules: Modules, production: Produc
     ({ vector }) => vector?.[SLOT] === slot,
   );
   if (!assignments.length) {
-    throw fail(`Performance ${slot} not found`, 'TICKET_PERFORMANCE_NOT_FOUND');
+    throw new Error(`Performance ${slot} not found`, { cause: 'TICKET_PERFORMANCE_NOT_FOUND' });
   }
   return Promise.all(
     assignments.map(async (assignment) => ({
@@ -343,7 +349,7 @@ interface PerformancePlan {
 function planPerformance(input: TicketPerformanceInput, categoryCodes: (string | null)[]) {
   return {
     slot: toSlot(input.startsAt),
-    details: normalizeDetails(input, 'INVALID_TICKET_PERFORMANCE'),
+    details: normalizeDetails(input),
     saleRules: normalizeSaleRules(input.saleRules),
     tickets: normalizeTickets(input.tickets, categoryCodes),
   } satisfies PerformancePlan;
@@ -407,7 +413,7 @@ async function createPerformanceProducts(
     if (!assigned) {
       await modules.products.delete(product._id);
       await modules.products.deleteProductPermanently({ productId: product._id });
-      throw fail(`Performance ${plan.slot.value} exists`, 'TICKET_PERFORMANCE_EXISTS');
+      throw new Error(`Performance ${plan.slot.value} exists`, { cause: 'TICKET_PERFORMANCE_EXISTS' });
     }
     await writeChildTexts(modules, product._id, productionTexts, { date: plan.slot.date, code });
     await syncProductionMedia(modules, production._id, product._id);
@@ -420,14 +426,14 @@ async function createPerformanceProducts(
 async function createTicketProduction(this: Modules, input: CreateTicketProductionInput) {
   const categories = normalizeCategories(input.categories);
   const categoryCodes = categories.map(({ code }) => code);
-  const details = normalizeDetails(input, 'INVALID_TICKET_PRODUCTION');
+  const details = normalizeDetails(input);
   const saleRules = normalizeSaleRules(input.saleRules);
   const plans = (input.performances ?? []).map((performance) =>
     planPerformance(performance, categoryCodes.length ? categoryCodes : [null]),
   );
   const slots = plans.map(({ slot }) => slot.value);
   if (new Set(slots).size !== slots.length) {
-    throw fail('A performance start is given twice', 'TICKET_PERFORMANCE_EXISTS');
+    throw new Error('A performance start is given twice', { cause: 'TICKET_PERFORMANCE_EXISTS' });
   }
 
   const setSaleRules = Object.fromEntries(
@@ -496,7 +502,7 @@ async function addTicketPerformance(this: Modules, productionId: string, input: 
     slotVariation?.options?.includes(plan.slot.value) ||
     (production.proxy?.assignments ?? []).some(({ vector }) => vector?.[SLOT] === plan.slot.value)
   ) {
-    throw fail(`Performance ${plan.slot.value} exists`, 'TICKET_PERFORMANCE_EXISTS');
+    throw new Error(`Performance ${plan.slot.value} exists`, { cause: 'TICKET_PERFORMANCE_EXISTS' });
   }
   if (slotVariation) {
     await this.products.variations.addVariationOption(slotVariation._id, { value: plan.slot.value });
@@ -521,7 +527,7 @@ async function updateTicketPerformance(
   const production = await findTicketProduction(this, productionId);
   const performance = await findTicketPerformance(this, production, slot);
   const categoryCodes = await findTicketCategoryCodes(this, productionId);
-  const details = normalizeDetails(input, 'INVALID_TICKET_PERFORMANCE');
+  const details = normalizeDetails(input);
   const saleRules = normalizeSaleRules(input.saleRules);
   const tickets = normalizeTickets(input.tickets, categoryCodes.length ? categoryCodes : [null]);
   const reschedule =
@@ -537,24 +543,26 @@ async function updateTicketPerformance(
       slotVariation?.options?.includes(reschedule.value) ||
       (production.proxy?.assignments ?? []).some(({ vector }) => vector?.[SLOT] === reschedule.value)
     ) {
-      throw fail(`Performance ${reschedule.value} exists`, 'TICKET_PERFORMANCE_EXISTS');
+      throw new Error(`Performance ${reschedule.value} exists`, { cause: 'TICKET_PERFORMANCE_EXISTS' });
     }
   }
   const ticketsByProduct = tickets.map((ticket) => {
     const match = performance.find(
       ({ assignment }) => (assignment.vector?.[CATEGORY] ?? null) === ticket.category,
     );
-    if (!match) throw fail(`Unknown ticket category: ${ticket.category}`, 'TICKET_CATEGORY_NOT_FOUND');
+    if (!match)
+      throw new Error(`Unknown ticket category: ${ticket.category}`, {
+        cause: 'TICKET_CATEGORY_NOT_FOUND',
+      });
     return { ticket, product: match.product };
   });
   for (const { ticket, product } of ticketsByProduct) {
     if (ticket.supply === undefined || ticket.supply < 0) continue;
     const gone = await WarehousingDirector.countReservedTokens({ product }, { modules: this });
     if (gone > ticket.supply) {
-      throw fail(
-        `Supply ${ticket.supply} is below the ${gone} tickets that are gone`,
-        'TICKET_SUPPLY_BELOW_SOLD',
-      );
+      throw new Error(`Supply ${ticket.supply} is below the ${gone} tickets that are gone`, {
+        cause: 'TICKET_SUPPLY_BELOW_SOLD',
+      });
     }
   }
 
@@ -646,7 +654,9 @@ async function removeTicketPerformance(
   const productIds = performance.map(({ product }) => product._id);
   for (const productId of productIds) {
     if (await hasTickets(this, productId)) {
-      throw fail(`Performance ${slot} has tickets, cancel it instead`, 'TICKET_PERFORMANCE_HAS_TICKETS');
+      throw new Error(`Performance ${slot} has tickets, cancel it instead`, {
+        cause: 'TICKET_PERFORMANCE_HAS_TICKETS',
+      });
     }
   }
   for (const { assignment } of performance) {
@@ -750,7 +760,7 @@ async function updateTicketProduction(
   input: UpdateTicketProductionInput,
 ) {
   const production = await findTicketProduction(this, productionId);
-  const details = normalizeDetails(input, 'INVALID_TICKET_PRODUCTION');
+  const details = normalizeDetails(input);
   const saleRules = normalizeSaleRules(input.saleRules);
 
   const meta = isPlainObject(production.meta) ? production.meta : {};
@@ -804,7 +814,7 @@ async function addTicketCategory(this: Modules, productionId: string, input: Tic
   const [category] = normalizeCategories([input]);
   const codes = await findTicketCategoryCodes(this, productionId);
   if (codes.includes(category.code)) {
-    throw fail(`Ticket category ${category.code} exists`, 'TICKET_CATEGORY_EXISTS');
+    throw new Error(`Ticket category ${category.code} exists`, { cause: 'TICKET_CATEGORY_EXISTS' });
   }
   await this.products.update(productionId, {
     [`meta.ticketCategories.${category.code}`]: category.defaults,
@@ -871,7 +881,8 @@ async function updateTicketCategory(
 ) {
   const production = await findTicketProduction(this, productionId);
   const codes = await findTicketCategoryCodes(this, productionId);
-  if (!codes.includes(code)) throw fail(`Unknown ticket category: ${code}`, 'TICKET_CATEGORY_NOT_FOUND');
+  if (!codes.includes(code))
+    throw new Error(`Unknown ticket category: ${code}`, { cause: 'TICKET_CATEGORY_NOT_FOUND' });
   const [{ texts, defaults }] = normalizeCategories([{ ...input, code }]);
   const stored: TicketCategoryDefaults = production.meta?.ticketCategories?.[code] ?? {};
   const effective = { ...stored, ...defaults };
@@ -885,10 +896,9 @@ async function updateTicketCategory(
     for (const { product } of performances) {
       const gone = await WarehousingDirector.countReservedTokens({ product }, { modules: this });
       if (gone > capacity) {
-        throw fail(
-          `Supply ${capacity} is below the ${gone} tickets that are gone`,
-          'TICKET_SUPPLY_BELOW_SOLD',
-        );
+        throw new Error(`Supply ${capacity} is below the ${gone} tickets that are gone`, {
+          cause: 'TICKET_SUPPLY_BELOW_SOLD',
+        });
       }
     }
   }
@@ -933,9 +943,12 @@ async function removeTicketCategory(
 ) {
   const production = await findTicketProduction(this, productionId);
   const codes = await findTicketCategoryCodes(this, productionId);
-  if (!codes.includes(code)) throw fail(`Unknown ticket category: ${code}`, 'TICKET_CATEGORY_NOT_FOUND');
+  if (!codes.includes(code))
+    throw new Error(`Unknown ticket category: ${code}`, { cause: 'TICKET_CATEGORY_NOT_FOUND' });
   if (codes.length === 1) {
-    throw fail('The last ticket category cannot be removed', 'INVALID_TICKET_CATEGORY');
+    throw new Error('The last ticket category cannot be removed', {
+      cause: 'INVALID_TICKET_PRODUCTION',
+    });
   }
   const performances = (await findPerformanceProducts(this, production)).filter(
     ({ assignment }) => assignment.vector?.[CATEGORY] === code,
@@ -943,7 +956,7 @@ async function removeTicketCategory(
   const productIds = performances.map(({ product }) => product._id);
   for (const productId of productIds) {
     if (await hasTickets(this, productId)) {
-      throw fail(`Ticket category ${code} has tickets`, 'TICKET_CATEGORY_HAS_TICKETS');
+      throw new Error(`Ticket category ${code} has tickets`, { cause: 'TICKET_CATEGORY_HAS_TICKETS' });
     }
   }
   for (const { assignment } of performances) {
@@ -979,7 +992,9 @@ async function removeTicketProduction(
     .filter(Boolean) as string[];
   for (const productId of performanceIds) {
     if (await hasTickets(this, productId)) {
-      throw fail('The production has tickets, cancel it instead', 'TICKET_PERFORMANCE_HAS_TICKETS');
+      throw new Error('The production has tickets, cancel it instead', {
+        cause: 'TICKET_PERFORMANCE_HAS_TICKETS',
+      });
     }
   }
   const productIds = [...performanceIds, productionId];
@@ -1031,9 +1046,6 @@ export function registerTicketProductionMediaUpload() {
   FileDirector.registerFileUploadCallback(TICKET_PRODUCTION_MEDIA_DIRECTORY, addTicketProductionMedia);
 }
 
-const productionMediaNotFound = (productionId: string, productMediaId: string) =>
-  fail(`Production ${productionId} has no media ${productMediaId}`, 'TICKET_PRODUCTION_MEDIA_NOT_FOUND');
-
 /** Orders the media of a production and their rows in the performances. */
 async function reorderTicketProductionMedia(
   this: Modules,
@@ -1045,7 +1057,10 @@ async function reorderTicketProductionMedia(
   const foreign = sortKeys.find(
     ({ productMediaId }) => !medias.some(({ _id }) => _id === productMediaId),
   );
-  if (foreign) throw productionMediaNotFound(productionId, foreign.productMediaId);
+  if (foreign)
+    throw new Error(`Production ${productionId} has no media ${foreign.productMediaId}`, {
+      cause: 'TICKET_PRODUCTION_MEDIA_NOT_FOUND',
+    });
   const reordered = await this.products.media.updateManualOrder({ sortKeys });
   for (const copy of await findPerformanceMedias(this, production)) {
     const media = reordered.find(({ _id }) => _id === copy.meta?.productionMediaId);
@@ -1060,7 +1075,10 @@ async function reorderTicketProductionMedia(
 async function removeTicketProductionMedia(this: Modules, productionId: string, productMediaId: string) {
   const production = await findTicketProduction(this, productionId);
   const media = await this.products.media.findProductMedia({ productMediaId });
-  if (media?.productId !== productionId) throw productionMediaNotFound(productionId, productMediaId);
+  if (media?.productId !== productionId)
+    throw new Error(`Production ${productionId} has no media ${productMediaId}`, {
+      cause: 'TICKET_PRODUCTION_MEDIA_NOT_FOUND',
+    });
   for (const copy of await findPerformanceMedias(this, production)) {
     if (copy.meta?.productionMediaId === productMediaId) await this.products.media.delete(copy._id);
   }
