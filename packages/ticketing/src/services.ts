@@ -254,7 +254,9 @@ async function exchangeTickets(
         cause: 'TICKET_EXCHANGE_INVALID',
       });
     }
-    if (token.invalidatedDate || isTicketCancelled(token))
+    if (isTicketCancelled(token))
+      throw new Error(`Ticket ${token._id} has been cancelled`, { cause: 'TICKET_CANCELLED' });
+    if (token.invalidatedDate)
       throw new Error(`Ticket ${token._id} has already been redeemed`, {
         cause: 'TICKET_ALREADY_REDEEMED',
       });

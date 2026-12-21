@@ -1,4 +1,5 @@
 import { log } from '@unchainedshop/logger';
+import { PushSubscriptionInvalidError } from '../../../errors.ts';
 import type { Context } from '../../../context.ts';
 
 const addPushSubscription = async (
@@ -10,10 +11,15 @@ const addPushSubscription = async (
   const userAgent = context.getHeader('user-agent') || '';
   log(`mutation addPushSubscription ${userAgent}`, { userId });
 
-  await modules.users.addPushSubscription(userId!, subscription, {
-    userAgent,
-    unsubscribeFromOtherUsers,
-  });
+  try {
+    await modules.users.addPushSubscription(userId!, subscription, {
+      userAgent,
+      unsubscribeFromOtherUsers,
+    });
+  } catch (e) {
+    if (e.cause === 'PUSH_SUBSCRIPTION_INVALID') throw new PushSubscriptionInvalidError({ userId });
+    throw e;
+  }
 
   return modules.users.findUserById(userId!);
 };

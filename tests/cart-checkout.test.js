@@ -1,6 +1,6 @@
 import { OrderPricingSheet, PaymentDirector } from '@unchainedshop/core';
 import { ordersSettings } from '@unchainedshop/core-orders';
-import { createLoggedInGraphqlFetch, disconnect, setupDatabase } from './helpers.js';
+import { createLoggedInGraphqlFetch, disconnect, setupDatabase, tokenCookieOf } from './helpers.js';
 import { getTestPlatform } from './setup.js';
 import { SimpleProduct } from './seeds/products.js';
 import assert from 'node:assert';
@@ -18,6 +18,21 @@ test.describe('Cart Checkout Flow', () => {
 
   test.after(async () => {
     await disconnect();
+  });
+
+  test('a refused checkout answers the reason, not the payment context', async () => {
+    const { headers } = await createLoggedInGraphqlFetch(null)({
+      query: 'mutation { loginAsGuest { _id } }',
+    });
+    const guestFetch = createLoggedInGraphqlFetch(`Bearer ${tokenCookieOf(headers)}`);
+    const { errors } = await guestFetch({
+      query:
+        'mutation ($paymentContext: JSON) { checkoutCart(paymentContext: $paymentContext) { _id } }',
+      variables: { paymentContext: { token: 'payment-secret' } },
+    });
+    assert.strictEqual(errors?.[0]?.extensions?.code, 'OrderCheckoutError');
+    assert.strictEqual(errors[0].extensions.detailCode, 'BillingAddressMissingError');
+    assert.strictEqual(errors[0].extensions.paymentContext, undefined);
   });
 
   test('an explicit credential selection must identify a stored token', async () => {
@@ -316,6 +331,17 @@ test.describe('Cart Checkout Flow', () => {
         items: [{ quantity: 1 }],
         total: { amount: charges[0] },
       });
+    });
+
+    test('refuses a cart whose product is no longer active', async (t) => {
+      const { cartId } = await createChargeableCart('inactive-product', 1);
+      const { modules } = getTestPlatform().unchainedAPI;
+      t.mock.method(modules.products, 'isActive', () => false);
+
+      const { errors } = await checkoutCart(cartId);
+
+      assert.strictEqual(errors?.[0]?.extensions?.code, 'OrderCheckoutError');
+      assert.strictEqual(errors[0].extensions.detailCode, 'ProductWrongStatusError');
     });
 
     test('keeps a cart mutation exclusive beyond its lease', async (t) => {

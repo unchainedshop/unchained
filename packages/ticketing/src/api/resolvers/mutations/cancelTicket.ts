@@ -1,7 +1,7 @@
 import type { TicketingContext } from '../../../index.ts';
 import { log } from '@unchainedshop/logger';
 import { InvalidIdError, TokenNotFoundError } from '@unchainedshop/api';
-import { TokenAlreadyRedeemedError } from '../../errors.ts';
+import { TicketAlreadyRedeemedError } from '../../errors.ts';
 
 export default async function cancelTicket(
   root: never,
@@ -25,7 +25,7 @@ export default async function cancelTicket(
     });
     return result.token;
   } catch (error) {
-    if (error.cause === 'TICKET_ALREADY_REDEEMED') throw new TokenAlreadyRedeemedError({ tokenId });
+    if (error.cause === 'TICKET_ALREADY_REDEEMED') throw new TicketAlreadyRedeemedError({ tokenId });
     throw error;
   }
 }

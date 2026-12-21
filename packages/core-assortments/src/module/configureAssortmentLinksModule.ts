@@ -107,7 +107,8 @@ export const configureAssortmentLinksModule = ({
           (l) => l.parentAssortmentId === childAssortmentId || l.childAssortmentId === childAssortmentId,
         ),
       );
-      if (assortmentIdAlreadyPartOfGraphParents) throw Error('CyclicGraphNotSupported');
+      if (assortmentIdAlreadyPartOfGraphParents)
+        throw new Error('CyclicGraphNotSupported', { cause: 'CYCLIC_GRAPH_NOT_SUPPORTED' });
 
       const $set: mongodb.UpdateFilter<AssortmentLink> = {
         updated: new Date(),

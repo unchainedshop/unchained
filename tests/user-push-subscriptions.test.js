@@ -25,6 +25,20 @@ test.describe('User Push Subscriptions', () => {
   });
 
   test.describe('Mutation.addPushSubscription for logged in user', () => {
+    test('refuses a subscription without keys.p256dh', async () => {
+      const { errors } = await graphqlFetchAsUser({
+        query: /* GraphQL */ `
+          mutation AddPushSubscription($subscription: JSON!) {
+            addPushSubscription(subscription: $subscription) {
+              _id
+            }
+          }
+        `,
+        variables: { subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/no-keys' } },
+      });
+      assert.strictEqual(errors?.[0]?.extensions?.code, 'PushSubscriptionInvalidError');
+    });
+
     test('should add push subscription to user', async () => {
       const subscription = {
         endpoint: 'https://fcm.googleapis.com/fcm/send/test-endpoint-1',

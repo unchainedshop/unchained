@@ -275,6 +275,9 @@ test.describe('Ticketing: gate control', () => {
       new Date(again.errors?.[0]?.extensions?.invalidatedDate).getTime(),
       new Date(redeemed.data.scanTicket.invalidatedDate).getTime(),
     );
+
+    const cancelled = await adminFetch({ query: CANCEL_TICKET, variables: { tokenId: ticket._id } });
+    assert.equal(cancelled.errors?.[0]?.extensions?.code, 'TicketAlreadyRedeemedError');
   });
 
   test('a ticket of another event is refused', async () => {
