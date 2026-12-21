@@ -381,3 +381,67 @@ test('an event without tickets is still marked cancelled and reported', async ()
     [[TicketingEventTypes.TICKET_EVENT_CANCELLED, { productId: 'event', cancelledCount: 0 }]],
   );
 });
+
+test('cancelling a date credits and tells each order once for all its categories', async () => {
+  const slot = '2026-10-01T18:00:00.000Z';
+  const { modules, messages, productUpdates } = createTicketModules([
+    { _id: 'f1', productId: 'adult', quantity: 1, userId: 'family', meta: { orderId: 'family' } },
+    { _id: 'f2', productId: 'child', quantity: 1, userId: 'family', meta: { orderId: 'family' } },
+    { _id: 'f3', productId: 'child', quantity: 1, userId: 'family', meta: { orderId: 'family' } },
+    { _id: 's1', productId: 'adult', quantity: 1, userId: 'single', meta: { orderId: 'single' } },
+  ]);
+  const production = {
+    _id: 'production',
+    type: 'CONFIGURABLE_PRODUCT',
+    tags: ['ticket-production'],
+    status: 'ACTIVE',
+    proxy: {
+      assignments: [
+        { productId: 'adult', vector: { slot, category: 'adult' } },
+        { productId: 'child', vector: { slot, category: 'child' } },
+        { productId: 'later', vector: { slot: '2026-10-02T18:00:00.000Z', category: 'adult' } },
+      ],
+    },
+  };
+  const prices = { adult: 3000, child: 1500 };
+  modules.products.findProduct = async ({ productId }: { productId: string }) =>
+    (productId === 'production' ? production : { _id: productId }) as any;
+  modules.products.prices.price = async ({ _id }: { _id: string }) => ({
+    amount: prices[_id],
+    currencyCode: 'CHF',
+  });
+  const issued: number[] = [];
+  modules.passes.generateDiscountCode = async (amount: number) => `code-${issued.push(amount)}`;
+
+  const events = await recordEvents(async () => {
+    const result = await services.ticketing.cancelTicketPerformance.call(
+      modules as any,
+      { productionId: 'production', startsAt: slot },
+      { generateDiscount: true, countryCode: 'CH', currencyCode: 'CHF' },
+    );
+    assert.deepEqual(result, { cancelledCount: 4 });
+  });
+  assert.deepEqual(issued, [6000, 3000]);
+  assert.deepEqual(
+    messages.map(({ orderId, productId, discountCode, discountAmount }) => ({
+      orderId,
+      productId,
+      discountCode,
+      discountAmount,
+    })),
+    [
+      { orderId: 'family', productId: 'adult', discountCode: 'code-1', discountAmount: 6000 },
+      { orderId: 'single', productId: 'adult', discountCode: 'code-2', discountAmount: 3000 },
+    ],
+  );
+  assert.equal(productUpdates.length, 2);
+  assert.deepEqual(
+    events
+      .filter(({ name }) => name === TicketingEventTypes.TICKET_EVENT_CANCELLED)
+      .map(({ payload }) => payload),
+    [
+      { productId: 'adult', cancelledCount: 2 },
+      { productId: 'child', cancelledCount: 2 },
+    ],
+  );
+});

@@ -102,9 +102,9 @@ export default [
       cancelTicket(tokenId: ID!, generateDiscount: Boolean): Token!
 
       """
-      Move tickets to another date (productId) of their production: each ticket is cancelled and
-      replaced by one on that date with the same order position, owner and metadata. All or none,
-      and a retry does not move twice. No credit and no message (TICKET_EXCHANGED is emitted).
+      Move tickets to the same category on another date (productId) of their production: each ticket
+      is cancelled and replaced by one on that date with the same order position, owner and metadata.
+      All or none, and a retry does not move twice. No credit and no message (TICKET_EXCHANGED is emitted).
       Requires the cancelTicket action, within the organizer scope of both dates.
       """
       exchangeTickets(tokenIds: [ID!]!, productId: ID!): [Token!]!
@@ -149,7 +149,7 @@ export default [
       "Publish a production with all its performances. Requires publishTicketProduction."
       publishTicketProduction(productionId: ID!): Product!
 
-      "Take a production with all its performances back to draft. Requires unpublishTicketProduction."
+      "Take a production with all its performances back to draft, refused while a performance to come has valid tickets. Requires unpublishTicketProduction."
       unpublishTicketProduction(productionId: ID!): Product!
 
       """
@@ -183,8 +183,9 @@ export default [
       removeTicketProduction(productionId: ID!): Product!
 
       """
-      Cancel the tickets of the performance starting at startsAt, in all categories. Requires the
-      cancelTicket action. Returns the number of cancelled ticket records.
+      Cancel the tickets of the performance starting at startsAt, in all categories, with one code
+      and one message per order. Requires the cancelTicket action. Returns the number of cancelled
+      ticket records.
       """
       cancelTicketPerformance(productionId: ID!, startsAt: DateTimeISO!, generateDiscount: Boolean): Int!
 

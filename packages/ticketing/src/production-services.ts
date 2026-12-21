@@ -8,7 +8,8 @@ import {
   type ProductPrice,
   type ProductText,
 } from '@unchainedshop/core-products';
-import { TicketEventProperty } from './event-details.ts';
+import { TicketEventProperty, getTicketEventDetails } from './event-details.ts';
+import type { TicketingModule } from './module.ts';
 import { TICKET_PRODUCTION_TAG, isTicketProduction } from './production.ts';
 import { normalizeTicketSaleRulesInput, type UpdateTicketSaleRulesInput } from './sale-rules.ts';
 
@@ -692,6 +693,21 @@ async function publishTicketProduction(this: Modules, productionId: string) {
 
 /** Takes a production and all its performances back to draft. */
 async function unpublishTicketProduction(this: Modules, productionId: string) {
+  const production = await findTicketProduction(this, productionId);
+  const { passes } = this as Modules & TicketingModule;
+  for (const { product } of await findPerformanceProducts(this, production)) {
+    if (!product) continue;
+    const { startsAt, endsAt } = getTicketEventDetails(product);
+    const end = endsAt ?? startsAt;
+    if (end && end.getTime() <= Date.now()) continue;
+    const { active, redeemed } = await passes.ticketAdmissions(product._id);
+    if (active > redeemed) {
+      throw new Error(
+        'Dates to come have valid tickets, which the gate admits only while they are published',
+        { cause: 'INVALID_TICKET_PRODUCTION' },
+      );
+    }
+  }
   return setTicketProductionStatus.call(this, productionId, false);
 }
 

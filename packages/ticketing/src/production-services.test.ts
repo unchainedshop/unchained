@@ -28,6 +28,10 @@ let client: MongoClient;
 let modules: any;
 const reserved: Record<string, number> = {};
 const issued: Record<string, number> = {};
+const admissions: Record<
+  string,
+  { tickets: number; active: number; redeemed: number; cancelled: number }
+> = {};
 const removed: string[] = [];
 const deletedFiles: string[] = [];
 const unchainedAPI = {
@@ -50,6 +54,10 @@ before(async () => {
   modules = {
     products: await configureProductsModule({ db, migrationRepository: undefined as any }),
     files: { delete: async (fileId: string) => deletedFiles.push(fileId) },
+    passes: {
+      ticketAdmissions: async (productId: string) =>
+        admissions[productId] ?? { tickets: 0, active: 0, redeemed: 0, cancelled: 0 },
+    },
     warehousing: {
       allProviders: async () => [],
       tokensCount: async ({ productId }: any) => issued[productId] ?? 0,
@@ -313,6 +321,33 @@ test('publishing a production publishes its performances, new ones follow its st
   await unpublishTicketProduction.call(modules, production._id);
   performances = await performancesOf(production._id);
   assert.ok(performances.every(({ product }: any) => product.status === null));
+});
+
+test('unpublishing is refused while dates to come have valid tickets', async () => {
+  const production = await createTicketProduction.call(modules, {
+    texts: [{ locale: 'de', title: 'Premiere' }],
+    performances: [
+      { startsAt: '2020-01-01T18:00:00.000Z', tickets: [{ supply: 10, pricing: CHF(2000) }] },
+      { startsAt: '2099-01-01T18:00:00.000Z', tickets: [{ supply: 10, pricing: CHF(2000) }] },
+    ],
+  });
+  await publishTicketProduction.call(modules, production._id);
+  const [past, upcoming] = (await performancesOf(production._id))
+    .toSorted((a: any, b: any) => a.vector.slot.localeCompare(b.vector.slot))
+    .map(({ product }: any) => product._id);
+  admissions[past] = { tickets: 1, active: 1, redeemed: 0, cancelled: 0 };
+  admissions[upcoming] = { tickets: 3, active: 2, redeemed: 1, cancelled: 1 };
+  await assert.rejects(unpublishTicketProduction.call(modules, production._id), {
+    cause: 'INVALID_TICKET_PRODUCTION',
+  });
+  assert.ok(
+    (await performancesOf(production._id)).every(({ product }: any) => product.status === 'ACTIVE'),
+  );
+
+  // Redeemed and cancelled tickets, and the tickets of past dates, no longer need the gate
+  admissions[upcoming] = { tickets: 3, active: 1, redeemed: 1, cancelled: 2 };
+  await unpublishTicketProduction.call(modules, production._id);
+  assert.ok((await performancesOf(production._id)).every(({ product }: any) => product.status === null));
 });
 
 test('categories are added, changed and removed', async () => {
