@@ -8,7 +8,7 @@ import { EventEmitter } from 'node:events';
 import { getEmitAdapter, setEmitAdapter } from '@unchainedshop/events';
 import { createTicketingPlugin } from './plugin.ts';
 import { withTicketing } from './with-ticketing.ts';
-import { REFRESH_WALLET_PASSES_WORK_TYPE } from './wallet-passes.ts';
+import { REFRESH_WALLET_PASSES_WORK_TYPE } from './wallet-passes-worker.ts';
 import { RendererTypes, getRenderer, renderers } from './template-registry.ts';
 import {
   TicketingMessageTypes,

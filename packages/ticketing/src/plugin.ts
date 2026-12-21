@@ -1,4 +1,4 @@
-import { WorkerDirector, schedule, type IPlugin } from '@unchainedshop/core';
+import type { IPlugin } from '@unchainedshop/core';
 import ticketingModules from './module.ts';
 import type { DiscountCodeHandlers } from './discount-codes.ts';
 import setupMagicKey from './magic-key.ts';
@@ -17,7 +17,10 @@ import {
   type PDFRenderer,
   type PassRenderer,
 } from './template-registry.ts';
-import { REFRESH_WALLET_PASSES_WORK_TYPE, RefreshWalletPassesWorker } from './wallet-passes.ts';
+import {
+  RefreshWalletPassesWorker,
+  configureWalletPassRefreshAutoscheduling,
+} from './wallet-passes-worker.ts';
 
 export interface TicketingPluginOptions {
   /** Renders the tickets PDF of an order, served on UNCHAINED_PDF_PRINT_HANDLER_PATH. */
@@ -43,8 +46,8 @@ export interface TicketingPluginOptions {
 /**
  * The ticketing plugin: the passes module, the ticket PDF and wallet routes, the magic-key access
  * rules and the cancellation e-mail defaults. Register it before startPlatform and pass the platform
- * options through withTicketing() for the GraphQL schema and the roles. Routes answer 404 for
- * renderers that are not given. Route paths are read from the environment when this is called.
+ * options through withTicketing() for the GraphQL schema, the services and the roles. Routes answer
+ * 404 for renderers that are not given. Route paths are read from the environment when this is called.
  */
 export function createTicketingPlugin(options: TicketingPluginOptions = {}): IPlugin {
   const {
@@ -92,13 +95,7 @@ export function createTicketingPlugin(options: TicketingPluginOptions = {}): IPl
       if (salesReport) configureTicketSalesReportAutoscheduling(salesReport);
       registerTicketProductionMediaUpload();
 
-      if (createAppleWalletPass || createGoogleWalletPass) {
-        WorkerDirector.configureAutoscheduling({
-          type: REFRESH_WALLET_PASSES_WORK_TYPE,
-          schedule: schedule.parse.cron('*/10 * * * *'),
-          retries: 0,
-        });
-      }
+      if (createAppleWalletPass || createGoogleWalletPass) configureWalletPassRefreshAutoscheduling();
     },
   };
 }

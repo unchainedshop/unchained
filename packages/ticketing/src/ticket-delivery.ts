@@ -3,7 +3,7 @@ import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { RendererTypes, hasRenderer } from './template-registry.ts';
 import { getTicketingPaths } from './routes.ts';
 import { getTicketEventDetails } from './event-details.ts';
-import { findTicketCategoryTitle } from './ticket-details.ts';
+import { findOrderTickets, findTicketCategoryTitle } from './ticket-details.ts';
 import { readAttendeeName } from './warehousing/ticket/adapter.ts';
 import type { TicketingAPI } from './index.ts';
 
@@ -88,13 +88,7 @@ export async function getTicketAttachments(
   }
 
   if (appleWalletPasses && hasRenderer(RendererTypes.APPLE_WALLET)) {
-    const orderPositions = await context.modules.orders.positions.findOrderPositions({ orderId });
-    const tokens = orderPositions.length
-      ? await context.modules.warehousing.findTokens({
-          orderPositionId: { $in: orderPositions.map(({ _id }) => _id) },
-        })
-      : [];
-    for (const token of tokens) {
+    for (const token of await findOrderTickets(orderId, context)) {
       if (token.meta?.cancelled) continue;
       const { appleWallet } = await buildWalletPassUrls(token, context, { rootUrl });
       if (appleWallet) attachments.push({ filename: `ticket-${token._id}.pkpass`, href: appleWallet });

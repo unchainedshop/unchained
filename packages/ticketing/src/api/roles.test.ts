@@ -51,9 +51,11 @@ function createContext(user?: { _id: string; roles: string[]; guest?: boolean })
     getHeader: () => undefined,
     // Old cookies must no longer authorize any access.
     getCookie: () => 'legacy-pass',
-    services: { warehousing: { isTokenInvalidateable: async () => true } },
+    services: {
+      warehousing: { isTokenInvalidateable: async () => true },
+      ticketing: { requestWalletPassRefresh: async () => null },
+    },
     modules: {
-      passes: { requestWalletPassRefresh: async () => null },
       products: {
         findProduct: async ({ productId }: any) =>
           [event, draft].find((product) => product._id === productId) || null,
@@ -220,6 +222,7 @@ function createScopedPlatform() {
       services: {
         warehousing: { isTokenInvalidateable: async () => true },
         ticketing: {
+          requestWalletPassRefresh: async () => null,
           cancelTicketWithDiscount: async (tokenId: string) => {
             cancelled.push(tokenId);
             return {
@@ -238,7 +241,7 @@ function createScopedPlatform() {
         },
       },
       modules: {
-        passes: { cancelTicket: async () => null, requestWalletPassRefresh: async () => null },
+        passes: { cancelTicket: async () => null },
         orders: { findOrder: async () => null },
         products: {
           findProduct: async ({ productId }: any) => products.find((p) => p._id === productId) || null,

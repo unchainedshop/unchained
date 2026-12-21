@@ -17,7 +17,7 @@ test('cancels tickets and marks the product cancelled through the product module
     },
     passes: {
       cancelTicket: async (id: string) => cancelled.push(id),
-      requestWalletPassRefresh: async () => null,
+      walletPassExists: async () => false,
     },
     products: {
       update: async (id: string, fields: Record<string, unknown>) => {
@@ -55,7 +55,7 @@ test('both cancellation paths reimburse ticket units and validate issuance befor
       },
       passes: {
         cancelTicket: async () => token,
-        requestWalletPassRefresh: async () => null,
+        walletPassExists: async () => false,
         generateDiscountCode: async (amount: number, currency: string) => {
           if (failIssuance) throw new Error('issuance failed');
           issued.push([amount, currency]);
@@ -215,8 +215,9 @@ function createTicketModules(tokens: any[]) {
         token.meta = { ...token.meta, cancelled: true, cancelledDate: new Date() };
         return structuredClone(token);
       },
-      requestWalletPassRefresh: async (_modules: unknown, tokenId: string) => {
+      walletPassExists: async (tokenId: string) => {
         calls.push(`refresh:${tokenId}`);
+        return false;
       },
       // Runs between reading and cancelling the ticket; tests replace it to land a concurrent write.
       generateDiscountCode: async () => 'code',
@@ -248,7 +249,6 @@ test('cancelling an event marks every ticket cancelled before invalidating it an
     result = await services.ticketing.cancelTicketsForProduct.call(modules as any, 'event');
   });
   assert.deepEqual(result, { cancelledCount: 2 });
-  // The pass of a ticket redeemed earlier shows it cancelled as well.
   assert.deepEqual(calls, [
     'cancel:valid',
     'restock:event:1',

@@ -2,7 +2,7 @@ import { ProductPricingRowCategory, ProductPricingSheet, type UnchainedCore } fr
 import type { Order, OrderPosition } from '@unchainedshop/core-orders';
 import type { Product, ProductVariation, ProductVariationText } from '@unchainedshop/core-products';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
-import { currencyDecimals, formatAmount, sha256, type Price } from '@unchainedshop/utils';
+import { currencyDecimals, formatAmount, type Price } from '@unchainedshop/utils';
 import {
   TicketEventProperty,
   TicketStatus,
@@ -81,6 +81,16 @@ export async function findTicketPurchase(
   if (!position) return null;
   const order = await unchainedAPI.modules.orders.findOrder({ orderId: position.orderId });
   return order ? { order, position } : null;
+}
+
+/** The tickets bought with an order, sorted by id. */
+export async function findOrderTickets(orderId: string, { modules }: TicketDetailsAPI) {
+  const positions = await modules.orders.positions.findOrderPositions({ orderId });
+  if (!positions.length) return [];
+  return modules.warehousing.findTokens(
+    { orderPositionId: { $in: positions.map(({ _id }) => _id) } },
+    { sort: { _id: 1 } },
+  );
 }
 
 /** The price of one ticket as it was ordered, before order discounts; null without its order. */
@@ -219,5 +229,5 @@ export async function getTicketFingerprint(
   eventFingerprint = getTicketEventFingerprint(token.productId, unchainedAPI),
 ) {
   const accessKey = await unchainedAPI.modules.warehousing.buildAccessKeyFromToken(token);
-  return sha256(JSON.stringify([token, accessKey, await eventFingerprint]));
+  return [token, accessKey, await eventFingerprint];
 }

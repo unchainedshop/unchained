@@ -12,6 +12,10 @@ import productionServices, {
   findTicketProduction,
 } from './production-services.ts';
 import { findPerformanceParent } from './production.ts';
+import renderServices, {
+  type TicketRenderServices,
+  requestWalletPassRefresh,
+} from './render-services.ts';
 
 type Modules = UnchainedCore['modules'];
 type TicketingModules = Modules & TicketingModule;
@@ -56,7 +60,7 @@ async function cancelAndInvalidateTicket(
     );
   }
   const invalidatedToken = await modules.warehousing.invalidateToken(tokenId);
-  if (cancelledToken || invalidatedToken) await passes.requestWalletPassRefresh(modules, tokenId);
+  if (cancelledToken || invalidatedToken) await requestWalletPassRefresh.call(modules, tokenId);
   return invalidatedToken || cancelledToken;
 }
 
@@ -387,14 +391,16 @@ export default {
     cancelTicketWithDiscount,
     exchangeTickets,
     ...productionServices.ticketing,
+    ...renderServices.ticketing,
   },
 };
 
 export interface TicketingServices {
-  ticketing: TicketProductionServices['ticketing'] & {
-    cancelTicketsForProduct: Bound<typeof cancelTicketsForProduct>;
-    cancelTicketPerformance: Bound<typeof cancelTicketPerformance>;
-    cancelTicketWithDiscount: Bound<typeof cancelTicketWithDiscount>;
-    exchangeTickets: Bound<typeof exchangeTickets>;
-  };
+  ticketing: TicketProductionServices['ticketing'] &
+    TicketRenderServices['ticketing'] & {
+      cancelTicketsForProduct: Bound<typeof cancelTicketsForProduct>;
+      cancelTicketPerformance: Bound<typeof cancelTicketPerformance>;
+      cancelTicketWithDiscount: Bound<typeof cancelTicketWithDiscount>;
+      exchangeTickets: Bound<typeof exchangeTickets>;
+    };
 }

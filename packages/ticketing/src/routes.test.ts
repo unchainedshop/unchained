@@ -56,21 +56,26 @@ describe('ticketing routes', () => {
     const track = (name: string, args: any[]) => {
       calls[name] = [...(calls[name] || []), args];
     };
-    const passes = {
-      buildMagicKey: async (orderId: string) => `magic-${orderId}`,
+    const ticketing = {
       loadTicketsPdf: async (order: { orderId: string; variant?: string }, context: any) =>
         renderers.get(RendererTypes.ORDER_PDF)!(order as any, context),
-      loadAppleWalletPass: async (
-        token: typeof buyersTicket,
-        _context: unknown,
-        options: { walletPass?: typeof walletPass; ifModifiedSince?: Date } = {},
-      ) => {
+      loadAppleWalletPass: async ({
+        token,
+        ...options
+      }: {
+        token: typeof buyersTicket;
+        walletPass?: typeof walletPass;
+        ifModifiedSince?: Date;
+      }) => {
         track('loadAppleWalletPass', [token, options]);
         if (options.ifModifiedSince && options.ifModifiedSince >= lastModified) return { lastModified };
         return { lastModified, pass: Readable.from([Buffer.from(`pkpass:${token._id}`)]) };
       },
-      loadGoogleWalletPass: async (token: any, context: any) =>
+      loadGoogleWalletPass: async ({ token }: { token: any }, context: any) =>
         renderers.get(RendererTypes.GOOGLE_WALLET)!(token, context),
+    };
+    const passes = {
+      buildMagicKey: async (orderId: string) => `magic-${orderId}`,
       findAppleWalletPass: async (passTypeIdentifier: string, serialNumber: string) => {
         track('findAppleWalletPass', [passTypeIdentifier, serialNumber]);
         if (passTypeIdentifier !== PASS_TYPE) return null;
@@ -79,11 +84,10 @@ describe('ticketing routes', () => {
         return null;
       },
       registerDeviceForAppleWalletPass: async (
-        passTypeIdentifier: string,
-        serialNumber: string,
+        walletPassId: string,
         registration: { deviceLibraryIdentifier: string; pushToken: string },
       ) => {
-        track('registerDeviceForAppleWalletPass', [passTypeIdentifier, serialNumber, registration]);
+        track('registerDeviceForAppleWalletPass', [walletPassId, registration]);
         const exists = walletPass.registrations.some(
           (r) => r.deviceLibraryIdentifier === registration.deviceLibraryIdentifier,
         );
@@ -92,14 +96,13 @@ describe('ticketing routes', () => {
       },
       unregisterDeviceForAppleWalletPass: async (...args: any[]) => {
         track('unregisterDeviceForAppleWalletPass', args);
-        return true;
       },
       findUpdatedAppleWalletPasses: async (...args: any[]) => {
         track('findUpdatedAppleWalletPasses', args);
         return args[1] === 'device-with-passes' ? [walletPass] : [];
       },
     };
-    return { passes, walletPass, calls };
+    return { passes, ticketing, walletPass, calls };
   }
 
   function createContext({
@@ -129,6 +132,7 @@ describe('ticketing routes', () => {
         },
         passes: store.passes,
       },
+      services: { ticketing: store.ticketing },
     };
     return { context, permissionChecks, ...store };
   }
@@ -297,8 +301,7 @@ describe('ticketing routes', () => {
       assert.equal((await register(applePassAuth)).status, 201);
       assert.equal((await register(applePassAuth)).status, 200);
       assert.deepEqual(calls.registerDeviceForAppleWalletPass[0], [
-        PASS_TYPE,
-        'serial-1',
+        'wallet-pass',
         { deviceLibraryIdentifier: 'device-1', pushToken: 'push-1' },
       ]);
     });
@@ -312,7 +315,7 @@ describe('ticketing routes', () => {
         headers: applePassAuth,
       });
       assert.equal(response.status, 200);
-      assert.deepEqual(calls.unregisterDeviceForAppleWalletPass, [[PASS_TYPE, 'serial-1', 'device-1']]);
+      assert.deepEqual(calls.unregisterDeviceForAppleWalletPass, [['wallet-pass', 'device-1']]);
     });
 
     test('lists the serial numbers of updated passes of a device, 204 when there are none', async () => {
@@ -449,7 +452,7 @@ describe('ticketing routes', () => {
           body: JSON.stringify({ pushToken: 'push-1' }),
         });
         assert.equal(registered.status, 201);
-        assert.deepEqual(calls.registerDeviceForAppleWalletPass[0][2], {
+        assert.deepEqual(calls.registerDeviceForAppleWalletPass[0][1], {
           deviceLibraryIdentifier: 'device-1',
           pushToken: 'push-1',
         });

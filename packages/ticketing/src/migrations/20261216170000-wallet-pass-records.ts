@@ -2,8 +2,9 @@ import { MediaObjectsCollection } from '@unchainedshop/core-files';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { generateDbObjectId, type MigrationRepository } from '@unchainedshop/mongodb';
 import {
-  APPLE_WALLET_PASSES_FILE_DIRECTORY,
+  TicketRendersCollection,
   WalletPassesCollection,
+  isVoided,
   type WalletPass,
 } from '../wallet-passes.ts';
 import { RendererTypes } from '../template-registry.ts';
@@ -17,12 +18,13 @@ const PASS_FILE_INDEXES = [
 export default function migrateWalletPassRecords(repository: MigrationRepository) {
   repository?.register({
     id: 20261216170000,
-    name: 'Move the device registrations of Apple Wallet pass files to wallet pass records',
+    name: 'Move Apple Wallet pass files to wallet pass and render records',
     up: async ({ logger }) => {
       const MediaObjects = await MediaObjectsCollection(repository.db);
       const WalletPasses = WalletPassesCollection(repository.db);
+      const TicketRenders = TicketRendersCollection(repository.db);
       const passFiles = MediaObjects.find({
-        path: APPLE_WALLET_PASSES_FILE_DIRECTORY,
+        path: 'apple-wallet-passes',
         'meta.rawData._id': { $exists: true },
       });
       let migrated = 0;
@@ -42,7 +44,7 @@ export default function migrateWalletPassRecords(repository: MigrationRepository
                 _id: generateDbObjectId(),
                 tokenId: rawData._id,
                 fingerprint: null,
-                voided: Boolean(rawData.invalidatedDate || rawData.meta?.cancelled),
+                voided: isVoided(rawData),
                 created: file.created,
                 updated: file.updated ?? file.created,
               },
@@ -51,10 +53,21 @@ export default function migrateWalletPassRecords(repository: MigrationRepository
             { upsert: true },
           );
         }
+        await TicketRenders.updateOne(
+          { _id: rawData._id },
+          {
+            $setOnInsert: {
+              fileId: file._id,
+              fingerprint: null,
+              created: file.created,
+              updated: file.updated ?? file.created,
+            },
+          },
+          { upsert: true },
+        );
         await MediaObjects.updateOne(
           { _id: file._id },
           {
-            $set: { 'meta.cacheKey': rawData._id, 'meta.fingerprint': null },
             $unset: {
               'meta.rawData': 1,
               'meta.passTypeIdentifier': 1,

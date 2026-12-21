@@ -1,20 +1,14 @@
-import { buffer } from 'node:stream/consumers';
 import type { ModuleInput, mongodb } from '@unchainedshop/mongodb';
 import { TokenSurrogateCollection } from '@unchainedshop/core-warehousing';
-import { OrderPricingSheet, type UnchainedCore } from '@unchainedshop/core';
+import { OrderPricingSheet } from '@unchainedshop/core';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { sha256 } from '@unchainedshop/utils';
 
-import { RendererTypes, getRenderer } from './template-registry.ts';
 import { type DiscountCodeHandlers, createDefaultDiscountCodeHandlers } from './discount-codes.ts';
 import { registerTicketingEvents } from './events.ts';
 import { OrderDiscountsCollection, OrdersCollection, OrderStatus } from '@unchainedshop/core-orders';
-import { configureRenderCache } from './render-cache.ts';
-import { getTicketEventFingerprint, getTicketFingerprint } from './ticket-details.ts';
 import { configureWalletPasses } from './wallet-passes.ts';
 import migrateWalletPassRecords from './migrations/20261216170000-wallet-pass-records.ts';
-
-export const TICKET_PDFS_FILE_DIRECTORY = 'ticket-pdfs';
 
 export interface TicketingOptions {
   discountCode?: DiscountCodeHandlers;
@@ -42,49 +36,7 @@ const configurePasses = async ({ db, migrationRepository, options }: ModuleInput
   registerTicketingEvents();
   migrateWalletPassRecords(migrationRepository);
 
-  const versionedFingerprint = (...data: unknown[]) =>
-    sha256(JSON.stringify([options?.rendererVersion ?? null, ...data]));
-  const renderCache = await configureRenderCache(db);
-  const walletPasses = await configureWalletPasses(db, { renderCache, versionedFingerprint });
-
-  /** The tickets PDF of an order, rendered only when the order or one of its tickets changed since the cached one. */
-  const loadTicketsPdf = async (
-    { orderId, variant }: { orderId: string; variant?: string },
-    unchainedAPI: UnchainedCore,
-  ) => {
-    const { modules } = unchainedAPI;
-    const order = await modules.orders.findOrder({ orderId });
-    const positions = await modules.orders.positions.findOrderPositions({ orderId });
-    const tokens = positions.length
-      ? await modules.warehousing.findTokens(
-          { orderPositionId: { $in: positions.map(({ _id }) => _id) } },
-          { sort: { _id: 1 } },
-        )
-      : [];
-    const eventFingerprints = new Map<string, ReturnType<typeof getTicketEventFingerprint>>();
-    const ticketFingerprints = await Promise.all(
-      tokens.map((token) => {
-        if (!eventFingerprints.has(token.productId)) {
-          eventFingerprints.set(
-            token.productId,
-            getTicketEventFingerprint(token.productId, unchainedAPI),
-          );
-        }
-        return getTicketFingerprint(token, unchainedAPI, eventFingerprints.get(token.productId));
-      }),
-    );
-    return renderCache(
-      {
-        directoryName: TICKET_PDFS_FILE_DIRECTORY,
-        cacheKey: `${orderId}:${variant ?? ''}`,
-        fingerprint: await versionedFingerprint(variant ?? null, order?.updated, ticketFingerprints),
-        extension: 'pdf',
-        mimetype: 'application/pdf',
-      },
-      async () => buffer(await getRenderer(RendererTypes.ORDER_PDF)({ orderId, variant }, unchainedAPI)),
-      unchainedAPI,
-    );
-  };
+  const walletPasses = await configureWalletPasses(db);
 
   const buildMagicKey = async (orderId: string) => {
     const msgUint8 = new TextEncoder().encode([orderId, process.env.UNCHAINED_SECRET].join(''));
@@ -94,6 +46,10 @@ const configurePasses = async ({ db, migrationRepository, options }: ModuleInput
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
   };
+
+  /** A hash of what a render shows, which changes with rendererVersion as well. */
+  const buildRenderFingerprint = (...data: unknown[]) =>
+    sha256(JSON.stringify([options?.rendererVersion ?? null, ...data]));
 
   /**
    * Marks a ticket cancelled unless it already is, else null. With `onlyValid` a redeemed ticket
@@ -305,8 +261,8 @@ const configurePasses = async ({ db, migrationRepository, options }: ModuleInput
 
   return {
     ...walletPasses,
-    loadTicketsPdf,
     buildMagicKey,
+    buildRenderFingerprint,
     cancelTicket,
     isTicketCancelled,
     countIssuedTickets,

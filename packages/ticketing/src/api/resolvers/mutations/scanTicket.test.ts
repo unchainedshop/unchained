@@ -25,13 +25,15 @@ function createContext(data: {
         allProviders: async () => data.providers || [],
         buildAccessKeyFromToken: async (t: any) => `key-${t._id}-${t.userId ?? ''}`,
       },
-      passes: {
-        requestWalletPassRefresh: async (_modules: unknown, tokenId: string) => {
+    },
+    services: {
+      warehousing: { isTokenInvalidateable: async () => data.eligible },
+      ticketing: {
+        requestWalletPassRefresh: async (tokenId: string) => {
           refreshes.push(tokenId);
         },
       },
     },
-    services: { warehousing: { isTokenInvalidateable: async () => data.eligible } },
     refreshes,
   } as any;
 }

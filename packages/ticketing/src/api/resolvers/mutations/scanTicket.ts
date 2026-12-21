@@ -133,7 +133,7 @@ export default async function scanTicket(
     throw new TicketCanceledError({ tokenId, productId: token.productId, ...cancelledMeanwhile });
   }
 
-  await modules.passes.requestWalletPassRefresh(modules, tokenId);
+  await services.ticketing.requestWalletPassRefresh(tokenId);
   await emitTicketingEvent(TicketingEventTypes.TICKET_REDEEMED, {
     token: redeemedToken,
     redeemedBy: userId,
