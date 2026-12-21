@@ -118,3 +118,8 @@ export const TicketPerformanceManagedError = createError(
   'TicketPerformanceManagedError',
   'The start and category of a performance are changed through its production',
 );
+
+export const OrderDiscountCodeUsageLimitExceededError = createError(
+  'OrderDiscountCodeUsageLimitExceededError',
+  'Order discount code usage limit exceeded',
+);

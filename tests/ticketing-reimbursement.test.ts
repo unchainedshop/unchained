@@ -56,7 +56,7 @@ test('concurrent checkouts reserve voucher credit, and settled orders retain exa
     const results = await Promise.allSettled([prepareCheckout(0), prepareCheckout(1)]);
     assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
     const loser = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
-    assert.match(loser.reason.message, /DISCOUNT_USAGE_LIMIT_EXCEEDED/);
+    assert.equal(loser.reason.extensions?.code, 'OrderDiscountCodeUsageLimitExceededError');
     assert.equal(await passes.discountCodeUsageBalance('voucher'), 6001 + 450);
 
     const winnerIndex = results.findIndex((r) => r.status === 'fulfilled');

@@ -25,10 +25,9 @@ test('reimbursement pricing applies only the unspent minor-unit balance', async 
         { fixedRate: 10000 - used },
       );
     } else {
-      await assert.rejects(
-        actions.isValidForCodeTriggering({ code: 'voucher' }),
-        /DISCOUNT_USAGE_LIMIT_EXCEEDED/,
-      );
+      await assert.rejects(actions.isValidForCodeTriggering({ code: 'voucher' }), {
+        extensions: { code: 'OrderDiscountCodeUsageLimitExceededError' },
+      });
     }
   }
 });
@@ -46,6 +45,8 @@ test('unknown codes and shops without the ticketing module never validate', asyn
       }),
       null,
     );
-    await assert.rejects(actions.reserveForCheckout!(), /INVALID_REIMBURSEMENT_CODE/);
+    await assert.rejects(actions.reserveForCheckout!(), {
+      extensions: { code: 'OrderDiscountCodeNotValidError' },
+    });
   }
 });
