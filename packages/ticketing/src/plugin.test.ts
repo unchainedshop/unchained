@@ -207,7 +207,5 @@ describe('ticketing plugin', () => {
     assert.equal(isScheduled(), false);
     await plugin.onRegister!(unchainedAPI);
     assert.equal(isScheduled(), true);
-    await plugin.onShutdown!(unchainedAPI);
-    assert.equal(isScheduled(), false);
   });
 });

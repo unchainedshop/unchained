@@ -59,8 +59,7 @@ export interface PluginHttpRoute {
 
 /**
  * Module factory function
- * Returns module configuration object that will be merged into platform modules.
- * Migrations registered on the repository run once, on worker instances.
+ * Returns module configuration object that will be merged into platform modules
  */
 export type PluginModuleFactory = (options: {
   db: mongodb.Db;

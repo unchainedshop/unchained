@@ -100,9 +100,5 @@ export function createTicketingPlugin(options: TicketingPluginOptions = {}): IPl
         });
       }
     },
-
-    onShutdown: () => {
-      WorkerDirector.disableAutoscheduling(REFRESH_WALLET_PASSES_WORK_TYPE);
-    },
   };
 }

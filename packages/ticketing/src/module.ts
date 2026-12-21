@@ -18,7 +18,6 @@ export const TICKET_PDFS_FILE_DIRECTORY = 'ticket-pdfs';
 
 export interface TicketingOptions {
   discountCode?: DiscountCodeHandlers;
-  /** A new value renders every pass and tickets PDF again on its next download, e.g. for a new design. */
   rendererVersion?: string;
 }
 

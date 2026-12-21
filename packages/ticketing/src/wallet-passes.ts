@@ -37,6 +37,9 @@ const isVoided = (token: TokenSurrogate) => Boolean(token.invalidatedDate || tok
 
 const toSeconds = (date: Date) => new Date(Math.floor(date.getTime() / 1000) * 1000);
 
+const nextLastModified = (previous: Date) =>
+  new Date(Math.max(Date.now(), toSeconds(previous).getTime() + 1000));
+
 export const configureWalletPasses = async (
   db: mongodb.Db,
   {
@@ -75,8 +78,7 @@ export const configureWalletPasses = async (
   };
 
   const announce = async (walletPass: WalletPass, fingerprint: string, voided: boolean) => {
-    // Last-Modified has whole seconds, so a change must land in a later second than the last one
-    const updated = new Date(Math.max(Date.now(), toSeconds(walletPass.updated).getTime() + 1000));
+    const updated = nextLastModified(walletPass.updated);
     const announced = await WalletPasses.findOneAndUpdate(
       { _id: walletPass._id, fingerprint: walletPass.fingerprint },
       { $set: { fingerprint, voided, updated } },
