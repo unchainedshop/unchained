@@ -33,9 +33,9 @@ export const Token = {
     return typeof name === 'string' && name.trim() ? name.trim() : null;
   },
 
-  async exchangedTo(token: TokenSurrogate, _params: never, { modules }: Pick<Context, 'modules'>) {
+  async exchangedTo(token: TokenSurrogate, _params: never, { loaders }: Pick<Context, 'loaders'>) {
     const tokenId = token.meta?.exchangedTo;
     if (typeof tokenId !== 'string') return null;
-    return modules.warehousing.findToken({ tokenId });
+    return loaders.tokenLoader.load({ tokenId });
   },
 };
