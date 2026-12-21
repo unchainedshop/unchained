@@ -154,6 +154,26 @@ test.describe('AssortmentLink', () => {
       });
     });
 
+    test('refuse a link that closes a cycle', async () => {
+      const { errors } = await graphqlFetch({
+        query: /* GraphQL */ `
+          mutation AddAssortmentLink($parentAssortmentId: ID!, $childAssortmentId: ID!) {
+            addAssortmentLink(
+              parentAssortmentId: $parentAssortmentId
+              childAssortmentId: $childAssortmentId
+            ) {
+              _id
+            }
+          }
+        `,
+        variables: {
+          parentAssortmentId: AssortmentLinks[0].childAssortmentId,
+          childAssortmentId: AssortmentLinks[0].parentAssortmentId,
+        },
+      });
+      assert.strictEqual(errors?.[0]?.extensions?.code, 'CyclicAssortmentLinkNotSupported');
+    });
+
     test('return not found error when passed non existing parent assortment ID is passed', async () => {
       const { errors } = await graphqlFetch({
         query: /* GraphQL */ `

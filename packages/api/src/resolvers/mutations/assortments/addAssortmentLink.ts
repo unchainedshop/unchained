@@ -41,7 +41,7 @@ export default async function addAssortmentLink(
     });
     return result;
   } catch (e) {
-    if (e?.message === 'CyclicGraphNotSupported')
+    if (e?.cause === 'CYCLIC_GRAPH_NOT_SUPPORTED')
       throw new CyclicAssortmentLinkNotSupportedError({ parentAssortmentId, childAssortmentId });
     throw e;
   }

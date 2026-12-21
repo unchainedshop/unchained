@@ -27,7 +27,7 @@ export default async function addAssortmentLink(context: Context, params: Params
       assortment: await getNormalizedAssortmentDetails({ assortmentId: parentAssortmentId }, context),
     };
   } catch (e) {
-    if (e?.message === 'CyclicGraphNotSupported')
+    if (e?.cause === 'CYCLIC_GRAPH_NOT_SUPPORTED')
       throw new CyclicAssortmentLinkNotSupportedError({ parentAssortmentId, childAssortmentId });
     throw e;
   }
