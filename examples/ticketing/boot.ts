@@ -1,11 +1,12 @@
 import Fastify, { LogController } from 'fastify';
-import { startPlatform } from '@unchainedshop/platform';
+import { resolveOrderConfirmationTemplate, startPlatform } from '@unchainedshop/platform';
 import { registerBasePlugins } from '@unchainedshop/plugins/presets/base';
 import { SendMessagePlugin } from '@unchainedshop/plugins/delivery/send-message';
-import { pluginRegistry } from '@unchainedshop/core';
+import { MessagingDirector, pluginRegistry, type TemplateResolver } from '@unchainedshop/core';
 import { connect, unchainedLogger } from '@unchainedshop/api/fastify';
 import {
   createTicketingPlugin,
+  getTicketsText,
   validateTicketOrderPosition,
   withTicketing,
 } from '@unchainedshop/ticketing';
@@ -57,6 +58,22 @@ try {
       },
     }),
   );
+
+  // The order confirmation lists the tickets with their date, location, category and attendees
+  const confirmationWithTickets: TemplateResolver<{ orderId: string; locale: string }> = async (
+    params,
+    context,
+  ) => {
+    const messages = await resolveOrderConfirmationTemplate(params, context);
+    const tickets = await getTicketsText(params.orderId, context, { locale: params.locale });
+    if (!tickets) return messages;
+    return messages.map((message) =>
+      message.type === 'EMAIL'
+        ? { ...message, input: { ...message.input, text: `${message.input.text}\n${tickets}\n` } }
+        : message,
+    );
+  };
+  MessagingDirector.registerTemplate('ORDER_CONFIRMATION', confirmationWithTickets);
 
   // Mounts the plugin routes (including the ticketing routes) before the Admin UI
   await connect(fastify, platform, {

@@ -562,25 +562,36 @@ query OrderTickets {
 | `buildTicketsPdfUrl(orderId, context, { variant, rootUrl })` | the tickets PDF link with the magic key, or `null` without a PDF renderer |
 | `buildWalletPassUrls(token, context, { rootUrl })` | `{ appleWallet, googleWallet }` download links, only for registered renderers |
 | `getTicketAttachments(orderId, context, { pdf, appleWalletPasses, rootUrl })` | e-mail attachments `{ filename, href }`: the tickets PDF and, with `appleWalletPasses: true`, one `.pkpass` per ticket that is not cancelled |
+| `getTicketsText(orderId, context, { locale })` | the tickets as e-mail text: per position the quantity, event title, category, date, location and the attendee names of the position configuration `attendees`, and the tickets PDF link when a PDF renderer is registered; `null` for an order without tickets |
 
-**Order confirmation.** The plugin extends the `ORDER_CONFIRMATION` e-mail with the tickets of the order: per position the quantity, event title, category, date, location and the attendee names of the position configuration `attendees`, and the tickets PDF link when a PDF renderer is registered. A template you register after `startPlatform` replaces it; wrap yours with `withTicketSection(resolver)` from `@unchainedshop/ticketing` to keep the tickets. To attach the tickets as well, extend the registered template after `startPlatform`:
+**Order confirmation.** The built-in `ORDER_CONFIRMATION` e-mail lists the products of the order, not the dates of its tickets. To list and attach the tickets, register a template after `startPlatform` that extends the built-in one, as `examples/ticketing` does:
 
 ```ts
-import { MessagingDirector } from '@unchainedshop/core';
-import { getTicketAttachments, type TicketingAPI } from '@unchainedshop/ticketing';
+import { MessagingDirector, type TemplateResolver } from '@unchainedshop/core';
+import { resolveOrderConfirmationTemplate } from '@unchainedshop/platform';
+import { getTicketAttachments, getTicketsText } from '@unchainedshop/ticketing';
 
-const confirmationWithTickets = MessagingDirector.getTemplate('ORDER_CONFIRMATION')!;
-MessagingDirector.registerTemplate('ORDER_CONFIRMATION', async (params, context) => {
-  const messages = await confirmationWithTickets(params, context);
-  const attachments = await getTicketAttachments(params.orderId, context as TicketingAPI, {
-    appleWalletPasses: true,
-  });
+const confirmationWithTickets: TemplateResolver<{ orderId: string; locale: string }> = async (
+  params,
+  context,
+) => {
+  const messages = await resolveOrderConfirmationTemplate(params, context);
+  const tickets = await getTicketsText(params.orderId, context, { locale: params.locale });
+  const attachments = await getTicketAttachments(params.orderId, context, { appleWalletPasses: true });
   return messages.map((message) =>
     message.type === 'EMAIL'
-      ? { ...message, input: { ...message.input, attachments: [...(message.input.attachments || []), ...attachments] } }
+      ? {
+          ...message,
+          input: {
+            ...message.input,
+            text: tickets ? `${message.input.text}\n${tickets}\n` : message.input.text,
+            attachments: [...(message.input.attachments || []), ...attachments],
+          },
+        }
       : message,
   );
-});
+};
+MessagingDirector.registerTemplate('ORDER_CONFIRMATION', confirmationWithTickets);
 ```
 
 The e-mail worker downloads the attachments from `ROOT_URL` when it sends the message, so that URL must be reachable from the worker instances (pass `rootUrl` for an internal address).

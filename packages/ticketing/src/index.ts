@@ -3,11 +3,7 @@ import { type UnchainedCore } from '@unchainedshop/core';
 import ticketingModules, { type TicketingModule, type TicketingOptions } from './module.ts';
 import ticketingServices, { type TicketingServices } from './services.ts';
 import type { DiscountCodeHandlers } from './discount-codes.ts';
-import {
-  registerTicketingTemplates,
-  TicketingMessageTypes,
-  withTicketSection,
-} from './templates/index.ts';
+import { registerTicketingTemplates, TicketingMessageTypes } from './templates/index.ts';
 import {
   ticketingTypeDefs,
   ticketingResolvers,
@@ -52,6 +48,7 @@ export {
   buildTicketsPdfUrl,
   buildWalletPassUrls,
   getTicketAttachments,
+  getTicketsText,
   type TicketAttachment,
 } from './ticket-delivery.ts';
 export {
@@ -149,5 +146,4 @@ export {
   GATE_CONTACT_HOURS_AFTER_START,
   registerTicketingTemplates,
   TicketingMessageTypes,
-  withTicketSection,
 };
