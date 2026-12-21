@@ -40,7 +40,6 @@ export default async function checkoutCart(
     throw new OrderCheckoutError({
       userId,
       orderId: order._id,
-      ...transactionContext,
       // Errors created via `createError` (e.g. a custom validateOrderPosition
       // throwing ProductNotOrderableError) are GraphQLError subclasses whose
       // `.name` is the literal "GraphQLError" and whose real code lives in

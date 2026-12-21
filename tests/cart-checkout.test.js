@@ -1,6 +1,6 @@
 import { OrderPricingSheet, PaymentDirector } from '@unchainedshop/core';
 import { ordersSettings } from '@unchainedshop/core-orders';
-import { createLoggedInGraphqlFetch, disconnect, setupDatabase } from './helpers.js';
+import { createLoggedInGraphqlFetch, disconnect, setupDatabase, tokenCookieOf } from './helpers.js';
 import { getTestPlatform } from './setup.js';
 import { SimpleProduct } from './seeds/products.js';
 import assert from 'node:assert';
@@ -18,6 +18,21 @@ test.describe('Cart Checkout Flow', () => {
 
   test.after(async () => {
     await disconnect();
+  });
+
+  test('a refused checkout answers the reason, not the payment context', async () => {
+    const { headers } = await createLoggedInGraphqlFetch(null)({
+      query: 'mutation { loginAsGuest { _id } }',
+    });
+    const guestFetch = createLoggedInGraphqlFetch(`Bearer ${tokenCookieOf(headers)}`);
+    const { errors } = await guestFetch({
+      query:
+        'mutation ($paymentContext: JSON) { checkoutCart(paymentContext: $paymentContext) { _id } }',
+      variables: { paymentContext: { token: 'payment-secret' } },
+    });
+    assert.strictEqual(errors?.[0]?.extensions?.code, 'OrderCheckoutError');
+    assert.strictEqual(errors[0].extensions.detailCode, 'BillingAddressMissingError');
+    assert.strictEqual(errors[0].extensions.paymentContext, undefined);
   });
 
   test('an explicit credential selection must identify a stored token', async () => {

@@ -37,6 +37,7 @@
 - **Stripe keeps a payment that confirmed its order when a later checkout step fails** (`@unchainedshop/plugins`): a failing delivery adapter got the payment refunded.
 - **Admin UI: an uploaded product image appears without a reload** (`@unchainedshop/admin-ui`): the upload refetched only the `Product` query, which the Media tab of a ticket production does not run.
 - **`addPushSubscription` refuses a subscription without `keys.p256dh` with `PushSubscriptionInvalidError`** (`@unchainedshop/api`): it answered an internal error.
+- **A refused `checkoutCart` no longer repeats its `paymentContext` and `deliveryContext`** (`@unchainedshop/api`): `OrderCheckoutError` copied both into `extensions`, so payment tokens ended up in client logs and error tracking.
 - **Datatrans stores the transaction id that Datatrans reports and refuses to confirm a cancelled or failed transaction** (`@unchainedshop/plugins`): a transaction id sent as `["…"]` was stored as sent, and confirming such an order answers `OrderPaymentNotCapturableError` instead of confirming it without settling.
 
 - **The Payrexx, Saferpay and PostFinance Checkout webhooks release an authorization that can no longer pay its order, as Stripe and Datatrans do** (`@unchainedshop/plugins`): they check out through `services.orders.checkoutOrRelease`, acknowledge notifications that cannot pay an order, and PostFinance Checkout also handles the authorization of a deferred transaction (listener on Transaction) and refunds each transaction once.
