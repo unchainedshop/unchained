@@ -136,6 +136,11 @@ export const UserWeb3AddressSignatureError = createError(
   'Signature does not match web3 account / is invalid',
 );
 
+export const PushSubscriptionInvalidError = createError(
+  'PushSubscriptionInvalidError',
+  'Push subscription needs a keys.p256dh string',
+);
+
 export const UserNoCartError = createError('UserNoCartError', 'No open cart available to checkout');
 export const OrderItemNotFoundError = createError('OrderItemNotFoundError', 'Order Item not found');
 export const OrderNotFoundError = createError('OrderNotFoundError', 'Order not found');
