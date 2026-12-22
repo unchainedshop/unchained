@@ -579,35 +579,32 @@ const API_EVENT_MAP: Record<string, ApiEventMapping> = {
 /**
  * Configure automatic audit logging for Unchained events.
  *
- * Subscribes to relevant events and creates OCSF audit log entries.
- * Call once during application startup after creating the audit log.
+ * Records the relevant events on the instance that emits them, in the context of the request,
+ * as OCSF audit log entries. Call once during application startup after creating the audit log.
  */
 export function configureAuditIntegration(auditLog: AuditLog): void {
-  const subscribedEvents = new Set<string>();
+  const registeredEvents = new Set(EventDirector.getRegisteredEvents());
+  const handlers = new Map<string, (payload: Record<string, any>) => Promise<void>>();
 
-  const sub = (event: string, handler: (payload: Record<string, any>) => Promise<void>) => {
-    try {
-      EventDirector.subscribe(event, async ({ payload }) => {
-        try {
-          await handler(payload);
-        } catch (error) {
-          logger.error(`Audit log error for ${event}: ${error}`);
-        }
-      });
-      subscribedEvents.add(event);
-    } catch {
-      // Event not registered — skip
-    }
+  const audit = (event: string, handler: (payload: Record<string, any>) => Promise<void>) => {
+    if (!registeredEvents.has(event)) return;
+    handlers.set(event, async (payload) => {
+      try {
+        await handler(payload);
+      } catch (error) {
+        logger.error(`Audit log error for ${event}: ${error}`);
+      }
+    });
   };
 
   // --- Authentication events (special shape) ---
 
-  sub('API_LOGIN_TOKEN_CREATED', async (p) => {
+  audit('API_LOGIN_TOKEN_CREATED', async (p) => {
     const ctx = extractContext(p);
     await auditLog.logAuthentication({ activity: OCSF_AUTH_ACTIVITY.LOGON, ...ctx, success: true });
   });
 
-  sub('API_LOGIN_FAILED', async (p) => {
+  audit('API_LOGIN_FAILED', async (p) => {
     const ctx = extractContext(p);
     await auditLog.logAuthentication({
       activity: OCSF_AUTH_ACTIVITY.LOGON,
@@ -618,24 +615,24 @@ export function configureAuditIntegration(auditLog: AuditLog): void {
     });
   });
 
-  sub('API_LOGOUT', async (p) => {
+  audit('API_LOGOUT', async (p) => {
     const ctx = extractContext(p);
     await auditLog.logAuthentication({ activity: OCSF_AUTH_ACTIVITY.LOGOFF, ...ctx, success: true });
   });
 
   // --- Account change events (special shape) ---
 
-  sub('USER_CREATE', async (p) => {
+  audit('USER_CREATE', async (p) => {
     const ctx = extractContext(p);
     await auditLog.logAccountChange({ activity: OCSF_ACCOUNT_ACTIVITY.CREATE, ...ctx, success: true });
   });
 
-  sub('USER_REMOVE', async (p) => {
+  audit('USER_REMOVE', async (p) => {
     const ctx = extractContext(p);
     await auditLog.logAccountChange({ activity: OCSF_ACCOUNT_ACTIVITY.DELETE, ...ctx, success: true });
   });
 
-  sub('USER_UPDATE_PASSWORD', async (p) => {
+  audit('USER_UPDATE_PASSWORD', async (p) => {
     const ctx = extractContext(p);
     await auditLog.logAccountChange({
       activity: OCSF_ACCOUNT_ACTIVITY.PASSWORD_CHANGE,
@@ -644,7 +641,7 @@ export function configureAuditIntegration(auditLog: AuditLog): void {
     });
   });
 
-  sub('USER_ADD_ROLES', async (p) => {
+  audit('USER_ADD_ROLES', async (p) => {
     const ctx = extractContext(p);
     await auditLog.logAccountChange({
       activity: OCSF_ACCOUNT_ACTIVITY.ATTACH_POLICY,
@@ -654,7 +651,7 @@ export function configureAuditIntegration(auditLog: AuditLog): void {
     });
   });
 
-  sub('USER_UPDATE_ROLE', async (p) => {
+  audit('USER_UPDATE_ROLE', async (p) => {
     const ctx = extractContext(p);
     await auditLog.logAccountChange({
       activity: OCSF_ACCOUNT_ACTIVITY.ATTACH_POLICY,
@@ -664,7 +661,7 @@ export function configureAuditIntegration(auditLog: AuditLog): void {
     });
   });
 
-  sub('USER_ACCOUNT_ACTION', async (p) => {
+  audit('USER_ACCOUNT_ACTION', async (p) => {
     const ctx = extractContext(p);
     const mapped = ACCOUNT_ACTION_MAP[p.action] || {
       activity: OCSF_ACCOUNT_ACTIVITY.OTHER,
@@ -676,7 +673,7 @@ export function configureAuditIntegration(auditLog: AuditLog): void {
   // --- API activity events (data-driven) ---
 
   for (const [event, mapping] of Object.entries(API_EVENT_MAP)) {
-    sub(event, async (p) => {
+    audit(event, async (p) => {
       const ctx = extractContext(
         mapping.useOrderUserId && p.order?.userId ? { ...p, userId: p.order.userId } : p,
       );
@@ -713,16 +710,19 @@ export function configureAuditIntegration(auditLog: AuditLog): void {
     });
   }
 
-  // Verify all advertised events are actually subscribed
-  const missing = AUDITED_EVENTS.filter((e) => !subscribedEvents.has(e));
+  EventDirector.setEmitAuditAdapter({
+    publish: (eventName, { payload }) => {
+      handlers.get(eventName)?.(payload);
+    },
+  });
+
+  const missing = AUDITED_EVENTS.filter((e) => !handlers.has(e));
   if (missing.length > 0) {
     logger.warn(
       `Audit integration: ${missing.length} advertised events not registered: ${missing.join(', ')}`,
     );
   }
-  logger.info(
-    `Audit integration configured: ${subscribedEvents.size}/${AUDITED_EVENTS.length} events subscribed`,
-  );
+  logger.info(`Audit integration configured: ${handlers.size}/${AUDITED_EVENTS.length} events audited`);
 }
 
 /**

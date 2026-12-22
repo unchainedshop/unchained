@@ -368,7 +368,7 @@ await auditLog?.logApiActivity({
 
 ### Automatic Event Integration
 
-`startPlatform()` wires the integration layer automatically. The configured event transport must support subscriptions (the base preset supplies the Node.js emitter). See [`AUDITED_EVENTS`](packages/events/src/audit/audit-integration.ts) for the complete list, including:
+`startPlatform()` wires the integration layer automatically. It records each event on the instance that emits it, with any event transport. See [`AUDITED_EVENTS`](packages/events/src/audit/audit-integration.ts) for the complete list, including:
 
 - `API_LOGIN_TOKEN_CREATED` → Authentication (LOGON)
 - `API_LOGIN_FAILED` → Authentication (LOGON, failure)
