@@ -11,6 +11,9 @@
  */
 import { createClient } from '@redis/client';
 import type { EmitAdapter } from '@unchainedshop/events';
+import { createLogger } from '@unchainedshop/logger';
+
+const logger = createLogger('unchained:redis');
 
 const { REDIS_PORT = '6379', REDIS_HOST, REDIS_DB = '0' } = process.env;
 
@@ -26,23 +29,65 @@ export const RedisEventEmitter = (createRedisClient = createClient): EmitAdapter
     database: parseInt(REDIS_DB, 10),
   });
 
+  let isFailing = false;
+  const reportFailure = (error?: Error) => {
+    if (!isFailing) logger.warn(`Redis events unavailable: ${error?.message}`);
+    isFailing = true;
+  };
+
+  const connect = async (redis: typeof redisPublisher) => {
+    redis.on('error', reportFailure);
+    redis.on('ready', () => {
+      isFailing = false;
+    });
+    try {
+      await redis.connect();
+    } catch (error) {
+      reportFailure(error);
+    }
+  };
+  connect(redisPublisher);
+  connect(redisSubscriber);
+
+  const listen = async (
+    eventName: string,
+    eventCallbacks: Set<Parameters<EmitAdapter['subscribe']>[1]>,
+  ) => {
+    try {
+      await redisSubscriber.subscribe(eventName, (message) => {
+        try {
+          const payload = JSON.parse(message);
+          eventCallbacks.forEach((eventCallback) => eventCallback(payload));
+        } catch (error) {
+          logger.warn(`Redis event ${eventName} failed: ${error.message}`);
+        }
+      });
+    } catch (error) {
+      reportFailure(error);
+    }
+  };
+
   return {
-    publish: (eventName, payload) => redisPublisher.publish(eventName, JSON.stringify(payload)),
+    publish: async (eventName, payload) => {
+      if (!redisPublisher.isReady) return;
+      try {
+        await redisPublisher.publish(eventName, JSON.stringify(payload));
+      } catch (error) {
+        reportFailure(error);
+      }
+    },
     subscribe: (eventName, callback) => {
       let callbacks = subscribers.get(eventName);
       if (!callbacks) {
         callbacks = new Set();
         subscribers.set(eventName, callbacks);
-        const eventCallbacks = callbacks;
-        redisSubscriber.subscribe(eventName, (payload) => {
-          const parsedPayload = JSON.parse(payload);
-          eventCallbacks.forEach((eventCallback) => eventCallback(parsedPayload));
-        });
+        listen(eventName, callbacks);
       }
       callbacks.add(callback);
     },
-    shutdown: async () => {
-      await Promise.allSettled([redisPublisher.close(), redisSubscriber.close()]);
+    shutdown: () => {
+      if (redisPublisher.isOpen) redisPublisher.destroy();
+      if (redisSubscriber.isOpen) redisSubscriber.destroy();
     },
   };
 };

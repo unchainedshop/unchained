@@ -7,9 +7,9 @@ description: Distributed event system using Redis pub/sub
 
 # Redis Events
 
-Distributed event transport using Redis pub/sub, for deployments with multiple application instances. Payloads are JSON-serialized; connections are closed on platform shutdown via the adapter's `shutdown()` hook.
+Distributed event transport using Redis pub/sub, for deployments with multiple application instances. Payloads are JSON-serialized; connections are closed on platform shutdown via the adapter's `shutdown()` hook. While Redis is unreachable, the transport logs one warning and drops the events emitted in that time; its subscriptions resume when Redis is back.
 
-Requires the `@redis/client` peer dependency:
+Requires the `@redis/client` peer dependency, version 5 or later:
 
 ```bash
 npm install @redis/client

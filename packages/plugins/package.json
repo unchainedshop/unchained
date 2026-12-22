@@ -70,7 +70,7 @@
     "@aws-sdk/client-eventbridge": ">= 3.714 < 4",
     "@noble/curves": "^2.0.0",
     "@noble/hashes": "^2.0.0",
-    "@redis/client": ">= 1 < 7",
+    "@redis/client": ">= 5 < 7",
     "@scure/bip32": ">= 2",
     "@scure/btc-signer": ">= 2",
     "@unchainedshop/core": "^5.0.0-alpha.15",
