@@ -18,7 +18,24 @@ test('default reimbursement codes require a secret and preserve exact amounts', 
       assert.equal(await handlers.verify(code, 'EUR'), null);
       assert.equal(await handlers.verify(`${code}=`, 'CHF'), null);
       assert.equal(await handlers.verify(`x${code}`, 'CHF'), null);
+      assert.equal(await handlers.verify(code.toLowerCase(), 'CHF'), null);
+      assert.equal(await handlers.verify(code.replaceAll('-', ''), 'CHF'), null);
+      assert.equal(
+        await handlers.verify(
+          `${code.slice(0, 3)}${code[3] === '0' ? '1' : '0'}${code.slice(4)}`,
+          'CHF',
+        ),
+        null,
+      );
     }
+    assert.match(
+      await handlers.generate(21650, 'CHF'),
+      /^([0-9A-HJKMNP-TV-Z]{6}-){6}[0-9A-HJKMNP-TV-Z]{6}$/,
+    );
+    const v1 =
+      'v1.WzE5OTksIkNIRiIsImU0MjRjMDNmMjBkZTRlMjBlMGE4ZjliZWVlMDUxNDJiIl0.jrahYmOmYaUuzSF7XlCfHc25iS0SyeGVtDrXDNK-Cr0';
+    assert.equal(await handlers.verify(v1, 'CHF'), 1999);
+    assert.equal(await handlers.verify(v1, 'EUR'), null);
     // Currency codes follow the currencies module, which also stores crypto symbols.
     const crypto = await handlers.generate(1999, 'USDC');
     assert.equal(await handlers.verify(crypto, 'USDC'), 1999);
