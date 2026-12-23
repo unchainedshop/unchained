@@ -564,7 +564,7 @@ query OrderTickets {
 | `getTicketAttachments(orderId, context, { pdf, appleWalletPasses, rootUrl })` | e-mail attachments `{ filename, href }`: the tickets PDF and, with `appleWalletPasses: true`, one `.pkpass` per ticket that is not cancelled |
 | `getTicketsText(orderId, context, { locale })` | the tickets as e-mail text: per position the quantity, event title, category, date, location and the attendee names of the position configuration `attendees`, and the tickets PDF link when a PDF renderer is registered; `null` for an order without tickets |
 
-**Order confirmation.** The built-in `ORDER_CONFIRMATION` e-mail lists the products of the order, not the dates of its tickets. To list and attach the tickets, register a template after `startPlatform` that extends the built-in one, as `examples/ticketing` does:
+**Order confirmation.** The built-in `ORDER_CONFIRMATION` e-mail lists the products of the order, not the dates of its tickets. To list the tickets above the order and attach them, register a template after `startPlatform` that extends the built-in one, as `examples/ticketing` does:
 
 ```ts
 import { MessagingDirector, type TemplateResolver } from '@unchainedshop/core';
@@ -584,7 +584,7 @@ const confirmationWithTickets: TemplateResolver<{ orderId: string; locale: strin
           ...message,
           input: {
             ...message.input,
-            text: tickets ? `${message.input.text}\n${tickets}\n` : message.input.text,
+            text: tickets ? `${tickets}\n${message.input.text}` : message.input.text,
             attachments: [...(message.input.attachments || []), ...attachments],
           },
         }
