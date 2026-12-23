@@ -129,47 +129,7 @@ emit('INVENTORY_LOW', {
 
 ## Custom Event Adapter
 
-Replace the default EventEmitter with a distributed queue like Redis:
-
-```typescript
-import { createClient } from '@redis/client';
-import { EmitAdapter, setEmitAdapter } from '@unchainedshop/events';
-
-const { REDIS_PORT = 6379, REDIS_HOST = '127.0.0.1' } = process.env;
-
-const subscribedEvents = new Set();
-
-const RedisEventEmitter = (): EmitAdapter => {
-  const redisPublisher = createClient({
-    url: `redis://${REDIS_HOST}:${REDIS_PORT}`,
-  });
-
-  const redisSubscriber = createClient({
-    url: `redis://${REDIS_HOST}:${REDIS_PORT}`,
-  });
-
-  return {
-    publish: (eventName, payload) => {
-      redisPublisher.publish(eventName, JSON.stringify(payload));
-    },
-    subscribe: (eventName, callback) => {
-      if (!subscribedEvents.has(eventName)) {
-        redisSubscriber.subscribe(eventName, (payload) => {
-          callback(JSON.parse(payload));
-        });
-        subscribedEvents.add(eventName);
-      }
-    },
-    // Optional: close long-lived connections on platform shutdown
-    shutdown: async () => {
-      await Promise.allSettled([redisPublisher.close(), redisSubscriber.close()]);
-    },
-  };
-};
-
-// Set the adapter before starting the platform
-setEmitAdapter(RedisEventEmitter());
-```
+A transport implements `EmitAdapter` and replaces the default EventEmitter with `setEmitAdapter()` before `startPlatform`. `publish` hands an event to the transport, `subscribe` registers a callback for the events it delivers, and the optional `shutdown` closes its connections. The built-in Redis transport, [events/redis.ts](https://github.com/unchainedshop/unchained/blob/master/packages/plugins/src/events/redis.ts), is a complete example.
 
 :::note Built-in transports must be registered explicitly
 Unchained ships Redis and AWS EventBridge transports, but they **do not auto-register on import**. Register them yourself before `startPlatform`:
