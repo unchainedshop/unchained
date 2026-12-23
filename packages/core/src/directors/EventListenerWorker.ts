@@ -67,8 +67,11 @@ export const EventListenerWorker: IWorker<EventListenerWorkerParams> = {
       unchainedAPI,
     );
 
+    let stopped = false;
+
     // Debounce in the event of many work queue events conflicting with each other
     const processWorkQueue = debounce<() => Promise<void>>(async () => {
+      if (stopped) return;
       try {
         await baseWorkerActions.process({
           maxWorkItemCount: 1, // only one work item at a time, else we could end up in a loop
@@ -94,6 +97,7 @@ export const EventListenerWorker: IWorker<EventListenerWorkerParams> = {
       },
 
       stop() {
+        stopped = true;
         processWorkQueue.cancel();
       },
     };
