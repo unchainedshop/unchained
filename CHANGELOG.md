@@ -68,6 +68,7 @@
 - **The ticketing admin plugin lists the tickets of an order on its page** (`@unchainedshop/ticketing`): number, event date and category, attendee and status, with a link to each ticket.
 - **`getTicketsText` lists the tickets of an order for the order confirmation** (`@unchainedshop/ticketing`): the quantity, event, category, date, location and attendees of each ticket position and the tickets PDF link; `examples/ticketing` and the guide append it to `ORDER_CONFIRMATION`.
 - **`Token.exchangedTo` names the ticket an exchanged ticket was replaced by** (`@unchainedshop/ticketing`): Gate Control shows an exchanged ticket as "Ticket exchanged" with the new date instead of "Ticket cancelled", and the `TICKET_CANCELLED` mail names the category and the attendee of the ticket.
+- **Reimbursement codes are 46 to 48 characters instead of 110** (`@unchainedshop/ticketing`): capitals and digits without look-alike letters in groups of six, like `T07M6J-2605ME-GQJFFJ-40MH3E-8AWPKG-99SNVQ-E4M1`, with a 96-bit signature; codes issued before keep working.
 - **The sales report shows cancellations and payment method names** (`@unchainedshop/ticketing`): performances get `cancelledTickets` and `eventCancelled`, orders `paymentProviderLabel` and payment providers `label` (the adapter label, else its key); the Admin UI shows them and the CSV files get the columns `eventCancelled`, `cancelledTickets` and `label`.
 
 ## v5.0.0-alpha.15 (2026-12-01)
