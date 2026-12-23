@@ -56,12 +56,12 @@ setCacheAdapter(createRedisCache());
 await startPlatform({ ... });
 ```
 
-Without a `client`, the adapter connects to `REDIS_HOST` (default `localhost`), `REDIS_PORT` (`6379`) and `REDIS_DB` (`0`). It needs Redis 6.2 or later, or Valkey.
+Without a `client`, the adapter connects to `REDIS_URL` (with password, TLS and database, e.g. `rediss://user:password@redis:6380/2`), or else to `REDIS_HOST` (default `localhost`), `REDIS_PORT` (`6379`) and `REDIS_DB` (`0`). It needs Redis 6.2 or later, or Valkey.
 
 | Option | Default | Description |
 |--------|---------|-------------|
 | `client` | from the variables above | A `@redis/client` client, sentinel or cluster, connected or not; invalidations arrive through `client.duplicate()` |
-| `keyPrefix` | `unchained:` | Prefix of the stored keys; invalidations go over the channel `<keyPrefix>invalidations` |
+| `prefix` | `REDIS_PREFIX`, else `unchained:` | Prefix of the stored keys; invalidations go over the channel `<prefix><database>:invalidations`, with database 0 for Sentinel and Cluster clients |
 | `timeout` | `250` | Milliseconds after which a command counts as failed |
 
 `startPlatform` closes both connections on shutdown.
@@ -87,9 +87,9 @@ Without a `client`, the adapter connects to `REDIS_HOST` (default `localhost`), 
    );
    ```
 
-   `createCluster({ rootNodes })` works the same way. For TLS and ACL users pass `createClient({ url: 'rediss://user:password@redis.example:6380' })`.
+   `createCluster({ rootNodes })` works the same way, and `RedisEventEmitter({ client })` of `@unchainedshop/plugins/events/redis` takes the same clients.
 
-2. **Give every environment (staging, a second shop) its own `keyPrefix` or its own Redis.** Instances with the same prefix share their stored values and drop each other's cached ones; a separate `REDIS_DB` alone separates the stored values but not the invalidations, because pub/sub ignores the database number.
+2. **Give every environment (staging, a second shop) its own prefix, database or Redis.** Instances with the same prefix and database share their stored values and drop each other's cached ones.
 
 3. **Size Redis for the stored product ids, without persistence.** Every value can be rebuilt from MongoDB, and a read that finds nothing rebuilds it before it answers, so Redis needs no `appendonly` or snapshots, and `maxmemory-policy allkeys-lru` may evict stored values.
 

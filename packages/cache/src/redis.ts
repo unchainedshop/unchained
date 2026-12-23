@@ -5,6 +5,7 @@ import type { CacheAdapter } from './cache-index.ts';
 const logger = createLogger('unchained:cache');
 
 export interface RedisCacheClient {
+  options?: { database?: number };
   isOpen: boolean;
   isReady: boolean;
   connect: () => Promise<unknown>;
@@ -19,18 +20,22 @@ export interface RedisCacheClient {
 }
 
 const createDefaultClient = (): RedisCacheClient =>
-  createClient({
-    url: `redis://${process.env.REDIS_HOST || 'localhost'}:${process.env.REDIS_PORT || 6379}`,
-    database: parseInt(process.env.REDIS_DB || '0', 10),
-  });
+  createClient(
+    process.env.REDIS_URL
+      ? { url: process.env.REDIS_URL }
+      : {
+          url: `redis://${process.env.REDIS_HOST || 'localhost'}:${process.env.REDIS_PORT || 6379}`,
+          database: parseInt(process.env.REDIS_DB || '0', 10),
+        },
+  );
 
 export const createRedisCache = ({
   client = createDefaultClient(),
-  keyPrefix = 'unchained:',
+  prefix = process.env.REDIS_PREFIX ?? 'unchained:',
   timeout = 250,
-}: { client?: RedisCacheClient; keyPrefix?: string; timeout?: number } = {}): CacheAdapter => {
+}: { client?: RedisCacheClient; prefix?: string; timeout?: number } = {}): CacheAdapter => {
   const subscriber = client.duplicate();
-  const channel = `${keyPrefix}invalidations`;
+  const channel = `${prefix}${client.options?.database ?? 0}:invalidations`;
 
   let isFailing = false;
   const reportFailure = (error?: Error) => {
@@ -95,17 +100,17 @@ export const createRedisCache = ({
       await command(() => client.publish(channel, key));
     },
     get: async (key) => {
-      const json = await command(() => client.get(keyPrefix + key));
+      const json = await command(() => client.get(prefix + key));
       return typeof json === 'string' ? json : undefined;
     },
     set: async (key, json, { ifMissing } = {}) => {
       if (ifMissing) {
-        return (await command(() => client.set(keyPrefix + key, json, { condition: 'NX' }))) === 'OK';
+        return (await command(() => client.set(prefix + key, json, { condition: 'NX' }))) === 'OK';
       }
-      return (await command(() => client.set(keyPrefix + key, json, { GET: true }))) !== json;
+      return (await command(() => client.set(prefix + key, json, { GET: true }))) !== json;
     },
     delete: async (key) => {
-      await command(() => client.del(keyPrefix + key));
+      await command(() => client.del(prefix + key));
     },
     shutdown: async () => {
       if (subscriber.isOpen) await subscriber.destroy();
