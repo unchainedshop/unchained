@@ -69,7 +69,7 @@ try {
     if (!tickets) return messages;
     return messages.map((message) =>
       message.type === 'EMAIL'
-        ? { ...message, input: { ...message.input, text: `${message.input.text}\n${tickets}\n` } }
+        ? { ...message, input: { ...message.input, text: `${tickets}\n${message.input.text}` } }
         : message,
     );
   };
