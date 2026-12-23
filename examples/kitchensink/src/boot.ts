@@ -149,7 +149,7 @@ try {
   pluginRegistry.register(HundredOffPlugin);
   registerProductDiscoverabilityFilter({ hiddenTagValue: 'device' });
 
-  if (process.env.REDIS_HOST) {
+  if (process.env.REDIS_URL || process.env.REDIS_HOST) {
     setCacheAdapter(createRedisCache());
   }
 

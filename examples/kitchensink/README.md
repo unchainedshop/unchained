@@ -112,11 +112,13 @@ For an OpenAI-compatible local server, use the [Express example](../kitchensink-
 
 ### Redis (Optional)
 
-| Variable     | Description                                                       |
-| ------------ | ----------------------------------------------------------------- |
-| `REDIS_HOST` | Keeps the [caches](../../packages/cache/README.md) in Redis       |
-| `REDIS_PORT` | Redis port (defaults to `6379`)                                   |
-| `REDIS_DB`   | Redis database (defaults to `0`)                                  |
+| Variable       | Description                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| `REDIS_URL`    | Keeps the [caches](../../packages/cache/README.md) in Redis, e.g. `redis://redis:6379/2` |
+| `REDIS_HOST`   | The same with a host instead of `REDIS_URL`                                              |
+| `REDIS_PORT`   | Redis port (defaults to `6379`)                                                          |
+| `REDIS_DB`     | Redis database (defaults to `0`)                                                         |
+| `REDIS_PREFIX` | Prefix of the keys and channels (defaults to `unchained:`)                               |
 
 ### Admin UI
 

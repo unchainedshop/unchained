@@ -15,19 +15,36 @@ import { createLogger } from '@unchainedshop/logger';
 
 const logger = createLogger('unchained:redis');
 
-const { REDIS_PORT = '6379', REDIS_HOST, REDIS_DB = '0' } = process.env;
+export interface RedisEventClient {
+  options?: { database?: number };
+  isOpen: boolean;
+  isReady: boolean;
+  connect: () => Promise<unknown>;
+  destroy: () => unknown;
+  on: (event: 'ready' | 'error', listener: (error?: Error) => void) => unknown;
+  publish: (channel: string, message: string) => Promise<unknown>;
+  subscribe: (channel: string, listener: (message: string) => void) => Promise<unknown>;
+  duplicate: () => RedisEventClient;
+}
 
-export const RedisEventEmitter = (createRedisClient = createClient): EmitAdapter => {
+const createDefaultClient = (): RedisEventClient =>
+  createClient(
+    process.env.REDIS_URL
+      ? { url: process.env.REDIS_URL }
+      : {
+          url: `redis://${process.env.REDIS_HOST || 'localhost'}:${process.env.REDIS_PORT || 6379}`,
+          database: parseInt(process.env.REDIS_DB || '0', 10),
+        },
+  );
+
+export const RedisEventEmitter = ({
+  client = createDefaultClient(),
+  prefix = process.env.REDIS_PREFIX ?? 'unchained:',
+}: { client?: RedisEventClient; prefix?: string } = {}): EmitAdapter => {
   const subscribers = new Map<string, Set<Parameters<EmitAdapter['subscribe']>[1]>>();
-  const redisPublisher = createRedisClient({
-    url: `redis://${REDIS_HOST}:${REDIS_PORT}`,
-    database: parseInt(REDIS_DB, 10),
-  });
-
-  const redisSubscriber = createRedisClient({
-    url: `redis://${REDIS_HOST}:${REDIS_PORT}`,
-    database: parseInt(REDIS_DB, 10),
-  });
+  const redisPublisher = client;
+  const redisSubscriber = client.duplicate();
+  const channelPrefix = `${prefix}${client.options?.database ?? 0}:`;
 
   let isFailing = false;
   const reportFailure = (error?: Error) => {
@@ -35,7 +52,7 @@ export const RedisEventEmitter = (createRedisClient = createClient): EmitAdapter
     isFailing = true;
   };
 
-  const connect = async (redis: typeof redisPublisher) => {
+  const connect = async (redis: RedisEventClient) => {
     redis.on('error', reportFailure);
     redis.on('ready', () => {
       isFailing = false;
@@ -54,7 +71,7 @@ export const RedisEventEmitter = (createRedisClient = createClient): EmitAdapter
     eventCallbacks: Set<Parameters<EmitAdapter['subscribe']>[1]>,
   ) => {
     try {
-      await redisSubscriber.subscribe(eventName, (message) => {
+      await redisSubscriber.subscribe(channelPrefix + eventName, (message) => {
         try {
           const payload = JSON.parse(message);
           eventCallbacks.forEach((eventCallback) => eventCallback(payload));
@@ -71,7 +88,7 @@ export const RedisEventEmitter = (createRedisClient = createClient): EmitAdapter
     publish: async (eventName, payload) => {
       if (!redisPublisher.isReady) return;
       try {
-        await redisPublisher.publish(eventName, JSON.stringify(payload));
+        await redisPublisher.publish(channelPrefix + eventName, JSON.stringify(payload));
       } catch (error) {
         reportFailure(error);
       }

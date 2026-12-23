@@ -4,6 +4,10 @@
 
 ---
 
+## Redis prefix and database
+
+`RedisEventEmitter({ client, prefix })` takes a `@redis/client` client instead of a client factory, and `createRedisCache` takes `prefix` instead of `keyPrefix`; without them both read `REDIS_URL` (or `REDIS_HOST`, `REDIS_PORT`, `REDIS_DB`) and `REDIS_PREFIX` (default `unchained:`). Events go over `<prefix><database>:<event>` and cache invalidations over `<prefix><database>:invalidations`, so instances of the old and the new version do not reach each other: update all instances together, and move external subscribers of the Redis channels to the new names.
+
 ## Unpublishing ticket productions
 
 `unpublishTicketProduction` fails with `InvalidTicketProductionError` while a date that has not ended has valid tickets. To stop the sales of a production, close them with its sale rules (`onSale: false` or `salesEnd`) instead.

@@ -1,39 +1,56 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { createClient } from '@redis/client';
-import { RedisEventEmitter } from './redis.ts';
+import { RedisEventEmitter, type RedisEventClient } from './redis.ts';
 
-const fakeRedis = (publish = () => Promise.resolve(0)) => {
-  const clients: { connected: boolean; listeners: ((message: string) => void)[] }[] = [];
-  const createRedisClient = (() => {
-    const client = { connected: false, listeners: [] as ((message: string) => void)[] };
-    clients.push(client);
+const fakeRedis = ({
+  publish = () => Promise.resolve(0),
+  database,
+}: { publish?: RedisEventClient['publish']; database?: number } = {}) => {
+  const clients: {
+    connected: boolean;
+    listeners: ((message: string) => void)[];
+    channels: string[];
+  }[] = [];
+  const published: string[] = [];
+  const createFake = (): RedisEventClient => {
+    const state = {
+      connected: false,
+      listeners: [] as ((message: string) => void)[],
+      channels: [] as string[],
+    };
+    clients.push(state);
     return {
+      options: database === undefined ? {} : { database },
       get isOpen() {
-        return client.connected;
+        return state.connected;
       },
       get isReady() {
-        return client.connected;
+        return state.connected;
       },
       on: () => undefined,
       connect: async () => {
-        client.connected = true;
+        state.connected = true;
       },
-      publish,
-      subscribe: async (_eventName: string, listener: (message: string) => void) => {
-        client.listeners.push(listener);
+      publish: (channel, message) => {
+        published.push(channel);
+        return publish(channel, message);
+      },
+      subscribe: async (channel, listener) => {
+        state.channels.push(channel);
+        state.listeners.push(listener);
       },
       destroy: () => {
-        client.connected = false;
+        state.connected = false;
       },
+      duplicate: createFake,
     };
-  }) as unknown as typeof createClient;
-  return { clients, createRedisClient };
+  };
+  return { clients, published, client: createFake() };
 };
 
 test('RedisEventEmitter connects and delivers an event to every subscriber', () => {
-  const { clients, createRedisClient } = fakeRedis();
-  const adapter = RedisEventEmitter(createRedisClient);
+  const { clients, client } = fakeRedis();
+  const adapter = RedisEventEmitter({ client });
   const received: string[] = [];
 
   adapter.subscribe('ORDER_CHECKOUT', () => received.push('first'));
@@ -43,21 +60,34 @@ test('RedisEventEmitter connects and delivers an event to every subscriber', () 
     clients.map(({ connected }) => connected),
     [true, true],
   );
-  const listeners = clients.flatMap((client) => client.listeners);
+  const listeners = clients.flatMap((fake) => fake.listeners);
   assert.equal(listeners.length, 1);
   listeners[0](JSON.stringify({ payload: { order: { _id: 'order-id' } } }));
   assert.deepEqual(received, ['first', 'second']);
 });
 
+test('RedisEventEmitter channels carry the prefix and the database of the client', async () => {
+  for (const [options, database, channel] of [
+    [{}, undefined, 'unchained:0:ORDER_CHECKOUT'],
+    [{ prefix: 'shop-a:' }, 2, 'shop-a:2:ORDER_CHECKOUT'],
+  ] as const) {
+    const { clients, published, client } = fakeRedis({ database });
+    const adapter = RedisEventEmitter({ client, ...options });
+    adapter.subscribe('ORDER_CHECKOUT', () => undefined);
+    await adapter.publish('ORDER_CHECKOUT', { payload: {} });
+    assert.deepEqual([clients.flatMap((fake) => fake.channels), published], [[channel], [channel]]);
+  }
+});
+
 test('RedisEventEmitter neither rejects nor throws when Redis fails or sends a malformed event', async () => {
-  const { clients, createRedisClient } = fakeRedis(() =>
-    Promise.reject(new Error('Socket closed unexpectedly')),
-  );
-  const adapter = RedisEventEmitter(createRedisClient);
+  const { clients, client } = fakeRedis({
+    publish: () => Promise.reject(new Error('Socket closed unexpectedly')),
+  });
+  const adapter = RedisEventEmitter({ client });
   adapter.subscribe('ORDER_CHECKOUT', () => undefined);
 
   await assert.doesNotReject(async () => adapter.publish('ORDER_CHECKOUT', { payload: {} }));
-  assert.doesNotThrow(() => clients.flatMap((client) => client.listeners)[0]('not json'));
+  assert.doesNotThrow(() => clients.flatMap((fake) => fake.listeners)[0]('not json'));
 
   await adapter.shutdown?.();
   assert.deepEqual(

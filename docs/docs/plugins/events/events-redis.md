@@ -30,9 +30,13 @@ setEmitAdapter(RedisEventEmitter());
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `REDIS_HOST` | - | Redis server hostname (required) |
+| `REDIS_URL` | - | Connection URL with password, TLS (`rediss://`) and database, e.g. `redis://user:password@redis:6379/2`; takes the place of the three variables below |
+| `REDIS_HOST` | `localhost` | Redis server hostname |
 | `REDIS_PORT` | `6379` | Redis server port |
 | `REDIS_DB` | `0` | Redis database number |
+| `REDIS_PREFIX` | `unchained:` | Prefix of the channels |
+
+`RedisEventEmitter({ client, prefix })` takes a `@redis/client` client and a prefix instead; it subscribes through `client.duplicate()`. Events go over the channels `<prefix><database>:<event>`, e.g. `unchained:0:ORDER_CHECKOUT`: pub/sub ignores the database number, so it is part of the channel name, and environments that share a Redis server stay apart by database or by prefix.
 
 ## Adapter Details
 

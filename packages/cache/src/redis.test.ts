@@ -45,22 +45,22 @@ const createFakeClient = (overrides: Partial<RedisCacheClient> = {}) => {
 };
 
 describe('createRedisCache', () => {
-  it('publishes invalidations on the channel of its prefix and drops what other instances publish', async () => {
-    const { client, published, listeners } = createFakeClient();
+  it('publishes invalidations on the channel of its prefix and database and drops what other instances publish', async () => {
+    const { client, published, listeners } = createFakeClient({ options: { database: 3 } });
     const dropped: string[] = [];
-    const adapter = createRedisCache({ client, keyPrefix: 'shop:' });
+    const adapter = createRedisCache({ client, prefix: 'shop:' });
     adapter.subscribe({ drop: (key) => dropped.push(key), dropAll: () => undefined });
 
     await adapter.publish('payment-providers');
-    assert.deepStrictEqual(published, [['shop:invalidations', 'payment-providers']]);
+    assert.deepStrictEqual(published, [['shop:3:invalidations', 'payment-providers']]);
 
-    listeners.get('shop:invalidations')!('delivery-providers');
+    listeners.get('shop:3:invalidations')!('delivery-providers');
     assert.deepStrictEqual(dropped, ['delivery-providers']);
   });
 
   it('stores values under the key prefix and fills only missing ones on request', async () => {
     const { client, values } = createFakeClient();
-    const adapter = createRedisCache({ client, keyPrefix: 'shop:' });
+    const adapter = createRedisCache({ client, prefix: 'shop:' });
 
     assert.strictEqual(await adapter.set('filter-product-ids:f1', '[["p1"],{}]'), true);
     assert.strictEqual(values.get('shop:filter-product-ids:f1'), '[["p1"],{}]');
