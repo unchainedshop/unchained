@@ -155,18 +155,19 @@ export const waitForWork = async (graphqlFetch, workId, { status = ['SUCCESS', '
 // events of a previous test file's work can't land in the next reseed.
 export const waitForBackgroundWork = async () => {
   const workQueue = getTestPlatform().db.collection('work_queue');
+  let busyTypes = [];
   for (let i = 0; i < 100; i++) {
-    const busy = await workQueue.countDocuments({
+    busyTypes = await workQueue.distinct('type', {
       deleted: null,
       $or: [
         { finished: null, scheduled: { $lte: new Date() } },
         { success: false, retries: { $gt: 0 } },
       ],
     });
-    if (!busy) return;
+    if (!busyTypes.length) return;
     await setTimeout(100);
   }
-  throw new Error('The background workers did not run the due work in time');
+  throw new Error(`The background workers did not run ${busyTypes.join(', ')} in time`);
 };
 
 // Enqueue a work item, wait for it to finish, and return its terminal status.
