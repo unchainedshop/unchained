@@ -107,7 +107,7 @@ Integration tests run against a live Unchained instance with MongoDB.
 
 ### Test Setup
 
-Integration tests run against a dedicated test harness, not an example app: the global setup in `tests/helpers.js` bootstraps a Fastify instance and `startPlatform()` (via `tests/setup.js`) with all plugins registered, mirroring the kitchensink configuration. It shuts the platform down with `platform.shutdown()` in a root `after()` hook: `--test-force-exit` does not wait for `globalTeardown`.
+Integration tests run against a dedicated test harness, not an example app: the global setup in `tests/helpers.js` bootstraps a Fastify instance and `startPlatform()` (via `tests/setup.js`) with all plugins registered, mirroring the kitchensink configuration. It disables the autoscheduling of the plugins, so the background workers run only the work the tests add, and it shuts the platform down with `platform.shutdown()` in a root `after()` hook: `--test-force-exit` does not wait for `globalTeardown`.
 
 ### Environment
 
