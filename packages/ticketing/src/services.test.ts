@@ -37,13 +37,20 @@ test('cancels tickets and marks the product cancelled through the product module
   assert.equal(product.meta.cancelled, true);
 });
 
-test('both cancellation paths reimburse ticket units and validate issuance before mutation', async () => {
+test('both cancellation paths reimburse ticket units in the currency of the order and validate issuance before mutation', async () => {
   for (const kind of ['event', 'ticket']) {
     const issued: any[] = [];
     let cancelled = false;
     let failIssuance = false;
-    const token = { _id: 'token', productId: 'event', userId: 'buyer', quantity: 3 };
+    const token = {
+      _id: 'token',
+      productId: 'event',
+      userId: 'buyer',
+      quantity: 3,
+      meta: { orderId: 'order' },
+    };
     const modules = {
+      orders: { findOrder: async () => ({ countryCode: 'DE', currencyCode: 'EUR' }) },
       warehousing: {
         allProviders: async () => [],
         findTokens: async () => [token],
@@ -65,7 +72,12 @@ test('both cancellation paths reimburse ticket units and validate issuance befor
       products: {
         update: async () => undefined,
         findProduct: async () => ({ _id: 'event' }),
-        prices: { price: async () => ({ amount: 1999, currencyCode: 'CHF' }) },
+        prices: {
+          price: async (_product: unknown, { currencyCode }: { currencyCode: string }) => ({
+            amount: 1999,
+            currencyCode,
+          }),
+        },
       },
       worker: { addWork: async () => undefined },
     };
@@ -78,7 +90,7 @@ test('both cancellation paths reimburse ticket units and validate issuance befor
       countryCode: 'CH',
       currencyCode: 'CHF',
     });
-    assert.deepEqual(issued, [[5997, 'CHF']]);
+    assert.deepEqual(issued, [[5997, 'EUR']]);
     assert.equal(cancelled, true);
     cancelled = false;
     failIssuance = true;
@@ -111,6 +123,7 @@ test('credits and messages follow the purchase, also for walk-ins served by one 
   const issued: number[] = [];
   const messages: any[] = [];
   const modules = {
+    orders: { findOrder: async () => ({ countryCode: 'CH', currencyCode: 'CHF' }) },
     warehousing: {
       allProviders: async () => [],
       findTokens: async () => tokens,
@@ -192,6 +205,7 @@ function createTicketModules(tokens: any[]) {
   const messages: any[] = [];
   const stored = new Map(tokens.map((token) => [token._id, structuredClone(token)]));
   const modules = {
+    orders: { findOrder: async () => ({ countryCode: 'CH', currencyCode: 'CHF' }) },
     warehousing: {
       allProviders: async () => [],
       findTokens: async () => [...stored.values()].filter((token) => !token.meta?.cancelled),

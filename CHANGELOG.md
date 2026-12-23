@@ -61,6 +61,7 @@
 - **The Redis event transport connects** (`@unchainedshop/plugins`): `RedisEventEmitter` never called `connect()`, so its first subscription or event stopped the engine through `unhandledRejection`; while Redis is unreachable it now logs one warning and drops the events of that time, and it needs `@redis/client` 5 or later.
 - **Gate Control shows tickets whose buyer contact gate staff may not see** (`@unchainedshop/ticketing`): looking up a ticket of a date more than 24 hours ahead, e.g. an exchanged one, answered "Not allowed", and admitting one redeemed it but showed "Not allowed"; the ticket now shows without the buyer's e-mail and phone.
 - **The production page treats a date as cancelled once all its categories are** (`@unchainedshop/ticketing`): "Next:" could name a cancelled date, the Dates tab took the CANCELLED badge and the "Cancel date" button from the first category alone, and the delete dialog advised cancelling dates that were already cancelled.
+- **Reimbursement codes are priced in the country and currency of the order** (`@unchainedshop/ticketing`): `cancelTicket`, `cancelEvent` and `cancelTicketPerformance` priced them in the country and currency of the admin who cancelled, so a EUR order cancelled by an admin working in CHF got a CHF code it could not redeem.
 
 ### Improvements
 - **Stripe capture, cancel and refund requests carry an idempotency key per payment intent** (`@unchainedshop/plugins`), so a webhook release and a rejection at the same time refund once.

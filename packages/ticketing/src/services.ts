@@ -1,6 +1,6 @@
 import type { TicketingModule } from './module.ts';
 import { type Bound, type UnchainedCore, WarehousingDirector } from '@unchainedshop/core';
-import { ProductStatus } from '@unchainedshop/core-products';
+import { type Product, ProductStatus } from '@unchainedshop/core-products';
 import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { TicketEventProperty, isTicketCancelled, isTicketEventCancelled } from './event-details.ts';
 import { findTicketIssuerSettings, generateTicketId } from './warehousing/ticket/adapter.ts';
@@ -40,6 +40,19 @@ const purchaseOf = (token: TokenSurrogate) => ({
   orderId: typeof token.meta?.orderId === 'string' ? token.meta.orderId : undefined,
   userId: token.userId || undefined,
 });
+
+/** Tickets are reimbursed at their catalog price in the country and currency of their order. */
+async function findReimbursementPrice(
+  modules: Modules,
+  product: Product | null | undefined,
+  orderId: string | undefined,
+  options: DiscountOptions,
+) {
+  const order = orderId ? await modules.orders.findOrder({ orderId }) : null;
+  const { countryCode, currencyCode } = order ?? options;
+  if (!product || !countryCode) return null;
+  return modules.products.prices.price(product, { countryCode, currencyCode });
+}
 
 // The cancellation is written first, so TOKEN_INVALIDATED and the refreshed wallet passes already
 // see a cancelled ticket, and its seat goes back on sale once. Tickets redeemed earlier are not
@@ -106,24 +119,21 @@ async function cancelTicketsOfEvents(
 
   // Issue credit before touching any ticket: a missing signing secret must not leave
   // tickets cancelled without the requested compensation.
-  if (options?.generateDiscount && purchases.size > 0 && options.countryCode) {
-    const prices = new Map<string, { amount: number; currencyCode: string } | null | undefined>();
+  if (options?.generateDiscount && purchases.size > 0) {
+    const products = new Map<string, Product | null>();
     for (const productId of productIds) {
-      const product = await modules.products.findProduct({ productId });
-      prices.set(
-        productId,
-        product &&
-          (await modules.products.prices.price(product, {
-            countryCode: options.countryCode,
-            currencyCode: options.currencyCode,
-          })),
-      );
+      products.set(productId, await modules.products.findProduct({ productId }));
     }
     for (const purchase of purchases.values()) {
       let amount = 0;
       let currencyCode: string | undefined;
       for (const [productId, quantity] of purchase.quantities) {
-        const price = prices.get(productId);
+        const price = await findReimbursementPrice(
+          modules,
+          products.get(productId),
+          purchase.orderId,
+          options,
+        );
         if (!price?.amount) continue;
         amount += price.amount * quantity;
         currencyCode ??= price.currencyCode;
@@ -207,15 +217,10 @@ async function cancelTicketWithDiscount(
   let discountAmount: number | undefined;
   let discountCurrencyCode: string | undefined;
 
-  if (options?.generateDiscount && options.countryCode) {
+  const { orderId, userId } = purchaseOf(token);
+  if (options?.generateDiscount) {
     const product = await this.products.findProduct({ productId: token.productId });
-    const price =
-      product &&
-      (await this.products.prices.price(product, {
-        countryCode: options.countryCode,
-        currencyCode: options.currencyCode,
-      }));
-
+    const price = await findReimbursementPrice(this, product, orderId, options);
     if (price?.amount) {
       discountAmount = price.amount * token.quantity;
       discountCode = await passes.generateDiscountCode(discountAmount, price.currencyCode);
@@ -237,7 +242,6 @@ async function cancelTicketWithDiscount(
     token: cancelledToken || token,
   });
 
-  const { orderId, userId } = purchaseOf(token);
   if (orderId || userId) {
     await this.worker.addWork({
       type: 'MESSAGE',
