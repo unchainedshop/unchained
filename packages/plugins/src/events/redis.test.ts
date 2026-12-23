@@ -8,6 +8,7 @@ const fakeRedis = ({
 }: { publish?: RedisEventClient['publish']; database?: number } = {}) => {
   const clients: {
     connected: boolean;
+    connects: number;
     listeners: ((message: string) => void)[];
     channels: string[];
   }[] = [];
@@ -15,6 +16,7 @@ const fakeRedis = ({
   const createFake = (): RedisEventClient => {
     const state = {
       connected: false,
+      connects: 0,
       listeners: [] as ((message: string) => void)[],
       channels: [] as string[],
     };
@@ -30,6 +32,7 @@ const fakeRedis = ({
       on: () => undefined,
       connect: async () => {
         state.connected = true;
+        state.connects += 1;
       },
       publish: (channel, message) => {
         published.push(channel);
@@ -64,6 +67,16 @@ test('RedisEventEmitter connects and delivers an event to every subscriber', () 
   assert.equal(listeners.length, 1);
   listeners[0](JSON.stringify({ payload: { order: { _id: 'order-id' } } }));
   assert.deepEqual(received, ['first', 'second']);
+});
+
+test('RedisEventEmitter connects only the clients that are not open', async () => {
+  const { clients, client } = fakeRedis();
+  await client.connect();
+  RedisEventEmitter({ client });
+  assert.deepEqual(
+    clients.map(({ connects }) => connects),
+    [1, 1],
+  );
 });
 
 test('RedisEventEmitter channels carry the prefix and the database of the client', async () => {

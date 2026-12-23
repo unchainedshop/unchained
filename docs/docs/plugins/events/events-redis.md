@@ -36,7 +36,7 @@ setEmitAdapter(RedisEventEmitter());
 | `REDIS_DB` | `0` | Redis database number |
 | `REDIS_PREFIX` | `unchained:` | Prefix of the channels |
 
-`RedisEventEmitter({ client, prefix })` takes a `@redis/client` client and a prefix instead; it subscribes through `client.duplicate()`. Events go over the channels `<prefix><database>:<event>`, e.g. `unchained:0:ORDER_CHECKOUT`: pub/sub ignores the database number, so it is part of the channel name, and environments that share a Redis server stay apart by database or by prefix.
+`RedisEventEmitter({ client, prefix })` takes a `@redis/client` client, sentinel or cluster, connected or not, and a prefix instead; it subscribes through `client.duplicate()`. Events go over the channels `<prefix><database>:<event>`, e.g. `unchained:0:ORDER_CHECKOUT`: pub/sub ignores the database number, so it is part of the channel name, and environments that share a Redis server stay apart by database or by prefix.
 
 ## Adapter Details
 

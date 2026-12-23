@@ -21,7 +21,7 @@ export interface RedisEventClient {
   isReady: boolean;
   connect: () => Promise<unknown>;
   destroy: () => unknown;
-  on: (event: 'ready' | 'error', listener: (error?: Error) => void) => unknown;
+  on: (event: 'ready' | 'node-ready' | 'error', listener: (error?: Error) => void) => unknown;
   publish: (channel: string, message: string) => Promise<unknown>;
   subscribe: (channel: string, listener: (message: string) => void) => Promise<unknown>;
   duplicate: () => RedisEventClient;
@@ -51,12 +51,15 @@ export const RedisEventEmitter = ({
     if (!isFailing) logger.warn(`Redis events unavailable: ${error?.message}`);
     isFailing = true;
   };
+  const recovered = () => {
+    isFailing = false;
+  };
 
   const connect = async (redis: RedisEventClient) => {
     redis.on('error', reportFailure);
-    redis.on('ready', () => {
-      isFailing = false;
-    });
+    redis.on('ready', recovered);
+    redis.on('node-ready', recovered);
+    if (redis.isOpen) return;
     try {
       await redis.connect();
     } catch (error) {

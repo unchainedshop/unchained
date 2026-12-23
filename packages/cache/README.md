@@ -87,7 +87,7 @@ Without a `client`, the adapter connects to `REDIS_URL` (with password, TLS and 
    );
    ```
 
-   `createCluster({ rootNodes })` works the same way.
+   `createCluster({ rootNodes })` works the same way, and `RedisEventEmitter({ client })` of `@unchainedshop/plugins/events/redis` takes the same clients.
 
 2. **Give every environment (staging, a second shop) its own prefix, database or Redis.** Instances with the same prefix and database share their stored values and drop each other's cached ones.
 
