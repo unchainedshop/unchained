@@ -188,7 +188,7 @@ const TicketProductionDetail = ({ productId }: { productId: string }) => {
   if (!production?.ticketProduction) return null;
 
   const { rows, columns } = buildPerformanceGrid(production);
-  const upcoming = rows.find(({ startsAt }) => Date.parse(startsAt) >= Date.now());
+  const upcoming = rows.find((row) => !row.cancelled && Date.parse(row.startsAt) >= Date.now());
   const tags = (production.tags ?? []).filter((tag) => tag !== 'ticket-production');
 
   const tabItems = [
