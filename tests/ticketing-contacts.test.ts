@@ -88,7 +88,7 @@ test.describe('Ticketing: contact of ticket holders at the gate', () => {
     for (const error of errors) assert.equal(error.extensions?.code, 'NoPermissionError');
   });
 
-  test('outside the gate period the contact is hidden again', async () => {
+  test('outside the gate period the lookup answers the ticket without its contact', async () => {
     const move = (startsAt: Date) =>
       adminFetch({
         query: /* GraphQL */ `
@@ -102,10 +102,12 @@ test.describe('Ticketing: contact of ticket holders at the gate', () => {
       });
     await move(new Date(Date.now() + 3 * DAY));
     try {
-      const { errors } = await gateFetch({
+      const { data, errors } = await gateFetch({
         query: CONTACT_OF_TICKET,
         variables: { code: ticket._id, productId: ConcertEventId },
       });
+      const [{ _id, user }] = data.ticketLookup;
+      assert.deepEqual([_id, user.primaryEmail, user.lastContact], [ticket._id, null, null]);
       assert.deepEqual(errorPaths(errors).toSorted(), ['lastContact', 'primaryEmail']);
     } finally {
       await move(new Date(Date.now() + 30 * 60 * 1000));

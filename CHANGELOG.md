@@ -59,6 +59,7 @@
 - **The box office sells after the online sale end** (`@unchainedshop/ticketing`): `salesEnd` refused the carts of box office staff too, so the door could not sell once the online sale had closed; carts of users with `sellAtBoxOffice` are no longer bound by it.
 - **The Admin UI's ticket counts and order limit say what they count** (`@unchainedshop/ticketing`): "All dates" counted seats held in carts as sold, the box office showed "Available 0" for a date with an unlimited category, and "Tickets per order (max.)" limits each category of a date on its own; the list shows `soldTickets` (`-` for viewers who may not see tickets), the box office "Unlimited" and the label "Tickets per category and order (max.)".
 - **The Redis event transport connects** (`@unchainedshop/plugins`): `RedisEventEmitter` never called `connect()`, so its first subscription or event stopped the engine through `unhandledRejection`; while Redis is unreachable it now logs one warning and drops the events of that time, and it needs `@redis/client` 5 or later.
+- **Gate Control shows tickets whose buyer contact gate staff may not see** (`@unchainedshop/ticketing`): looking up a ticket of a date more than 24 hours ahead, e.g. an exchanged one, answered "Not allowed", and admitting one redeemed it but showed "Not allowed"; the ticket now shows without the buyer's e-mail and phone.
 
 ### Improvements
 - **Stripe capture, cancel and refund requests carry an idempotency key per payment intent** (`@unchainedshop/plugins`), so a webhook release and a rejection at the same time refund once.

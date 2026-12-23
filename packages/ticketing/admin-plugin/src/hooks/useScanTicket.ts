@@ -51,10 +51,10 @@ const ScanTicketMutation = gql`
 /**
  * Redeems a ticket at the gate. productId is the event the gate admits the ticket for: tickets of
  * other events are refused with TicketWrongEventError. Refusals reject with the GraphQL error, see
- * describeScanError.
+ * describeScanError. A buyer contact the viewer may not see stays empty.
  */
 const useScanTicket = () => {
-  const [scanTicketMutation] = useMutation<any>(ScanTicketMutation);
+  const [scanTicketMutation] = useMutation<any>(ScanTicketMutation, { errorPolicy: 'all' });
   const withContacts = useAuth().hasRole('viewUserContactInfos');
 
   const scanTicket = async ({
@@ -66,7 +66,7 @@ const useScanTicket = () => {
     productId?: string | null;
     accessKey?: string | null;
   }) => {
-    const { data } = await scanTicketMutation({
+    const { data, error } = await scanTicketMutation({
       refetchQueries: ['GateEventDetail', 'TicketEventDetail'],
       variables: {
         tokenId,
@@ -75,6 +75,7 @@ const useScanTicket = () => {
         withContacts,
       },
     });
+    if (error && !data?.scanTicket) throw error;
     return data?.scanTicket;
   };
   return { scanTicket };

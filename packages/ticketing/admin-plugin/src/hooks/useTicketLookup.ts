@@ -55,7 +55,8 @@ const TicketLookupQuery = gql`
 /**
  * Resolves a scanned QR payload or a typed code: ticket id, serial or attendee name within
  * productId, or an order number. Returns cancelled and redeemed tickets too, and tickets of other
- * events for ids and order numbers; rejects with the GraphQL error.
+ * events for ids and order numbers. A buyer contact the viewer may not see stays empty; other
+ * errors reject with the GraphQL error.
  */
 const useTicketLookup = () => {
   const client = useApolloClient();
@@ -72,11 +73,13 @@ const useTicketLookup = () => {
       productId?: string | null;
       limit?: number;
     }) => {
-      const { data } = await client.query<any>({
+      const { data, error } = await client.query<any>({
         query: TicketLookupQuery,
         variables: { code, productId: productId || null, limit, withContacts },
         fetchPolicy: 'network-only',
+        errorPolicy: 'all',
       });
+      if (error && !data?.ticketLookup) throw error;
       return (data?.ticketLookup || []) as any[];
     },
     [client, withContacts],
