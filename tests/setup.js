@@ -10,7 +10,7 @@ import * as jose from 'jose';
 // Import additional discount plugins used by kitchensink
 import { HalfPriceManualPlugin } from '@unchainedshop/plugins/pricing/discount-half-price-manual';
 import { HundredOffPlugin } from '@unchainedshop/plugins/pricing/discount-100-off';
-import { pluginRegistry, registerVirtualWarehousing } from '@unchainedshop/core';
+import { pluginRegistry, registerVirtualWarehousing, WorkerDirector } from '@unchainedshop/core';
 import {
   createTicketingPlugin,
   validateTicketOrderPosition,
@@ -252,6 +252,9 @@ export async function initializeTestPlatform() {
       },
     }),
   );
+  for (const [scheduleId] of WorkerDirector.getAutoSchedules()) {
+    WorkerDirector.disableAutoscheduling(scheduleId);
+  }
 
   // Generate OIDC test keypair for backchannel logout tests
   const keyPair = await jose.generateKeyPair('RS256');
