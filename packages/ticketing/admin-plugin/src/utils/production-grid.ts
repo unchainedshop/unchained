@@ -15,6 +15,8 @@ export interface PerformanceRow {
   /** The product per category code (productions without categories: see products). */
   cells: Record<string, any>;
   products: any[];
+  /** Every category of the date is cancelled. */
+  cancelled: boolean;
 }
 
 /** Zero needs no confirmation. Null means the date moves but at least one sales count is private. */
@@ -43,11 +45,12 @@ export function buildPerformanceGrid(production?: GridProduction | null): {
   for (const assignment of production?.assignments ?? []) {
     const startsAt = valueOf(assignment, 'slot');
     if (!startsAt) continue;
-    if (!rows.has(startsAt)) rows.set(startsAt, { startsAt, cells: {}, products: [] });
+    if (!rows.has(startsAt)) rows.set(startsAt, { startsAt, cells: {}, products: [], cancelled: true });
     const row = rows.get(startsAt)!;
     const category = valueOf(assignment, 'category');
     if (category) row.cells[category] = assignment.product;
     row.products.push(assignment.product);
+    row.cancelled &&= Boolean(assignment.product?.event?.isCanceled);
   }
   return {
     columns: codes.length ? codes : [null],

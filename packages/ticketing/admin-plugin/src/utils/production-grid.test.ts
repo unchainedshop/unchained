@@ -9,6 +9,7 @@ test('a rescheduled date has a known sales total only when every category provid
     startsAt,
     cells: {},
     products: counts.map((soldTickets) => ({ event: { soldTickets } })),
+    cancelled: false,
   });
   assert.equal(ticketsAffectedByReschedule(row(0, 0), moved), 0);
   assert.equal(ticketsAffectedByReschedule(row(1, 2), moved), 3);
@@ -58,4 +59,24 @@ test('a production without categories has one column', () => {
   assert.equal(grid.rows[0].cells[''], undefined);
   assert.equal(grid.rows[0].products[0]._id, 'a');
   assert.deepEqual(buildPerformanceGrid(null), { columns: [null], rows: [] });
+});
+
+test('a date is cancelled when all its categories are', () => {
+  const event = (slot: string, category: string, isCanceled: boolean) => ({
+    ...assignment(slot, category, category),
+    product: { _id: category, event: { isCanceled } },
+  });
+  const grid = buildPerformanceGrid({
+    ticketProduction: { categories: [{ code: 'adult' }, { code: 'reduced' }] },
+    assignments: [
+      event('2026-11-01T18:00:00.000Z', 'adult', true),
+      event('2026-11-01T18:00:00.000Z', 'reduced', true),
+      event('2026-11-02T18:00:00.000Z', 'adult', true),
+      event('2026-11-02T18:00:00.000Z', 'reduced', false),
+    ],
+  });
+  assert.deepEqual(
+    grid.rows.map(({ cancelled }) => cancelled),
+    [true, false],
+  );
 });

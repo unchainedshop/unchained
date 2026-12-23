@@ -107,8 +107,7 @@ const TicketDatesTab = ({ production }: { production: any }) => {
         onCancelClick={() => setModal('')}
         message={formatMessage({
           id: 'performance_remove_confirmation',
-          defaultMessage:
-            'Delete this date? Dates with sold tickets cannot be deleted; cancel them instead.',
+          defaultMessage: 'Delete this date? Dates with tickets cannot be deleted.',
         })}
         onOkClick={async () => {
           setModal('');
@@ -180,12 +179,12 @@ const TicketDatesTab = ({ production }: { production: any }) => {
                   <Table.Cell>
                     <Badge
                       text={
-                        event?.isCanceled
+                        row.cancelled
                           ? formatMessage({ id: 'event_status_cancelled', defaultMessage: 'CANCELLED' })
                           : row.products[0]?.status
                       }
                       color={
-                        event?.isCanceled
+                        row.cancelled
                           ? 'rose'
                           : row.products[0]?.status === 'ACTIVE'
                             ? 'emerald'
@@ -204,7 +203,7 @@ const TicketDatesTab = ({ production }: { production: any }) => {
                           onClick={() => setEditing(editing === row.startsAt ? null : row.startsAt)}
                         />
                       )}
-                      {canCancel && !event?.isCanceled && row.products[0]?.status === 'ACTIVE' && (
+                      {canCancel && !row.cancelled && row.products[0]?.status === 'ACTIVE' && (
                         <Button
                           variant="danger"
                           size="sm"
