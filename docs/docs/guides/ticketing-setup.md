@@ -688,6 +688,7 @@ export default [
     extend type Mutation {
       scanTicket(tokenId: ID!, productId: ID, accessKey: String): Token!
       cancelTicket(tokenId: ID!, generateDiscount: Boolean): Token!
+      exchangeTickets(tokenIds: [ID!]!, productId: ID!): [Token!]!
       cancelEvent(productId: ID!, generateDiscount: Boolean): Int!
       updateTicketEvent(productId: ID!, event: UpdateTicketEventInput!): Product!
       createTicketProduction(production: CreateTicketProductionInput!): Product!
@@ -831,6 +832,9 @@ export default [
       salesEndsAt: DateTimeISO
       ownSaleRules: TicketSaleRules!
       overridden: [String!]!
+      productionId: ID
+      available: Int
+      soldTickets: Int @cacheControl(scope: PRIVATE, maxAge: 0)
       admissions: TicketAdmissions @cacheControl(scope: PRIVATE, maxAge: 0)
     }
 
@@ -876,6 +880,7 @@ export default [
       billingName: String
       paymentProviderId: ID
       paymentAdapterKey: String
+      paymentProviderLabel: String
       currencyCode: String!
       tickets: Int!
       items: SafeInt!
@@ -890,8 +895,10 @@ export default [
       title: String
       startsAt: DateTimeISO
       categoryTitle: String
+      eventCancelled: Boolean!
       currencyCode: String!
       tickets: Int!
+      cancelledTickets: Int!
       items: SafeInt!
       discounts: SafeInt!
     }
@@ -899,6 +906,7 @@ export default [
     type TicketSalesReportPaymentProvider {
       paymentProviderId: ID
       adapterKey: String
+      label: String
       currencyCode: String!
       orders: Int!
       tickets: Int!
