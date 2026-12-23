@@ -12,6 +12,7 @@ import { runWithAuditContext } from './request-context.ts';
 
 describe('Audit integration', () => {
   const previousEmitAdapter = EventDirector.getEmitAdapter();
+  const previousAuditAdapter = EventDirector.getEmitAuditAdapter();
   const subscribers: Record<string, ((data: any) => void)[]> = {};
   let accountChanges: any[] = [];
   let apiActivities: any[] = [];
@@ -47,6 +48,21 @@ describe('Audit integration', () => {
 
   after(() => {
     EventDirector.setEmitAdapter(previousEmitAdapter);
+    EventDirector.setEmitAuditAdapter(previousAuditAdapter);
+  });
+
+  it('records the events emitted on this instance, not the ones the transport delivers', async () => {
+    await asAdmin(() =>
+      EventDirector.emit('ORDER_CONFIRMED', { order: { _id: 'order-id', userId: 'admin-id' } }),
+    );
+    subscribers.ORDER_CONFIRMED?.forEach((callback) =>
+      callback({ payload: { order: { _id: 'order-of-another-instance', userId: 'customer-id' } } }),
+    );
+
+    assert.deepStrictEqual(
+      apiActivities.map(({ message, actorUserId }) => ({ message, actorUserId })),
+      [{ message: 'Order confirmed: order-id', actorUserId: 'admin-id' }],
+    );
   });
 
   it('logs the mail an account action requests for the user it names, done by the request user', async () => {

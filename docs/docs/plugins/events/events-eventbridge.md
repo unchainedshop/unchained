@@ -17,7 +17,7 @@ npm install @aws-sdk/client-eventbridge
 
 ## Registration
 
-The EventBridge factory is async and takes the AWS configuration as arguments (credentials are resolved by the AWS SDK's default provider chain). Compose it with the local emitter so Unchained's audit logging and other subscribers continue to receive events. Configure this after `registerBasePlugins()`/`registerAllPlugins()` and before `startPlatform()`:
+The EventBridge factory is async and takes the AWS configuration as arguments (credentials are resolved by the AWS SDK's default provider chain). Compose it with the local emitter so subscribers continue to receive events. Configure this after `registerBasePlugins()`/`registerAllPlugins()` and before `startPlatform()`:
 
 ```typescript
 import { setEmitAdapter } from '@unchainedshop/events';

@@ -28,6 +28,7 @@
 - **`cancelTicket` and `exchangeTickets` answer a redeemed ticket with `TicketAlreadyRedeemedError`, like `scanTicket`** (`@unchainedshop/ticketing`): `TokenAlreadyRedeemedError` is gone, and `exchangeTickets` refuses a cancelled ticket with `TicketCanceledError` instead of calling it redeemed, see MIGRATION.md.
 
 ### Fixed
+- **The audit log records each event once, on the instance that emits it** (`@unchainedshop/events`): it subscribed through the event transport, so a transport that delivers every instance's events logged each event once per instance and without the request's user, and EventBridge as the only transport logged nothing.
 - **Gate Control shows an outdated ticket QR code as invalid before it is redeemed** (`@unchainedshop/ticketing`): `ticketLookup` returned the ticket for a QR code whose access key no longer matched, so the check showed "Valid ticket" until Redeem refused it; it now fails with `TicketAccessKeyInvalidError` like `scanTicket`.
 - **An Apple Wallet pass that changes twice within a second reaches its devices** (`@unchainedshop/ticketing`): `Last-Modified` has whole seconds, so devices that fetched the first change got 304 for the second and kept the older pass.
 - **The ticket sales report counts an exchanged ticket under its new date** (`@unchainedshop/ticketing`): it counted the ticket and its price under the date it was bought for.

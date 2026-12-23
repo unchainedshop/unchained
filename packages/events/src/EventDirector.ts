@@ -18,6 +18,7 @@ const RegisteredCallbacksSet = new Set();
 
 let Adapter: EmitAdapter; // Public (customizable)
 let HistoryAdapter: EmitAdapter; // (Per default: Core-events adapter to write into DB)
+let AuditAdapter: Pick<EmitAdapter, 'publish'> | undefined;
 
 // Event backends use setEmitAdapter/setEmitHistoryAdapter. Core domain directors
 // resolve their adapters from pluginRegistry; this infrastructure package keeps
@@ -45,6 +46,12 @@ export const EventDirector = {
 
   getEmitHistoryAdapter: (): EmitAdapter => HistoryAdapter,
 
+  setEmitAuditAdapter: (adapter: Pick<EmitAdapter, 'publish'> | undefined): void => {
+    AuditAdapter = adapter;
+  },
+
+  getEmitAuditAdapter: (): Pick<EmitAdapter, 'publish'> | undefined => AuditAdapter,
+
   emit: async (eventName: string, data?: Record<string, any>): Promise<void> => {
     if (!RegisteredEventsSet.has(eventName))
       throw new Error(`Event with ${eventName} is not registered`);
@@ -56,6 +63,10 @@ export const EventDirector = {
     });
 
     HistoryAdapter?.publish(eventName, {
+      payload,
+    });
+
+    AuditAdapter?.publish(eventName, {
       payload,
     });
 
