@@ -1,16 +1,16 @@
 # Trivy suppressions for the CI vuln gate (.forgejo/workflows/ci.yml).
 # Auto-loaded from the scan root by `trivy fs .`.
 #
-# `image-size` (<= 2.0.2) denial-of-service advisories, pulled in TRANSITIVELY by
-# the Docusaurus docs toolchain under docs/ (@docusaurus/* -> mdx-loader ->
-# image-size). No fix is reachable without a breaking @docusaurus/* bump, and the
-# docs site is a low-risk static build. Suppressed for now — revisit when
-# Docusaurus updates its image-size pin. Both the GHSA and CVE IDs are listed so
-# the ignore matches whichever identifier Trivy reports.
+# `domutils` (< 4.1.0) denial-of-service advisories, pulled in TRANSITIVELY by
+# the Docusaurus docs toolchain under docs/ (cheerio, css-select, htmlparser2 ->
+# domutils 2/3). The fix is only in domutils 4, which none of them support yet,
+# and they only parse the docs' own pages at build time. Revisit when cheerio
+# moves to domutils 4. Both the GHSA and CVE IDs are listed so the ignore matches
+# whichever identifier Trivy reports.
 #
-#   ICNS parser infinite-loop DoS
-GHSA-w3rx-r6r6-pgpr
-CVE-2025-71330
-#   JXL / HEIF / zero-size-box parser infinite-loop DoS
-GHSA-5p2g-fcmc-qvqq
-CVE-2025-71329
+#   removeSubsets() CPU exhaustion
+GHSA-42h4-gpjh-8xhf
+CVE-2026-145165
+#   getFeed() memory exhaustion
+GHSA-67qx-9g9r-35qr
+CVE-2026-145164
