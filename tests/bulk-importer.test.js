@@ -4,6 +4,10 @@ import { intervalUntilTimeout } from './wait.js';
 import assert from 'node:assert';
 import test from 'node:test';
 
+const PNG =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+const SVG = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>';
+
 test.describe('Bulk Importer', () => {
   let db;
   let graphqlFetch;
@@ -17,7 +21,7 @@ test.describe('Bulk Importer', () => {
     await disconnect();
   });
 
-  // Imports fetch remote media. Await the worker result before asserting database state.
+  // Await the worker result before asserting database state.
   const waitForImport = async (workId) => {
     const work = await intervalUntilTimeout(
       async () => {
@@ -134,7 +138,7 @@ test.describe('Bulk Importer', () => {
                       asset: {
                         _id: 'format-v1',
                         fileName: 'test-image.png',
-                        url: 'https://dummyimage.com/600x400/000/fff&text=Create+Product',
+                        url: PNG,
                       },
                       tags: ['big'],
                       meta: {},
@@ -188,7 +192,7 @@ test.describe('Bulk Importer', () => {
                       asset: {
                         _id: 'format-v1',
                         fileName: 'test-image-updated.png',
-                        url: 'https://dummyimage.com/300x300/e2e2e2/040&text=Update+Product',
+                        url: PNG,
                       },
                       tags: ['big'],
                       meta: {},
@@ -204,7 +208,7 @@ test.describe('Bulk Importer', () => {
                       asset: {
                         _id: 'meteor',
                         fileName: 'meteor-blue.png',
-                        url: 'https://docs.meteor.com/meteor-blue.png',
+                        url: PNG,
                       },
                       tags: ['small'],
                       meta: {},
@@ -661,7 +665,7 @@ test.describe('Bulk Importer', () => {
                     {
                       asset: {
                         fileName: 'logo-light.svg',
-                        url: 'https://docs.unchained.shop/img/unchained-logomark.svg',
+                        url: SVG,
                       },
                       tags: ['big'],
                       meta: {},
@@ -696,7 +700,7 @@ test.describe('Bulk Importer', () => {
                       asset: {
                         _id: 'assortment-asset-update',
                         fileName: 'meteor-blue.png',
-                        url: 'https://docs.meteor.com/meteor-blue.png',
+                        url: PNG,
                       },
                       tags: ['small'],
                       meta: {},
