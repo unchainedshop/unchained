@@ -7,6 +7,7 @@ WORKDIR /source
 USER node
 
 COPY --chown=node:node package*.json ./
+COPY --chown=node:node compat/domutils ./compat/domutils
 RUN NODE_ENV=development npm ci
 
 COPY --chown=node:node . .
