@@ -16,7 +16,9 @@ const OrdersQuery = gql`
     $queryString: String
     $sort: [SortOptionInput!]
     $paymentProviderIds: [String!]
+    $paymentStatus: [OrderPaymentStatus!]
     $deliveryProviderIds: [String!]
+    $deliveryStatus: [OrderDeliveryStatus!]
     $dateRange: DateFilterInput
     $status: [OrderStatus!]
   ) {
@@ -27,7 +29,9 @@ const OrdersQuery = gql`
       queryString: $queryString
       sort: $sort
       paymentProviderIds: $paymentProviderIds
+      paymentStatus: $paymentStatus
       deliveryProviderIds: $deliveryProviderIds
+      deliveryStatus: $deliveryStatus
       dateRange: $dateRange
       status: $status
     ) {
@@ -37,7 +41,9 @@ const OrdersQuery = gql`
       includeCarts: $includeCarts
       queryString: $queryString
       paymentProviderIds: $paymentProviderIds
+      paymentStatus: $paymentStatus
       deliveryProviderIds: $deliveryProviderIds
+      deliveryStatus: $deliveryStatus
       dateRange: $dateRange
       status: $status
     )
@@ -54,7 +60,9 @@ const useOrders = ({
   dateRange,
   status,
   deliveryProviderIds,
+  deliveryStatus,
   paymentProviderIds,
+  paymentStatus,
 }: IOrdersQueryVariables = {}) => {
   const { data, loading, error, fetchMore } = useQuery<
     IOrdersQuery,
@@ -63,12 +71,14 @@ const useOrders = ({
     errorPolicy: 'all',
     variables: {
       limit,
+      deliveryStatus: deliveryStatus?.length ? deliveryStatus : null,
       deliveryProviderIds: deliveryProviderIds?.length
         ? deliveryProviderIds
         : null,
       paymentProviderIds: paymentProviderIds?.length
         ? paymentProviderIds
         : null,
+      paymentStatus: paymentStatus?.length ? paymentStatus : null,
       offset,
       includeCarts,
       queryString,

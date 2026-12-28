@@ -8,30 +8,6 @@ export default async function orders(
   params: OrderQuery & { limit?: number; offset?: number; sort?: SortOption[] },
   { modules, userId }: Context,
 ) {
-  const { limit, offset, paymentProviderIds, deliveryProviderIds, ...restParams } = params;
-  log(`query orders: ${limit} ${offset}  ${restParams?.queryString || ''}`, { userId });
-
-  const [orderPayments, orderDeliveries] = await Promise.all([
-    paymentProviderIds?.length
-      ? modules.orders.payments.findOrderPaymentsByProviderIds({ paymentProviderIds })
-      : [],
-    deliveryProviderIds?.length
-      ? modules.orders.deliveries.findDeliveryByProvidersId({ deliveryProviderIds })
-      : [],
-  ]);
-  if (
-    (paymentProviderIds?.length && !orderPayments.length) ||
-    (deliveryProviderIds?.length && !orderDeliveries.length)
-  )
-    return [];
-  const paymentIds = orderPayments.map((p) => p._id);
-  const deliveryIds = orderDeliveries.map((d) => d._id);
-
-  return modules.orders.findOrders({
-    ...restParams,
-    limit,
-    offset,
-    paymentIds,
-    deliveryIds,
-  });
+  log(`query orders: ${params.limit} ${params.offset}  ${params.queryString || ''}`, { userId });
+  return modules.orders.findOrders(params);
 }

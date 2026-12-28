@@ -7,6 +7,8 @@ import {
   type TimestampFields,
 } from '@unchainedshop/mongodb';
 import type { DateFilterInput } from '@unchainedshop/utils';
+import type { OrderDeliveryStatus } from './OrderDeliveriesCollection.ts';
+import type { OrderPaymentStatus } from './OrderPaymentsCollection.ts';
 
 // NOTE: Renamed from FULLFILLED to FULFILLED in v5.0.0
 // Migration for status: db.orders.updateMany({ status: 'FULLFILLED' }, { $set: { status: 'FULFILLED' } })
@@ -52,9 +54,10 @@ export interface OrderQuery {
   paymentIds?: string[];
   dateRange?: DateFilterInput;
   orderIds?: string[];
-  // Used by API layer to filter by provider IDs (resolved to payment/delivery IDs before query)
   paymentProviderIds?: string[];
+  paymentStatus?: OrderPaymentStatus[];
   deliveryProviderIds?: string[];
+  deliveryStatus?: OrderDeliveryStatus[];
 }
 
 export const OrdersCollection = async (db: mongodb.Db) => {

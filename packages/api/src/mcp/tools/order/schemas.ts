@@ -115,11 +115,11 @@ export const actionValidators = {
         .describe('The unique identifier of the order to mark as DELIVERED'),
     })
     .describe(
-      "This operation is used for manually marking an order's delivery as DELIVERED. " +
+      "This operation is used for manually marking an order's delivery as DELIVERED, or for sending a FAILED delivery again through its delivery provider. " +
         'The following conditions must be met:\n' +
         '- The order must exist and must not be in OPEN (cart) status.\n' +
         '- The order must have a valid delivery record.\n' +
-        '- The delivery status of the order must currently be OPEN, if the order is confirmed.\n' +
+        '- The delivery status of the order must currently be OPEN or FAILED, if the order is confirmed.\n' +
         'If these conditions are not satisfied, an appropriate error will be thrown.',
     ),
   CONFIRM_ORDER: z
@@ -191,7 +191,7 @@ export const OrderManagementSchema = {
       'REJECT_ORDER',
     ])
     .describe(
-      'Order action: LIST (get orders with filters), SALES_SUMMARY (daily sales per currency), MONTHLY_BREAKDOWN (12-month sales per currency), TOP_CUSTOMERS (highest spending customers per currency), TOP_PRODUCTS (best-selling products per currency), GET_CART (user cart), GET (single order), PAY_ORDER (mark single order as PAID), DELIVER_ORDER (mark single order as DELIVERED), CONFIRM_ORDER (manually mark order as CONFIRMED), REJECT_ORDER (reject order that is in progress)',
+      'Order action: LIST (get orders with filters), SALES_SUMMARY (daily sales per currency), MONTHLY_BREAKDOWN (12-month sales per currency), TOP_CUSTOMERS (highest spending customers per currency), TOP_PRODUCTS (best-selling products per currency), GET_CART (user cart), GET (single order), PAY_ORDER (mark single order as PAID), DELIVER_ORDER (mark single order as DELIVERED, or send a FAILED delivery again), CONFIRM_ORDER (manually mark order as CONFIRMED), REJECT_ORDER (reject order that is in progress)',
     ),
 
   ...PaginationSchema,

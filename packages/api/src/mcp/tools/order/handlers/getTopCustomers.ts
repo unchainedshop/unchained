@@ -1,7 +1,7 @@
 import type { Context } from '../../../../context.ts';
 import { OrderStatus } from '@unchainedshop/core-orders';
 import { removeConfidentialServiceHashes } from '@unchainedshop/core-users';
-import { resolveDateRange } from '../../../utils/orderFilters.ts';
+import { resolveDateRange } from '../../../utils/salesAnalytics.ts';
 import type { Params } from '../schemas.ts';
 
 export default async function getTopCustomers(context: Context, params: Params<'TOP_CUSTOMERS'>) {

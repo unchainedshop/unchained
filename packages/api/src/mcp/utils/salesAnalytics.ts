@@ -1,38 +1,5 @@
 import { OrderPricingRowCategory, OrderPricingSheet } from '@unchainedshop/core';
 import type { Order } from '@unchainedshop/core-orders';
-import type { Context } from '../../context.ts';
-
-export const resolveOrderFilters = async (
-  modules: Context['modules'],
-  {
-    paymentProviderIds,
-    deliveryProviderIds,
-  }: {
-    paymentProviderIds?: string[];
-    deliveryProviderIds?: string[];
-  },
-) => {
-  const [orderPayments, orderDeliveries] = await Promise.all([
-    paymentProviderIds?.length
-      ? modules.orders.payments.findOrderPaymentsByProviderIds({ paymentProviderIds })
-      : [],
-    deliveryProviderIds?.length
-      ? modules.orders.deliveries.findDeliveryByProvidersId({ deliveryProviderIds })
-      : [],
-  ]);
-
-  if (
-    (paymentProviderIds?.length && !orderPayments.length) ||
-    (deliveryProviderIds?.length && !orderDeliveries.length)
-  ) {
-    return null;
-  }
-
-  return {
-    paymentIds: orderPayments.map((p) => p._id),
-    deliveryIds: orderDeliveries.map((d) => d._id),
-  };
-};
 
 type Sales = Map<string, { sales: number; orders: number }>;
 

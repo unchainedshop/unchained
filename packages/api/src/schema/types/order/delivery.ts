@@ -15,6 +15,11 @@ export default [
       Delivery returned
       """
       RETURNED
+
+      """
+      The delivery provider failed to send the delivery, deliverOrder sends it again
+      """
+      FAILED
     }
 
     interface OrderDelivery {

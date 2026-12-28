@@ -1240,7 +1240,9 @@ export type IOrdersQueryVariables = Exact<{
   queryString?: string | null | undefined;
   sort?: Array<Types.ISortOptionInput> | null | undefined;
   paymentProviderIds?: Array<string> | null | undefined;
+  paymentStatus?: Array<Types.IOrderPaymentStatus> | null | undefined;
   deliveryProviderIds?: Array<string> | null | undefined;
+  deliveryStatus?: Array<Types.IOrderDeliveryStatus> | null | undefined;
   dateRange?: Types.IDateFilterInput | null | undefined;
   status?: Array<Types.IOrderStatus> | null | undefined;
 }>;

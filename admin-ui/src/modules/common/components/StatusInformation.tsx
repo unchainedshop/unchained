@@ -24,6 +24,11 @@ const StatusInformation = ({
           id: 'delivered',
           defaultMessage: 'Delivered',
         }).toUpperCase();
+      case 'FAILED':
+        return formatMessage({
+          id: 'failed',
+          defaultMessage: 'Failed',
+        }).toUpperCase();
       case 'PAID':
         return formatMessage({
           id: 'paid',

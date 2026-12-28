@@ -306,7 +306,7 @@ export default [
       payOrder(orderId: ID!): Order!
 
       """
-      Manually mark a undelivered order as delivered
+      Manually mark a undelivered order as delivered, or send a FAILED delivery again through its delivery provider
       """
       deliverOrder(orderId: ID!): Order!
 

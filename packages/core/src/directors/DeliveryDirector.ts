@@ -106,11 +106,8 @@ export const DeliveryDirector: IDeliveryDirector = {
       orderDeliveryId: order.deliveryId!,
     });
 
-    if (
-      unchainedAPI.modules.orders.deliveries.normalizedStatus(orderDelivery!) !==
-      OrderDeliveryStatus.OPEN
-    )
-      return;
+    const status = unchainedAPI.modules.orders.deliveries.normalizedStatus(orderDelivery!);
+    if (status !== OrderDeliveryStatus.OPEN && status !== OrderDeliveryStatus.FAILED) return;
 
     const deliveryProvider = await unchainedAPI.modules.delivery.findProvider({
       deliveryProviderId: orderDelivery!.deliveryProviderId,
@@ -118,25 +115,38 @@ export const DeliveryDirector: IDeliveryDirector = {
 
     const address = orderDelivery!.context?.address || order!.billingAddress;
 
-    const adapter = await DeliveryDirector.actions(
-      deliveryProvider!,
-      {
-        order: order!,
-        orderDelivery: orderDelivery!,
-        transactionContext: {
-          ...(transactionContext || {}),
-          ...(orderDelivery!.context || {}),
-          ...(address || {}),
+    let arbitraryResponseData: unknown;
+    try {
+      const adapter = await DeliveryDirector.actions(
+        deliveryProvider!,
+        {
+          order: order!,
+          orderDelivery: orderDelivery!,
+          transactionContext: {
+            ...(transactionContext || {}),
+            ...(orderDelivery!.context || {}),
+            ...(address || {}),
+          },
         },
-      },
-      unchainedAPI,
-    );
+        unchainedAPI,
+      );
+      arbitraryResponseData = await adapter.send();
+    } catch (error) {
+      await unchainedAPI.modules.orders.deliveries.updateStatus(orderDelivery!._id, {
+        status: OrderDeliveryStatus.FAILED,
+        info: error.message,
+      });
+      throw error;
+    }
 
-    const arbitraryResponseData = await adapter.send();
     if (arbitraryResponseData) {
       await unchainedAPI.modules.orders.deliveries.updateStatus(orderDelivery!._id, {
         status: OrderDeliveryStatus.DELIVERED,
         info: JSON.stringify(arbitraryResponseData),
+      });
+    } else if (status === OrderDeliveryStatus.FAILED) {
+      await unchainedAPI.modules.orders.deliveries.updateStatus(orderDelivery!._id, {
+        status: OrderDeliveryStatus.OPEN,
       });
     }
   },

@@ -5,6 +5,7 @@ export const OrderDeliveryStatus = {
   OPEN: 'OPEN', // Null value is mapped to OPEN status
   DELIVERED: 'DELIVERED',
   RETURNED: 'RETURNED',
+  FAILED: 'FAILED',
 } as const;
 
 export type OrderDeliveryStatus = (typeof OrderDeliveryStatus)[keyof typeof OrderDeliveryStatus];

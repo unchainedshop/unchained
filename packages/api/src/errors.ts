@@ -25,7 +25,7 @@ export const mapOrderTransitionError = (error: Error, orderId: string) => {
   if (error?.cause === 'LOCKED') return new OrderLockedError({ orderId });
   if (error?.cause === PaymentError.NOT_CAPTURABLE)
     return new OrderPaymentNotCapturableError({ orderId });
-  return error;
+  return mapServiceError(error, { OrderDeliveryFailedError });
 };
 
 const programmingErrors = [TypeError, ReferenceError, RangeError, SyntaxError];
@@ -189,6 +189,10 @@ export const OrderWrongPaymentStatusError = createError(
 export const OrderWrongDeliveryStatusError = createError(
   'OrderWrongDeliveryStatus',
   'The current status of the delivery does not allow this operation',
+);
+export const OrderDeliveryFailedError = createError(
+  'OrderDeliveryFailedError',
+  'The delivery could not be sent',
 );
 
 export const OrderDeliveryTypeError = createError(

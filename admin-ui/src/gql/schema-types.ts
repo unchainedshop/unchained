@@ -1182,7 +1182,7 @@ export type IMutation = {
   createWebAuthnCredentialCreationOptions?: Maybe<Scalars['JSON']['output']>;
   /** Create WebAuthn PublicKeyCredentialRequestrOptions to use for WebAuthn Login Flow */
   createWebAuthnCredentialRequestOptions?: Maybe<Scalars['JSON']['output']>;
-  /** Manually mark a undelivered order as delivered */
+  /** Manually mark a undelivered order as delivered, or send a FAILED delivery again through its delivery provider */
   deliverOrder: IOrder;
   /**
    * Remove all items of an open order (cart) if possible.
@@ -2514,6 +2514,8 @@ export type IOrderDeliveryShipping = IOrderDelivery & {
 export enum IOrderDeliveryStatus {
   /** Delivery complete */
   Delivered = 'DELIVERED',
+  /** The delivery provider failed to send the delivery, deliverOrder sends it again */
+  Failed = 'FAILED',
   /** Order is not delivered */
   Open = 'OPEN',
   /** Delivery returned */
@@ -3530,10 +3532,12 @@ export type IQueryOrderStatisticsArgs = {
 export type IQueryOrdersArgs = {
   dateRange?: InputMaybe<IDateFilterInput>;
   deliveryProviderIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  deliveryStatus?: InputMaybe<Array<IOrderDeliveryStatus>>;
   includeCarts?: InputMaybe<Scalars['Boolean']['input']>;
   limit?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   paymentProviderIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  paymentStatus?: InputMaybe<Array<IOrderPaymentStatus>>;
   queryString?: InputMaybe<Scalars['String']['input']>;
   sort?: InputMaybe<Array<ISortOptionInput>>;
   status?: InputMaybe<Array<IOrderStatus>>;
@@ -3543,8 +3547,10 @@ export type IQueryOrdersArgs = {
 export type IQueryOrdersCountArgs = {
   dateRange?: InputMaybe<IDateFilterInput>;
   deliveryProviderIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  deliveryStatus?: InputMaybe<Array<IOrderDeliveryStatus>>;
   includeCarts?: InputMaybe<Scalars['Boolean']['input']>;
   paymentProviderIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  paymentStatus?: InputMaybe<Array<IOrderPaymentStatus>>;
   queryString?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<Array<IOrderStatus>>;
 };

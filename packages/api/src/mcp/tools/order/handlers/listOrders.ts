@@ -1,7 +1,6 @@
 import type { OrderQuery } from '@unchainedshop/core-orders';
 import type { Context } from '../../../../context.ts';
 import { getNormalizedOrderDetails } from '../../../utils/getNormalizedOrderDetails.ts';
-import { resolveOrderFilters } from '../../../utils/orderFilters.ts';
 import type { Params } from '../schemas.ts';
 
 export default async function listOrders(context: Context, params: Params<'LIST'>) {
@@ -17,24 +16,20 @@ export default async function listOrders(context: Context, params: Params<'LIST'
     deliveryProviderTypes = [],
     paymentProviderIds = [],
     deliveryProviderIds = [],
+    paymentStatus,
+    deliveryStatus,
     dateRange,
   } = params;
-
-  const filters = await resolveOrderFilters(modules, {
-    paymentProviderIds: [...paymentProviderIds, ...paymentProviderTypes],
-    deliveryProviderIds: [...deliveryProviderIds, ...deliveryProviderTypes],
-  });
-
-  if (!filters) {
-    return { orders: [] };
-  }
 
   const query = {
     queryString,
     includeCarts,
     status,
     dateRange,
-    ...filters,
+    paymentProviderIds: [...paymentProviderIds, ...paymentProviderTypes],
+    deliveryProviderIds: [...deliveryProviderIds, ...deliveryProviderTypes],
+    paymentStatus,
+    deliveryStatus,
   } as OrderQuery;
   const orders = await modules.orders.findOrders({ ...query, limit, offset, sort });
 

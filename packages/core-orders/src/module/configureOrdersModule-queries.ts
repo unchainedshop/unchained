@@ -2,6 +2,8 @@ import { SortDirection, type SortOption } from '@unchainedshop/utils';
 import { generateDbFilterById, buildSortOptions, mongodb } from '@unchainedshop/mongodb';
 import buildFindSelector from './buildFindSelector.ts';
 import { type Order, type OrderQuery } from '../db/OrdersCollection.ts';
+import type { OrderPaymentsModule } from './configureOrderPaymentsModule.ts';
+import type { OrderDeliveriesModule } from './configureOrderDeliveriesModule.ts';
 
 export interface OrderReport {
   newCount: number;
@@ -55,7 +57,42 @@ export interface OrderAggregateParams {
   pipeline?: any[];
 }
 
-export const configureOrdersModuleQueries = ({ Orders }: { Orders: mongodb.Collection<Order> }) => {
+export const configureOrdersModuleQueries = ({
+  Orders,
+  payments,
+  deliveries,
+}: {
+  Orders: mongodb.Collection<Order>;
+  payments: OrderPaymentsModule;
+  deliveries: OrderDeliveriesModule;
+}) => {
+  const findSelector = async ({
+    paymentProviderIds,
+    paymentStatus,
+    deliveryProviderIds,
+    deliveryStatus,
+    ...query
+  }: OrderQuery) => {
+    const selector = buildFindSelector(query);
+    const [orderPayments, orderDeliveries] = await Promise.all([
+      paymentProviderIds?.length || paymentStatus?.length
+        ? payments.findOrderPayments(
+            { orderPaymentIds: query.paymentIds, paymentProviderIds, status: paymentStatus },
+            { projection: { _id: 1 } },
+          )
+        : null,
+      deliveryProviderIds?.length || deliveryStatus?.length
+        ? deliveries.findDeliveries(
+            { orderDeliveryIds: query.deliveryIds, deliveryProviderIds, status: deliveryStatus },
+            { projection: { _id: 1 } },
+          )
+        : null,
+    ]);
+    if (orderPayments) selector.paymentId = { $in: orderPayments.map(({ _id }) => _id) };
+    if (orderDeliveries) selector.deliveryId = { $in: orderDeliveries.map(({ _id }) => _id) };
+    return selector;
+  };
+
   return {
     isCart: (order: Order) => {
       return order.status === null;
@@ -108,7 +145,7 @@ export const configureOrdersModuleQueries = ({ Orders }: { Orders: mongodb.Colle
     },
 
     count: async (query: OrderQuery): Promise<number> => {
-      const orderCount = await Orders.countDocuments(buildFindSelector(query));
+      const orderCount = await Orders.countDocuments(await findSelector(query));
       return orderCount;
     },
     findOrder: async (
@@ -165,7 +202,7 @@ export const configureOrdersModuleQueries = ({ Orders }: { Orders: mongodb.Colle
         limit: options?.limit ?? limit,
         sort: options?.sort ?? buildSortOptions(sort || defaultSortOption),
       };
-      const selector = buildFindSelector({ queryString, ...query });
+      const selector = await findSelector({ queryString, ...query });
 
       if (queryString) {
         return Orders.find(selector, {

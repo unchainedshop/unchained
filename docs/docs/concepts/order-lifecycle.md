@@ -177,19 +177,19 @@ mutation {
 
 ## CONFIRMED → FULFILLED (Fulfillment)
 
-The system proceeds with delivery via the `DeliveryDirector`.
+The system processes the order positions and then proceeds with delivery via the `DeliveryDirector`.
 
 ### Delivery Processing
 
-1. **Delivery Initiation**: `DeliveryDirector` calls `send()` on the delivery adapter
-   - If throws: Process interrupted, order stays `CONFIRMED`
-   - If returns `false`: Delivery not complete yet
-   - If returns `{ trackingNumber }`: Delivery initiated
-
-2. **Position Processing**: For each order position:
+1. **Position Processing**: For each order position:
    - **TokenizedProduct**: `WarehousingDirector.tokenize()` creates digital tokens/NFTs. They are stored after `ORDER_CONFIRMED` has fired; `TOKEN_CREATED` signals each of them once it exists
    - **PlanProduct**: `EnrollmentDirector.transformOrderItemToEnrollment()` creates subscriptions
    - **Quotation**: `QuotationDirector` marks linked quotations as fulfilled
+
+2. **Delivery Initiation**: `DeliveryDirector` calls `send()` on the delivery adapter
+   - If throws: Delivery becomes `FAILED`, the error is logged and the order stays `CONFIRMED`; `deliverOrder` calls `send()` again
+   - If returns `false`: Delivery not complete yet
+   - If returns `{ trackingNumber }`: Delivery initiated
 
 3. **Final Status Check**:
    - If delivery is `DELIVERED` AND payment is `PAID` → `FULFILLED`
@@ -273,6 +273,7 @@ Orders have separate statuses for payment and delivery:
 | `OPEN` | No delivery action taken |
 | `DELIVERED` | Delivery complete |
 | `RETURNED` | Items returned |
+| `FAILED` | The delivery adapter threw, `deliverOrder` sends it again |
 
 ## GraphQL Queries
 

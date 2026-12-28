@@ -16,6 +16,17 @@ describe('createMcpErrorResponse', () => {
     assert.strictEqual(response.content[0].text, 'Error in get: missing filterId');
   });
 
+  it('appends the detail message of an envelope error', () => {
+    const error = Object.assign(new Error('The delivery could not be sent'), {
+      extensions: { detailMessage: 'Logistics down' },
+    });
+    const response = createMcpErrorResponse('DELIVER_ORDER', error);
+    assert.strictEqual(
+      response.content[0].text,
+      'Error in deliver_order: The delivery could not be sent: Logistics down',
+    );
+  });
+
   it('does not flag a successful result', () => {
     assert.strictEqual((createMcpResponse({ ok: true }) as any).isError, undefined);
   });
