@@ -4,7 +4,6 @@ import {
   PaymentProviderNotFoundError,
   InvalidIdError,
   OrderPaymentConfigurationError,
-  publicMessage,
 } from '../../../errors.ts';
 import { PaymentDirector } from '@unchainedshop/core';
 
@@ -39,6 +38,6 @@ export default async function signPaymentProviderForCredentialRegistration(
     return await actions.sign();
   } catch (error) {
     logger.error(error, { userId, paymentProviderId });
-    throw new OrderPaymentConfigurationError({ paymentProviderId, message: publicMessage(error) });
+    throw new OrderPaymentConfigurationError({ paymentProviderId, detailMessage: error.message });
   }
 }

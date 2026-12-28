@@ -30,6 +30,10 @@ External `EXPORT_TOKEN` workers call `updateTokenOwnership(tokenId, walletAddres
 
 Clients recognize the `addCartDiscount` errors by `extensions.code` (`OrderDiscountCodeNotValidError`, `OrderDiscountCodeAlreadyPresentError`); before, it held the entered code, which the errors no longer return.
 
+## Payment signing errors
+
+`signPaymentProviderForCheckout` and `signPaymentProviderForCredentialRegistration` answer `OrderPaymentConfigurationError` with its message "Payment configuration invalid": a storefront that showed the provider's message reads `extensions.detailMessage`, like for `checkoutCart`.
+
 ## Work retries
 
 Move `workQueueOptions.transformRetry` to `options.worker.transformRetry(retry, failedWork)`; it may return `null` to skip the retry. `FailedRescheduler`, `FailedReschedulerParams` and `IScheduler` are removed from `@unchainedshop/core`: drop `FailedRescheduler` from custom `enabledQueueManagers`, the worker adds the retries of failed work itself.
