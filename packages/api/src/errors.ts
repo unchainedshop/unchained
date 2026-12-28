@@ -28,13 +28,6 @@ export const mapOrderTransitionError = (error: Error, orderId: string) => {
   return mapServiceError(error, { OrderDeliveryFailedError });
 };
 
-const programmingErrors = [TypeError, ReferenceError, RangeError, SyntaxError];
-
-export const publicMessage = (error: Error) =>
-  programmingErrors.some((type) => error instanceof type) || error?.name?.startsWith('Mongo')
-    ? undefined
-    : error?.message;
-
 export const PermissionSystemError = createError('PermissionSystemError', 'Permission System Error');
 export const NoPermissionError = createError('NoPermissionError', 'Not authorized');
 export const ProductNotFoundError = createError('ProductNotFoundError', 'Product not found');

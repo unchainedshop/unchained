@@ -4,7 +4,6 @@ import {
   OrderLockedError,
   OrderNotFoundError,
   ProductWrongStatusError,
-  publicMessage,
 } from '../../../errors.ts';
 import { createLogger, log } from '@unchainedshop/logger';
 
@@ -48,7 +47,7 @@ export default async function checkoutCart(
       // `extensions.code`. Prefer that so the business code is not flattened to
       // "GraphQLError"; fall back to `.name` (createServiceError) / `.code`.
       detailCode: detail.extensions?.code || detail.name || detail.code,
-      detailMessage: publicMessage(detail),
+      detailMessage: detail.message,
     });
   }
 }
