@@ -183,11 +183,12 @@ test.describe('Auth for logged in users', () => {
     });
 
     const findVerificationToken = async (userId) => {
-      const event = await db.collection('events').findOne({
-        'payload.userId': userId,
-        'payload.action': 'verify-email',
+      const work = await db.collection('work_queue').findOne({
+        type: 'MESSAGE',
+        'input.userId': userId,
+        'input.action': 'verify-email',
       });
-      return event.payload.token;
+      return work.input.token;
     };
 
     test('does not hand the session of another logged-in user to the token owner', async () => {

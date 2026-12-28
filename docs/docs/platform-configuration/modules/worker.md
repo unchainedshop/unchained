@@ -23,7 +23,7 @@ Security Feature.
 
 The values of blacklisted keys are obfuscated with `******`, at any depth of the work's `input`, `result` and `error`, in Work Queue APIs (`Work.input`, `Work.result`, `Work.error` and the MCP work tools) and when publishing Events. Keys match case-insensitively.
 
-If `blacklistedVariables` is not configured, the keys of `defaultObfuscatedFields` from `@unchainedshop/utils` are obfuscated: `password`, `newPassword`, `oldPassword`, `authorization`, `secret`, `accessKey`, `accessToken` and `token`. A custom list replaces them, `[]` obfuscates nothing. To add keys, spread the defaults:
+If `blacklistedVariables` is not configured, the keys of `defaultObfuscatedFields` from `@unchainedshop/utils` are obfuscated: `password`, `newPassword`, `oldPassword`, `authorization`, `secret`, `accessKey`, `accessToken`, `token`, `code`, `text` and `html`. `code`, `text` and `html` hide the bodies of mails, which carry password reset, enrollment and verification links. The event history stores event payloads with these defaults obfuscated. A custom list replaces them, `[]` obfuscates nothing. To add keys, spread the defaults:
 
 ```typescript
 import { defaultObfuscatedFields } from '@unchainedshop/utils';
