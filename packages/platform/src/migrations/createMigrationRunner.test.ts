@@ -14,15 +14,15 @@ describe('migration runner', () => {
         if (index === 1 && shouldFail) throw new Error('conversion failed');
       },
     }));
-    const run = (currentId: number) =>
+    const run = () =>
       createMigrationRunner({
-        currentId,
+        completedIds: new Set(completed),
         migrationRepository: { allMigrations: () => migrations },
         onMigrationComplete: async (id: number) => completed.push(id),
         unchainedAPI: {},
       }).run();
 
-    await assert.rejects(run(0), {
+    await assert.rejects(run(), {
       name: 'MigrationError',
       migrationId: 20260907120001,
       message: 'conversion failed',
@@ -31,11 +31,11 @@ describe('migration runner', () => {
     assert.deepEqual(invoked, [20260907120000, 20260907120001]);
 
     shouldFail = false;
-    assert.deepEqual(await run(completed.at(-1)!), [20260907120002, 2]);
+    assert.deepEqual(await run(), [20260907120002, 2]);
     assert.deepEqual(
       completed,
       migrations.map(({ id }) => id),
     );
-    assert.deepEqual(await run(completed.at(-1)!), [20260907120002, 0]);
+    assert.deepEqual(await run(), [null, 0]);
   });
 });

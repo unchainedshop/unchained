@@ -4,6 +4,10 @@
 
 ---
 
+## Migrations skipped by a 4.x upgrade
+
+A database upgraded from 4.9 or 4.8 to an earlier v5 alpha skipped the price-tier migration (`20260611120000`), and from 4.9 also the order-calculation migration (`20260907120000`): the first worker start of this version runs them.
+
 ## Failed deliveries
 
 `OrderDeliveryStatus` has a new value `FAILED`: clients with generated types handle it. A delivery adapter whose `send()` throws no longer fails the checkout or the payment webhook; the order is confirmed with its tokens, enrollments and quotations, and its delivery is `FAILED` until `deliverOrder` sends it again. `send()` runs after them, so delivery adapters see the order's tokens, and token issuers see the delivery as not sent yet.

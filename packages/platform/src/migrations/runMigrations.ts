@@ -19,13 +19,6 @@ export const runMigrations = async ({
     timestamp: Date;
   }>('last-migration');
 
-  const findCurrentId = async () => {
-    const last = await LastMigration.findOne({ category: 'unchained' }, { sort: { _id: -1 } });
-    const id = last ? last._id : 0;
-    logger.debug(`Most recent migration id: ${id}`);
-    return id;
-  };
-
   const onMigrationComplete = async (id: string, action: string) => {
     await LastMigration.updateOne(
       generateDbFilterById(id, { category: 'unchained' }),
@@ -45,9 +38,13 @@ export const runMigrations = async ({
     return id;
   };
 
-  const currentId = await findCurrentId();
+  const completedIds = new Set(
+    (await LastMigration.find({ category: 'unchained' }, { projection: { _id: 1 } }).toArray()).map(
+      ({ _id }) => _id,
+    ),
+  );
   const runner = createMigrationRunner({
-    currentId,
+    completedIds,
     logger,
     migrationRepository,
     onMigrationComplete,
@@ -59,6 +56,6 @@ export const runMigrations = async ({
   if (operationCount > 0) {
     logger.info(`All ${operationCount} migrations completed with most recent id: ${lastMigrationId}`);
   } else {
-    logger.debug(`No migrations run, already at latest id: ${currentId}`);
+    logger.debug('No migrations run, all are recorded');
   }
 };

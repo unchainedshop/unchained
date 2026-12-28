@@ -19,7 +19,7 @@ class MigrationError extends Error {
 }
 
 export const createMigrationRunner = ({
-  currentId,
+  completedIds,
   logger = console,
   migrationRepository,
   onMigrationComplete,
@@ -38,13 +38,10 @@ export const createMigrationRunner = ({
       }
     };
   },
-  isIdAfterCurrentId({ id }) {
-    return id > currentId;
-  },
   migrateToLatest() {
     return migrationRepository
       .allMigrations()
-      .filter(this.isIdAfterCurrentId)
+      .filter(({ id }) => !completedIds.has(id))
       .map(this.operationFactory('up'));
   },
   async run() {
@@ -52,7 +49,7 @@ export const createMigrationRunner = ({
 
     const mostRecentId = await migrations.reduce(
       (idPromise, migration) => Promise.resolve(idPromise).then(migration),
-      currentId,
+      null,
     );
 
     return [mostRecentId, migrations.length];

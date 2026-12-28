@@ -7,12 +7,13 @@ const logger = createLogger('unchained:core-products:migrations');
 type LegacyProductPrice = ProductPrice & { maxQuantity?: number };
 
 /**
- * Selector matching products that still carry at least one quantity tier without
- * a `minQuantity` floor (legacy `maxQuantity`-keyed or bare base tiers). The
- * migration is a no-op once every tier has a `minQuantity`, so it is safe to re-run.
+ * Selector matching products none of whose quantity tiers has a `minQuantity` floor,
+ * as 4.x wrote them. A product with any `minQuantity` tier was written by v5, which
+ * reads a missing floor as 0, so the migration is safe to re-run.
  */
 const UNMIGRATED_PRICING_SELECTOR = {
-  'commerce.pricing': { $elemMatch: { minQuantity: { $exists: false } } },
+  'commerce.pricing.0': { $exists: true },
+  'commerce.pricing.minQuantity': { $exists: false },
 };
 
 /**
