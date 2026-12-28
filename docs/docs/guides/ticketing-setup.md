@@ -562,7 +562,8 @@ query OrderTickets {
 |--------|---------|
 | `buildTicketsPdfUrl(orderId, context, { variant, rootUrl })` | the tickets PDF link with the magic key, or `null` without a PDF renderer |
 | `buildWalletPassUrls(token, context, { rootUrl })` | `{ appleWallet, googleWallet }` download links, only for registered renderers |
-| `getTicketAttachments(orderId, context, { pdf, appleWalletPasses, rootUrl })` | e-mail attachments `{ filename, href }`: the tickets PDF and, with `appleWalletPasses: true`, one `.pkpass` per ticket that is not cancelled |
+| `findOrderTickets(orderId, context)` | the tickets of an order that its buyer still holds, sorted by id |
+| `getTicketAttachments(orderId, context, { pdf, appleWalletPasses, rootUrl })` | e-mail attachments `{ filename, href }`: the tickets PDF and, with `appleWalletPasses: true`, one `.pkpass` per ticket the buyer still holds that is not cancelled |
 | `getTicketsText(orderId, context, { locale })` | the tickets as e-mail text: per position the quantity, event title, category, date, location and the attendee names of the position configuration `attendees`, and the tickets PDF link when a PDF renderer is registered; `null` for an order without tickets |
 
 **Order confirmation.** The built-in `ORDER_CONFIRMATION` e-mail lists the products of the order, not the dates of its tickets. To list the tickets above the order and attach them, register a template after `startPlatform` that extends the built-in one, as `examples/ticketing` does:

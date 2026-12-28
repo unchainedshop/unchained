@@ -83,12 +83,13 @@ export async function findTicketPurchase(
   return order ? { order, position } : null;
 }
 
-/** The tickets bought with an order, sorted by id. */
+/** The tickets bought with an order that its buyer still holds, sorted by id. */
 export async function findOrderTickets(orderId: string, { modules }: TicketDetailsAPI) {
+  const order = await modules.orders.findOrder({ orderId });
   const positions = await modules.orders.positions.findOrderPositions({ orderId });
-  if (!positions.length) return [];
+  if (!order || !positions.length) return [];
   return modules.warehousing.findTokens(
-    { orderPositionId: { $in: positions.map(({ _id }) => _id) } },
+    { orderPositionId: { $in: positions.map(({ _id }) => _id) }, userId: order.userId },
     { sort: { _id: 1 } },
   );
 }

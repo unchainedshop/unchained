@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Security
+- **Apple Wallet passes update only for the ticket's holder, and the tickets PDF and e-mail attachments leave out tickets the buyer gave away** (`@unchainedshop/ticketing`): the PassKit web service accepted `ApplePass <ticket id>`, so anyone who knew a ticket id could fetch its pass, and once a ticket changed hands, the pass of its previous holder and the buyer's PDF showed the QR code of the new one. Apple renderers set `authenticationToken` to the ticket's `accessKey`, Google renderers key their objects by it, see MIGRATION.md.
+
 ### Improvements
 - **Holders give tokens to other users with `transferToken(tokenId, userId)` when the issuer allows it** (`@unchainedshop/api`, `@unchainedshop/core`, `@unchainedshop/ticketing`): warehousing adapters decide with `prepareTransfer`, the ticket issuer with its `prepareTransfer` option.
 

@@ -20,19 +20,36 @@ const tickets = [
   },
   { _id: 'ticket-3', tokenSerialNumber: '3', userId: 'buyer', orderPositionId: 'position-2', meta: {} },
   { _id: 'other-order', tokenSerialNumber: '4', userId: 'x', orderPositionId: 'foreign', meta: {} },
+  {
+    _id: 'given-away',
+    tokenSerialNumber: '5',
+    userId: 'friend',
+    orderPositionId: 'position-1',
+    meta: {},
+  },
 ];
 
 const context = {
   modules: {
     orders: {
+      findOrder: async ({ orderId }: { orderId: string }) =>
+        orderId === 'order-1' ? { _id: 'order-1', userId: 'buyer' } : null,
       positions: {
         findOrderPositions: async ({ orderId }: { orderId: string }) =>
           orderId === 'order-1' ? [{ _id: 'position-1' }, { _id: 'position-2' }] : [],
       },
     },
     warehousing: {
-      findTokens: async ({ orderPositionId }: { orderPositionId: { $in: string[] } }) =>
-        tickets.filter((token) => orderPositionId.$in.includes(token.orderPositionId)),
+      findTokens: async ({
+        orderPositionId,
+        userId,
+      }: {
+        orderPositionId: { $in: string[] };
+        userId: string;
+      }) =>
+        tickets.filter(
+          (token) => orderPositionId.$in.includes(token.orderPositionId) && token.userId === userId,
+        ),
       buildAccessKeyFromToken: async (token: { _id: string }) => `hash-${token._id}`,
     },
     passes: { buildMagicKey: async (orderId: string) => `magic-${orderId}` },
@@ -97,7 +114,7 @@ describe('ticket delivery links', () => {
     });
   });
 
-  test('ticket attachments list the PDF and the Apple passes of all tickets that are not cancelled', async () => {
+  test('ticket attachments list the PDF and the Apple passes of the tickets the buyer holds that are not cancelled', async () => {
     registerRenderer(RendererTypes.ORDER_PDF, renderer);
     registerRenderer(RendererTypes.APPLE_WALLET, renderer);
     assert.deepEqual(await getTicketAttachments('order-1', context), [

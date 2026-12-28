@@ -238,14 +238,14 @@ describe('cached ticket renders and saved wallet passes', () => {
     });
   });
 
-  test('the tickets PDF of an order is cached per variant until one of its tickets changes', async () => {
+  test('the tickets PDF of an order is cached per variant until a ticket its buyer holds changes', async () => {
     const { db, unchainedAPI, modules, files, tokens } = await createAPI('tickets-pdf');
-    await db.collection<any>('orders').insertOne({ _id: 'order', updated: new Date() });
+    await db.collection<any>('orders').insertOne({ _id: 'order', userId: 'buyer', updated: new Date() });
     await db.collection<any>('order_positions').insertMany([
       { _id: 'a-position', orderId: 'order' },
       { _id: 'b-position', orderId: 'order' },
     ]);
-    await tokens.insertMany([ticket('a'), ticket('b')]);
+    await tokens.insertMany([ticket('a', { userId: 'buyer' }), ticket('b', { userId: 'buyer' })]);
     const rendered: string[] = [];
     await withRenderers(rendered, async () => {
       const print = async (variant?: string) =>
@@ -256,7 +256,11 @@ describe('cached ticket renders and saved wallet passes', () => {
       await tokens.updateOne({ _id: 'b' }, { $set: { invalidatedDate: new Date() } });
       assert.equal(await print(), 'order@3');
       assert.equal(await print(), 'order@3');
-      assert.deepEqual(rendered, ['pdf:order:', 'pdf:order:receipt', 'pdf:order:']);
+      await tokens.updateOne({ _id: 'a' }, { $set: { userId: 'friend' } });
+      assert.equal(await print(), 'order@4');
+      await tokens.updateOne({ _id: 'a' }, { $set: { invalidatedDate: new Date() } });
+      assert.equal(await print(), 'order@4');
+      assert.deepEqual(rendered, ['pdf:order:', 'pdf:order:receipt', 'pdf:order:', 'pdf:order:']);
       assert.equal(await files.countDocuments(), 2);
     });
   });

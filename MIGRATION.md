@@ -4,6 +4,10 @@
 
 ---
 
+## Wallet passes of the ticket's holder
+
+Apple Wallet renderers set `authenticationToken: ticket.accessKey` (`getTicketDetails`) instead of `token._id`: the PassKit web service accepts only the access key of the ticket's current holder. Passes saved before keep their QR code but no longer update; their holders download them again. Google renderers key their objects by ticket and access key, like `objectIdOf(token._id, ticket.accessKey)` in the renderer guide, and PDF renderers load the tickets with `findOrderTickets(orderId, context)`, which leaves out tickets the buyer gave away.
+
 ## nodemailer 11
 
 The email worker supports nodemailer 11, which fails a mail whose sender it cannot read, such as `Pizza @ Home <shop@example.com>`: custom templates pass a sender with a display name as `{ name, address }`, like the built-in ones.

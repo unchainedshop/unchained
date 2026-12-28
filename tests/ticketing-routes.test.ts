@@ -192,7 +192,7 @@ test.describe('Ticketing: routes', () => {
 
       const webService = `${baseUrl}/rest/apple-wallet/v1`;
       const registration = `${webService}/devices/device-1/registrations/${PASS_TYPE}/${ticket._id}`;
-      const authorization = `ApplePass ${ticket._id}`;
+      const authorization = `ApplePass ${ticket.accessKey}`;
       const register = (headers: Record<string, string>) =>
         fetch(registration, {
           method: 'POST',
@@ -201,6 +201,7 @@ test.describe('Ticketing: routes', () => {
         });
 
       assert.equal((await register({ authorization: 'ApplePass wrong' })).status, 401);
+      assert.equal((await register({ authorization: `ApplePass ${ticket._id}` })).status, 401);
       assert.equal((await register({ authorization })).status, 201);
       assert.equal((await register({ authorization })).status, 200);
 
@@ -230,6 +231,27 @@ test.describe('Ticketing: routes', () => {
         body: JSON.stringify({ logs: ['device log line'] }),
       });
       assert.equal(log.status, 200);
+
+      const giveTicketTo = async (userId: string) => {
+        const { errors } = await createLoggedInGraphqlFetch(ADMIN_TOKEN)({
+          query: /* GraphQL */ `
+            mutation GiveTicket($tokenId: ID!, $userId: ID!) {
+              updateTokenOwnership(tokenId: $tokenId, userId: $userId) {
+                _id
+              }
+            }
+          `,
+          variables: { tokenId: ticket._id, userId },
+        });
+        assert.ifError(errors?.[0]);
+      };
+      await giveTicketTo('admin');
+      const givenAway = await fetch(`${webService}/passes/${PASS_TYPE}/${ticket._id}`, {
+        headers: { authorization },
+      });
+      assert.equal(givenAway.status, 401);
+      assert.equal((await register({ authorization })).status, 401);
+      await giveTicketTo('user');
     });
   });
 
@@ -237,7 +259,7 @@ test.describe('Ticketing: routes', () => {
     await withRenderers({ [RendererTypes.APPLE_WALLET]: createAppleWalletPass }, async () => {
       renderedApplePasses.length = 0;
       const webService = `${baseUrl}/rest/apple-wallet/v1`;
-      const authorization = `ApplePass ${secondTicket._id}`;
+      const authorization = `ApplePass ${secondTicket.accessKey}`;
       const latestPass = `${webService}/passes/${PASS_TYPE}/${secondTicket._id}`;
       const updatablePasses = `${webService}/devices/device-2/registrations/${PASS_TYPE}`;
       assert.equal((await downloadApplePass(secondTicket)).status, 200);

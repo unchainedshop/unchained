@@ -158,7 +158,7 @@ describe('ticketing routes', () => {
   const routes = createTicketingRoutes();
   const applePass = `/rest/apple-wallet/v1/passes/${PASS_TYPE}/serial-1`;
   const deviceRegistration = `/rest/apple-wallet/v1/devices/device-1/registrations/${PASS_TYPE}/serial-1`;
-  const applePassAuth = { authorization: `ApplePass ${buyersTicket._id}` };
+  const applePassAuth = { authorization: `ApplePass ${accessKeyOf(buyersTicket)}` };
 
   test('routes declare explicit methods under the default base paths', () => {
     assert.deepEqual(
@@ -286,7 +286,7 @@ describe('ticketing routes', () => {
       assert.deepEqual(calls.loadAppleWalletPass, [[buyersTicket, {}]]);
     });
 
-    test('registers a device for a pass: 201 when new, 200 when known, 401 with a wrong token', async () => {
+    test('registers a device for a pass: 201 when new, 200 when known, 401 without the access key of its holder', async () => {
       const { context, calls } = createContext();
       const register = (headers: Record<string, string>, path = deviceRegistration) =>
         dispatch(routes, path, context, {
@@ -295,6 +295,7 @@ describe('ticketing routes', () => {
           body: JSON.stringify({ pushToken: 'push-1' }),
         });
       assert.equal((await register({ authorization: 'ApplePass other' })).status, 401);
+      assert.equal((await register({ authorization: `ApplePass ${buyersTicket._id}` })).status, 401);
       assert.equal((await register({})).status, 401);
       const unknownPass = deviceRegistration.replace('serial-1', 'serial-2');
       assert.equal((await register(applePassAuth, unknownPass)).status, 404);
@@ -350,11 +351,8 @@ describe('ticketing routes', () => {
       const unknown = applePass.replace('serial-1', 'serial-2');
       assert.equal((await dispatch(routes, unknown, context, { headers: applePassAuth })).status, 404);
       const deleted = applePass.replace('serial-1', 'serial-of-deleted-ticket');
-      assert.equal(
-        (await dispatch(routes, deleted, context, { headers: { authorization: 'ApplePass deleted' } }))
-          .status,
-        404,
-      );
+      const deletedAuth = { authorization: `ApplePass ${accessKeyOf({ _id: 'deleted' })}` };
+      assert.equal((await dispatch(routes, deleted, context, { headers: deletedAuth })).status, 401);
       const response = await dispatch(routes, applePass, context, { headers: applePassAuth });
       assert.equal(response.status, 200);
       assert.equal(response.headers.get('content-type'), 'application/vnd.apple.pkpass');
