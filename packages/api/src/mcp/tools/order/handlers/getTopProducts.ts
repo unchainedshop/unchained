@@ -1,6 +1,6 @@
 import type { Context } from '../../../../context.ts';
 import { OrderStatus } from '@unchainedshop/core-orders';
-import { resolveDateRange } from '../../../utils/orderFilters.ts';
+import { resolveDateRange } from '../../../utils/salesAnalytics.ts';
 import { getNormalizedProductDetails } from '../../../utils/getNormalizedProductDetails.ts';
 import type { Params } from '../schemas.ts';
 

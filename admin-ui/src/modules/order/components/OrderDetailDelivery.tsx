@@ -62,6 +62,20 @@ const OrderDetailDelivery = ({ order }) => {
     );
   };
 
+  const sendAgain = async () => {
+    try {
+      await deliverOrder({ orderId: order._id });
+      toast.success(
+        formatMessage({
+          id: 'delivery_sent_again',
+          defaultMessage: 'Delivery sent again',
+        }),
+      );
+    } catch (error) {
+      toast.error(getOrderActionErrorMessage(error, formatMessage));
+    }
+  };
+
   return (
     <div>
       <div className="flex items-baseline gap-2">
@@ -140,22 +154,31 @@ const OrderDetailDelivery = ({ order }) => {
                 currentType={order?.delivery?.status}
                 label={type.label}
                 component={
-                  order?.delivery?.status === 'OPEN' &&
+                  ['OPEN', 'FAILED'].includes(order?.delivery?.status) &&
                   type.value === 'DELIVERED' &&
                   hasRole(IRoleAction.MarkOrderDelivered) && (
                     <button
                       id="deliver"
                       type="button"
-                      onClick={markAsDelivered}
+                      onClick={
+                        order?.delivery?.status === 'FAILED'
+                          ? sendAgain
+                          : markAsDelivered
+                      }
                       className="my-2  mr-2  inline-flex  h-full  items-center justify-center  rounded-sm border border-slate-300 border-transparent bg-accent py-1 px-2 text-xs font-semibold text-text-on-accent  shadow-xs hover:bg-accent-hover focus:outline-hidden focus:ring-2 focus:ring-focus-ring dark:focus:ring-focus-ring focus:ring-offset-2"
                     >
                       <span className="mr-1">
                         <PlusIcon className="inline-block h-3 w-3 text-white" />
                       </span>
-                      {formatMessage({
-                        id: 'mark_as_delivered',
-                        defaultMessage: 'Mark as delivered',
-                      })}
+                      {order?.delivery?.status === 'FAILED'
+                        ? formatMessage({
+                            id: 'send_again',
+                            defaultMessage: 'Send again',
+                          })
+                        : formatMessage({
+                            id: 'mark_as_delivered',
+                            defaultMessage: 'Mark as delivered',
+                          })}
                     </button>
                   )
                 }

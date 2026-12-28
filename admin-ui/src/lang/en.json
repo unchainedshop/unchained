@@ -938,6 +938,9 @@
   "delivery_providers": {
     "defaultMessage": "Delivery providers"
   },
+  "delivery_sent_again": {
+    "defaultMessage": "Delivery sent again"
+  },
   "delivery_status": {
     "defaultMessage": "Status"
   },
@@ -1240,6 +1243,9 @@
   },
   "fail_upload": {
     "defaultMessage": "Media upload failed"
+  },
+  "failed": {
+    "defaultMessage": "Failed"
   },
   "failed_tool_response": {
     "defaultMessage": "Failed to parse tool result."
@@ -1887,6 +1893,9 @@
   "order_deleted": {
     "defaultMessage": "Order deleted successfully"
   },
+  "order_delivery_status": {
+    "defaultMessage": "Delivery status"
+  },
   "order_header": {
     "defaultMessage": "1 Order"
   },
@@ -1904,6 +1913,9 @@
   },
   "order_payment_fees": {
     "defaultMessage": "Fees"
+  },
+  "order_payment_status": {
+    "defaultMessage": "Payment status"
   },
   "order_placed": {
     "defaultMessage": "Order placed"
@@ -2337,6 +2349,9 @@
   "recent_reviews": {
     "defaultMessage": "Recent reviews"
   },
+  "refunded": {
+    "defaultMessage": "Refunded"
+  },
   "region": {
     "defaultMessage": "Region"
   },
@@ -2534,6 +2549,9 @@
   },
   "send_activation_email_header": {
     "defaultMessage": "Send Email."
+  },
+  "send_again": {
+    "defaultMessage": "Send again"
   },
   "send_button": {
     "defaultMessage": "Send"

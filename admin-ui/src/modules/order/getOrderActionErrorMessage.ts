@@ -15,6 +15,10 @@ const getOrderActionErrorMessage = (
     });
   }
 
+  if (graphQLError?.extensions?.detailMessage) {
+    return `${graphQLError.message}: ${graphQLError.extensions.detailMessage}`;
+  }
+
   return (
     graphQLError?.message ||
     formatMessage({

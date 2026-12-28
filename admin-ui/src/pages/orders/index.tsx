@@ -20,6 +20,8 @@ import AnimatedCounter from '@/components/ui/AnimatedCounter';
 import OrderFilters from '../../modules/order/components/OrderFilters';
 import {
   IDeliveryProviderType,
+  IOrderDeliveryStatus,
+  IOrderPaymentStatus,
   IOrderStatus,
   IPaymentProviderType,
 } from '../../gql/types';
@@ -75,9 +77,15 @@ const Orders = () => {
     deliveryProviderIds: (query?.delivery_providers as string)?.split(
       ',',
     ) as IDeliveryProviderType[],
+    deliveryStatus: (query?.delivery_status as string)?.split(
+      ',',
+    ) as IOrderDeliveryStatus[],
     paymentProviderIds: (query?.payment_providers as string)?.split(
       ',',
     ) as IPaymentProviderType[],
+    paymentStatus: (query?.payment_status as string)?.split(
+      ',',
+    ) as IOrderPaymentStatus[],
   });
 
   if (orderId) return <OrderDetailPage orderId={orderId} />;

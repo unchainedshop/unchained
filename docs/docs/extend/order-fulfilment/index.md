@@ -80,22 +80,22 @@ Else, the order will be persisted in final status `REJECTED`.
 
  ### `CONFIRMED` => `FULFILLED` (Fulfillment)
 
-The system now proceeds with delivery. It first hands this over to the `DeliveryDirector` which tries to initiate and complete delivery.
-
-If the delivery plugin **throws an error**, the process get interrupted, checkouts would error and the order stays in status `CONFIRMED`.
-
-If the delivery plugin is not successful (`send()` returns `false`), Unchained will assume that delivery is not complete yet.
-
-No matter if the delivery is successful or not, next, Unchained will also iterate through all order positions and trigger follow-up actions:
+The system first iterates through all order positions and triggers follow-up actions:
 
 - `WarehousingDirector` digitally instantiates (`tokenize`) order positions for TokenizedProduct.
 - `EnrollmentDirector` creates enrollments (`transformOrderItemToEnrollment`) for PlanProducts.
 - `QuotationDirector` marks linked quotations as fulfilled because the offer has been accepted through order fulfillment.
 
+Then it hands the delivery over to the `DeliveryDirector` which tries to initiate and complete delivery.
+
+If the delivery plugin **throws an error**, the delivery becomes `FAILED`, the error is logged and the order stays in status `CONFIRMED`, the checkout still succeeds. `Mutation.deliverOrder` sends a `FAILED` delivery again; if it fails again, it answers `OrderDeliveryFailedError` with the plugin's error message in `extensions.detailMessage`, so throw messages that are fine to show.
+
+If the delivery plugin is not successful (`send()` returns `false`), Unchained will assume that delivery is not complete yet.
+
 After that Unchained checks if order delivery is `DELIVERED` and order payment is `PAID`. If that is the case, the order is persisted with the final status `FULFILLED`, else it will stay `CONFIRMED`.
 
 :::danger It's discouraged to write plugins that throw
-If any of the above actions throw because of your own code in for ex. a `WarehousingAdapter`, the process gets interrupted in an unsupported state. Resolving that state needs custom code and deep knowledge about the inner workings! There is no standard API to retry those actions, triggering the Order Processor will not retry those actions either.
+If any of the position actions above throw because of your own code in for ex. a `WarehousingAdapter`, the process gets interrupted in an unsupported state. Resolving that state needs custom code and deep knowledge about the inner workings! There is no standard API to retry those actions, triggering the Order Processor will not retry those actions either.
 
 Make sure to build these actions in a way that is asynchronous and forgiving so that this step is not dependent on potentially unavailable resources.
 

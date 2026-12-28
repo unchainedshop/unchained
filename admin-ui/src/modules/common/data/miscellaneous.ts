@@ -1013,8 +1013,9 @@ export const PAYMENT_STATUSES = {
 
 export const DELIVERY_STATUSES = {
   DELIVERED: 'green',
-  RETURNED: 'red',
+  RETURNED: 'blue',
   OPEN: 'yellow',
+  FAILED: 'orange',
 };
 
 export const QUOTATION_STATUS = {

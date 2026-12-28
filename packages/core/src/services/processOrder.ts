@@ -205,16 +205,7 @@ export async function processOrderService(
       { modules: this },
     );
     if (order.status !== OrderStatus.CONFIRMED) {
-      // we have to stop here shortly to complete the confirmation
-      // before auto delivery is started, else we have no chance to create
-      // numbers that are needed for delivery
       await changeStatus(OrderStatus.CONFIRMED);
-
-      // TODO: What happens if this THROWS?
-      // Tokenization would be skipped?
-      // Enrollments will not be there?
-      // Quotations would not fulfil?
-      await DeliveryDirector.sendOrderDelivery(order, deliveryContext, { modules: this });
 
       const orderPositions = await this.orders.positions.findOrderPositions({ orderId });
       const mappedProductOrderPositions = await Promise.all(
@@ -299,6 +290,12 @@ export async function processOrderService(
           });
         }),
       );
+
+      try {
+        await DeliveryDirector.sendOrderDelivery(order, deliveryContext, { modules: this });
+      } catch (error) {
+        logger.error(error, { orderId });
+      }
     }
 
     nextStatus = await findNextStatus(nextStatus, order, this);

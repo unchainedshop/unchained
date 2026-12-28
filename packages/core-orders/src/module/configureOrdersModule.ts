@@ -48,8 +48,6 @@ export const configureOrdersModule = async ({
   const OrderPositions = await OrderPositionsCollection(db);
   const OrderLocks = await OrderLocksCollection(db);
 
-  const orderQueries = configureOrdersModuleQueries({ Orders });
-
   const orderMutations = configureOrderModuleMutations({
     Orders,
     OrderPositions,
@@ -69,6 +67,12 @@ export const configureOrdersModule = async ({
 
   const orderDeliveriesModule = configureOrderDeliveriesModule({
     OrderDeliveries,
+  });
+
+  const orderQueries = configureOrdersModuleQueries({
+    Orders,
+    payments: orderPaymentsModule,
+    deliveries: orderDeliveriesModule,
   });
 
   const findNewOrderNumber = async (order: Order, index = 0) => {

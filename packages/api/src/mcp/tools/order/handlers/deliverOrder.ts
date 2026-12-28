@@ -28,10 +28,8 @@ export default async function deliverOrder(context: Context, params: Params<'DEL
 
   if (!orderDelivery) throw new OrderDeliveryNotFoundError({ orderDeliveryId: order.deliveryId });
 
-  if (
-    modules.orders.deliveries.normalizedStatus(orderDelivery) !== OrderDeliveryStatus.OPEN &&
-    order.confirmed
-  ) {
+  const status = modules.orders.deliveries.normalizedStatus(orderDelivery);
+  if (status !== OrderDeliveryStatus.OPEN && status !== OrderDeliveryStatus.FAILED && order.confirmed) {
     throw new OrderWrongDeliveryStatusError({
       status: orderDelivery.status,
     });

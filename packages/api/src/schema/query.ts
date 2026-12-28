@@ -255,7 +255,9 @@ export default [
         includeCarts: Boolean = false
         queryString: String
         paymentProviderIds: [String!]
+        paymentStatus: [OrderPaymentStatus!]
         deliveryProviderIds: [String!]
+        deliveryStatus: [OrderDeliveryStatus!]
         dateRange: DateFilterInput
         status: [OrderStatus!]
       ): Int!
@@ -271,7 +273,9 @@ export default [
         status: [OrderStatus!]
         sort: [SortOptionInput!]
         paymentProviderIds: [String!]
+        paymentStatus: [OrderPaymentStatus!]
         deliveryProviderIds: [String!]
+        deliveryStatus: [OrderDeliveryStatus!]
         dateRange: DateFilterInput
       ): [Order!]!
 

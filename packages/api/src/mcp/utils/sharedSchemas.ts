@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { SortDirection } from '@unchainedshop/utils';
+import { OrderDeliveryStatus, OrderPaymentStatus, OrderStatus } from '@unchainedshop/core-orders';
 
 export const PaginationSchema = {
   limit: z.number().int().min(1).max(100).optional().describe('Maximum number of results to return'),
@@ -45,11 +46,13 @@ export const DateRangeSchema = {
 
 export const OrderFilterSchema = {
   paymentProviderIds: z.array(z.string()).optional().describe('Filter by payment provider IDs'),
+  paymentStatus: z.array(z.enum(OrderPaymentStatus)).optional().describe('Filter by payment statuses'),
   deliveryProviderIds: z.array(z.string()).optional().describe('Filter by delivery provider IDs'),
-  status: z
-    .array(z.enum(['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED']))
+  deliveryStatus: z
+    .array(z.enum(OrderDeliveryStatus))
     .optional()
-    .describe('Filter by order statuses'),
+    .describe('Filter by delivery statuses'),
+  status: z.array(z.enum(OrderStatus)).optional().describe('Filter by order statuses'),
 };
 
 export const EntityIdSchema = {
@@ -84,7 +87,11 @@ export function createMcpResponse(response) {
   };
 }
 
-export function createMcpErrorResponse(action: string, error: Error) {
+export function createMcpErrorResponse(
+  action: string,
+  error: Error & { extensions?: { detailMessage?: unknown } },
+) {
+  const detailMessage = error.extensions?.detailMessage;
   return {
     // Without this a failed tool call is indistinguishable from a successful one: the error only
     // appears inside the text content, so a client - or a model - has to parse prose to notice
@@ -93,7 +100,7 @@ export function createMcpErrorResponse(action: string, error: Error) {
     content: [
       {
         type: 'text' as const,
-        text: `Error in ${action.toLowerCase()}: ${error.message}`,
+        text: `Error in ${action.toLowerCase()}: ${error.message}${detailMessage ? `: ${detailMessage}` : ''}`,
       },
     ],
   };

@@ -56,22 +56,22 @@ export const configureOrderDeliveriesModule = ({
     },
 
     findDeliveries: async (
-      { orderDeliveryIds }: { orderDeliveryIds: string[] },
+      {
+        orderDeliveryIds,
+        deliveryProviderIds,
+        status,
+      }: { orderDeliveryIds?: string[]; deliveryProviderIds?: string[]; status?: OrderDeliveryStatus[] },
       options?: mongodb.FindOptions,
     ): Promise<OrderDelivery[]> => {
-      if (!orderDeliveryIds?.length) return [];
-      return OrderDeliveries.find({ _id: { $in: orderDeliveryIds } }, options).toArray();
-    },
-
-    findDeliveryByProvidersId: async (
-      { deliveryProviderIds }: { deliveryProviderIds: string[] },
-      options?: mongodb.FindOptions,
-    ): Promise<OrderDelivery[]> => {
-      if (!deliveryProviderIds?.length) return [];
-      return OrderDeliveries.find(
-        { deliveryProviderId: { $in: deliveryProviderIds } },
-        options,
-      ).toArray();
+      const selector: mongodb.Filter<OrderDelivery> = {};
+      if (orderDeliveryIds?.length) selector._id = { $in: orderDeliveryIds };
+      if (deliveryProviderIds?.length) selector.deliveryProviderId = { $in: deliveryProviderIds };
+      if (status?.length)
+        selector.status = {
+          $in: status.includes(OrderDeliveryStatus.OPEN) ? [...status, null] : status,
+        };
+      if (!Object.keys(selector).length) return [];
+      return OrderDeliveries.find(selector, options).toArray();
     },
 
     normalizedStatus,

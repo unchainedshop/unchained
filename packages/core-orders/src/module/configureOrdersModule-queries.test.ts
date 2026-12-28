@@ -42,4 +42,21 @@ describe('configureOrdersModuleQueries', () => {
     assert.deepStrictEqual(options.projection, { _id: 1 });
     assert.strictEqual(toArray.mock.calls.length, 1);
   });
+
+  it('narrows orders to the payments and deliveries matching the filters', async () => {
+    const countDocuments = mock.fn(async () => 0);
+    const queries = configureOrdersModuleQueries({
+      Orders: { countDocuments } as any,
+      payments: { findOrderPayments: async () => [{ _id: 'payment-id' }] } as any,
+      deliveries: { findDeliveries: async () => [] } as any,
+    });
+
+    await queries.count({ paymentStatus: ['OPEN'], deliveryStatus: ['FAILED'] });
+
+    assert.deepStrictEqual(countDocuments.mock.calls[0].arguments[0], {
+      status: { $ne: null },
+      paymentId: { $in: ['payment-id'] },
+      deliveryId: { $in: [] },
+    });
+  });
 });

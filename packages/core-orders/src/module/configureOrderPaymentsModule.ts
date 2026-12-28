@@ -69,23 +69,22 @@ export const configureOrderPaymentsModule = ({
     },
 
     findOrderPayments: async (
-      { orderPaymentIds }: { orderPaymentIds: string[] },
-      options?: mongodb.FindOptions,
-    ): Promise<OrderPayment[]> => {
-      if (!orderPaymentIds?.length) return [];
-      return OrderPayments.find({ _id: { $in: orderPaymentIds } }, options).toArray();
-    },
-
-    findOrderPaymentsByProviderIds: async (
       {
+        orderPaymentIds,
         paymentProviderIds,
-      }: {
-        paymentProviderIds: string[];
-      },
+        status,
+      }: { orderPaymentIds?: string[]; paymentProviderIds?: string[]; status?: OrderPaymentStatus[] },
       options?: mongodb.FindOptions,
     ): Promise<OrderPayment[]> => {
-      if (!paymentProviderIds?.length) return [];
-      return OrderPayments.find({ paymentProviderId: { $in: paymentProviderIds } }, options).toArray();
+      const selector: mongodb.Filter<OrderPayment> = {};
+      if (orderPaymentIds?.length) selector._id = { $in: orderPaymentIds };
+      if (paymentProviderIds?.length) selector.paymentProviderId = { $in: paymentProviderIds };
+      if (status?.length)
+        selector.status = {
+          $in: status.includes(OrderPaymentStatus.OPEN) ? [...status, null] : status,
+        };
+      if (!Object.keys(selector).length) return [];
+      return OrderPayments.find(selector, options).toArray();
     },
     findOrderPaymentByTransactionId: async (transactionId: string) => {
       return OrderPayments.findOne({ transactionId });
