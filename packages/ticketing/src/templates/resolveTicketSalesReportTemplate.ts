@@ -32,7 +32,7 @@ export const resolveTicketSalesReportTemplate: TemplateResolver<
     {
       type: 'EMAIL',
       input: {
-        from: `${EMAIL_WEBSITE_NAME} <${EMAIL_FROM || 'noreply@unchained.local'}>`,
+        from: { name: EMAIL_WEBSITE_NAME, address: EMAIL_FROM || 'noreply@unchained.local' },
         to: recipients.join(', '),
         subject: `${EMAIL_WEBSITE_NAME}: ticket sales ${day}`,
         text: `Ticket sales ${period}

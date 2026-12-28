@@ -77,7 +77,7 @@
     "@unchainedshop/events": "^5.0.0-alpha.15",
     "mime": ">= 4 < 5",
     "minio": "8.x",
-    "nodemailer": ">= 6.9 < 11",
+    "nodemailer": ">= 6.9 < 12",
     "stripe": ">= 23 < 24"
   },
   "peerDependenciesMeta": {
@@ -118,7 +118,7 @@
     "@types/node": "^26.2.0",
     "mime": "^4.1.0",
     "minio": "^8.0.5",
-    "nodemailer": "^10.0.0",
+    "nodemailer": "^11.0.0",
     "stripe": "^23.1.0",
     "typescript": "^7.0.2"
   }

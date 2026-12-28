@@ -72,7 +72,7 @@ ${EMAIL_WEBSITE_NAME}${EMAIL_WEBSITE_URL ? `\n${EMAIL_WEBSITE_URL}` : ''}
     {
       type: 'EMAIL',
       input: {
-        from: `${EMAIL_WEBSITE_NAME} <${EMAIL_FROM || 'noreply@unchained.local'}>`,
+        from: { name: EMAIL_WEBSITE_NAME, address: EMAIL_FROM || 'noreply@unchained.local' },
         to: recipient,
         subject: `${eventTitle}: Ticket Cancelled`,
         text,
