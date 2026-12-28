@@ -146,9 +146,7 @@ export async function updateCalculationService(this: Modules, orderId: string) {
     { modules: this },
   );
 
-  if (JSON.stringify(order.calculation) !== JSON.stringify(calculation)) {
-    order = (await this.orders.updateCalculationSheet(orderId, calculation)) as Order;
-  }
+  order = (await this.orders.updateCalculationSheet(orderId, calculation)) as Order;
 
   /*
        // We have to do initCartProviders after calculation, only then filterSupportedProviders will work correctly and has access to recent pricing
