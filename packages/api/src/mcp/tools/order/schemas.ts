@@ -6,10 +6,8 @@ import {
   DateRangeSchema,
   OrderFilterSchema,
 } from '../../utils/sharedSchemas.ts';
+import { DeliveryProviderTypeEnum, PaymentProviderTypeEnum } from '../provider/schemas.ts';
 
-export const OrderStatusEnum = z.enum(['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED']);
-export const PaymentProviderTypeEnum = z.enum(['CARD', 'INVOICE', 'GENERIC']);
-export const DeliveryProviderTypeEnum = z.enum(['PICKUP', 'SHIPPING', 'LOCAL']);
 export const SortDirectionEnum = z.enum(['ASC', 'DESC']);
 
 export const SortOptionInput = z

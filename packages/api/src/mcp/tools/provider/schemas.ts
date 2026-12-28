@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { PaymentProviderType } from '@unchainedshop/core-payment';
+import { DeliveryProviderType } from '@unchainedshop/core-delivery';
+import { WarehousingProviderType } from '@unchainedshop/core-warehousing';
 import { SearchSchema } from '../../utils/sharedSchemas.ts';
 
 export const ProviderTypeEnum = z
@@ -7,9 +10,9 @@ export const ProviderTypeEnum = z
     'Type of provider - PAYMENT for payment processing (cards, invoices), DELIVERY for shipping/pickup methods, WAREHOUSING for inventory management',
   );
 
-export const PaymentProviderTypeEnum = z.enum(['CARD', 'INVOICE', 'GENERIC']);
-export const DeliveryProviderTypeEnum = z.enum(['PICKUP', 'SHIPPING', 'LOCAL']);
-export const WarehousingProviderTypeEnum = z.enum(['PHYSICAL', 'VIRTUAL']);
+export const PaymentProviderTypeEnum = z.enum(PaymentProviderType);
+export const DeliveryProviderTypeEnum = z.enum(DeliveryProviderType);
+export const WarehousingProviderTypeEnum = z.enum(WarehousingProviderType);
 
 export const ConfigurationEntry = z
   .object({
