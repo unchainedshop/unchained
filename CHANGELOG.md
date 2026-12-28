@@ -1,6 +1,6 @@
 # Unchained Engine v5.0 (Breaking Changes)
 
-## Unreleased
+## v5.0.0-alpha.16 (2026-12-28)
 
 ### Security
 - **Payment webhooks confirm only transactions that pay their order, and release them only under the order's checkout lock** (`@unchainedshop/core`, `@unchainedshop/plugins`): Stripe, Datatrans, Payrexx, Saferpay and PostFinance Checkout refuse refunded, voided, cancelled and failed transactions, store the transaction id the provider reports, and release only the order payment's own; in alpha.15 a shopper could check out with a Stripe payment intent the webhook was about to refund.

@@ -1,7 +1,7 @@
 {
   "name": "@unchainedshop/core-assortments",
   "description": "Assortment and category management module for the Unchained Engine",
-  "version": "5.0.0-alpha.15",
+  "version": "5.0.0-alpha.16",
   "files": [
     "lib"
   ],
@@ -38,16 +38,16 @@
   },
   "homepage": "https://github.com/unchainedshop/unchained#readme",
   "dependencies": {
-    "@unchainedshop/logger": "^5.0.0-alpha.15",
-    "@unchainedshop/mongodb": "^5.0.0-alpha.15",
-    "@unchainedshop/utils": "^5.0.0-alpha.15"
+    "@unchainedshop/logger": "^5.0.0-alpha.16",
+    "@unchainedshop/mongodb": "^5.0.0-alpha.16",
+    "@unchainedshop/utils": "^5.0.0-alpha.16"
   },
   "devDependencies": {
     "@types/node": "^26.2.0",
     "typescript": "^7.0.2"
   },
   "peerDependencies": {
-    "@unchainedshop/cache": "^5.0.0-alpha.15",
-    "@unchainedshop/events": "^5.0.0-alpha.15"
+    "@unchainedshop/cache": "^5.0.0-alpha.16",
+    "@unchainedshop/events": "^5.0.0-alpha.16"
   }
 }
