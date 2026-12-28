@@ -1430,6 +1430,9 @@
   "hide_available_tools": {
     "defaultMessage": "Hide Available Tools"
   },
+  "hide_messages": {
+    "defaultMessage": "Hide messages"
+  },
   "hide_payload": {
     "defaultMessage": "Hide Payload"
   },

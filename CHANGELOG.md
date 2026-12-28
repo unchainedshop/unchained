@@ -76,6 +76,7 @@
 - **Reimbursement codes are 46 to 48 characters instead of 110** (`@unchainedshop/ticketing`): capitals and digits without look-alike letters in groups of six, like `T07M6J-2605ME-GQJFFJ-40MH3E-8AWPKG-99SNVQ-E4M1`, with a 96-bit signature; codes issued before keep working.
 - **The sales report shows cancellations and payment method names** (`@unchainedshop/ticketing`): performances get `cancelledTickets` and `eventCancelled`, orders `paymentProviderLabel` and payment providers `label` (the adapter label, else its key); the Admin UI shows them and the CSV files get the columns `eventCancelled`, `cancelledTickets` and `label`.
 - **Both Redis adapters read `REDIS_URL` and `REDIS_PREFIX`** (`@unchainedshop/plugins`, `@unchainedshop/cache`): `REDIS_URL` carries a password, TLS (`rediss://`) and the database (`redis://redis:6379/2`) and takes the place of `REDIS_HOST`, `REDIS_PORT` and `REDIS_DB`, which still apply without it; `REDIS_PREFIX` defaults to `unchained:`.
+- **Admin UI: the work queue lists message work again, a "Hide messages" switch leaves it out** (`@unchainedshop/admin-ui`): the All Workers tab hid `MESSAGE`, `EMAIL`, `SMS` and `PUSH` work, so the failed mails the work queue warning counts were missing from the list it links to.
 
 ## v5.0.0-alpha.15 (2026-12-01)
 

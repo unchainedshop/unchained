@@ -27,6 +27,11 @@ const ActiveWorkTypesResponse = {
   },
 };
 
+const lastWorkQueueVariables = (assert: (variables) => void) =>
+  cy
+    .get(`${fullAliasName(WorkOperations.GetWorkQueue)}.all`)
+    .should((calls: any) => assert(calls.at(-1).request.body.variables));
+
 describe('WorkQueue', () => {
   beforeEach(() => {
     cy.intercept('POST', '/graphql', (req) => {
@@ -88,16 +93,8 @@ describe('WorkQueue', () => {
       });
     });
 
-    // Wait for a WorkQueue request that includes the status filter
-    cy.wait(fullAliasName(WorkOperations.GetWorkQueue)).then(
-      (currentSubject) => {
-        const { request, response } = currentSubject;
-        // The status may appear in a subsequent polled request
-        if (request.body.variables.status) {
-          expect(request.body.variables.status).to.deep.include.members(['ALLOCATED']);
-        }
-        expect(response.body).to.deep.eq(WorkQueueResponse);
-      },
+    lastWorkQueueVariables(({ status }) =>
+      expect(status).to.have.members(['ALLOCATED']),
     );
 
     cy.get(`input[type="checkbox"][value="ALLOCATED"]`).should('be.checked');
@@ -112,14 +109,8 @@ describe('WorkQueue', () => {
       });
     });
 
-    cy.wait(fullAliasName(WorkOperations.GetWorkQueue)).then(
-      (currentSubject) => {
-        const { request, response } = currentSubject;
-        if (request.body.variables.status) {
-          expect(request.body.variables.status).to.deep.include.members(['ALLOCATED', 'DELETED']);
-        }
-        expect(response.body).to.deep.eq(WorkQueueResponse);
-      },
+    lastWorkQueueVariables(({ status }) =>
+      expect(status).to.have.members(['ALLOCATED', 'DELETED']),
     );
   });
 
@@ -165,6 +156,26 @@ describe('WorkQueue', () => {
         expect(response.body).to.deep.eq(WorkQueueResponse);
       },
     );
+  });
+
+  it('Should list messages until [HIDE MESSAGES] is toggled', () => {
+    lastWorkQueueVariables((variables) =>
+      expect(variables).not.to.have.property('types'),
+    );
+
+    cy.get('button#hideMessages').click();
+
+    cy.location().should((current) => {
+      expect(convertURLSearchParamToObj(current.search)).to.deep.include({
+        hideMessages: 'true',
+      });
+    });
+    lastWorkQueueVariables(({ types }) => {
+      expect(types).to.include('MARK_ORDER_DELIVERED');
+      ['MESSAGE', 'EMAIL', 'SMS'].forEach((type) =>
+        expect(types).not.to.include(type),
+      );
+    });
   });
 
   it('Should Navigate to [WORK DETAIL] page successfully', () => {
