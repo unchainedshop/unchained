@@ -5,6 +5,7 @@ import { SimpleProduct } from './seeds/products.js';
 import { GUEST_TOKEN, User } from './seeds/users.js';
 import assert from 'node:assert';
 import test from 'node:test';
+import { setTimeout } from 'node:timers/promises';
 
 test.describe('Guest user cart migration', () => {
   let db;
@@ -147,4 +148,42 @@ test.describe('Guest user cart migration', () => {
       );
     });
   }
+
+  test('a login leaves the positions of a guest cart that is being checked out', async () => {
+    const { modules } = getTestPlatform().unchainedAPI;
+    const userId = 'login-during-checkout';
+    await db.collection('users').insertOne({
+      ...User,
+      _id: userId,
+      username: userId,
+      emails: [{ address: `${userId}@unchained.local`, verified: true }],
+      services: { password: User.services.password },
+    });
+    const guestCart = await modules.orders.create({
+      userId: 'guest',
+      currencyCode: 'CHF',
+      countryCode: 'CH',
+    });
+    await db.collection('orders').updateOne({ _id: guestCart._id }, { $set: { updated: new Date() } });
+    await modules.orders.positions.addProductItem({
+      orderId: guestCart._id,
+      originalProductId: SimpleProduct._id,
+      productId: SimpleProduct._id,
+      quantity: 1,
+    });
+    const userCart = await modules.orders.create({ userId, currencyCode: 'CHF', countryCode: 'CH' });
+
+    const checkoutLock = await modules.orders.acquireLock(guestCart._id, 'checkout');
+    const login = createLoggedInGraphqlFetch(GUEST_TOKEN)({
+      query: `mutation { loginWithPassword(username: "${userId}", password: "password") { _id } }`,
+    });
+    await setTimeout(500);
+    await db.collection('orders').updateOne({ _id: guestCart._id }, { $set: { status: 'PENDING' } });
+    await checkoutLock.release();
+
+    assert.strictEqual((await login).errors, undefined);
+    const positionsOf = (orderId) => db.collection('order_positions').countDocuments({ orderId });
+    assert.strictEqual(await positionsOf(guestCart._id), 1);
+    assert.strictEqual(await positionsOf(userCart._id), 0);
+  });
 });
