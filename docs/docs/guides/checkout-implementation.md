@@ -339,6 +339,27 @@ query ReviewCart {
 }
 ```
 
+### Refresh Prices and Delivery Dates
+
+A cart is calculated when it changes, and `checkoutCart` places it as last calculated. The cart's `updated` tells when that was. `updateCart` without arguments calculates the cart again: call it when a cart was calculated too long ago, for example before the checkout, and let the customer confirm changed prices or delivery dates before checking out.
+
+```graphql
+mutation RefreshCart {
+  updateCart {
+    updated
+    items {
+      dispatches {
+        earliestDelivery
+      }
+    }
+    total {
+      amount
+      currencyCode
+    }
+  }
+}
+```
+
 ### Apply Discount Code
 
 ```graphql

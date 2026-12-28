@@ -8,11 +8,12 @@ import test from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 test.describe('Cart Checkout Flow', () => {
+  let db;
   let graphqlFetch;
   let orderId;
 
   test.before(async () => {
-    await setupDatabase();
+    [db] = await setupDatabase();
     graphqlFetch = createLoggedInGraphqlFetch();
   });
 
@@ -178,6 +179,44 @@ test.describe('Cart Checkout Flow', () => {
           telNumber: '+41999999999',
         },
       });
+    });
+
+    test('without fields recalculates a tax-free cart and moves updated', async () => {
+      const TaxFreeProduct = {
+        ...SimpleProduct,
+        _id: 'tax-free-product',
+        slugs: ['tax-free-product'],
+        commerce: {
+          pricing: SimpleProduct.commerce.pricing.map((price) => ({ ...price, isTaxable: false })),
+        },
+      };
+      await db.collection('products').insertOne(TaxFreeProduct);
+      const { data: { createCart: cart } = {} } = await graphqlFetch({
+        query: 'mutation { createCart(orderNumber: "tax-free-cart") { _id } }',
+      });
+      await graphqlFetch({
+        query:
+          'mutation ($orderId: ID, $productId: ID!) { addCartProduct(orderId: $orderId, productId: $productId) { _id } }',
+        variables: { orderId: cart._id, productId: TaxFreeProduct._id },
+      });
+      const refresh = async () => {
+        await sleep(10);
+        const { data } = await graphqlFetch({
+          query:
+            'mutation ($orderId: ID) { updateCart(orderId: $orderId) { updated items { dispatches { shipping } } } }',
+          variables: { orderId: cart._id },
+        });
+        return data.updateCart;
+      };
+
+      const first = await refresh();
+      const second = await refresh();
+
+      assert.ok(new Date(second.updated) > new Date(first.updated));
+      assert.ok(
+        new Date(second.items[0].dispatches[0].shipping) >
+          new Date(first.items[0].dispatches[0].shipping),
+      );
     });
   });
 
