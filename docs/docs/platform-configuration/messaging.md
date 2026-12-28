@@ -222,7 +222,7 @@ MessagingDirector.registerTemplate('ORDER_CONFIRMATION', async ({ orderId, local
     {
       type: 'EMAIL',
       input: {
-        from: `${process.env.EMAIL_WEBSITE_NAME} <${process.env.EMAIL_FROM}>`,
+        from: { name: process.env.EMAIL_WEBSITE_NAME, address: process.env.EMAIL_FROM },
         to: order.contact.emailAddress,
         subject: t.subject(order.orderNumber),
         text: t.thanks,

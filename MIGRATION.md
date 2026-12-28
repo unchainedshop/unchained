@@ -4,6 +4,10 @@
 
 ---
 
+## nodemailer 11
+
+The email worker supports nodemailer 11, which fails a mail whose sender it cannot read, such as `Pizza @ Home <shop@example.com>`: custom templates pass a sender with a display name as `{ name, address }`, like the built-in ones.
+
 ## Migrations skipped by a 4.x upgrade
 
 A database upgraded from 4.9 or 4.8 to an earlier v5 alpha skipped the price-tier migration (`20260611120000`), and from 4.9 also the order-calculation migration (`20260907120000`): the first worker start of this version runs them.

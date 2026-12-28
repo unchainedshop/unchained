@@ -31,7 +31,10 @@ ${EMAIL_WEBSITE_NAME}: ${EMAIL_WEBSITE_URL}
     {
       type: 'EMAIL',
       input: {
-        from: `${EMAIL_WEBSITE_NAME} <${configObject.from || EMAIL_FROM || 'noreply@unchained.local'}>`,
+        from: {
+          name: EMAIL_WEBSITE_NAME,
+          address: configObject.from || EMAIL_FROM || 'noreply@unchained.local',
+        },
         to: configObject.to || 'orders@unchained.local',
         cc: configObject.cc,
         subject,

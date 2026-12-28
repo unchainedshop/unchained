@@ -101,7 +101,10 @@ describe('cancellation templates', () => {
       [resolveTicketCancelledTemplate, { tokenId: 'ticket', userId: 'buyer' }],
     ] as const) {
       const [message] = await (resolve as any)(params, context(eventWithDetails));
-      assert.equal(message.input.from, 'Theater <tickets@theater.example>');
+      assert.deepStrictEqual(message.input.from, {
+        name: 'Theater',
+        address: 'tickets@theater.example',
+      });
       assert.ok(message.input.text.endsWith('Theater\nhttps://theater.example\n'));
     }
   });

@@ -54,7 +54,7 @@
     "express": "^5.1.0",
     "graphql": "^17.0.2",
     "graphql-yoga": "^6.0.1",
-    "nodemailer": "^10.0.0",
+    "nodemailer": "^11.0.0",
     "stripe": "^23.1.0"
   },
   "devDependencies": {

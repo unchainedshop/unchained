@@ -67,7 +67,7 @@ const openInBrowser = async (options): Promise<boolean> => {
     <meta name="viewport" content="width=device-width,initial-scale=1">
   </head>
   <body>
-    <b>From:&nbsp</b>${escapeHtml(options.from)}<br/>
+    <b>From:&nbsp</b>${escapeHtml(typeof options.from === 'object' ? `${options.from.name ?? ''} <${options.from.address}>` : options.from)}<br/>
     <b>To:&nbsp;</b>${escapeHtml(options.to)}<br/>
     <b>Cc:&nbsp;</b>${escapeHtml(options.cc)}<br/>
     <b>Bcc:&nbsp;</b>${escapeHtml(options.bcc)}<br/>
@@ -101,7 +101,7 @@ const openInBrowser = async (options): Promise<boolean> => {
 
 export const EmailWorkerPlugin: IWorkerAdapter<
   {
-    from?: string;
+    from?: string | { name?: string; address: string };
     to?: string;
     subject?: string;
     [x: string]: any;
