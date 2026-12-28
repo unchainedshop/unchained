@@ -11,7 +11,6 @@ import {
   ProductSoldOutError,
   UserNoCartError,
   mapServiceError,
-  publicMessage,
 } from '../../../errors.ts';
 import { PaymentDirector } from '@unchainedshop/core';
 
@@ -93,6 +92,6 @@ export default async function signPaymentProviderForCheckout(
     return sign;
   } catch (error) {
     logger.error(error, { userId, orderPaymentId });
-    throw new OrderPaymentConfigurationError({ orderPaymentId, message: publicMessage(error) });
+    throw new OrderPaymentConfigurationError({ orderPaymentId, detailMessage: error.message });
   }
 }
