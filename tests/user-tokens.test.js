@@ -68,12 +68,13 @@ test.describe('User Token Validation', () => {
       `,
     });
 
-    const Events = db.collection('events');
-    const resetEvent = await Events.findOne({
-      'payload.userId': 'user-reset-password',
-      'payload.action': 'reset-password',
+    const Messages = db.collection('work_queue');
+    const resetMessage = await Messages.findOne({
+      type: 'MESSAGE',
+      'input.userId': 'user-reset-password',
+      'input.action': 'reset-password',
     });
-    resetPasswordToken = resetEvent?.payload?.token;
+    resetPasswordToken = resetMessage?.input?.token;
 
     await graphqlFetchAsAdminUser({
       query: /* GraphQL */ `
@@ -87,14 +88,15 @@ test.describe('User Token Validation', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 100));
 
-    const verifyEvent = await Events.findOne(
+    const verifyMessage = await Messages.findOne(
       {
-        'payload.userId': 'user-verify-email',
-        'payload.action': 'verify-email',
+        type: 'MESSAGE',
+        'input.userId': 'user-verify-email',
+        'input.action': 'verify-email',
       },
       { sort: { created: -1 } },
     );
-    verifyEmailToken = verifyEvent?.payload?.token;
+    verifyEmailToken = verifyMessage?.input?.token;
 
     if (!resetPasswordToken) {
       throw new Error('Reset password token was not generated');

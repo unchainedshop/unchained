@@ -289,13 +289,13 @@ test.describe('Auth for anonymous users', () => {
 
     test('change password with token from forgotPassword call', async () => {
       // Reset the password with that token
-      const Events = db.collection('events');
-      const event = await Events.findOne({
-        'payload.userId': 'userthatforgetspasswords',
-        'payload.action': 'reset-password',
+      const { input } = await db.collection('work_queue').findOne({
+        type: 'MESSAGE',
+        'input.userId': 'userthatforgetspasswords',
+        'input.action': 'reset-password',
       });
 
-      const token = event.payload.token;
+      const { token } = input;
 
       const { data } = await graphqlFetch({
         query: /* GraphQL */ `

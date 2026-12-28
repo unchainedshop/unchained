@@ -801,6 +801,7 @@
   "retries": "Retries",
   "retry": "Retry Connection",
   "retry-work": "Retry",
+  "retry_masked_input": "The input contains masked values (******). Replace them before retrying.",
   "retry_prompt": "Retry",
   "retry_remaining": "retry",
   "retry_submit": "Retry",

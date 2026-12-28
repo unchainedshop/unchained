@@ -4,6 +4,7 @@ import {
   createAnonymousGraphqlFetch,
   disconnect,
   waitForWork,
+  getServerBaseUrl,
 } from './helpers.js';
 import { AllocatedWork, NewWork } from './seeds/work.js';
 import { USER_TOKEN, ADMIN_TOKEN } from './seeds/users.js';
@@ -459,6 +460,84 @@ test.describe('Work Queue', () => {
         token: 'plain-token',
         Authorization: 'Bearer plain',
       });
+    });
+
+    test('Keeps the link of a password reset mail out of the work queue and the events', async () => {
+      const email = 'user@unchained.local';
+      const requested = new Date();
+      await graphqlFetchAsAnonymousUser({
+        query: /* GraphQL */ `
+          mutation forgotPassword($email: String!) {
+            forgotPassword(email: $email) {
+              success
+            }
+          }
+        `,
+        variables: { email },
+      });
+      let message;
+      let mail;
+      let added;
+      for (let i = 0; i < 50 && !added; i += 1) {
+        message ??= await db.collection('work_queue').findOne({
+          type: 'MESSAGE',
+          'input.recipientEmail': email,
+          created: { $gte: requested },
+        });
+        mail ??=
+          message &&
+          (await db
+            .collection('work_queue')
+            .findOne({ type: 'EMAIL', 'input.text': { $regex: message.input.token } }));
+        added =
+          mail &&
+          (await db.collection('events').findOne({ type: 'WORK_ADDED', 'payload._id': mail._id }));
+        if (!added) await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      assert.ok(added, 'the reset mail is queued');
+      const exposes = (output) => JSON.stringify(output).includes(message.input.token);
+
+      const { data, errors } = await graphqlFetchAsAdminUser({
+        query: /* GraphQL */ `
+          query resetMail($workId: ID!) {
+            work(workId: $workId) {
+              input
+            }
+            workQueue(types: [MESSAGE, EMAIL], limit: 1000) {
+              input
+              result
+              error
+            }
+            events(limit: 1000) {
+              payload
+            }
+          }
+        `,
+        variables: { workId: mail._id },
+      });
+      assert.strictEqual(errors, undefined);
+      assert.strictEqual(data.work.input.text, '******');
+      assert.strictEqual(exposes(data.workQueue), false, 'workQueue');
+      assert.strictEqual(exposes(data.events), false, 'events');
+      assert.strictEqual(exposes(await db.collection('events').find({}).toArray()), false, 'stored');
+
+      for (const action of ['WORKER_LIST', 'EVENT_LIST']) {
+        const response = await fetch(`${getServerBaseUrl()}/mcp`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+            authorization: ADMIN_TOKEN,
+          },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'tools/call',
+            params: { name: 'system_management', arguments: { action, limit: 100 } },
+          }),
+        });
+        assert.strictEqual(exposes(await response.text()), false, action);
+      }
     });
   });
 

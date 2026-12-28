@@ -10,6 +10,9 @@ export const defaultObfuscatedFields = [
   'accessKey',
   'accessToken',
   'token',
+  'code',
+  'text',
+  'html',
 ];
 
 const OBFUSCATED_VALUE = '******';

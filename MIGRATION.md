@@ -4,6 +4,16 @@
 
 ---
 
+## v4.9.x Security fixes (4.9.7)
+
+### Work queue and event history: mail bodies and account tokens are obfuscated
+
+- `defaultObfuscatedFields` adds `code`, `text` and `html`, so `Work.input`, the `WORK_*` events and the MCP work tools show `******` for the bodies of mails. A custom `blacklistedVariables` list replaces the defaults; spread them to get the new keys.
+- The event history stores every payload with `defaultObfuscatedFields` obfuscated: the `token` of `USER_ACCOUNT_ACTION` and the `code` of order discounts are stored as `******`. Subscribers still get the plain payload. Code that read reset or verification tokens from the `events` collection, like end-to-end tests, reads them from the input of the `MESSAGE` work: `(await db.collection('work_queue').findOne({ type: 'MESSAGE', 'input.userId': userId, 'input.action': 'reset-password' })).input.token`.
+- The Admin UI's *Retry Work* form refuses input that still contains `******`.
+
+---
+
 ## v4.9.x Security fixes (4.9.5)
 
 ### `UNCHAINED_SECRET` for token access keys

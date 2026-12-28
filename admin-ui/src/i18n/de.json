@@ -688,6 +688,7 @@
   "retries": "Retries",
   "retry": "Wiederholen",
   "retry-work": "Wiederholen",
+  "retry_masked_input": "Die Eingabe enthält maskierte Werte (******). Ersetzen Sie diese vor dem erneuten Versuch.",
   "review": "Bewertung",
   "review_data": "Bewertungsdaten",
   "review_deleted": "Bewertung {reviewId} erfolgreich gelöscht",
