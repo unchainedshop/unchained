@@ -86,7 +86,8 @@ test.describe('Ticketing: routes', () => {
 
     test('renders the PDF for the otp, the owner and the ticketsPdfUrl link', async () => {
       const calls: { orderId: string; variant?: string }[] = [];
-      const renderOrderPDF = async (params) => {
+      const renderOrderPDF = async ({ tokens, ...params }) => {
+        assert.deepEqual(tokens.map((token) => token._id).sort(), [ticket._id, secondTicket._id].sort());
         calls.push(params);
         return Readable.from([`%PDF-1.4 ${params.orderId}`]);
       };
@@ -245,13 +246,59 @@ test.describe('Ticketing: routes', () => {
         });
         assert.ifError(errors?.[0]);
       };
+      assert.equal((await register({ authorization })).status, 201);
       await giveTicketTo('admin');
       const givenAway = await fetch(`${webService}/passes/${PASS_TYPE}/${ticket._id}`, {
         headers: { authorization },
       });
       assert.equal(givenAway.status, 401);
       assert.equal((await register({ authorization })).status, 401);
+      const readOrder = () =>
+        userFetch({
+          query: /* GraphQL */ `
+            query TicketsAfterTransfer($orderId: ID!) {
+              order(orderId: $orderId) {
+                items {
+                  quantity
+                  tokens {
+                    _id
+                    accessKey
+                  }
+                }
+              }
+            }
+          `,
+          variables: { orderId },
+        });
+      const after = await readOrder();
+      assert.ifError(after.errors?.[0]);
+      assert.equal(after.data.order.items[0].quantity, 2);
+      assert.deepEqual(
+        after.data.order.items[0].tokens.map(({ _id }) => _id),
+        [secondTicket._id],
+      );
+      await withRenderers(
+        {
+          [RendererTypes.ORDER_PDF]: async ({ tokens }) =>
+            Readable.from([tokens.map(({ _id }) => _id).join(',')]),
+        },
+        async () => {
+          const pdf = await fetch(`${baseUrl}/rest/print_tickets?orderId=${orderId}&otp=${magicKey}`);
+          assert.equal(await pdf.text(), secondTicket._id);
+        },
+      );
       await giveTicketTo('user');
+      assert.equal((await downloadApplePass(ticket)).status, 403);
+      const returned = (await readOrder()).data.order.items[0].tokens.find(
+        ({ _id }) => _id === ticket._id,
+      );
+      assert.equal((await downloadApplePass(returned)).status, 200);
+      assert.equal(
+        (await fetch(`${webService}/devices/device-1/registrations/${PASS_TYPE}`)).status,
+        204,
+      );
+      assert.equal((await register({ authorization })).status, 401);
+      assert.equal((await register({ authorization: `ApplePass ${returned.accessKey}` })).status, 201);
     });
   });
 

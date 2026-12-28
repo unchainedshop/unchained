@@ -100,6 +100,19 @@ describe('createTokens', () => {
     });
     assert.equal(emitted.length, 1);
   });
+
+  it('changes the pass version only on a change of user or wallet', async () => {
+    const tokenId = 'ticket';
+    await warehousing.createTokens([token(tokenId, 'event', 'line')]);
+    const report = (userId: string) => warehousing.updateTokenOwnership({ tokenId, userId });
+    assert.equal((await report('buyer'))?.ownershipVersion, undefined);
+    assert.equal((await report('friend'))?.ownershipVersion, 1);
+    assert.equal((await report('friend'))?.ownershipVersion, 1);
+    assert.equal((await report('buyer'))?.ownershipVersion, 2);
+    const wallet = { tokenId, walletAddress: 'wallet' };
+    assert.equal((await warehousing.updateTokenOwnership(wallet))?.ownershipVersion, 3);
+    assert.equal((await warehousing.updateTokenOwnership(wallet))?.ownershipVersion, 3);
+  });
 });
 
 describe('token reservations', () => {

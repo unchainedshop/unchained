@@ -60,13 +60,14 @@ const sendPass = (pass: NodeJS.ReadableStream, headers: Record<string, string> =
 
 const findAuthorizedPassTicket = async (
   request: Request,
-  { tokenId }: WalletPass,
+  { tokenId, ownershipVersion }: WalletPass,
   context: TicketingRouteContext,
 ) => {
   const token = await context.modules.warehousing.findToken({ tokenId });
   const authenticationToken =
     request.headers.get('authorization')?.match(/^ApplePass (.+)$/)?.[1] ?? null;
-  return token && (await hasValidAccessKey(token, authenticationToken, context)) ? token : null;
+  if (!token || ownershipVersion !== (token.ownershipVersion ?? 0)) return null;
+  return (await hasValidAccessKey(token, authenticationToken, context)) ? token : null;
 };
 
 /** GET {print}?orderId&otp[&variant]: the order's ticket PDF for viewers of the order. */

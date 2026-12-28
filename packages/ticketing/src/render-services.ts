@@ -144,7 +144,8 @@ async function loadTicketsPdf(
       extension: 'pdf',
       mimetype: 'application/pdf',
     },
-    async () => buffer(await getRenderer(RendererTypes.ORDER_PDF)({ orderId, variant }, unchainedAPI)),
+    async () =>
+      buffer(await getRenderer(RendererTypes.ORDER_PDF)({ orderId, variant, tokens }, unchainedAPI)),
     unchainedAPI,
   );
 }

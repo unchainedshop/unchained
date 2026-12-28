@@ -98,10 +98,13 @@ export const OrderItem = {
   async tokens(
     orderPosition: OrderPosition,
     params: never,
-    { modules }: Context,
+    { modules, loaders }: Context,
   ): Promise<TokenSurrogate[]> {
+    const order = await loaders.orderLoader.load({ orderId: orderPosition.orderId });
+    if (!order?.userId) return [];
     return modules.warehousing.findTokens({
       orderPositionId: orderPosition._id,
+      userId: order.userId,
     });
   },
 };

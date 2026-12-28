@@ -8,6 +8,8 @@ export type PDFRenderer = (
   }: {
     orderId: string;
     variant?: string;
+    /** The tickets from this purchase still held by its buyer, also used for the cache key. */
+    tokens: TokenSurrogate[];
   },
   context: UnchainedCore,
 ) => Promise<NodeJS.ReadableStream>;

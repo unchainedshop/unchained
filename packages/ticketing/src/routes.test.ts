@@ -46,6 +46,7 @@ describe('ticketing routes', () => {
     const walletPass = {
       _id: 'wallet-pass',
       tokenId: buyersTicket._id,
+      ownershipVersion: 0,
       type: RendererTypes.APPLE_WALLET,
       updated: new Date('2026-09-01T10:00:00.500Z'),
       passTypeIdentifier: PASS_TYPE,

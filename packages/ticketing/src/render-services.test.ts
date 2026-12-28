@@ -304,7 +304,7 @@ describe('cached ticket renders and saved wallet passes', () => {
     await withRenderers(rendered, async () => {
       await refreshWalletPasses.call(modules, {}, unchainedAPI);
       assert.deepEqual(rendered, []);
-      assert.equal((await passes.findAppleWalletPass('pass.test', 'serial-m'))?.voided, true);
+      assert.equal(await passes.findAppleWalletPass('pass.test', 'serial-m'), null);
       const { pass } = await loadAppleWalletPass.call(
         modules,
         { token: (await tokens.findOne({ _id: 'm' }))! },

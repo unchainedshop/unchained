@@ -87,7 +87,7 @@ export async function findTicketPurchase(
 export async function findOrderTickets(orderId: string, { modules }: TicketDetailsAPI) {
   const order = await modules.orders.findOrder({ orderId });
   const positions = await modules.orders.positions.findOrderPositions({ orderId });
-  if (!order || !positions.length) return [];
+  if (!order?.userId || !positions.length) return [];
   return modules.warehousing.findTokens(
     { orderPositionId: { $in: positions.map(({ _id }) => _id) }, userId: order.userId },
     { sort: { _id: 1 } },
@@ -191,6 +191,7 @@ export async function getTicketDetails(
     attendeeName:
       typeof attendeeName === 'string' && attendeeName.trim() ? attendeeName.trim() : undefined,
     serialNumber: token.tokenSerialNumber,
+    walletPassId: `${token._id}-${token.ownershipVersion ?? 0}`,
     accessKey,
     scanPayload: buildTicketScanPayload({ tokenId: token._id, accessKey }, { baseUrl: scanBaseUrl }),
   };

@@ -211,28 +211,16 @@ export const configureWarehousingModule = async ({
             walletAddress: string;
           },
     ) => {
-      const modifier: mongodb.UpdateFilter<TokenSurrogate> =
-        'userId' in params
-          ? {
-              $set: {
-                userId: params.userId,
-              },
-              $unset: {
-                walletAddress: 1,
-              },
-            }
-          : {
-              $set: {
-                walletAddress: params.walletAddress,
-              },
-              $unset: {
-                userId: 1,
-              },
-            };
-      const token = await TokenSurrogates.findOneAndUpdate({ _id: params.tokenId }, modifier, {
-        returnDocument: 'after',
-      });
-      if (!token) return null;
+      // A repeated ownership report from the wallet worker must leave a saved pass valid.
+      const owner =
+        'userId' in params ? { userId: params.userId } : { walletAddress: params.walletAddress };
+      const other = 'userId' in params ? 'walletAddress' : 'userId';
+      const token = await TokenSurrogates.findOneAndUpdate(
+        { _id: params.tokenId, $nor: [{ ...owner, [other]: null }] },
+        { $set: owner, $unset: { [other]: 1 }, $inc: { ownershipVersion: 1 } },
+        { returnDocument: 'after' },
+      );
+      if (!token) return TokenSurrogates.findOne({ _id: params.tokenId, ...owner });
       await emit('TOKEN_OWNERSHIP_CHANGED', { token });
       return token;
     },
@@ -278,7 +266,11 @@ export const configureWarehousingModule = async ({
           cause: 'UNCHAINED_SECRET_MISSING',
         });
       }
-      const payload = [token._id, token.walletAddress || token.userId, secret].join('');
+      // Keep already printed tickets valid until ownership actually changes.
+      const holder = token.walletAddress || token.userId;
+      const payload = token.ownershipVersion
+        ? JSON.stringify([token._id, holder, token.ownershipVersion, secret])
+        : [token._id, holder, secret].join('');
       const msgUint8 = new TextEncoder().encode(payload);
       const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
       const hashArray = Array.from(new Uint8Array(hashBuffer));
