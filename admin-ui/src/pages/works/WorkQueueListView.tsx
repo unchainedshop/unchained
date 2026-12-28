@@ -19,40 +19,35 @@ import { ISortOptionInput, IWorkStatus, IWorkType } from '../../gql/types';
 import groupMessageWorks from '../../modules/work/utils/groupMessageWorks';
 import { EnvelopeIcon, RectangleStackIcon } from '@heroicons/react/24/outline';
 import useActiveWorkTypes from '../../modules/work/hooks/useActiveWorkTypes';
+import ListHeader from '@/components/ui/ListHeader';
+import Toggle from '@/components/ui/Toggle';
 const SYSTEM_MESSAGE_TYPES = ['MESSAGE', 'EMAIL', 'SMS', 'PUSH'];
+const isMessageType = (type: string) => SYSTEM_MESSAGE_TYPES.includes(type);
 const WorkQueueListView = () => {
   const { query, push } = useRouter();
   const { formatMessage } = useIntl();
   const [expandedMessages, setExpandedMessages] = useState<Set<string>>(
     new Set(),
   );
-  let currentTypes: string[];
   const { activeWorkTypes } = useActiveWorkTypes();
   const queryTypes = ((query.types as string) ?? '').split(',').filter(Boolean);
-  let availableTypeFilters = SYSTEM_MESSAGE_TYPES;
+  const isMessagesTab = query?.tab === 'messages';
+  const hideMessages = query?.hideMessages === 'true';
+  const isListedType = (type: string) => !hideMessages || !isMessageType(type);
+  const availableTypeFilters = activeWorkTypes.filter(isListedType);
 
-  switch (query?.tab) {
-    case 'messages':
-      currentTypes = activeWorkTypes.filter((awt) =>
-        SYSTEM_MESSAGE_TYPES.includes(awt),
-      );
-      break;
-    default:
-      availableTypeFilters = activeWorkTypes.filter(
-        (t) => !SYSTEM_MESSAGE_TYPES.includes(t),
-      );
-      currentTypes = queryTypes.length
-        ? queryTypes.filter((t) => !SYSTEM_MESSAGE_TYPES.includes(t))
-        : availableTypeFilters;
-      break;
-  }
+  let currentTypes: string[];
+  if (isMessagesTab) currentTypes = activeWorkTypes.filter(isMessageType);
+  else if (queryTypes.length) currentTypes = queryTypes.filter(isListedType);
+  else if (hideMessages) currentTypes = availableTypeFilters;
+
   const filter = {
     created: {
       start: query?.start as string,
       end: query?.end as string,
     },
     status: (query?.status as string)?.split(',') as IWorkStatus[],
-    types: currentTypes.filter(Boolean) as IWorkType[],
+    types: currentTypes as IWorkType[],
   };
   const limit = parseInt(query?.limit as string, 10) || DefaultLimit;
   const offset = parseInt(query?.skip as string, 10) || 0;
@@ -166,9 +161,18 @@ const WorkQueueListView = () => {
 
   return (
     <>
-      <WorkFilter
-        workTypes={query?.tab === 'messages' ? [] : availableTypeFilters}
-      />
+      <WorkFilter workTypes={isMessagesTab ? [] : availableTypeFilters} />
+      {!isMessagesTab && (
+        <ListHeader>
+          <Toggle
+            toggleKey="hideMessages"
+            toggleText={formatMessage({
+              id: 'hide_messages',
+              defaultMessage: 'Hide messages',
+            })}
+          />
+        </ListHeader>
+      )}
       <SearchWithTags
         onSearchChange={setQueryStringCallback}
         defaultSearchValue={queryString}
