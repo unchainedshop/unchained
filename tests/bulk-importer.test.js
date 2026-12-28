@@ -1,4 +1,4 @@
-import { setupDatabase, createLoggedInGraphqlFetch, disconnect } from './helpers.js';
+import { setupDatabase, createLoggedInGraphqlFetch, disconnect, getServerBaseUrl } from './helpers.js';
 import { ADMIN_TOKEN } from './seeds/users.js';
 import { intervalUntilTimeout } from './wait.js';
 import assert from 'node:assert';
@@ -47,6 +47,32 @@ test.describe('Bulk Importer', () => {
   };
 
   test.describe('Import Products', () => {
+    test('streams an upload spanning GridFS chunks through validation and the worker', async () => {
+      const _id = 'streamed-product';
+      const specification = {
+        type: 'SIMPLE_PRODUCT',
+        content: { en: { title: 'Sample', description: 'x'.repeat(5 * 1024 * 1024) } },
+      };
+      const events = [
+        { entity: 'PRODUCT', operation: 'CREATE', payload: { _id, specification } },
+        { entity: 'PRODUCT', operation: 'UPDATE', payload: { _id, specification: { sequence: 42 } } },
+      ];
+      const response = await fetch(`${getServerBaseUrl()}/bulk-import`, {
+        method: 'POST',
+        headers: { authorization: ADMIN_TOKEN, 'content-type': 'application/json' },
+        body: JSON.stringify({ events }),
+      });
+      assert.strictEqual(response.status, 200);
+      const work = await response.json();
+      await waitForImport(work._id);
+      assert.strictEqual(await db.collection('products').countDocuments({ _id, sequence: 42 }), 1);
+      const completeTexts = await db.collection('product_texts').countDocuments({
+        productId: _id,
+        $expr: { $eq: [{ $strLenBytes: '$description' }, specification.content.en.description.length] },
+      });
+      assert.strictEqual(completeTexts, 1);
+    });
+
     test('adds 1 Product CREATE event and 1 UPDATE event, followed by DELETE & CREATE again', async () => {
       const { data: { addWork } = {} } = await graphqlFetch({
         query: /* GraphQL */ `

@@ -1,8 +1,7 @@
 import { z } from 'zod/v4-mini';
-import JSONStream from 'minipass-json-stream';
-import { PassThrough, Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
+import type { Readable } from 'node:stream';
 import { mongodb } from '@unchainedshop/mongodb';
+import { consumeEventStream } from './consumeEventStream.ts';
 import * as AssortmentHandlers from './handlers/assortment/index.ts';
 import * as FilterHandlers from './handlers/filter/index.ts';
 import * as ProductHandlers from './handlers/product/index.ts';
@@ -163,40 +162,14 @@ export default function createBulkImporterFactory(db, bulkImporterOptions: any) 
     };
   };
 
-  const validateEventStream = async (readStream: Readable) => {
-    const bulkImporter = createBulkImporter({});
-    await pipeline(
-      readStream,
-      JSONStream.parse('events.*'),
-      async function* (source: AsyncIterable<any>, { signal }) {
-        for await (const event of source) {
-          if (signal.aborted) break;
-          await bulkImporter.validate(event);
-        }
-        yield true;
-      },
-    );
-  };
+  const validateEventStream = (readStream: Readable) =>
+    consumeEventStream(readStream, createBulkImporter({}).validate);
 
-  const pipeEventStream = async (
+  const pipeEventStream = (
     readStream: Readable,
     bulkImporter: ReturnType<typeof createBulkImporter>,
     unchainedAPI: { modules: Modules; services: Services },
-  ) => {
-    await pipeline(
-      readStream,
-      new PassThrough({
-        highWaterMark: 100,
-      }),
-      JSONStream.parse('events.*'),
-      async function* (source) {
-        for await (const event of source) {
-          await bulkImporter.prepare(event, unchainedAPI);
-        }
-        yield true;
-      },
-    );
-  };
+  ) => consumeEventStream(readStream, (event) => bulkImporter.prepare(event, unchainedAPI));
 
   return {
     createBulkImporter,
