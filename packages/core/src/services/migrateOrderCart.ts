@@ -30,9 +30,12 @@ export async function migrateOrderCartsService(
   }
 
   if (toCart && shouldMerge) {
-    let lock: { release: () => Promise<void> } | undefined;
+    const locks: { release: () => Promise<void> }[] = [];
     try {
-      lock = await this.orders.acquireLock(toCart._id, 'checkout');
+      for (const { _id } of [fromCart, toCart])
+        locks.push(await this.orders.acquireLock(_id, 'checkout'));
+      const sourceCart = await this.orders.findOrder({ orderId: fromCart._id });
+      if (!sourceCart || !this.orders.isCart(sourceCart)) return toCart;
       const targetCart = await this.orders.findOrder({ orderId: toCart._id });
       if (targetCart && this.orders.isCart(targetCart)) {
         await this.orders.moveCartPositions({ fromOrderId: fromCart._id, toOrderId: targetCart._id });
@@ -49,10 +52,10 @@ export async function migrateOrderCartsService(
         return await updateCalculationService.bind(this)(targetCart._id);
       }
     } catch (error) {
-      if (lock || error.cause !== 'LOCKED') throw error;
+      if (locks.length === 2 || error.cause !== 'LOCKED') throw error;
       return toCart;
     } finally {
-      await lock?.release();
+      for (const lock of locks) await lock.release();
     }
   }
 

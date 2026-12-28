@@ -42,12 +42,24 @@ describe('migrateOrderCartsService', () => {
     assert.equal((modules.orders.setCartOwner as any).mock.callCount(), 0);
   });
 
-  it('rethrows a lock error of the merge itself and releases the lock', async () => {
+  it('rethrows a lock error of the merge itself and releases both carts', async () => {
     const release = mock.fn();
     const carts = { guest: { _id: 'guest-cart' }, user: { _id: 'user-cart' } };
     const modules = modulesFor(carts, async () => ({ release }));
 
     await assert.rejects(migrate(modules, 'guest', 'user'), { cause: 'LOCKED' });
-    assert.equal(release.mock.callCount(), 1);
+    assert.equal(release.mock.callCount(), 2);
+  });
+
+  it('leaves a guest cart that was checked out while the merge waited for it', async () => {
+    const userCart = { _id: 'user-cart' };
+    const modules = modulesFor({ guest: { _id: 'guest-cart' }, user: userCart }, async () => ({
+      release: mock.fn(),
+    }));
+    modules.orders.isCart = ({ _id }) => _id !== 'guest-cart';
+
+    assert.equal(await migrate(modules, 'guest', 'user'), userCart);
+    assert.equal((modules.orders.moveCartPositions as any).mock.callCount(), 0);
+    assert.equal((modules.orders.setCartOwner as any).mock.callCount(), 0);
   });
 });
