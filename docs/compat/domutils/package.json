@@ -1,0 +1,11 @@
+{
+  "name": "@unchainedshop/docs-domutils-compat",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "exports": "./index.js",
+  "dependencies": {
+    "domhandler": "^6.0.1",
+    "domutils-v4": "npm:domutils@^4.1.2"
+  }
+}

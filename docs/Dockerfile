@@ -2,6 +2,7 @@ FROM node:26.13.1-alpine AS bundler
 
 WORKDIR /source
 COPY package.json package-lock.json ./
+COPY compat/domutils ./compat/domutils
 RUN npm ci
 COPY . .
 RUN npm run build
