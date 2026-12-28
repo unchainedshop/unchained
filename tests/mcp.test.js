@@ -283,6 +283,19 @@ test.describe('MCP server (stateless, SDK v2)', () => {
     }
   });
 
+  test('order lists filter by payment and delivery provider type', async () => {
+    const listIds = async (filter) => {
+      const { orders } = await callTool('order_management', 'LIST', {
+        status: ['CONFIRMED'],
+        ...filter,
+      });
+      return orders.map(({ _id }) => _id);
+    };
+    assert.ok((await listIds({ paymentProviderTypes: ['INVOICE'] })).includes(ConfirmedOrder._id));
+    assert.ok((await listIds({ deliveryProviderTypes: ['SHIPPING'] })).includes(ConfirmedOrder._id));
+    assert.ok(!(await listIds({ deliveryProviderTypes: ['PICKUP'] })).includes(ConfirmedOrder._id));
+  });
+
   test('top products report their revenue per currency', async () => {
     const topSimpleProduct = async () => {
       const { products } = await callTool('order_management', 'TOP_PRODUCTS', {

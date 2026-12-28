@@ -21,16 +21,37 @@ export default async function listOrders(context: Context, params: Params<'LIST'
     dateRange,
   } = params;
 
+  const [paymentProvidersOfTypes, deliveryProvidersOfTypes] = await Promise.all([
+    Promise.all(
+      paymentProviderTypes.map((type) =>
+        modules.payment.paymentProviders.findProviders({ type, includeDeleted: true }),
+      ),
+    ),
+    Promise.all(
+      deliveryProviderTypes.map((type) =>
+        modules.delivery.findProviders({ type, includeDeleted: true }),
+      ),
+    ),
+  ]);
   const query = {
     queryString,
     includeCarts,
     status,
     dateRange,
-    paymentProviderIds: [...paymentProviderIds, ...paymentProviderTypes],
-    deliveryProviderIds: [...deliveryProviderIds, ...deliveryProviderTypes],
+    paymentProviderIds: [...paymentProviderIds, ...paymentProvidersOfTypes.flat().map(({ _id }) => _id)],
+    deliveryProviderIds: [
+      ...deliveryProviderIds,
+      ...deliveryProvidersOfTypes.flat().map(({ _id }) => _id),
+    ],
     paymentStatus,
     deliveryStatus,
   } as OrderQuery;
+  if (
+    (paymentProviderTypes.length && !query.paymentProviderIds?.length) ||
+    (deliveryProviderTypes.length && !query.deliveryProviderIds?.length)
+  ) {
+    return { orders: [] };
+  }
   const orders = await modules.orders.findOrders({ ...query, limit, offset, sort });
 
   return {
