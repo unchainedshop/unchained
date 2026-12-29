@@ -7,6 +7,7 @@ import {
 import clsx from 'clsx';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useIntl } from 'react-intl';
 import { useState, useRef, useEffect } from 'react';
 import { ChevronDownIcon } from '@heroicons/react/24/solid';
 import useAuth from '../../Auth/useAuth';
@@ -159,13 +160,17 @@ const ChildrenNav = ({ item, hasRole, onSelected, narrowView }) => {
 
 const SideNav = ({ navigation, onClick = null, narrowView = false }) => {
   const { hasRole } = useAuth();
+  const { formatMessage } = useIntl();
   const router = useRouter();
 
   return (
     <div className="mt-8 flex grow flex-col bg-surface-input">
       <nav
         className={`pb-8 flex-1 space-y-1 bg-surface-input ${narrowView ? 'px-2' : 'px-2 lg:px-4 2xl:px-6'}`}
-        aria-label="Sidebar"
+        aria-label={formatMessage({
+          id: 'navigation',
+          defaultMessage: 'Navigation',
+        })}
       >
         {navigation.map((item) =>
           !item.children &&

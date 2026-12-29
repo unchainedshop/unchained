@@ -1,4 +1,3 @@
-import { useIntl } from 'react-intl';
 import {
   HeartIcon,
   PlusIcon,
@@ -36,7 +35,6 @@ const comboboxOptions = [
 ];
 
 const StyleGuidePage = () => {
-  const { formatMessage } = useIntl();
   const [singleValue, setSingleValue] = useState<string | null>(null);
   const [multiValue, setMultiValue] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>(['example', 'demo']);

@@ -156,9 +156,12 @@ const QuotationDetail = ({ quotation }) => {
       Component: quotation?.status === 'REQUESTED' &&
         hasRole(IRoleAction.AnswerQuotation) && (
           <Button
-            text="Verify"
+            size="sm"
+            text={formatMessage({
+              id: 'verify-quotation-submit',
+              defaultMessage: 'Verify',
+            })}
             onClick={onVerify}
-            className="bg-white-300 relative -ml-px inline-flex items-center space-x-2 rounded-md border border-accent bg-accent px-2 py-1 text-base font-medium text-text-on-accent hover:bg-accent-hover  dark:focus:border-slate-400 focus:outline-hidden focus:ring-0 focus:ring-focus-ring"
           />
         ),
     },
@@ -169,9 +172,12 @@ const QuotationDetail = ({ quotation }) => {
       Component: quotation?.status === 'PROCESSING' &&
         hasRole(IRoleAction.AnswerQuotation) && (
           <Button
-            text="Propose"
+            size="sm"
+            text={formatMessage({
+              id: 'propose_quotation',
+              defaultMessage: 'Propose',
+            })}
             onClick={proposeQuote}
-            className="bg-white-300 relative -ml-px inline-flex items-center space-x-2 rounded-md border border-accent bg-accent px-2 py-1 text-base font-medium text-text-on-accent hover:bg-accent-hover  dark:focus:border-slate-400 focus:outline-hidden focus:ring-0 focus:ring-focus-ring"
           />
         ),
     },
@@ -188,9 +194,13 @@ const QuotationDetail = ({ quotation }) => {
         quotation?.status !== 'REJECTED' &&
         hasRole(IRoleAction.AnswerQuotation) && (
           <Button
-            text="Reject"
+            size="sm"
+            variant="danger"
+            text={formatMessage({
+              id: 'reject-quotation-submit',
+              defaultMessage: 'Reject',
+            })}
             onClick={onReject}
-            className="bg-white-300 relative -ml-px inline-flex items-center space-x-2 rounded-md border border-rose-500 bg-rose-500 px-2 py-2 text-base font-medium text-white hover:bg-rose-700 focus:border-rose-400 focus:outline-hidden focus:ring-0 focus:ring-rose-400"
           />
         ),
     },
@@ -209,11 +219,11 @@ const QuotationDetail = ({ quotation }) => {
         statusTypes={quotationStatusTypes}
         timeline={timeline}
       />
-      <section aria-labelledby="products-heading" className="my-6">
-        <div className="rounded-lg border-t border-b border-border-default bg-white shadow-xs sm:border">
+      <section className="my-6">
+        <div className="rounded-lg border-t border-b border-border-default bg-surface shadow-xs sm:border">
           <div className="grid grid-cols-1 text-sm sm:grid-cols-12 sm:grid-rows-1 sm:gap-x-6 md:gap-x-8 lg:gap-x-8">
             <div className="sm:col-span-4 md:col-span-5 md:row-span-2 md:row-end-2">
-              <div className="m:col-span-4 rounded-lg bg-slate-50 md:col-span-5 md:row-span-2 md:row-end-2">
+              <div className="rounded-lg bg-surface-subtle md:col-span-5 md:row-span-2 md:row-end-2">
                 <ImageWithFallback
                   src={
                     quotation?.product?.media[0]?.file?.url || '/no-image.jpg'
@@ -229,22 +239,22 @@ const QuotationDetail = ({ quotation }) => {
               </div>
             </div>
             <div className="pt-6 pl-4 sm:col-span-7 md:row-end-1">
-              <h3 className="text-lg font-medium text-slate-900">
+              <h3 className="text-lg font-medium text-text-primary">
                 <Link
                   href={`/products?slug=${generateUniqueId(quotation?.product)}`}
                 >
                   {quotation?.product?.texts?.title}
                 </Link>
               </h3>
-              <p className="mt-3 text-slate-500">
+              <p className="mt-3 text-text-secondary">
                 {quotation?.product?.description}
               </p>
 
               {(quotation?.quantity || quotation?.price) && (
-                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-slate-700 dark:text-slate-200">
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-text-primary">
                   {quotation?.quantity ? (
                     <>
-                      <dt className="text-slate-500">
+                      <dt className="text-text-secondary">
                         {formatMessage({
                           id: 'quantity',
                           defaultMessage: 'Quantity',
@@ -255,7 +265,7 @@ const QuotationDetail = ({ quotation }) => {
                   ) : null}
                   {quotation?.price ? (
                     <>
-                      <dt className="text-slate-500">
+                      <dt className="text-text-secondary">
                         {formatMessage({
                           id: 'price',
                           defaultMessage: 'Price',
@@ -263,7 +273,7 @@ const QuotationDetail = ({ quotation }) => {
                       </dt>
                       <dd>
                         {formatPrice(quotation.price)}{' '}
-                        <span className="text-slate-500">
+                        <span className="text-text-secondary">
                           (
                           {quotation.price.isNetPrice
                             ? formatMessage({

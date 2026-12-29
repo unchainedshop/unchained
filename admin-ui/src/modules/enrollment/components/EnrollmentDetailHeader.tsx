@@ -14,14 +14,14 @@ const EnrollmentDetailHeader = ({ enrollment }) => {
       <DetailHeader user={enrollment?.user} contact={enrollment?.contact} />
       <div className="mt-2 flex border-b border-border-default pb-2 text-sm">
         <dl className="flex flex-wrap items-center gap-1">
-          <dt className="hidden capitalize text-slate-500 sm:block">
+          <dt className="hidden capitalize text-text-muted sm:block">
             {formatMessage({
               id: 'enrollment',
               defaultMessage: 'enrollment',
             })}
             &#35; &nbsp;
           </dt>
-          <dd className="inline-flex text-lg font-medium text-slate-900 sm:flex-none sm:text-xl sm:font-semibold">
+          <dd className="inline-flex text-lg font-medium text-text-primary sm:flex-none sm:text-xl sm:font-semibold">
             <span className="sm:hidden">&#35;&nbsp;</span>
             {enrollment?.enrollmentNumber ? (
               <Badge
@@ -45,11 +45,11 @@ const EnrollmentDetailHeader = ({ enrollment }) => {
               {formatMessage({ id: 'date', defaultMessage: 'Date' })}
             </span>
           </dt>
-          <dd className="font-medium text-slate-900">
+          <dd className="font-medium text-text-primary">
             {enrollment?.ordered ? formatDateTime(enrollment?.ordered) : null}
           </dd>
         </dl>
-        <div className="ml-auto flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-slate-900 sm:text-base">
+        <div className="ml-auto flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-text-primary sm:text-base">
           <span>{enrollment?.country?.flagEmoji}</span>
           <span>
             {normalizeCurrencyISOCode(locale, enrollment?.currency?.isoCode)}

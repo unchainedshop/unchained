@@ -7,9 +7,7 @@ import PageHeader from '@/components/ui/PageHeader';
 
 import UserSettings from '../../modules/accounts/components/UserSettings';
 import useDeleteUser from '../../modules/accounts/hooks/useDeleteUser';
-import useModal from '../../modules/modal/hooks/useModal';
-import DangerMessage from '../../modules/modal/components/DangerMessage';
-import { toast } from 'react-toastify';
+import useConfirmAction from '../../modules/modal/hooks/useConfirmAction';
 import { useApollo } from '../../modules/apollo/apolloClient';
 import logOut from '../../modules/accounts/hooks/logOut';
 import { IRoleAction } from '../../gql/types';
@@ -20,43 +18,31 @@ const Profile = () => {
   const router = useRouter();
   const { currentUser, extendedData } = useCurrentUser();
   const { deleteUser } = useDeleteUser();
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const apollo = useApollo({});
   const canRemoveUser = currentUser?.viewerAllowedActions?.includes(
     IRoleAction.RemoveUser,
   );
 
   const onDeleteUser = async () => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_account_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          try {
-            await deleteUser();
-            toast.success(
-              formatMessage({
-                id: 'account_deleted',
-                defaultMessage: 'Account deleted successfully',
-              }),
-            );
-            await logOut(apollo, router);
-            // No goodbye message needed for account deletion
-          } catch (error) {
-            toast.error(getUserManagementErrorMessage(error, formatMessage));
-          }
-        }}
-        okText={formatMessage({
-          id: 'delete_account',
-          defaultMessage: 'Delete account',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_account_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it ',
+      }),
+      okText: formatMessage({
+        id: 'delete_account',
+        defaultMessage: 'Delete account',
+      }),
+      onConfirm: () => deleteUser(),
+      successMessage: formatMessage({
+        id: 'account_deleted',
+        defaultMessage: 'Account deleted successfully',
+      }),
+      onSuccess: () => logOut(apollo, router),
+      getErrorMessage: getUserManagementErrorMessage,
+    });
   };
 
   return (

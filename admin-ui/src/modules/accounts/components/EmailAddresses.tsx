@@ -8,8 +8,7 @@ import useForm, { OnSubmitType } from '../../forms/hooks/useForm';
 import useAddEmail from '../hooks/useAddEmail';
 import useRemoveEmail from '../hooks/useRemoveEmail';
 import useSendVerificationEmail from '../hooks/useSendVerificationEmail';
-import useModal from '../../modal/hooks/useModal';
-import DangerMessage from '../../modal/components/DangerMessage';
+import useConfirmAction from '../../modal/hooks/useConfirmAction';
 import ActiveInActive from '@/components/ui/ActiveInActive';
 import Button from '@/components/ui/Button';
 import { TrashIcon } from '@heroicons/react/20/solid';
@@ -28,7 +27,7 @@ const EmailAddresses = ({
   const { sendVerificationEmail } = useSendVerificationEmail();
   const { addEmail } = useAddEmail();
   const { formatMessage } = useIntl();
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
 
   const onAddEmail: OnSubmitType = async ({ email }) => {
     await addEmail({ email, userId });
@@ -36,40 +35,25 @@ const EmailAddresses = ({
   };
 
   const onRemoveEmail = async ({ email }) => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_email_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this email? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          try {
-            await removeEmail({ email, userId });
-            toast.success(
-              formatMessage(
-                {
-                  id: 'email_deleted',
-                  defaultMessage: 'email {id} deleted successfully',
-                },
-                {
-                  id: userId,
-                },
-              ),
-            );
-          } catch (combinedError) {
-            const error = (combinedError as CombinedGraphQLErrors)?.errors?.[0];
-            toast.error(error?.message || combinedError.message);
-          }
-        }}
-        okText={formatMessage({
-          id: 'delete_email',
-          defaultMessage: 'Delete email',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_email_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this email? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_email',
+        defaultMessage: 'Delete email',
+      }),
+      onConfirm: () => removeEmail({ email, userId }),
+      successMessage: formatMessage(
+        {
+          id: 'email_deleted',
+          defaultMessage: 'email {id} deleted successfully',
+        },
+        { id: email },
+      ),
+    });
   };
 
   const onSendVerification = async ({ email }) => {
@@ -159,6 +143,10 @@ const EmailAddresses = ({
                     size="xs"
                     rounded="full"
                     icon={<TrashIcon className="h-5 w-5" />}
+                    ariaLabel={formatMessage({
+                      id: 'delete',
+                      defaultMessage: 'Delete',
+                    })}
                     className="ml-2"
                     onClick={() =>
                       onRemoveEmail({

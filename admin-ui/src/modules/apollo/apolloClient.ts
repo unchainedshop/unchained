@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import merge from 'deepmerge';
 import isEqual from 'lodash.isequal';
 
-import { ApolloClient, NormalizedCacheObject } from '@apollo/client';
+import { ApolloClient } from '@apollo/client';
 import createApolloClient from './utils/createApolloClient';
 
 const APOLLO_STATE_PROP_NAME = '__APOLLO_STATE__';

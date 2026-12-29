@@ -10,13 +10,6 @@ type OrderStatusBadgeProps = {
   status: OrderStatus;
   className?: string;
 };
-const statusColors: Record<string, string> = {
-  PENDING: 'bg-yellow-100 text-yellow-800',
-  CONFIRMED: 'bg-blue-100 text-blue-800',
-  OPEN: 'bg-gray-100 text-gray-800',
-  FULFILLED: 'bg-green-100 text-green-800',
-  REJECTED: 'bg-red-100 text-red-800',
-};
 export const OrderStatusBadge: React.FC<OrderStatusBadgeProps> = ({
   status,
   className = '',
@@ -31,13 +24,11 @@ export const OrderStatusBadge: React.FC<OrderStatusBadgeProps> = ({
     REJECTED: formatMessage({ id: 'rejected', defaultMessage: 'Rejected' }),
   };
 
+  // enrollments and quotations have more statuses, only an order without one is a cart
   const message =
-    statusMessages?.[status] ??
-    formatMessage({
-      id: 'cart',
-      defaultMessage: 'Cart',
-    });
-  const color = statusColors?.[status] ?? 'bg-gray-200 text-gray-800';
+    statusMessages[status] ||
+    status ||
+    formatMessage({ id: 'cart', defaultMessage: 'Cart' });
 
   return (
     <Badge

@@ -10,6 +10,7 @@ import {
   validateAmount,
   validatePositiveInteger,
 } from '../../forms/lib/validators';
+import ModalTitle from '../../modal/components/ModalTitle';
 
 const QuotationConfigurationForm = ({
   successMessage,
@@ -55,9 +56,7 @@ const QuotationConfigurationForm = ({
         )}
 
         <div className="text-center">
-          <h3 className="text-lg text-text-primary" id="modal-title">
-            {headerText}
-          </h3>
+          <ModalTitle>{headerText}</ModalTitle>
         </div>
       </div>
       {withProposalFields && (
@@ -100,7 +99,7 @@ const QuotationConfigurationForm = ({
           labelClassName="text-sm font-medium text-slate-500 mb-2"
         />
       </div>
-      <div className="border border-t-slate-100 bg-slate-50 mt-6 -mx-5 -mb-6 dark:bg-slate-500 dark:border-0">
+      <div className="border-t border-border-subtle bg-surface-subtle mt-6 -mx-5 -mb-6">
         <SaveAndCancelButtons
           onCancel={onCancel}
           submitText={submitButtonText}

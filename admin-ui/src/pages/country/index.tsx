@@ -1,8 +1,6 @@
 import { useIntl } from 'react-intl';
 import { IRoleAction } from '../../gql/types';
 
-import { toast } from 'react-toastify';
-import { useRouter } from 'next/router';
 import BreadCrumbs from '@/components/ui/BreadCrumbs';
 import ListHeader from '@/components/ui/ListHeader';
 import InfiniteScroll from '../../modules/common/components/InfiniteScroll';
@@ -10,88 +8,63 @@ import Loading from '@/components/ui/Loading';
 import PageHeader from '@/components/ui/PageHeader';
 import Toggle from '@/components/ui/Toggle';
 
-import { DefaultLimit } from '../../modules/common/data/miscellaneous';
 import CountryList from '../../modules/country/components/CountryList';
 import useCountries from '../../modules/country/hooks/useCountries';
 
 import useRemoveCountry from '../../modules/country/hooks/useRemoveCountry';
-import DangerMessage from '../../modules/modal/components/DangerMessage';
-import useModal from '../../modules/modal/hooks/useModal';
+import useConfirmAction from '../../modules/modal/hooks/useConfirmAction';
 
 import useAuth from '../../modules/Auth/useAuth';
-import {
-  convertSortFieldsToQueryFormat,
-  normalizeQuery,
-} from '../../modules/common/utils/utils';
 import SearchWithTags from '../../modules/common/components/SearchWithTags';
 import CountryDetailPage from './CountryDetailPage';
 import AnimatedCounter from '@/components/ui/AnimatedCounter';
 import InfoTextBanner from '@/components/ui/InfoTextBanner';
+import useListQuery from '../../modules/common/hooks/useListQuery';
 
 const Country = () => {
   const { formatMessage } = useIntl();
-  const { query, push } = useRouter();
-  const limit = parseInt(query?.limit as string, 10) || DefaultLimit;
-  const offset = parseInt(query?.skip as string, 10) || 0;
-  const sort = query?.sort || '';
-  const includeInactive =
-    query?.includeInactive === 'true' || !query?.includeInactive;
+  const {
+    query,
+    queryString,
+    setQueryString,
+    limit,
+    offset,
+    sortKeys,
+    includeInactive,
+  } = useListQuery();
   const { hasRole } = useAuth();
 
-  const { queryString, countryId, ...restQuery } = query;
-
-  const setQueryString = (searchString) => {
-    const { skip, ...withoutSkip } = restQuery;
-    if (searchString) {
-      push({
-        query: normalizeQuery(withoutSkip, searchString, 'queryString'),
-      });
-    } else {
-      push({
-        query: normalizeQuery(restQuery),
-      });
-    }
-  };
-
-  const sortKeys = convertSortFieldsToQueryFormat(sort);
+  const { countryId } = query;
 
   const { countries, countriesCount, loading, loadMore, hasMore } =
     useCountries({
-      queryString: queryString as string,
+      queryString,
       limit,
       includeInactive,
       offset,
       sort: sortKeys,
     });
 
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { removeCountry } = useRemoveCountry();
 
   const onRemoveCountry = async (countryId) => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_country_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this country? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeCountry({ countryId });
-          toast.success(
-            formatMessage({
-              id: 'country_deleted',
-              defaultMessage: 'Country deleted successfully',
-            }),
-          );
-        }}
-        okText={formatMessage({
-          id: 'delete_country',
-          defaultMessage: 'Delete country',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_country_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this country? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_country',
+        defaultMessage: 'Delete country',
+      }),
+      onConfirm: () => removeCountry({ countryId }),
+      successMessage: formatMessage({
+        id: 'country_deleted',
+        defaultMessage: 'Country deleted successfully',
+      }),
+    });
   };
 
   if (countryId) return <CountryDetailPage countryId={countryId} />;

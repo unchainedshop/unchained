@@ -17,6 +17,7 @@ import { IProductStatus, IRoleAction } from '../../../gql/types';
 import ProductListItem from './ProductListItem';
 import useApp from '../../common/hooks/useApp';
 import useBulkActionConfirmation from '../../common/hooks/useBulkActionConfirmation';
+import SelectionCheckbox from '../../common/components/SelectionCheckbox';
 
 const ProductList = ({
   showAvatar = true,
@@ -172,12 +173,10 @@ const ProductList = ({
             <Table.Row key={product._id} header enablesort={sortable}>
               {canSelect && (
                 <Table.Cell>
-                  <input
-                    type="checkbox"
+                  <SelectionCheckbox
+                    all
                     checked={allSelected}
                     onChange={toggleAll}
-                    className="h-4 w-4 rounded border-slate-300 text-slate-800 focus:ring-slate-800 cursor-pointer"
-                    onClick={(e) => e.stopPropagation()}
                   />
                 </Table.Cell>
               )}

@@ -49,17 +49,6 @@ export interface AssortmentPayload {
   [key: string]: any;
 }
 
-export type AssortmentCSVFileKey =
-  | 'assortmentCSV'
-  | 'assortmentProductsCSV'
-  | 'assortmentChildrenCSV'
-  | 'assortmentFiltersCSV';
-export interface FileConfig {
-  key: AssortmentCSVFileKey;
-  label: string;
-  optional?: boolean;
-}
-
 export type BuildAssortmentEventsParam = AssortmentCSVRow & {
   children: AssortmentLinkCSVRow[];
   products: AssortmentProductCSVRow[];

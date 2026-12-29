@@ -3,10 +3,8 @@ import { IRoleAction } from '../../../gql/types';
 
 import Link from 'next/link';
 import { PlusIcon } from '@heroicons/react/24/outline';
-import { toast } from 'react-toastify';
 
-import AlertMessage from '../../modal/components/AlertMessage';
-import useModal from '../../modal/hooks/useModal';
+import useConfirmAction from '../../modal/hooks/useConfirmAction';
 import usePayOrder from '../hooks/usePayOrder';
 import { getInterfaceLabel, useFormatPrice } from '../../common/utils/utils';
 import usePaymentProviderTypes from '../../payment-providers/hooks/usePaymentProviderTypes';
@@ -24,41 +22,32 @@ const OrderDetailPayment = ({ order }) => {
   const { formatPrice } = useFormatPrice();
 
   const { formatMessage } = useIntl();
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { payOrder } = usePayOrder();
   const { hasRole } = useAuth();
 
   const markAsPaid = async () => {
-    await setModal(
-      <AlertMessage
-        buttonText={formatMessage({
-          id: 'pay',
-          defaultMessage: 'Mark paid',
-        })}
-        message={formatMessage({
-          id: 'mark_as_paid_question',
-          defaultMessage: 'This will change the order payment status to Paid.',
-        })}
-        headerText={formatMessage({
-          id: 'mark_as_paid_question_header',
-          defaultMessage: 'Mark as paid?',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          try {
-            await payOrder({ orderId: order._id });
-            toast.success(
-              formatMessage({
-                id: 'order_paid',
-                defaultMessage: 'Order paid successfully',
-              }),
-            );
-          } catch (error) {
-            toast.error(getOrderActionErrorMessage(error, formatMessage));
-          }
-        }}
-      />,
-    );
+    await confirmAction({
+      variant: 'info',
+      headerText: formatMessage({
+        id: 'mark_as_paid_question_header',
+        defaultMessage: 'Mark as paid?',
+      }),
+      message: formatMessage({
+        id: 'mark_as_paid_question',
+        defaultMessage: 'This will change the order payment status to Paid.',
+      }),
+      okText: formatMessage({
+        id: 'pay',
+        defaultMessage: 'Mark paid',
+      }),
+      onConfirm: () => payOrder({ orderId: order._id }),
+      successMessage: formatMessage({
+        id: 'order_paid',
+        defaultMessage: 'Order paid successfully',
+      }),
+      getErrorMessage: getOrderActionErrorMessage,
+    });
   };
 
   return (

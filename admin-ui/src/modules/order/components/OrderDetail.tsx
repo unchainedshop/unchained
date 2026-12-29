@@ -1,8 +1,7 @@
 import { useIntl } from 'react-intl';
 import { IRoleAction } from '../../../gql/types';
 
-import { toast } from 'react-toastify';
-
+import Button from '@/components/ui/Button';
 import OrderDetailItem from './OrderDetailItem';
 
 import OrderDetailBilling from './OrderDetailBilling';
@@ -13,12 +12,10 @@ import DiscountList from './DiscountList';
 import useStatusTypes from '../../common/hooks/useStatusTypes';
 
 import useConfirmOrder from '../hooks/useConfirmOrder';
-import useModal from '../../modal/hooks/useModal';
-import AlertMessage from '../../modal/components/AlertMessage';
+import useConfirmAction from '../../modal/hooks/useConfirmAction';
 import StatusProgress from '../../common/components/StatusProgress';
 import OrderDetailHeader from './OrderDetailHeader';
 import useRejectOrder from '../hooks/useRejectOrder';
-import DangerMessage from '../../modal/components/DangerMessage';
 import useAuth from '../../Auth/useAuth';
 import PluginSlot from '../../plugins/PluginSlot';
 import getOrderActionErrorMessage from '../getOrderActionErrorMessage';
@@ -29,7 +26,7 @@ const isWaitingForConfirmation = (order) => {
 
 const OrderDetail = ({ order }) => {
   const { formatMessage } = useIntl();
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { confirmOrder } = useConfirmOrder();
   const { rejectOrder } = useRejectOrder();
   const { hasRole } = useAuth();
@@ -41,66 +38,46 @@ const OrderDetail = ({ order }) => {
   const isCart = order?.status === 'OPEN' || !order?.orderNumber;
 
   const onConfirmOrder = async () => {
-    await setModal(
-      <AlertMessage
-        buttonText={formatMessage({
-          id: 'confirm_order_alert_button',
-          defaultMessage: 'Confirm',
-        })}
-        headerText={formatMessage({
-          id: 'confirm_order_alert_header',
-          defaultMessage: 'Confirm order?',
-        })}
-        message={formatMessage({
-          id: 'confirm_order_alert_message',
-          defaultMessage: 'This will mark order as confirmed',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          try {
-            await confirmOrder({ orderId: order._id });
-            toast.success(
-              formatMessage({
-                id: 'order_confirmed_success',
-                defaultMessage: 'Order confirmed successfully',
-              }),
-            );
-          } catch (error) {
-            toast.error(getOrderActionErrorMessage(error, formatMessage));
-          }
-        }}
-      />,
-    );
+    await confirmAction({
+      variant: 'info',
+      headerText: formatMessage({
+        id: 'confirm_order_alert_header',
+        defaultMessage: 'Confirm order?',
+      }),
+      message: formatMessage({
+        id: 'confirm_order_alert_message',
+        defaultMessage: 'This will mark order as confirmed',
+      }),
+      okText: formatMessage({
+        id: 'confirm_order_alert_button',
+        defaultMessage: 'Confirm',
+      }),
+      onConfirm: () => confirmOrder({ orderId: order._id }),
+      successMessage: formatMessage({
+        id: 'order_confirmed_success',
+        defaultMessage: 'Order confirmed successfully',
+      }),
+      getErrorMessage: getOrderActionErrorMessage,
+    });
   };
 
   const onRejectOrder = async () => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        okText={formatMessage({
-          id: 'reject_order_alert_button',
-          defaultMessage: 'Reject',
-        })}
-        headerText={formatMessage({
-          id: 'reject_order_alert_header',
-          defaultMessage: 'Reject order?',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          try {
-            await rejectOrder({ orderId: order._id });
-            toast.success(
-              formatMessage({
-                id: 'order_reject_success',
-                defaultMessage: 'Order rejected successfully',
-              }),
-            );
-          } catch (error) {
-            toast.error(getOrderActionErrorMessage(error, formatMessage));
-          }
-        }}
-      />,
-    );
+    await confirmAction({
+      headerText: formatMessage({
+        id: 'reject_order_alert_header',
+        defaultMessage: 'Reject order?',
+      }),
+      okText: formatMessage({
+        id: 'reject_order_alert_button',
+        defaultMessage: 'Reject',
+      }),
+      onConfirm: () => rejectOrder({ orderId: order._id }),
+      successMessage: formatMessage({
+        id: 'order_reject_success',
+        defaultMessage: 'Order rejected successfully',
+      }),
+      getErrorMessage: getOrderActionErrorMessage,
+    });
   };
 
   const timeline = {
@@ -115,30 +92,27 @@ const OrderDetail = ({ order }) => {
       Component: isWaitingForConfirmation(order) && (
         <>
           {hasRole(IRoleAction.MarkOrderConfirmed) && (
-            <button
+            <Button
               id="confirm_order"
-              onClick={onConfirmOrder}
-              type="button"
-              className="bg-white-300 relative -ml-px inline-flex items-center space-x-2 rounded-md border border-accent bg-accent px-2 py-1 text-sm font-medium text-text-on-accent hover:bg-accent-hover  dark:focus:border-slate-400 focus:outline-hidden focus:ring-0 focus:ring-focus-ring"
-            >
-              {formatMessage({
+              size="sm"
+              text={formatMessage({
                 id: 'confirm_order',
                 defaultMessage: 'Confirm order',
               })}
-            </button>
+              onClick={onConfirmOrder}
+            />
           )}
           {hasRole(IRoleAction.MarkOrderRejected) && (
-            <button
+            <Button
               id="reject_order"
-              onClick={onRejectOrder}
-              type="button"
-              className="bg-white-300 relative -ml-px inline-flex items-center space-x-2 rounded-md border border-rose-500 bg-rose-500 px-2 py-1 text-sm font-medium text-white hover:bg-rose-700 focus:border-rose-400 focus:outline-hidden focus:ring-0 focus:ring-rose-400"
-            >
-              {formatMessage({
+              size="sm"
+              variant="danger"
+              text={formatMessage({
                 id: 'reject_order',
                 defaultMessage: 'Reject order',
               })}
-            </button>
+              onClick={onRejectOrder}
+            />
           )}
         </>
       ),

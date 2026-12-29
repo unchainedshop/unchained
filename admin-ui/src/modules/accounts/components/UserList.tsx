@@ -14,6 +14,7 @@ import useBulkResultHandler from '../../common/hooks/useBulkResultHandler';
 import useBulkUserOperations from '../hooks/useBulkUserOperations';
 import useBulkActionConfirmation from '../../common/hooks/useBulkActionConfirmation';
 import UserListItem from './UserListItem';
+import SelectionCheckbox from '../../common/components/SelectionCheckbox';
 
 const UserList = ({ users, availableTagOptions = [] }) => {
   const { formatMessage } = useIntl();
@@ -138,12 +139,10 @@ const UserList = ({ users, availableTagOptions = [] }) => {
           <Table.Row key={user._id} header>
             {canSelect && (
               <Table.Cell>
-                <input
-                  type="checkbox"
+                <SelectionCheckbox
+                  all
                   checked={allSelected}
                   onChange={toggleAll}
-                  className="h-4 w-4 rounded border-slate-300 text-slate-800 focus:ring-slate-800 cursor-pointer"
-                  onClick={(e) => e.stopPropagation()}
                 />
               </Table.Cell>
             )}

@@ -27,19 +27,28 @@ const TableActionsMenu: React.FC<TableActionsMenuProps> = ({
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  // Close menu when clicking outside
   useEffect(() => {
+    if (!showMenu) return undefined;
+
     const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setShowMenu(false);
-      }
+      const target = event.target as Node;
+      // the trigger toggles the menu itself
+      if (buttonRef.current?.contains(target)) return;
+      if (!menuRef.current?.contains(target)) setShowMenu(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setShowMenu(false);
+      buttonRef.current?.focus();
     };
 
     document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
-  }, []);
+  }, [showMenu]);
 
   // Calculate menu position when showing menu
   const calculateMenuPosition = () => {
@@ -96,7 +105,9 @@ const TableActionsMenu: React.FC<TableActionsMenuProps> = ({
         ref={buttonRef}
         type="button"
         onClick={handleButtonClick}
-        className="flex items-center justify-center w-8 h-8 rounded-md hover:bg-surface-raised transition-colors"
+        aria-haspopup="true"
+        aria-expanded={showMenu}
+        className="flex items-center justify-center w-8 h-8 rounded-md hover:bg-surface-raised transition-colors focus:outline-hidden focus:ring-2 focus:ring-focus-ring"
         aria-label={formatMessage({
           id: 'table_actions_menu',
           defaultMessage: 'Actions menu',
@@ -119,8 +130,9 @@ const TableActionsMenu: React.FC<TableActionsMenuProps> = ({
               {showEdit && onEdit && (
                 <button
                   type="button"
+                  autoFocus
                   onClick={(e) => handleMenuItemClick(e, onEdit)}
-                  className="flex items-center w-full px-4 py-2 text-sm text-text-secondary hover:bg-surface-raised transition-colors"
+                  className="flex items-center w-full px-4 py-2 text-sm text-text-secondary hover:bg-surface-raised focus:bg-surface-raised focus:outline-hidden transition-colors"
                 >
                   <PencilIcon className="mr-3 h-5 w-5" />
                   {editLabel ||
@@ -133,8 +145,9 @@ const TableActionsMenu: React.FC<TableActionsMenuProps> = ({
               {showDelete && onDelete && (
                 <button
                   type="button"
+                  autoFocus={!(showEdit && onEdit)}
                   onClick={(e) => handleMenuItemClick(e, onDelete)}
-                  className="flex items-center w-full px-4 py-2 text-sm text-rose-500 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors"
+                  className="flex items-center w-full px-4 py-2 text-sm text-rose-500 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 focus:bg-rose-50 dark:focus:bg-rose-900/20 focus:outline-hidden transition-colors"
                 >
                   <TrashIcon className="mr-3 h-5 w-5" />
                   {deleteLabel ||

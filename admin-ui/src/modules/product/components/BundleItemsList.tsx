@@ -1,9 +1,7 @@
 import { useIntl } from 'react-intl';
-import { toast } from 'react-toastify';
 import Loading from '@/components/ui/Loading';
 import NoData from '@/components/ui/NoData';
-import DangerMessage from '../../modal/components/DangerMessage';
-import useModal from '../../modal/hooks/useModal';
+import useConfirmAction from '../../modal/hooks/useConfirmAction';
 import useProductBundleItems from '../hooks/useProductBundleItems';
 import useRemoveBundleItem from '../hooks/useRemoveBundleItem';
 import BundleProductsListItem from './BundleProductsListItem';
@@ -11,7 +9,7 @@ import useApp from '../../common/hooks/useApp';
 
 const BundleItemsList = ({ productId }) => {
   const { formatMessage } = useIntl();
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { selectedLocale } = useApp();
   const { bundleItems, loading } = useProductBundleItems({
     productId,
@@ -20,30 +18,22 @@ const BundleItemsList = ({ productId }) => {
   const { removeBundleItem } = useRemoveBundleItem();
 
   const onRemoveBundleItem = async (index) => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_bundle_item_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this bundle item? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeBundleItem({ productId, index });
-          toast.success(
-            formatMessage({
-              id: 'bundle_item_deleted',
-              defaultMessage: 'Bundle item deleted successfully',
-            }),
-          );
-        }}
-        okText={formatMessage({
-          id: 'delete_bundle_item',
-          defaultMessage: 'Delete item',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_bundle_item_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this bundle item? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_bundle_item',
+        defaultMessage: 'Delete item',
+      }),
+      onConfirm: () => removeBundleItem({ productId, index }),
+      successMessage: formatMessage({
+        id: 'bundle_item_deleted',
+        defaultMessage: 'Bundle item deleted successfully',
+      }),
+    });
   };
 
   if (loading) return <Loading variant="list" />;

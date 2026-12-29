@@ -2,7 +2,6 @@ import { useRouter } from 'next/router';
 import { IRoleAction } from '../../gql/types';
 
 import { useIntl } from 'react-intl';
-import { toast } from 'react-toastify';
 import FormWrapper from '../../modules/common/components/FormWrapper';
 import BreadCrumbs from '@/components/ui/BreadCrumbs';
 import PageHeader from '@/components/ui/PageHeader';
@@ -11,8 +10,7 @@ import CountryForm from '../../modules/country/components/CountryForm';
 import useCountry from '../../modules/country/hooks/useCountry';
 import useRemoveCountry from '../../modules/country/hooks/useRemoveCountry';
 import useUpdateCountry from '../../modules/country/hooks/useUpdateCountry';
-import DangerMessage from '../../modules/modal/components/DangerMessage';
-import useModal from '../../modules/modal/hooks/useModal';
+import useConfirmAction from '../../modules/modal/hooks/useConfirmAction';
 import Button from '@/components/ui/Button';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import Loading from '@/components/ui/Loading';
@@ -31,7 +29,7 @@ const CountryDetailPage = ({ countryId }) => {
   const { push } = useRouter();
 
   const { formatMessage, locale } = useIntl();
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { hasRole } = useAuth();
 
   const { country, loading } = useCountry({ countryId: countryId as string });
@@ -48,31 +46,23 @@ const CountryDetailPage = ({ countryId }) => {
   };
 
   const onDelete = async () => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_country_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this country? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeCountry({ countryId: countryId as string });
-          toast.success(
-            formatMessage({
-              id: 'country_deleted',
-              defaultMessage: 'Country deleted successfully',
-            }),
-          );
-          push('/country');
-        }}
-        okText={formatMessage({
-          id: 'delete_country',
-          defaultMessage: 'Delete country',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_country_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this country? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_country',
+        defaultMessage: 'Delete country',
+      }),
+      onConfirm: () => removeCountry({ countryId: countryId as string }),
+      successMessage: formatMessage({
+        id: 'country_deleted',
+        defaultMessage: 'Country deleted successfully',
+      }),
+      onSuccess: () => push('/country'),
+    });
   };
 
   return (

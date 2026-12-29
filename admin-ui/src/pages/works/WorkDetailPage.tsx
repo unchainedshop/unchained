@@ -1,6 +1,5 @@
 import { useRouter } from 'next/router';
 import { useIntl } from 'react-intl';
-import { toast } from 'react-toastify';
 
 import WorkDetail from '../../modules/work/components/WorkDetail';
 import useWork from '../../modules/work/hooks/useWork';
@@ -9,7 +8,7 @@ import useAddWork from '../../modules/work/hooks/useAddWork';
 import Loading from '@/components/ui/Loading';
 import PageHeader from '@/components/ui/PageHeader';
 import BreadCrumbs from '@/components/ui/BreadCrumbs';
-import DangerMessage from '../../modules/modal/components/DangerMessage';
+import useConfirmAction from '../../modules/modal/hooks/useConfirmAction';
 import useModal from '../../modules/modal/hooks/useModal';
 import Button from '@/components/ui/Button';
 import { XMarkIcon } from '@heroicons/react/24/outline';
@@ -29,6 +28,7 @@ const WorkDetailPage = ({ workerId }) => {
   });
 
   const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { removeWork } = useRemoveWork();
   const { addWork } = useAddWork();
 
@@ -71,30 +71,22 @@ const WorkDetailPage = ({ workerId }) => {
   }, [work]);
 
   const handleOnClick = async () => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={() => setModal('')}
-        message={formatMessage({
-          id: 'delete_work_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this work? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeWork({ workId: workerId as string });
-          toast.success(
-            formatMessage({
-              id: 'work_deleted',
-              defaultMessage: 'Work deleted successfully',
-            }),
-          );
-        }}
-        okText={formatMessage({
-          id: 'delete_work',
-          defaultMessage: 'Delete work',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_work_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this work? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_work',
+        defaultMessage: 'Delete work',
+      }),
+      onConfirm: () => removeWork({ workId: workerId as string }),
+      successMessage: formatMessage({
+        id: 'work_deleted',
+        defaultMessage: 'Work deleted successfully',
+      }),
+    });
   };
 
   return (

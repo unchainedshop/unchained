@@ -1,18 +1,15 @@
 import { useIntl } from 'react-intl';
 import { IRoleAction } from '../../gql/types';
 
-import { useRouter } from 'next/router';
 import BreadCrumbs from '@/components/ui/BreadCrumbs';
 import ListHeader from '@/components/ui/ListHeader';
 import PageHeader from '@/components/ui/PageHeader';
 import Toggle from '@/components/ui/Toggle';
 
-import { DefaultLimit } from '../../modules/common/data/miscellaneous';
-
 import useAuth from '../../modules/Auth/useAuth';
 import AssortmentGraphView from '../../modules/assortment/components/AssortmentGraphView';
 import AssortmentListView from '../../modules/assortment/components/AssortmentListView';
-import { normalizeQuery } from '../../modules/common/utils/utils';
+
 import SearchWithTags from '../../modules/common/components/SearchWithTags';
 import useAssortmentsCount from '../../modules/assortment/hooks/useAssortmentsCount';
 import AssortmentDetailPage from './AssortmentDetailPage';
@@ -21,6 +18,7 @@ import AnimatedCounter from '@/components/ui/AnimatedCounter';
 import useApp from '../../modules/common/hooks/useApp';
 import AssortmentExport from '../../modules/assortment/components/AssortmentExport';
 import AssortmentImport from '../../modules/assortment/components/AssortmentImport';
+import useListQuery from '../../modules/common/hooks/useListQuery';
 
 const GetCurrentView = ({
   options,
@@ -56,38 +54,30 @@ const GetCurrentView = ({
 const AssortmentsView = () => {
   const { formatMessage } = useIntl();
   const { shopInfo } = useApp();
-  const router = useRouter();
+
   const { hasRole } = useAuth();
-  const { query, push } = router;
-  const limit = parseInt(query?.limit as string, 10) || DefaultLimit;
-  const offset = parseInt(query?.skip as string, 10) || 0;
-  const includeInactive =
-    query?.includeInactive === 'true' || !query?.includeInactive;
+  const {
+    query,
+    push,
+    queryString,
+    setQueryString,
+    limit,
+    offset,
+    tags,
+    includeInactive,
+  } = useListQuery();
   const includeLeaves = query?.includeLeaves === 'true';
-  const tags = (query?.tags as string)?.split(',') || undefined;
   const graph = query?.viewGraph || false;
   const slug = query?.slug || '';
   const sort = query?.sort || '';
 
-  const { queryString, assortmentSlug, ...restQuery } = query;
+  const { assortmentSlug } = query;
   const { assortmentsCount } = useAssortmentsCount({
     includeInactive,
     includeLeaves,
-    queryString: queryString as string,
+    queryString,
     tags,
   });
-  const setQueryString = (searchString) => {
-    const { skip, ...withoutSkip } = restQuery;
-    if (searchString) {
-      push({
-        query: normalizeQuery(withoutSkip, searchString, 'queryString'),
-      });
-    } else {
-      push({
-        query: normalizeQuery(restQuery),
-      });
-    }
-  };
   const onViewGraph = () => {
     if (query.viewGraph) {
       push('/assortments');
@@ -137,7 +127,7 @@ const AssortmentsView = () => {
         <AssortmentExport
           includeInactive={includeInactive}
           includeLeaves={includeLeaves}
-          queryString={queryString as string}
+          queryString={queryString}
           tags={tags}
         />
         <AssortmentImport />

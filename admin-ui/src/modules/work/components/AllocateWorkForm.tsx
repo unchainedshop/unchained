@@ -55,7 +55,7 @@ const TypesFieldArray = ({ workTypes }) => {
                     id: 'type',
                     defaultMessage: 'Type',
                   })}
-                  labelClassName="text-sm font-medium text-slate-500 mb-1"
+                  labelClassName="text-sm font-medium text-text-muted mb-1"
                   name={`types.${index}`}
                   required
                   options={convertArrayOfObjectToObject(
@@ -72,6 +72,10 @@ const TypesFieldArray = ({ workTypes }) => {
                 size="xs"
                 rounded="full"
                 icon={<TrashIcon className="h-5 w-5" />}
+                ariaLabel={formatMessage({
+                  id: 'delete',
+                  defaultMessage: 'Delete',
+                })}
                 onClick={() => remove(index)}
               />
             </div>
@@ -84,6 +88,10 @@ const TypesFieldArray = ({ workTypes }) => {
           <div className="shrink-0">
             <button
               type="button"
+              aria-label={formatMessage({
+                id: 'add_option',
+                defaultMessage: 'Add option',
+              })}
               className="items-right inline-flex rounded-full border border-transparent bg-slate-800 px-2 py-2 text-sm font-medium text-white shadow-xs bg-slate-950 focus:outline-hidden focus:ring-2 focus:ring-focus-ring focus:ring-offset-2"
               onClick={() => append('')}
             >
@@ -162,12 +170,12 @@ const AllocateWorkForm = () => {
                 id: 'worker',
                 defaultMessage: 'Worker',
               })}
-              labelClassName="text-sm font-medium text-slate-500 mb-1"
+              labelClassName="text-sm font-medium text-text-muted mb-1"
               placeholder={formatMessage({
                 id: 'worker',
                 defaultMessage: 'Worker',
               })}
-              className="max-w-full text-sm text-slate-900 sm:mt-0"
+              className="max-w-full text-sm text-text-primary sm:mt-0"
             />
           </div>
           <TypesFieldArray workTypes={workTypes} />

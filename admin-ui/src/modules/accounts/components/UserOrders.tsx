@@ -1,41 +1,20 @@
-import React from 'react';
-import { useRouter } from 'next/router';
 import SearchField from '@/components/ui/SearchField';
 import OrderList from '../../order/components/OrderList';
 
 import useUserOrders from '../../order/hooks/useUserOrders';
-import { convertSortFieldsToQueryFormat } from '../../common/utils/utils';
+
 import Toggle from '@/components/ui/Toggle';
 import { useIntl } from 'react-intl';
+import useListQuery from '../../common/hooks/useListQuery';
 
 const UserOrders = ({ _id: userId }) => {
   const { formatMessage } = useIntl();
-  const { query, push } = useRouter();
-  const { queryString, ...rest } = query;
-  const sort = query?.sort;
-  const sortKeys = convertSortFieldsToQueryFormat(sort);
+  const { query, queryString, setQueryString, sortKeys } = useListQuery();
   const includeCarts = query?.includeCarts === 'true';
-
-  const setQueryString = (searchString) => {
-    const { skip, ...withoutSkip } = rest;
-    if (searchString)
-      push({
-        query: {
-          ...withoutSkip,
-          queryString: searchString,
-        },
-      });
-    else
-      push({
-        query: {
-          ...rest,
-        },
-      });
-  };
 
   const { orders, loading } = useUserOrders({
     userId,
-    queryString: queryString as string,
+    queryString,
     sort: sortKeys,
     includeCarts,
   });

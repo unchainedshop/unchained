@@ -1,5 +1,6 @@
 import React from 'react';
 import clsx from 'clsx';
+import { useIntl } from 'react-intl';
 import { Squares2X2Icon, ListBulletIcon } from '@heroicons/react/24/outline';
 import useLocalStorage from '../../common/hooks/useLocalStorage';
 
@@ -16,6 +17,7 @@ const ListViewWrapper: React.FC<ListViewWrapperProps> = ({
   className,
   children,
 }) => {
+  const { formatMessage } = useIntl();
   const [viewMode, setViewMode] = useLocalStorage(storageKey, 'list');
 
   return (
@@ -23,6 +25,12 @@ const ListViewWrapper: React.FC<ListViewWrapperProps> = ({
       <div className="flex justify-end">
         <div className="flex bg-surface-raised rounded-lg p-1">
           <button
+            type="button"
+            aria-pressed={viewMode === 'grid'}
+            aria-label={formatMessage({
+              id: 'grid_view',
+              defaultMessage: 'Grid view',
+            })}
             onClick={() => setViewMode('grid')}
             className={clsx(
               'p-2 rounded-md transition-colors',
@@ -34,6 +42,12 @@ const ListViewWrapper: React.FC<ListViewWrapperProps> = ({
             <Squares2X2Icon className="w-4 h-4" />
           </button>
           <button
+            type="button"
+            aria-pressed={viewMode === 'list'}
+            aria-label={formatMessage({
+              id: 'list_view',
+              defaultMessage: 'List view',
+            })}
             onClick={() => setViewMode('list')}
             className={clsx(
               'p-2 rounded-md transition-colors',

@@ -1,19 +1,7 @@
 import { FormattedMessage, useIntl } from 'react-intl';
 import { IRoleAction } from '../../../gql/types';
 
-import { toast } from 'react-toastify';
-
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import DangerMessage from '../../modal/components/DangerMessage';
-import useModal from '../../modal/hooks/useModal';
+import useConfirmAction from '../../modal/hooks/useConfirmAction';
 
 import useAssortmentProducts from '../hooks/useAssortmentProducts';
 import useRemoveAssortmentProduct from '../hooks/useRemoveAssortmentProduct';
@@ -22,12 +10,14 @@ import AssortmentProductList from './AssortmentProductList';
 import Loading from '@/components/ui/Loading';
 import useReorderAssortmentProducts from '../hooks/useReorderAssortmentProducts';
 import SelfDocumentingView from '../../common/components/SelfDocumentingView';
+import documentationMarkup from '../../common/utils/documentationMarkup';
 import useAuth from '../../Auth/useAuth';
+import ReorderContext from '../../common/components/ReorderContext';
 
 const AssortmentProducts = ({ assortmentId }) => {
   const { formatMessage } = useIntl();
   const { linkedProducts, loading } = useAssortmentProducts({ assortmentId });
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { hasRole } = useAuth();
   const { removeAssortmentProduct } = useRemoveAssortmentProduct();
   const { reorderAssortmentProducts } = useReorderAssortmentProducts();
@@ -35,81 +25,31 @@ const AssortmentProducts = ({ assortmentId }) => {
   const items = linkedProducts?.map((product) => product._id);
 
   const onRemoveProduct = async (assortmentProductId) => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_product_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it and it is nonreversible. Are you sure you want to delete this product? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeAssortmentProduct({ assortmentProductId });
-          toast.success(
-            formatMessage({
-              id: 'product_deleted',
-              defaultMessage: 'Product deleted successfully',
-            }),
-          );
-        }}
-        okText={formatMessage({
-          id: 'delete_product',
-          defaultMessage: 'Delete Product',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'remove_assortment_product_confirmation',
+        defaultMessage:
+          'Are you sure you want to remove this product from the assortment? The product itself is not deleted.',
+      }),
+      okText: formatMessage({
+        id: 'remove_assortment_product',
+        defaultMessage: 'Remove product',
+      }),
+      onConfirm: () => removeAssortmentProduct({ assortmentProductId }),
+      successMessage: formatMessage({
+        id: 'assortment_product_removed',
+        defaultMessage: 'Product removed from the assortment',
+      }),
+    });
   };
 
-  const handleDragEnd = async (event) => {
-    const { active, over } = event;
-
-    if (active.id !== over.id) {
-      const oldIndex = items.indexOf(active.id);
-      const newIndex = items.indexOf(over.id);
-      const newItems = arrayMove(items, oldIndex, newIndex);
-
-      const sortedItems = newItems.map((id, index) => ({
+  const onReorder = (ids: string[]) =>
+    reorderAssortmentProducts({
+      sortKeys: ids.map((id, index) => ({
         assortmentProductId: id,
         sortKey: index,
-      }));
-
-      try {
-        await reorderAssortmentProducts({ sortKeys: sortedItems });
-        toast.success(
-          formatMessage({
-            id: 'link_reorder',
-            defaultMessage: 'Link reorder successfully',
-          }),
-        );
-      } catch (error) {
-        toast.error(
-          formatMessage({
-            id: 'fail_reorder',
-            defaultMessage: 'Reordering failed, Try again!',
-          }),
-        );
-      }
-    } else {
-      toast.info(
-        formatMessage({
-          id: 'reorder_original',
-          defaultMessage: 'Reorder to original location',
-        }),
-      );
-    }
-  };
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 5,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+      })),
+    });
 
   return (
     <>
@@ -125,19 +65,7 @@ const AssortmentProducts = ({ assortmentId }) => {
               id="assortment_product_form_description"
               defaultMessage="<ul> <li>Products that belong to this assortment </li>
           </ul>"
-              values={{
-                ul: (chunk) => <ul className="space-y-2">{chunk} </ul>,
-                li: (chunk) => (
-                  <li key={Math.random()} className="text-sm">
-                    {chunk}{' '}
-                  </li>
-                ),
-                strong: (chunk) => (
-                  <strong className="font-semibold text-text-secondary">
-                    {chunk}
-                  </strong>
-                ),
-              }}
+              values={documentationMarkup}
             />
           }
         >
@@ -157,19 +85,7 @@ const AssortmentProducts = ({ assortmentId }) => {
             defaultMessage="<ul> <li>All products that belong to this assortment</li>
             <li> Drag and drop list items to sort products order </li>
           </ul>"
-            values={{
-              ul: (chunk) => <ul className="space-y-2">{chunk} </ul>,
-              li: (chunk) => (
-                <li key={Math.random()} className="text-sm">
-                  {chunk}{' '}
-                </li>
-              ),
-              strong: (chunk) => (
-                <strong className="font-semibold text-text-secondary">
-                  {chunk}
-                </strong>
-              ),
-            }}
+            values={documentationMarkup}
           />
         }
       >
@@ -180,18 +96,17 @@ const AssortmentProducts = ({ assortmentId }) => {
           </div>
         ) : (
           <div className="ml-auto my-auto w-full rounded-sm shadow-sm dark:shadow-none md:col-span-2">
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
+            <ReorderContext
               id="assortment-product"
+              items={items}
+              onReorder={onReorder}
             >
               <AssortmentProductList
                 products={linkedProducts}
                 onRemoveProduct={onRemoveProduct}
                 items={items}
               />
-            </DndContext>
+            </ReorderContext>
           </div>
         )}
       </SelfDocumentingView>

@@ -43,16 +43,30 @@ const LanguageToggle = ({ narrowNav = false }) => {
       }
     };
 
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
-      return () =>
+      document.addEventListener('keydown', handleKeyDown);
+      return () => {
         document.removeEventListener('mousedown', handleClickOutside);
+        document.removeEventListener('keydown', handleKeyDown);
+      };
     }
   }, [isOpen]);
 
   return (
     <div className="relative" data-language-toggle>
       <button
+        aria-label={formatMessage({
+          id: 'change_language',
+          defaultMessage: 'Change language',
+        })}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center space-x-1 p-2 text-slate-600 dark:text-sky-400 hover:text-text-primary rounded-md hover:bg-surface-raised transition-colors focus:outline-hidden focus:ring-2 focus:ring-focus-ring"
         title={formatMessage({
@@ -81,6 +95,8 @@ const LanguageToggle = ({ narrowNav = false }) => {
             {availableLocales.map((langCode) => (
               <button
                 key={langCode}
+                type="button"
+                lang={langCode}
                 onClick={() => changeLanguage(langCode)}
                 className={`w-full text-left px-4 py-2 text-sm hover:bg-surface-raised transition-colors ${
                   currentLanguage === langCode
@@ -92,7 +108,7 @@ const LanguageToggle = ({ narrowNav = false }) => {
                 <div className="flex items-center justify-between">
                   <span>{getLanguageDisplayName(langCode)}</span>
                   {currentLanguage === langCode && (
-                    <div className="h-2 w-2 rounded-full bg-slate-800"></div>
+                    <div className="h-2 w-2 rounded-full bg-accent"></div>
                   )}
                 </div>
               </button>

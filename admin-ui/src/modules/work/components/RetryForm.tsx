@@ -11,6 +11,7 @@ import useForm, {
   OnSubmitSuccessType,
   OnSubmitType,
 } from '../../forms/hooks/useForm';
+import ModalTitle from '../../modal/components/ModalTitle';
 
 const RetryForm = ({
   work,
@@ -47,9 +48,9 @@ const RetryForm = ({
     <FormWrapper>
       <Form form={form}>
         <div className="space-y-6 rounded-md bg-surface-input shadow-md ">
-          <h2 className="text-2xl font-bold text-text-primary ">
+          <ModalTitle as="h2" className="text-2xl font-bold text-text-primary">
             {formatMessage({ id: 'retry_work', defaultMessage: 'Retry Work' })}
-          </h2>
+          </ModalTitle>
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center dark:border-slate-700 pb-4 mb-4">
             <div className="text-sm text-text-muted mt-2 sm:mt-0 flex flex-col sm:flex-row sm:gap-4">
               <span>

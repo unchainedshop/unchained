@@ -1,199 +1,71 @@
-import React, {
-  useEffect,
-  useState,
-  useRef,
-  useMemo,
-  useCallback,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ChangeEvent, KeyboardEvent, ReactNode } from 'react';
+import clsx from 'clsx';
 import { useRouter } from 'next/router';
 import { useIntl } from 'react-intl';
+import { Dialog, DialogBackdrop, DialogPanel } from '@headlessui/react';
 import {
-  MagnifyingGlassIcon,
-  CubeIcon,
-  UserIcon,
-  InboxStackIcon,
-  RectangleStackIcon,
-  AdjustmentsHorizontalIcon,
-  CalendarIcon,
-  DocumentTextIcon,
-  BoltIcon,
   ExclamationTriangleIcon,
+  MagnifyingGlassIcon,
 } from '@heroicons/react/24/outline';
+import ImageWithFallback from '@/components/ui/ImageWithFallback';
+import { Skeleton } from '@/components/ui/Loading';
+import { ISearchableEntity } from '../../../gql/types';
+import useAuth from '../../Auth/useAuth';
 import useGlobalSearch from '../hooks/useGlobalSearch';
 import { useSearch } from '../SearchContext';
-import ImageWithFallback from '@/components/ui/ImageWithFallback';
-import generateUniqueId from '../../common/utils/getUniqueId';
-import useAuth from '../../Auth/useAuth';
-import { IRoleAction, ISearchableEntity } from '../../../gql/types';
-import type { IGlobalSearchQuery } from '../../../gql/types';
+import { getSearchResultView, searchEntities } from '../utils/searchEntities';
 
-type SearchResult = IGlobalSearchQuery['globalSearch']['results'][number];
+const MIN_QUERY_LENGTH = 2;
+const SEARCH_DELAY = 300;
 
-const typeIcons: Record<string, React.ElementType> = {
-  SimpleProduct: CubeIcon,
-  ConfigurableProduct: CubeIcon,
-  BundleProduct: CubeIcon,
-  PlanProduct: CubeIcon,
-  TokenizedProduct: CubeIcon,
-  User: UserIcon,
-  Order: InboxStackIcon,
-  Assortment: RectangleStackIcon,
-  Filter: AdjustmentsHorizontalIcon,
-  Enrollment: CalendarIcon,
-  Quotation: DocumentTextIcon,
-  Work: BoltIcon,
-};
-
-const typeLabels: Record<string, string> = {
-  SimpleProduct: 'Product',
-  ConfigurableProduct: 'Product',
-  BundleProduct: 'Product',
-  PlanProduct: 'Product',
-  TokenizedProduct: 'Product',
-  User: 'User',
-  Order: 'Order',
-  Assortment: 'Assortment',
-  Filter: 'Filter',
-  Enrollment: 'Enrollment',
-  Quotation: 'Quotation',
-  Work: 'Work',
-};
-
-const typeViewAllPaths: Record<ISearchableEntity, string> = {
-  PRODUCT: '/products',
-  USER: '/users',
-  ORDER: '/orders',
-  ASSORTMENT: '/assortments',
-  FILTER: '/filters',
-  ENROLLMENT: '/enrollments',
-  QUOTATION: '/quotations',
-  WORK: '/works',
-};
-
-const typeViewAllRoles: Record<ISearchableEntity, IRoleAction> = {
-  PRODUCT: IRoleAction.ViewProducts,
-  USER: IRoleAction.ViewUsers,
-  ORDER: IRoleAction.ViewOrders,
-  ASSORTMENT: IRoleAction.ViewAssortments,
-  FILTER: IRoleAction.ViewFilters,
-  ENROLLMENT: IRoleAction.ViewEnrollments,
-  QUOTATION: IRoleAction.ViewQuotations,
-  WORK: IRoleAction.ViewWorkQueue,
-};
-
-function getResultTitle(result: SearchResult): string {
-  switch (result.__typename) {
-    case 'SimpleProduct':
-    case 'ConfigurableProduct':
-    case 'BundleProduct':
-    case 'PlanProduct':
-    case 'TokenizedProduct':
-    case 'Assortment':
-      return result.texts?.title || result._id;
-    case 'User':
-      return (
-        result.name ||
-        result.username ||
-        result.emails?.[0]?.address ||
-        result._id
-      );
-    case 'Order':
-      return result.orderNumber || result._id;
-    case 'Filter':
-      return result.key || result._id;
-    case 'Enrollment':
-    case 'Quotation':
-      return result._id;
-    case 'Work':
-      return `${result.type} - ${result._id.slice(0, 8)}`;
-  }
-}
-
-function getResultImageUrl(result: SearchResult): string | null {
-  switch (result.__typename) {
-    case 'SimpleProduct':
-    case 'ConfigurableProduct':
-    case 'BundleProduct':
-    case 'PlanProduct':
-    case 'TokenizedProduct':
-    case 'Assortment':
-      return result.media?.[0]?.file?.url || null;
-    case 'User':
-      return result.avatar?.url || null;
-    default:
-      return null;
-  }
-}
-
-function getResultHref(result: SearchResult): string {
-  switch (result.__typename) {
-    case 'SimpleProduct':
-    case 'ConfigurableProduct':
-    case 'BundleProduct':
-    case 'PlanProduct':
-    case 'TokenizedProduct':
-      return `/products?slug=${generateUniqueId(result)}`;
-    case 'User':
-      return `/users?userId=${result._id}`;
-    case 'Order':
-      return `/orders?orderId=${result._id}`;
-    case 'Assortment':
-      return `/assortments?assortmentSlug=${generateUniqueId(result)}`;
-    case 'Filter':
-      return `/filters?filterId=${result._id}`;
-    case 'Enrollment':
-      return `/enrollments?enrollmentId=${result._id}`;
-    case 'Quotation':
-      return `/quotations?quotationId=${result._id}`;
-    case 'Work':
-      return `/works?workerId=${result._id}`;
-  }
-}
+const quickNavItems = [
+  { labelId: 'products', defaultLabel: 'Products', type: 'PRODUCT' },
+  { labelId: 'orders', defaultLabel: 'Orders', type: 'ORDER' },
+  { labelId: 'users', defaultLabel: 'Users', type: 'USER' },
+  { labelId: 'assortments', defaultLabel: 'Assortments', type: 'ASSORTMENT' },
+];
 
 const LoadingSkeleton = () => (
-  <div className="py-2 px-4 space-y-3">
-    {[...Array(4)].map((_, i) => (
-      <div key={i} className="flex items-center gap-3 animate-pulse">
-        <div className="h-8 w-8 rounded bg-slate-200 dark:bg-slate-700" />
-        <div className="flex-1 space-y-1">
-          <div className="h-4 w-3/4 rounded bg-slate-200 dark:bg-slate-700" />
-        </div>
-        <div className="h-5 w-14 rounded bg-slate-200 dark:bg-slate-700" />
+  <div className="space-y-3 px-4 py-2">
+    {Array.from({ length: 4 }).map((_, i) => (
+      <div key={i} className="flex items-center gap-3">
+        <Skeleton className="h-8 w-8" />
+        <Skeleton className="h-4 flex-1" />
+        <Skeleton className="h-5 w-14" />
       </div>
     ))}
   </div>
 );
 
-const allQuickNavItems = [
-  {
-    labelId: 'products',
-    defaultLabel: 'Products',
-    href: '/products',
-    icon: CubeIcon,
-    requiredRole: IRoleAction.ViewProducts,
-  },
-  {
-    labelId: 'orders',
-    defaultLabel: 'Orders',
-    href: '/orders',
-    icon: InboxStackIcon,
-    requiredRole: IRoleAction.ViewOrders,
-  },
-  {
-    labelId: 'users',
-    defaultLabel: 'Users',
-    href: '/users',
-    icon: UserIcon,
-    requiredRole: IRoleAction.ViewUsers,
-  },
-  {
-    labelId: 'assortments',
-    defaultLabel: 'Assortments',
-    href: '/assortments',
-    icon: RectangleStackIcon,
-    requiredRole: IRoleAction.ViewAssortments,
-  },
-];
+const PaletteOption = ({
+  index,
+  isActive,
+  onSelect,
+  onActivate,
+  children,
+}: {
+  index: number;
+  isActive: boolean;
+  onSelect: () => void;
+  onActivate: () => void;
+  children: ReactNode;
+}) => (
+  // the input keeps the focus and handles the keyboard
+  <li
+    id={`search-option-${index}`}
+    role="option"
+    aria-selected={isActive}
+    onClick={onSelect}
+    onMouseEnter={onActivate}
+    className={clsx(
+      'flex cursor-pointer items-center px-4 py-2.5',
+      isActive && 'bg-surface-raised',
+    )}
+  >
+    {children}
+  </li>
+);
 
 const CommandPalette = () => {
   const { isOpen, close, toggle } = useSearch();
@@ -215,192 +87,179 @@ const CommandPalette = () => {
   const listRef = useRef<HTMLUListElement>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const quickNavItems = useMemo(
+  const searchableTypes = useMemo(
     () =>
-      allQuickNavItems
-        .filter((item) => hasRole(item.requiredRole))
-        .map((item) => ({
-          label: formatMessage({
-            id: item.labelId,
-            defaultMessage: item.defaultLabel,
-          }),
-          href: item.href,
-          icon: item.icon,
-        })),
-    [formatMessage, hasRole],
+      (Object.keys(searchEntities) as ISearchableEntity[]).filter((type) =>
+        hasRole(searchEntities[type].requiredRole),
+      ),
+    [hasRole],
   );
 
   const visibleCounts = useMemo(
     () =>
       counts.filter(
-        (c) => c.totalCount > 0 && hasRole(typeViewAllRoles[c.type]),
+        ({ type, totalCount }) =>
+          totalCount > 0 && searchableTypes.includes(type),
       ),
-    [counts, hasRole],
+    [counts, searchableTypes],
   );
 
-  const searchableTypes = useMemo(
-    () =>
-      Object.entries(typeViewAllRoles)
-        .filter(([, role]) => hasRole(role))
-        .map(([type]) => type as ISearchableEntity),
-    [hasRole],
-  );
-
-  const totalSelectableItems = results.length + visibleCounts.length;
+  const optionCount = results.length + visibleCounts.length;
+  const hasQuery = query.trim().length >= MIN_QUERY_LENGTH;
 
   const debouncedSearch = useCallback(
     (value: string) => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
+      clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = setTimeout(() => {
-        if (value.trim().length >= 2 && searchableTypes.length > 0) {
+        if (
+          value.trim().length >= MIN_QUERY_LENGTH &&
+          searchableTypes.length > 0
+        ) {
           search(value, searchableTypes);
         } else {
           clear();
         }
-      }, 300);
+      }, SEARCH_DELAY);
     },
     [search, clear, searchableTypes],
   );
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
+    const handleShortcut = (event: globalThis.KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
+        event.preventDefault();
         toggle();
       }
-      if (e.key === 'Escape' && isOpen) {
-        close();
-      }
     };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, close, toggle]);
+    document.addEventListener('keydown', handleShortcut);
+    return () => document.removeEventListener('keydown', handleShortcut);
+  }, [toggle]);
 
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
-    } else {
+    if (!isOpen) {
       setQuery('');
       setActiveIndex(0);
       clear();
     }
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
+    return () => clearTimeout(debounceTimerRef.current);
   }, [isOpen, clear]);
 
   useEffect(() => {
-    const handleRouteChange = () => close();
-    router.events.on('routeChangeStart', handleRouteChange);
-    return () => router.events.off('routeChangeStart', handleRouteChange);
+    router.events.on('routeChangeStart', close);
+    return () => router.events.off('routeChangeStart', close);
   }, [router, close]);
 
   useEffect(() => {
     if (!keyboardNav) return;
-    const activeItem = listRef.current?.children[activeIndex] as HTMLElement;
-    activeItem?.scrollIntoView({ block: 'nearest' });
+    listRef.current?.children[activeIndex]?.scrollIntoView({
+      block: 'nearest',
+    });
   }, [activeIndex, keyboardNav]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setQuery(value);
-    setActiveIndex(0);
-    debouncedSearch(value);
+  const navigate = (href: string) => {
+    router.push(href);
+    close();
   };
 
-  const navigateToResult = (index: number) => {
+  const selectOption = (index: number) => {
     if (index < results.length) {
-      router.push(getResultHref(results[index]));
-    } else {
-      const countIndex = index - results.length;
-      const c = visibleCounts[countIndex];
-      if (c) {
-        const path = typeViewAllPaths[c.type];
-        router.push(`${path}?queryString=${encodeURIComponent(query)}`);
-      }
+      navigate(getSearchResultView(results[index]).href);
+      return;
     }
-    close();
+    const count = visibleCounts[index - results.length];
+    if (count)
+      navigate(
+        `${searchEntities[count.type].path}?queryString=${encodeURIComponent(query)}`,
+      );
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
+  const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setQuery(event.target.value);
+    setActiveIndex(0);
+    debouncedSearch(event.target.value);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
       setKeyboardNav(true);
-      setActiveIndex((prev) => Math.min(prev + 1, totalSelectableItems - 1));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
+      setActiveIndex((index) => Math.min(index + 1, optionCount - 1));
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
       setKeyboardNav(true);
-      setActiveIndex((prev) => Math.max(prev - 1, 0));
-    } else if (e.key === 'Enter' && totalSelectableItems > 0) {
-      e.preventDefault();
-      navigateToResult(activeIndex);
+      setActiveIndex((index) => Math.max(index - 1, 0));
+    } else if (event.key === 'Enter' && optionCount > 0) {
+      event.preventDefault();
+      selectOption(activeIndex);
     }
   };
 
-  const handleResultClick = (result: SearchResult) => {
-    router.push(getResultHref(result));
-    close();
-  };
+  const getOptionProps = (index: number) => ({
+    index,
+    isActive: index === activeIndex,
+    onSelect: () => selectOption(index),
+    onActivate: () => {
+      setKeyboardNav(false);
+      setActiveIndex(index);
+    },
+  });
 
-  const handleMouseEnter = (index: number) => {
-    setKeyboardNav(false);
-    setActiveIndex(index);
-  };
-
-  if (!isOpen) return null;
-
-  const hasQuery = query.trim().length >= 2;
-  const activeOptionId =
-    totalSelectableItems > 0 ? `search-option-${activeIndex}` : undefined;
+  const visibleQuickNavItems = quickNavItems
+    .map(({ type, ...label }) => ({ ...searchEntities[type], ...label }))
+    .filter(({ requiredRole }) => hasRole(requiredRole));
 
   return (
-    <div
-      className="fixed inset-0 z-50"
-      role="dialog"
-      aria-modal="true"
-      aria-label={formatMessage({
-        id: 'global_search_placeholder',
-        defaultMessage: 'Search',
-      })}
+    <Dialog
+      open={isOpen}
+      onClose={close}
+      initialFocus={inputRef}
+      aria-label={formatMessage({ id: 'search', defaultMessage: 'Search' })}
+      className="relative z-50"
     >
-      <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={close}
-      />
-      <div className="fixed inset-0 flex items-start justify-center pt-[15vh] px-4">
-        <div className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-xl shadow-2xl ring-1 ring-slate-200 dark:ring-slate-700 overflow-hidden">
-          <div className="flex items-center px-4 border-b border-slate-200 dark:border-slate-700">
-            <MagnifyingGlassIcon className="h-5 w-5 text-slate-400" />
+      <DialogBackdrop className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" />
+      <div className="fixed inset-0 flex items-start justify-center px-4 pt-[15vh]">
+        <DialogPanel className="w-full max-w-xl overflow-hidden rounded-xl bg-surface shadow-2xl ring-1 ring-border-default">
+          <div className="flex items-center border-b border-border-default px-4">
+            <MagnifyingGlassIcon
+              className="h-5 w-5 text-text-muted"
+              aria-hidden="true"
+            />
             <input
               ref={inputRef}
               type="text"
               role="combobox"
-              aria-expanded={results.length > 0}
+              aria-autocomplete="list"
+              aria-expanded={optionCount > 0}
               aria-controls="search-listbox"
-              aria-activedescendant={activeOptionId}
+              aria-activedescendant={
+                optionCount > 0 ? `search-option-${activeIndex}` : undefined
+              }
+              aria-label={formatMessage({
+                id: 'search',
+                defaultMessage: 'Search',
+              })}
               value={query}
               onChange={handleInputChange}
               onKeyDown={handleKeyDown}
-              className="w-full px-3 py-4 bg-transparent border-0 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-0 text-sm"
+              className="w-full border-0 bg-transparent px-3 py-4 text-sm text-text-primary placeholder:text-text-muted focus:outline-hidden focus:ring-0"
               placeholder={formatMessage({
                 id: 'global_search_placeholder',
                 defaultMessage: 'Search products, orders, users...',
               })}
             />
-            <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 text-xs font-medium text-slate-400 bg-slate-100 dark:bg-slate-800 rounded">
+            <kbd className="hidden items-center rounded bg-surface-raised px-2 py-0.5 text-xs font-medium text-text-muted sm:inline-flex">
               ESC
             </kbd>
           </div>
 
           <div className="max-h-[60vh] overflow-y-auto">
             {error && (
-              <div className="px-4 py-6 text-center">
-                <ExclamationTriangleIcon className="h-6 w-6 text-amber-500 mx-auto mb-2" />
-                <p className="text-sm text-slate-500">
+              <div className="px-4 py-6 text-center" role="alert">
+                <ExclamationTriangleIcon
+                  className="mx-auto mb-2 h-6 w-6 text-amber-500"
+                  aria-hidden="true"
+                />
+                <p className="text-sm text-text-muted">
                   {formatMessage({
                     id: 'global_search_error',
                     defaultMessage: 'Search failed. Please try again.',
@@ -409,151 +268,114 @@ const CommandPalette = () => {
               </div>
             )}
 
-            {!error && loading && hasQuery && results.length === 0 && (
+            {!error && hasQuery && results.length === 0 && loading && (
               <LoadingSkeleton />
             )}
 
-            {!error && !loading && hasQuery && results.length === 0 && (
-              <div className="px-4 py-8 text-center text-sm text-slate-500">
+            {!error && hasQuery && results.length === 0 && !loading && (
+              <p
+                className="px-4 py-8 text-center text-sm text-text-muted"
+                role="status"
+              >
                 {formatMessage({
                   id: 'no_results_found',
                   defaultMessage: 'No results found',
                 })}
-              </div>
+              </p>
             )}
 
-            {!error && totalSelectableItems > 0 && (
-              <>
-                <ul
-                  ref={listRef}
-                  id="search-listbox"
-                  className="py-2"
-                  role="listbox"
-                >
-                  {results.map((result: SearchResult, index: number) => {
-                    const Icon = typeIcons[result.__typename] || CubeIcon;
-                    const label = typeLabels[result.__typename] || 'Unknown';
-                    const isActive = index === activeIndex;
-                    const imageUrl = getResultImageUrl(result);
-
-                    return (
-                      <li
-                        key={`${result.__typename}-${result._id}`}
-                        id={`search-option-${index}`}
-                        onClick={() => handleResultClick(result)}
-                        onMouseEnter={() => handleMouseEnter(index)}
-                        role="option"
-                        aria-selected={isActive}
-                        className={`flex items-center px-4 py-2.5 cursor-pointer ${
-                          isActive
-                            ? 'bg-slate-100 dark:bg-slate-800'
-                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
-                        }`}
-                      >
-                        {imageUrl ? (
-                          <div className="h-8 w-8 mr-3 shrink-0 rounded overflow-hidden bg-slate-100 dark:bg-slate-800">
-                            <ImageWithFallback
-                              src={imageUrl}
-                              alt={getResultTitle(result)}
-                              width={32}
-                              height={32}
-                              className="h-8 w-8 object-cover"
-                            />
-                          </div>
-                        ) : (
-                          <Icon className="h-5 w-5 text-slate-400 mr-3 shrink-0" />
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <span className="text-sm text-slate-900 dark:text-slate-100 truncate block">
-                            {getResultTitle(result)}
-                          </span>
-                        </div>
-                        <span className="ml-3 text-xs text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">
-                          {label}
-                        </span>
-                      </li>
-                    );
-                  })}
-                  {visibleCounts.map((c, i) => {
-                    const globalIndex = results.length + i;
-                    const isActive = globalIndex === activeIndex;
-                    return (
-                      <li
-                        key={`count-${c.type}`}
-                        id={`search-option-${globalIndex}`}
-                        onClick={() => {
-                          router.push(
-                            `${typeViewAllPaths[c.type]}?queryString=${encodeURIComponent(query)}`,
-                          );
-                          close();
-                        }}
-                        onMouseEnter={() => handleMouseEnter(globalIndex)}
-                        role="option"
-                        aria-selected={isActive}
-                        className={`flex items-center px-4 py-2 cursor-pointer text-xs ${
-                          isActive
-                            ? 'bg-slate-100 dark:bg-slate-800'
-                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
-                        }`}
-                      >
-                        <span className="text-slate-500 dark:text-slate-400">
-                          {formatMessage({
-                            id: c.type.toLowerCase(),
-                            defaultMessage:
-                              c.type.charAt(0) + c.type.slice(1).toLowerCase(),
-                          })}
-                          : {c.totalCount}
-                        </span>
-                        <span className="ml-auto text-slate-400 text-xs">
-                          {formatMessage({
-                            id: 'view',
-                            defaultMessage: 'View',
-                          })}
-                          {' →'}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-                {loading && (
-                  <div className="px-4 py-1.5 border-t border-slate-200 dark:border-slate-700">
-                    <div className="h-1 w-16 rounded bg-slate-200 dark:bg-slate-700 animate-pulse" />
-                  </div>
-                )}
-              </>
+            {!error && optionCount > 0 && (
+              <ul
+                ref={listRef}
+                id="search-listbox"
+                role="listbox"
+                aria-busy={loading}
+                className={clsx('py-2', loading && 'opacity-60')}
+              >
+                {results.map((result, index) => {
+                  const { entity, title, imageUrl } =
+                    getSearchResultView(result);
+                  return (
+                    <PaletteOption
+                      key={`${result.__typename}-${result._id}`}
+                      {...getOptionProps(index)}
+                    >
+                      {imageUrl ? (
+                        <ImageWithFallback
+                          src={imageUrl}
+                          alt=""
+                          width={32}
+                          height={32}
+                          className="mr-3 h-8 w-8 shrink-0 rounded bg-surface-raised object-cover"
+                        />
+                      ) : (
+                        <entity.icon
+                          className="mr-3 h-5 w-5 shrink-0 text-text-muted"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="min-w-0 flex-1 truncate text-sm text-text-primary">
+                        {title}
+                      </span>
+                      <span className="ml-3 rounded bg-surface-raised px-2 py-0.5 text-xs text-text-muted">
+                        {formatMessage({
+                          id: entity.labelId,
+                          defaultMessage: entity.defaultLabel,
+                        })}
+                      </span>
+                    </PaletteOption>
+                  );
+                })}
+                {visibleCounts.map(({ type, totalCount }, index) => (
+                  <PaletteOption
+                    key={`count-${type}`}
+                    {...getOptionProps(results.length + index)}
+                  >
+                    <span className="text-xs text-text-muted">
+                      {formatMessage({
+                        id: searchEntities[type].labelId,
+                        defaultMessage: searchEntities[type].defaultLabel,
+                      })}
+                      : {totalCount}
+                    </span>
+                    <span className="ml-auto text-xs text-text-muted">
+                      {formatMessage({ id: 'view', defaultMessage: 'View' })} →
+                    </span>
+                  </PaletteOption>
+                ))}
+              </ul>
             )}
           </div>
 
           {!hasQuery && !error && (
-            <div className="px-4 py-4">
-              <p className="text-xs text-slate-400 mb-3">
+            <div className="p-4">
+              <p className="mb-3 text-xs text-text-muted">
                 {formatMessage({
                   id: 'global_search_hint',
                   defaultMessage: 'Type at least 2 characters to search',
                 })}
               </p>
-              {quickNavItems.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {quickNavItems.map((item) => (
-                    <button
-                      key={item.href}
-                      onClick={() => {
-                        router.push(item.href);
-                        close();
-                      }}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                    >
-                      <item.icon className="h-3.5 w-3.5" />
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div className="flex flex-wrap gap-2">
+                {visibleQuickNavItems.map((item) => (
+                  <button
+                    key={item.path}
+                    type="button"
+                    onClick={() => navigate(item.path)}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-surface-raised px-2.5 py-1.5 text-xs text-text-secondary transition-colors hover:text-text-primary focus:outline-hidden focus:ring-2 focus:ring-focus-ring"
+                  >
+                    <item.icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {formatMessage({
+                      id: item.labelId,
+                      defaultMessage: item.defaultLabel,
+                    })}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
-        </div>
+        </DialogPanel>
       </div>
-    </div>
+    </Dialog>
   );
 };
 

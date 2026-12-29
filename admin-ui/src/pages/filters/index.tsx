@@ -1,23 +1,14 @@
 import { useIntl } from 'react-intl';
 import { IRoleAction } from '../../gql/types';
 
-import { toast } from 'react-toastify';
-import { useRouter } from 'next/router';
-
 import BreadCrumbs from '@/components/ui/BreadCrumbs';
 import ListHeader from '@/components/ui/ListHeader';
 import PageHeader from '@/components/ui/PageHeader';
 import Toggle from '@/components/ui/Toggle';
-import { DefaultLimit } from '../../modules/common/data/miscellaneous';
 import FilterList from '../../modules/filter/components/FilterList';
-import DangerMessage from '../../modules/modal/components/DangerMessage';
-import useModal from '../../modules/modal/hooks/useModal';
+import useConfirmAction from '../../modules/modal/hooks/useConfirmAction';
 import useRemoveFilter from '../../modules/filter/hooks/useRemoveFilter';
 import useAuth from '../../modules/Auth/useAuth';
-import {
-  convertSortFieldsToQueryFormat,
-  normalizeQuery,
-} from '../../modules/common/utils/utils';
 import SearchWithTags from '../../modules/common/components/SearchWithTags';
 import useFiltersCount from '../../modules/filter/hooks/useFiltersCount';
 import FilterDetailPage from './FilterDetailPage';
@@ -25,64 +16,47 @@ import LocaleWrapper from '../../modules/common/components/LocaleWrapper';
 import AnimatedCounter from '@/components/ui/AnimatedCounter';
 import FilterExport from '../../modules/filter/components/FilterExport';
 import FilterImport from '../../modules/filter/components/FilterImport';
+import useListQuery from '../../modules/common/hooks/useListQuery';
 
 const FiltersListView = () => {
-  const { query, push } = useRouter();
-  const limit = parseInt(query?.limit as string, 10) || DefaultLimit;
-  const offset = parseInt(query?.skip as string, 10) || 0;
-  const sort = query?.sort || '';
+  const {
+    query,
+    queryString,
+    setQueryString,
+    limit,
+    offset,
+    sortKeys,
+    includeInactive,
+  } = useListQuery();
   const { hasRole } = useAuth();
-  const includeInactive =
-    query?.includeInactive === 'true' || !query?.includeInactive;
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { removeFilter } = useRemoveFilter();
 
-  const { queryString, filterId, ...restQuery } = query;
+  const { filterId } = query;
   const { filtersCount } = useFiltersCount({
-    queryString: queryString as string,
+    queryString,
     includeInactive,
   });
 
-  const setQueryString = (searchString) => {
-    const { skip, ...withoutSkip } = restQuery;
-    if (searchString) {
-      push({
-        query: normalizeQuery(withoutSkip, searchString, 'queryString'),
-      });
-    } else {
-      push({
-        query: normalizeQuery(restQuery),
-      });
-    }
-  };
-  const sortKeys = convertSortFieldsToQueryFormat(sort);
   const { formatMessage } = useIntl();
 
   const onRemoveFilter = async (filterId) => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_filter_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this filter? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeFilter({ filterId });
-          toast.success(
-            formatMessage({
-              id: 'filter_deleted',
-              defaultMessage: 'Filter deleted successfully',
-            }),
-          );
-        }}
-        okText={formatMessage({
-          id: 'delete_filter',
-          defaultMessage: 'Delete filter',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_filter_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this filter? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_filter',
+        defaultMessage: 'Delete filter',
+      }),
+      onConfirm: () => removeFilter({ filterId }),
+      successMessage: formatMessage({
+        id: 'filter_deleted',
+        defaultMessage: 'Filter deleted successfully',
+      }),
+    });
   };
 
   if (filterId) return <FilterDetailPage filterId={filterId} />;
@@ -121,7 +95,7 @@ const FiltersListView = () => {
           })}
         >
           <FilterExport
-            queryString={queryString as string}
+            queryString={queryString}
             includeInactive={includeInactive}
           />
           <FilterImport />

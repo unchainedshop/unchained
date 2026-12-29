@@ -7,6 +7,7 @@ import useAuth from '../../Auth/useAuth';
 import Badge from '@/components/ui/Badge';
 import Table from '../../common/components/Table';
 import TableActionsMenu from '../../common/components/TableActionsMenu';
+import SelectionCheckbox from '../../common/components/SelectionCheckbox';
 
 const FILTER_TYPES = {
   SWITCH: 'sky',
@@ -39,13 +40,7 @@ const FilterListItem = ({
     <Table.Row className="group">
       {showCheckbox && (
         <Table.Cell>
-          <input
-            type="checkbox"
-            checked={isSelected}
-            onChange={onToggleSelect}
-            className="h-4 w-4 rounded border-slate-300 text-slate-800 focus:ring-slate-800 cursor-pointer"
-            onClick={(e) => e.stopPropagation()}
-          />
+          <SelectionCheckbox checked={isSelected} onChange={onToggleSelect} />
         </Table.Cell>
       )}
       <Table.Cell>

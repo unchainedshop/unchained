@@ -2,8 +2,7 @@ import clsx from 'clsx';
 
 import { useIntl } from 'react-intl';
 import { toast } from 'react-toastify';
-import DangerMessage from '../../modal/components/DangerMessage';
-import useModal from '../../modal/hooks/useModal';
+import useConfirmAction from '../../modal/hooks/useConfirmAction';
 import useAddWebAuthnCredentials from '../hooks/useAddWebAuthnCredentials';
 import useCurrentUser from '../hooks/useCurrentUser';
 import useGenerateWebAuthCredentials from '../hooks/useGenerateWebAuthCredentials';
@@ -18,31 +17,23 @@ const UserWebAuthCredentials = ({ userId }) => {
   const { webAuthnCredentials } = useUserWebAuthnCredentials({
     userId,
   });
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { generateWebAuthCredentials } = useGenerateWebAuthCredentials();
   const { removeWebAuthCredentials } = useRemoveWebAuthCredentials();
 
   const handleRemoveWebAuthCredential = async (credentialsId) => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_web_auth_credential',
-          defaultMessage:
-            'Are you sure you want to unlink this  device from your account?',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeWebAuthCredentials({ credentialsId });
-          toast.success(
-            formatMessage({
-              id: 'web_auth_credential_removed',
-              defaultMessage: 'Credential removed successfully',
-            }),
-          );
-        }}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_web_auth_credential',
+        defaultMessage:
+          'Are you sure you want to unlink this  device from your account?',
+      }),
+      onConfirm: () => removeWebAuthCredentials({ credentialsId }),
+      successMessage: formatMessage({
+        id: 'web_auth_credential_removed',
+        defaultMessage: 'Credential removed successfully',
+      }),
+    });
   };
 
   const handleAddWebAuthCredential = async () => {
@@ -67,7 +58,7 @@ const UserWebAuthCredentials = ({ userId }) => {
   return (
     <>
       <div>
-        <ul className="border-slate-300 divide-slate-200">
+        <ul className="border-border-default divide-border-subtle">
           {webAuthnCredentials?.map((credential) => (
             <RegisteredWebAuthItem
               md5Metadata={credential?.mdsMetadata}

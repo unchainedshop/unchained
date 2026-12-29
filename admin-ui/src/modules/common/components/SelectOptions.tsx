@@ -1,17 +1,14 @@
-import { Fragment, MouseEventHandler, useState } from 'react';
+import clsx from 'clsx';
+import { Fragment } from 'react';
 import { Listbox, Transition } from '@headlessui/react';
 import { CheckIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 import { useIntl } from 'react-intl';
-
-function clsx(...classes) {
-  return classes.filter(Boolean).join(' ');
-}
 
 type SelectOptionsProp = {
   id: string;
   title: string;
   selectedTitle?: string;
-  onClick: MouseEventHandler<any>;
+  onClick: () => unknown;
   description?: string;
   disable?: boolean;
   current: boolean;
@@ -81,7 +78,6 @@ const SelectOptions = ({
   options: SelectOptionsProp[];
   type?: string;
 }) => {
-  const [isHover, setIsHover] = useState(false);
   const select = options?.find(({ current }) => current) || options?.[0];
   const { formatMessage } = useIntl();
 
@@ -89,29 +85,13 @@ const SelectOptions = ({
 
   const colorConfig = colorConfigs[select.bgColor] || colorConfigs.emerald;
 
-  const getHoverColor = () => {
-    if (!isHover) return '';
-    switch (select.bgColor) {
-      case 'green':
-        return 'bg-emerald-100';
-      case 'amber':
-        return 'bg-amber-100';
-      case 'stone':
-        return 'bg-stone-100';
-      case 'emerald':
-        return 'bg-emerald-100';
-      default:
-        return 'bg-slate-100';
-    }
-  };
-
   const getOptionClasses = (option: SelectOptionsProp) => {
     const config = colorConfigs[option.bgColor] || colorConfigs.emerald;
     return config.dropdown;
   };
 
   return (
-    <Listbox value={select}>
+    <Listbox value={select} onChange={(option) => option.onClick()}>
       {({ open }) => (
         <div id={select.id}>
           <Listbox.Label className="sr-only">
@@ -127,14 +107,11 @@ const SelectOptions = ({
           </Listbox.Label>
           <div className="relative">
             <Listbox.Button
-              onMouseEnter={() => setIsHover(true)}
-              onMouseLeave={() => setIsHover(false)}
               className={clsx(
                 'inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 h-[38px]',
                 colorConfig.button,
                 colorConfig.hover,
                 colorConfig.focus,
-                getHoverColor(),
               )}
             >
               <CheckIcon className="h-4 w-4" aria-hidden="true" />
@@ -159,49 +136,37 @@ const SelectOptions = ({
                 {options.map((option) => (
                   <Listbox.Option
                     key={option.title}
-                    className={() =>
-                      clsx(
-                        'group',
-                        option?.disable && 'cursor-not-allowed',
-                        'relative cursor-default select-none p-3 text-sm',
-                      )
-                    }
+                    className={clsx(
+                      'relative select-none p-3 text-sm data-focus:bg-surface-raised',
+                      option.disable
+                        ? 'cursor-not-allowed opacity-50'
+                        : 'cursor-pointer',
+                    )}
                     value={option}
                     disabled={option.disable}
                   >
-                    <div
-                      className={`${option?.disable && 'pointer-events-none'}`}
-                      onClick={option?.onClick}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={clsx(
-                                'inline-flex items-center rounded-md px-2 py-1 text-xs font-medium',
-                                getOptionClasses(option),
-                              )}
-                            >
-                              {option.title}
-                            </span>
-                            {option.id === select.id && (
-                              <CheckIcon
-                                className="h-4 w-4 text-slate-600"
-                                aria-hidden="true"
-                              />
-                            )}
-                          </div>
-                          {option?.description && (
-                            <div
-                              className={clsx(
-                                'mt-2 ms-1 text-sm text-text-secondary',
-                              )}
-                            >
-                              {option.description}
-                            </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={clsx(
+                            'inline-flex items-center rounded-md px-2 py-1 text-xs font-medium',
+                            getOptionClasses(option),
                           )}
-                        </div>
+                        >
+                          {option.title}
+                        </span>
+                        {option.id === select.id && (
+                          <CheckIcon
+                            className="h-4 w-4 text-text-secondary"
+                            aria-hidden="true"
+                          />
+                        )}
                       </div>
+                      {option?.description && (
+                        <div className="mt-2 ms-1 text-sm text-text-secondary">
+                          {option.description}
+                        </div>
+                      )}
                     </div>
                   </Listbox.Option>
                 ))}

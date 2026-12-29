@@ -2,15 +2,6 @@ import { useIntl } from 'react-intl';
 import { IRoleAction } from '../../../gql/types';
 
 import { toast } from 'react-toastify';
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import MediaUploader from '../../common/components/MediaUploader';
 import useAddProductMedia from '../hooks/useAddProductMedia';
 import useProductMedia from '../hooks/useProductMedia';
@@ -18,6 +9,7 @@ import useProductMedia from '../hooks/useProductMedia';
 import ProductMediaList from './ProductMediaList';
 import useReOrderProductMedia from '../hooks/useReOrderProductMedia';
 import useAuth from '../../Auth/useAuth';
+import ReorderContext from '../../common/components/ReorderContext';
 
 const ProductMediaForm = ({
   productId,
@@ -51,55 +43,13 @@ const ProductMediaForm = ({
     }
   };
 
-  const handleDragEnd = async (event) => {
-    const { active, over } = event;
-
-    if (active.id !== over.id) {
-      const oldIndex = items.indexOf(active.id);
-      const newIndex = items.indexOf(over.id);
-      const newItems = arrayMove(items, oldIndex, newIndex);
-
-      const sortedItems = newItems.map((id, index) => ({
+  const onReorder = (ids: string[]) =>
+    (reorderMedia ?? reOrderProductMedia)({
+      sortKeys: ids.map((id, index) => ({
         productMediaId: id,
         sortKey: index,
-      }));
-
-      try {
-        await (reorderMedia ?? reOrderProductMedia)({ sortKeys: sortedItems });
-        toast.success(
-          formatMessage({
-            id: 'link_reorder',
-            defaultMessage: 'Link reorder successfully',
-          }),
-        );
-      } catch (error) {
-        toast.error(
-          formatMessage({
-            id: 'fail_reorder',
-            defaultMessage: 'Reordering failed, Try again!',
-          }),
-        );
-      }
-    } else {
-      toast.info(
-        formatMessage({
-          id: 'reorder_original',
-          defaultMessage: 'Reorder to original location',
-        }),
-      );
-    }
-  };
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 5,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+      })),
+    });
 
   return (
     <div className="mx-auto mt-5 space-y-5 lg:space-y-0 max-w-full py-6 lg:grid lg:grid-cols-12 lg:gap-4">
@@ -109,17 +59,13 @@ const ProductMediaForm = ({
         </div>
       )}
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragEnd={handleDragEnd}
-      >
+      <ReorderContext items={items} onReorder={onReorder}>
         <ProductMediaList
           medias={productMedia}
           items={items}
           removeMedia={removeMedia}
         />
-      </DndContext>
+      </ReorderContext>
     </div>
   );
 };

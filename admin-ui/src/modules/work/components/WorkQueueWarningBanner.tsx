@@ -65,6 +65,10 @@ export const WorkQueueWarningBanner = () => {
           })}
         </Link>
         <button
+          aria-label={formatMessage({
+            id: 'dismiss',
+            defaultMessage: 'Dismiss',
+          })}
           onClick={() => setIsDismissed(true)}
           className="flex-shrink-0 p-1 text-amber-600 dark:text-amber-600 hover:text-amber-800 dark:hover:text-amber-200"
         >

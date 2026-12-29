@@ -1,163 +1,158 @@
+import clsx from 'clsx';
+import type { ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { CheckIcon } from '@heroicons/react/24/outline';
 import useFormatDateTime from '../utils/useFormatDateTime';
-import { classNames } from '../utils/utils';
 import { OrderStatusBadge } from '../../order/components/OrderStatusBadge';
 
-const StatusProgress = ({ data, statusTypes, timeline }) => {
+interface TimelineStep {
+  /** Position of the status, all steps up to the current one are reached. */
+  id: number;
+  /** Field of `data` with the date on which the status was reached. */
+  content: string;
+  visible: boolean;
+  /** Action that is offered instead of the name of the status. */
+  Component?: ReactNode;
+}
+
+interface StatusProgressProps {
+  data: any;
+  statusTypes: { value: string; label?: string }[];
+  timeline: Record<string, TimelineStep>;
+}
+
+const BAR_COLORS = {
+  CONFIRMED: 'bg-lime-600',
+  PENDING: 'bg-amber-600',
+  OPEN: 'bg-sky-600',
+};
+
+const StatusProgress = ({
+  data,
+  statusTypes,
+  timeline,
+}: StatusProgressProps) => {
   const { formatMessage } = useIntl();
   const { formatDateTime } = useFormatDateTime();
 
-  const { content = {}, id: currentId } = timeline[data?.status] || {};
+  const currentStep = timeline[data?.status];
+  const currentDate = data[currentStep?.content];
+  const statuses = statusTypes.filter(({ value }) => timeline[value]?.visible);
 
-  const status = statusTypes.filter(({ value }) => timeline[value]?.visible);
+  const isReached = (status: string) => currentStep?.id >= timeline[status].id;
+
+  const formatStepDate = (status: string) => {
+    const date = data[timeline[status].content];
+    return isReached(status) && date
+      ? formatDateTime(date, { dateStyle: 'short', timeStyle: 'short' })
+      : null;
+  };
+
+  const statusLabels = {
+    CONFIRMED: formatMessage({
+      id: 'confirmed',
+      defaultMessage: 'CONFIRMED',
+    }),
+    PENDING: formatMessage({ id: 'pending', defaultMessage: 'PENDING' }),
+    OPEN: formatMessage({ id: 'open', defaultMessage: 'OPEN' }),
+    FULFILLED: formatMessage({
+      id: 'fulfilled',
+      defaultMessage: 'FULFILLED',
+    }),
+    REJECTED: formatMessage({ id: 'rejected', defaultMessage: 'REJECTED' }),
+  };
 
   return (
     <>
-      <div className="flow-root sm:hidden">
-        <ul className="my-4">
-          {status.map(({ value, label }, index) => (
-            <li key={`${value}${label}`}>
-              <div className="relative pb-8">
-                {index !== status.length - 1 ? (
-                  <span
-                    className={classNames(
-                      currentId > index + 1 ? 'bg-slate-900' : 'bg-slate-200',
-                      'absolute top-2.5 left-2.5 -ml-px h-full w-0.5',
-                    )}
-                    aria-hidden="true"
-                  />
-                ) : null}
-                <div className="relative flex items-center space-x-3">
-                  <div>
-                    <span
-                      className={classNames(
-                        currentId > index ? 'bg-slate-900' : 'bg-slate-600',
-                        'flex h-5 w-5 items-center justify-center rounded-full',
-                      )}
-                    >
-                      {currentId > index ? (
-                        <CheckIcon
-                          className="h-5 w-5 text-white"
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                    </span>
-                  </div>
-                  <div className="ml-4 flex min-w-0 flex-1 items-center justify-between">
-                    <div className="flex-auto">
-                      <p className="text-sm text-slate-500">
-                        <span className="flex w-full items-center justify-between text-text-primary">
-                          {value}
-                          {timeline[value]?.Component &&
-                            timeline[value].Component}
-                        </span>
-                      </p>
-                    </div>
-                    {currentId >= timeline[value].id ? (
-                      <div className="whitespace-nowrap text-right text-sm text-text-muted ml-4">
-                        {data[timeline?.[value]?.content]
-                          ? formatDateTime(data[timeline?.[value]?.content], {
-                              dateStyle: 'short',
-
-                              timeStyle: 'short',
-                            })
-                          : null}
-                      </div>
-                    ) : null}
-                  </div>
+      <ul className="my-4 sm:hidden">
+        {statuses.map(({ value }, index) => {
+          const nextStatus = statuses[index + 1]?.value;
+          return (
+            <li key={value} className="relative pb-8">
+              {nextStatus && (
+                <span
+                  className={clsx(
+                    'absolute top-2.5 left-2.5 -ml-px h-full w-0.5',
+                    isReached(nextStatus) ? 'bg-accent' : 'bg-surface-raised',
+                  )}
+                  aria-hidden="true"
+                />
+              )}
+              <div className="relative flex items-center gap-4">
+                <span
+                  className={clsx(
+                    'flex h-5 w-5 shrink-0 items-center justify-center rounded-full',
+                    isReached(value)
+                      ? 'bg-accent'
+                      : 'border border-border-default bg-surface',
+                  )}
+                >
+                  {isReached(value) && (
+                    <CheckIcon
+                      className="h-4 w-4 text-text-on-accent"
+                      aria-hidden="true"
+                    />
+                  )}
+                </span>
+                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 text-sm text-text-primary">
+                  <span className="uppercase">
+                    {statusLabels[value] || value}
+                  </span>
+                  {timeline[value].Component}
+                  <span className="whitespace-nowrap text-text-muted">
+                    {formatStepDate(value)}
+                  </span>
                 </div>
               </div>
             </li>
-          ))}
-        </ul>
-      </div>
+          );
+        })}
+      </ul>
 
-      <div className=" p-4 bg-white shadow-sm dark:shadow-none dark:border dark:border-slate-700 sm:rounded-lg dark:bg-slate-900">
-        <p className="font-medium flex items-center justify-between">
+      <div className="bg-surface p-4 shadow-sm dark:border dark:border-border-subtle dark:shadow-none sm:rounded-lg">
+        <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
           <OrderStatusBadge status={data.status} />
-
           <span>
-            {data[content]
-              ? formatDateTime(data[content], {
+            {currentDate
+              ? formatDateTime(currentDate, {
                   dateStyle: 'full',
                   timeStyle: 'medium',
                 })
               : formatMessage({ id: 'in_cart', defaultMessage: 'In cart' })}
           </span>
-        </p>
-        <div className="mt-2" aria-hidden="true">
-          <div className="mt-2 hidden text-sm font-medium text-slate-600 sm:flex">
-            {status.map(({ value, label }) => (
-              <div key={`${value}${label}`} className="sm:flex-auto">
-                <div className="relative mb-4 mr-1">
-                  <span
-                    className={classNames(
-                      currentId >= timeline[value].id
-                        ? data?.status === 'CONFIRMED'
-                          ? 'bg-lime-600'
-                          : data?.status === 'PENDING'
-                            ? 'bg-amber-600'
-                            : data?.status === 'OPEN'
-                              ? 'bg-sky-600'
-                              : 'bg-emerald-600'
-                        : 'bg-surface-raised',
-                      'absolute top-0 left-0 -ml-px h-2 w-full',
-                    )}
-                    aria-hidden="true"
-                  />
+        </div>
+        <ul className="mt-4 hidden text-sm font-medium sm:flex">
+          {statuses.map(({ value }) => (
+            <li key={value} className="flex-auto">
+              <div
+                className={clsx(
+                  'mr-1 mb-2 h-2',
+                  isReached(value)
+                    ? BAR_COLORS[data.status] || 'bg-emerald-600'
+                    : 'bg-surface-raised',
+                )}
+                aria-hidden="true"
+              />
+              {timeline[value].Component ? (
+                <div className="flex flex-wrap gap-2">
+                  {timeline[value].Component}
                 </div>
-                <div
-                  className={classNames(
-                    currentId >= timeline[value].id
-                      ? 'text-slate-900'
-                      : 'opacity-50',
-                    'text-start',
+              ) : (
+                <span
+                  className={clsx(
+                    'uppercase',
+                    isReached(value) ? 'text-text-primary' : 'text-text-muted',
                   )}
                 >
-                  <span className="text-slate-900 dark:text-slate-400 uppercase">
-                    {timeline[value]?.Component
-                      ? timeline[value].Component
-                      : value === 'CONFIRMED'
-                        ? formatMessage({
-                            id: 'confirmed',
-                            defaultMessage: 'CONFIRMED',
-                          })
-                        : value === 'PENDING'
-                          ? formatMessage({
-                              id: 'pending',
-                              defaultMessage: 'PENDING',
-                            })
-                          : value === 'OPEN'
-                            ? formatMessage({
-                                id: 'open',
-                                defaultMessage: 'OPEN',
-                              })
-                            : value === 'FULFILLED'
-                              ? formatMessage({
-                                  id: 'fulfilled',
-                                  defaultMessage: 'FULFILLED',
-                                })
-                              : value === 'REJECTED'
-                                ? formatMessage({
-                                    id: 'rejected',
-                                    defaultMessage: 'REJECTED',
-                                  })
-                                : value}
-                  </span>
-                  <span className="block text-text-primary">
-                    {currentId >= timeline?.[value]?.id
-                      ? formatDateTime(data[timeline?.[value]?.content], {
-                          dateStyle: 'short',
-                          timeStyle: 'short',
-                        })
-                      : null}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+                  {statusLabels[value] || value}
+                </span>
+              )}
+              <span className="block text-text-primary">
+                {formatStepDate(value)}
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
     </>
   );

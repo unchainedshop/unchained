@@ -1,32 +1,14 @@
-import { useRouter } from 'next/router';
 import SearchField from '@/components/ui/SearchField';
 import EnrollmentList from '../../enrollment/components/EnrollmentList';
 import useUserEnrollments from '../../enrollment/hooks/useUserEnrollments';
+import useListQuery from '../../common/hooks/useListQuery';
 
 const UserEnrollments = ({ _id: userId }) => {
-  const { query, push } = useRouter();
-  const { queryString, ...rest } = query;
-
-  const setQueryString = (searchString) => {
-    const { skip, ...withoutSkip } = rest;
-    if (searchString)
-      push({
-        query: {
-          ...withoutSkip,
-          queryString: searchString,
-        },
-      });
-    else
-      push({
-        query: {
-          ...rest,
-        },
-      });
-  };
+  const { queryString, setQueryString } = useListQuery();
 
   const { enrollments } = useUserEnrollments({
     userId,
-    queryString: queryString as string,
+    queryString,
   });
 
   return (

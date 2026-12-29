@@ -43,7 +43,11 @@ const TokenDetail = ({ token }) => {
         </Link>
         <div className="mt-4">
           <h3 className="text-xl font-semibold text-text-primary">
-            {token?.product?.texts?.title || 'Untitled Product'}
+            {token?.product?.texts?.title ||
+              formatMessage({
+                id: 'product_untitled',
+                defaultMessage: 'Untitled product',
+              })}
           </h3>
           <p className="mt-2 text-lg font-semibold text-text-secondary">
             {formatPrice(token?.product?.simulatedPrice)}

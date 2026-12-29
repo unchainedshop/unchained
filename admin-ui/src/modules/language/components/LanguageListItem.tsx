@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { useIntl } from 'react-intl';
 import { useRouter } from 'next/router';
 import Badge from '@/components/ui/Badge';

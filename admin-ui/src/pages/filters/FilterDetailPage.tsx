@@ -2,7 +2,6 @@ import { useRouter } from 'next/router';
 import { IRoleAction } from '../../gql/types';
 
 import { useIntl } from 'react-intl';
-import { toast } from 'react-toastify';
 
 import useAuth from '../../modules/Auth/useAuth';
 import BreadCrumbs from '@/components/ui/BreadCrumbs';
@@ -13,12 +12,11 @@ import PageHeader from '@/components/ui/PageHeader';
 import FilterDetail from '../../modules/filter/components/FilterDetail';
 import useFilter from '../../modules/filter/hooks/useFilter';
 import useRemoveFilter from '../../modules/filter/hooks/useRemoveFilter';
-import DangerMessage from '../../modules/modal/components/DangerMessage';
-import useModal from '../../modules/modal/hooks/useModal';
+import useConfirmAction from '../../modules/modal/hooks/useConfirmAction';
 
 const FilterDetailPage = ({ filterId }) => {
   const { formatMessage } = useIntl();
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const router = useRouter();
 
   const { filter, loading, extendedData } = useFilter({
@@ -29,31 +27,23 @@ const FilterDetailPage = ({ filterId }) => {
   const { removeFilter } = useRemoveFilter();
 
   const onRemoveFilter = async () => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_filter_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this filter? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeFilter({ filterId: filterId as string });
-          toast.success(
-            formatMessage({
-              id: 'filter_deleted',
-              defaultMessage: 'Filter deleted successfully',
-            }),
-          );
-          router.push('/filters');
-        }}
-        okText={formatMessage({
-          id: 'delete_filter',
-          defaultMessage: 'Delete filter',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_filter_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this filter? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_filter',
+        defaultMessage: 'Delete filter',
+      }),
+      onConfirm: () => removeFilter({ filterId: filterId as string }),
+      successMessage: formatMessage({
+        id: 'filter_deleted',
+        defaultMessage: 'Filter deleted successfully',
+      }),
+      onSuccess: () => router.push('/filters'),
+    });
   };
   if (!filter && !loading) {
     router.push('/404');

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { IRoleAction } from '../../../gql/types';
 
-import { FormattedMessage, useIntl } from 'react-intl';
+import { useIntl } from 'react-intl';
 import { IUpdateProductWarehousingInput } from '../../../gql/types';
 import useAuth from '../../Auth/useAuth';
 import FormWrapper from '../../common/components/FormWrapper';

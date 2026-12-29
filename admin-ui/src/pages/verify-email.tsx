@@ -2,13 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { ClockIcon, EnvelopeOpenIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { FormattedMessage, useIntl } from 'react-intl';
+import { useIntl } from 'react-intl';
 import useVerifyEmail from '../modules/accounts/hooks/useVerifyEmail';
 import Loading from '@/components/ui/Loading';
 import CustomError from '../modules/common/CustomError';
 import useValidateEmailVerificationToken from '../modules/accounts/hooks/useValidateEmailVerificationToken';
 import FormWrapper from '../modules/common/components/FormWrapper';
-import ImageWithFallback from '@/components/ui/ImageWithFallback';
 
 const VerifyEmail = () => {
   const { query } = useRouter();

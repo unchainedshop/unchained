@@ -1,5 +1,4 @@
 import { useIntl } from 'react-intl';
-import useAuth from '../../Auth/useAuth';
 import Form from '../../forms/components/Form';
 
 import SubmitButton from '@/components/ui/form/SubmitButton';
@@ -14,7 +13,6 @@ const FilterOptionForm = ({
   onCancel: any;
 }) => {
   const { formatMessage } = useIntl();
-  const { hasRole } = useAuth();
   const successMessage = formatMessage({
     id: 'filter_option_added_success',
     defaultMessage: 'Filter option added successfully',

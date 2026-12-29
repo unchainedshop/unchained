@@ -9,6 +9,7 @@ import TableActionsMenu from '../../common/components/TableActionsMenu';
 import formatUsername from '../../common/utils/formatUsername';
 import useFormatDateTime from '@/modules/common/utils/useFormatDateTime';
 import { ShoppingBagIcon, ShoppingCartIcon } from '@heroicons/react/24/outline';
+import SelectionCheckbox from '../../common/components/SelectionCheckbox';
 
 const UserLastLogin = ({ lastLogin }) => {
   const { formatDateTime } = useFormatDateTime();
@@ -46,13 +47,7 @@ const UserListItem = ({
     <Table.Row className="group">
       {showCheckbox && (
         <Table.Cell>
-          <input
-            type="checkbox"
-            checked={isSelected}
-            onChange={onToggleSelect}
-            className="h-4 w-4 rounded border-slate-300 text-slate-800 focus:ring-slate-800 cursor-pointer"
-            onClick={(e) => e.stopPropagation()}
-          />
+          <SelectionCheckbox checked={isSelected} onChange={onToggleSelect} />
         </Table.Cell>
       )}
       <Table.Cell>

@@ -2,13 +2,11 @@ import { useRouter } from 'next/router';
 import { IDeliveryProviderPickUp, IRoleAction } from '../../gql/types';
 
 import { useIntl } from 'react-intl';
-import { toast } from 'react-toastify';
 
 import BreadCrumbs from '@/components/ui/BreadCrumbs';
 import PageHeader from '@/components/ui/PageHeader';
 import Loading from '@/components/ui/Loading';
-import DangerMessage from '../../modules/modal/components/DangerMessage';
-import useModal from '../../modules/modal/hooks/useModal';
+import useConfirmAction from '../../modules/modal/hooks/useConfirmAction';
 import useRemoveDeliveryProvider from '../../modules/delivery-provider/hooks/useRemoveDeliveryProvider';
 import useUpdateDeliveryProvider from '../../modules/delivery-provider/hooks/useUpdateDeliveryProvider';
 import useDeliveryProvider from '../../modules/delivery-provider/hooks/useDeliveryProvider';
@@ -21,7 +19,7 @@ import useAuth from '../../modules/Auth/useAuth';
 const DeliveryProviderDetailPage = ({ deliveryProviderId }) => {
   const { formatMessage } = useIntl();
   const { push: routerPush, replace } = useRouter();
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { hasRole } = useAuth();
 
   const { removeDeliveryProvider } = useRemoveDeliveryProvider();
@@ -46,33 +44,26 @@ const DeliveryProviderDetailPage = ({ deliveryProviderId }) => {
   };
 
   const handleOnClick = async () => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_delivery_provider_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this delivery provider?',
-        })}
-        onOkClick={async () => {
-          await setModal('');
-          await removeDeliveryProvider({
-            deliveryProviderId: deliveryProviderId as string,
-          });
-          toast.success(
-            formatMessage({
-              id: 'delivery_provider_deleted',
-              defaultMessage: 'Delivery provider deleted successfully',
-            }),
-          );
-          routerPush('/delivery-provider');
-        }}
-        okText={formatMessage({
-          id: 'delete_delivery_provider',
-          defaultMessage: 'Delete delivery provider',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_delivery_provider_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this delivery provider?',
+      }),
+      okText: formatMessage({
+        id: 'delete_delivery_provider',
+        defaultMessage: 'Delete delivery provider',
+      }),
+      onConfirm: () =>
+        removeDeliveryProvider({
+          deliveryProviderId: deliveryProviderId as string,
+        }),
+      successMessage: formatMessage({
+        id: 'delivery_provider_deleted',
+        defaultMessage: 'Delivery provider deleted successfully',
+      }),
+      onSuccess: () => routerPush('/delivery-provider'),
+    });
   };
 
   return (

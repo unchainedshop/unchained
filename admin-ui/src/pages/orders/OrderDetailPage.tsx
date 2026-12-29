@@ -2,15 +2,13 @@ import { useRouter } from 'next/router';
 import { IRoleAction } from '../../gql/types';
 
 import { useIntl } from 'react-intl';
-import { toast } from 'react-toastify';
 
 import BreadCrumbs from '@/components/ui/BreadCrumbs';
 import Loading from '@/components/ui/Loading';
 import PageHeader from '@/components/ui/PageHeader';
 import useOrder from '../../modules/order/hooks/useOrder';
 import OrderDetail from '../../modules/order/components/OrderDetail';
-import DangerMessage from '../../modules/modal/components/DangerMessage';
-import useModal from '../../modules/modal/hooks/useModal';
+import useConfirmAction from '../../modules/modal/hooks/useConfirmAction';
 import useRemoveOrder from '../../modules/order/hooks/useRemoveOrder';
 import Button from '@/components/ui/Button';
 import { XMarkIcon } from '@heroicons/react/24/outline';
@@ -18,7 +16,7 @@ import useAuth from '../../modules/Auth/useAuth';
 
 const OrderDetailPage = ({ orderId }) => {
   const { formatMessage } = useIntl();
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { removeOrder } = useRemoveOrder();
   const router = useRouter();
   const { hasRole } = useAuth();
@@ -29,32 +27,23 @@ const OrderDetailPage = ({ orderId }) => {
   };
 
   const handleOnClick = async () => {
-    await setModal(
-      <DangerMessage
-        message={formatMessage({
-          id: 'delete_order_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this order? ',
-        })}
-        onCancelClick={async () => setModal('')}
-        onOkClick={async () => {
-          setModal('');
-          await removeOrder({ orderId: orderId as string });
-
-          toast.success(
-            formatMessage({
-              id: 'order_deleted',
-              defaultMessage: 'Order deleted successfully',
-            }),
-          );
-          router.push('/orders');
-        }}
-        okText={formatMessage({
-          id: 'delete_order',
-          defaultMessage: 'Delete order',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_order_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this order? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_order',
+        defaultMessage: 'Delete order',
+      }),
+      onConfirm: () => removeOrder({ orderId: orderId as string }),
+      successMessage: formatMessage({
+        id: 'order_deleted',
+        defaultMessage: 'Order deleted successfully',
+      }),
+      onSuccess: () => router.push('/orders'),
+    });
   };
 
   return (

@@ -4,6 +4,7 @@ import Form from '../../forms/components/Form';
 import SubmitButton from '@/components/ui/form/SubmitButton';
 import MarkdownTextAreaField from '@/components/ui/form/MarkdownTextAreaField';
 import useForm, { OnSubmitType } from '../../forms/hooks/useForm';
+import ModalTitle from '../../modal/components/ModalTitle';
 import useVerifyWeb3Address from '../hooks/useVerifyWeb3Address';
 
 const SignWeb3AddressForm = ({ nonce, address, close }) => {
@@ -58,16 +59,16 @@ const SignWeb3AddressForm = ({ nonce, address, close }) => {
 
   return (
     <div>
-      <div className="border-b border-slate-300 bg-white mb">
+      <div className="border-b border-border-default bg-surface">
         <div className="-ml-4 -mt-4 flex flex-wrap items-center justify-between sm:flex-nowrap">
           <div className="ml-4 mt-4">
-            <h3 className="text-lg font-medium leading-6 text-slate-900">
+            <ModalTitle className="text-lg font-medium leading-6 text-text-primary">
               {formatMessage({
                 id: 'sign_address_header',
                 defaultMessage: 'Sign address',
               })}
-            </h3>
-            <p className="mt-1 text-sm text-slate-500 mb-4">
+            </ModalTitle>
+            <p className="mt-1 text-sm text-text-muted mb-4">
               <FormattedMessage
                 id="web3_address_signature_instruction"
                 defaultMessage="<p>Copy the following nonce <b> ({nonce})</b> and past the signature on the space        provided below </p>"
@@ -108,7 +109,7 @@ const SignWeb3AddressForm = ({ nonce, address, close }) => {
             id="danger_cancel"
             onClick={close}
             type="button"
-            className="mt-3 inline-flex w-full justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-base font-medium text-slate-700 shadow-xs hover:bg-slate-50 focus:outline-hidden focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
+            className="mt-3 inline-flex w-full justify-center rounded-md border border-border-default bg-surface px-4 py-2 text-base font-medium text-text-secondary shadow-xs hover:bg-surface-raised focus:outline-hidden focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
           >
             {formatMessage({ id: 'cancel', defaultMessage: 'Cancel' })}
           </button>

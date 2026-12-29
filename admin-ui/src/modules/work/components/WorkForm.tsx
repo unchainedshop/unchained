@@ -79,9 +79,9 @@ const WorkForm = () => {
         <div className="relative max-w-full space-y-6 rounded-md p-6">
           <div className="max-w-4xl justify-between align-baseline sm:flex">
             <SelectField
-              className="w-full py-2 text-sm text-slate-900 sm:mt-0"
+              className="w-full py-2 text-sm text-text-primary sm:mt-0"
               label={formatMessage({ id: 'type', defaultMessage: 'Type' })}
-              labelClassName="text-sm font-medium text-slate-500 mb-1"
+              labelClassName="text-sm font-medium text-text-muted mb-1"
               name="type"
               required
               options={convertArrayOfObjectToObject(
@@ -99,9 +99,9 @@ const WorkForm = () => {
                 id: 'priority',
                 defaultMessage: 'Priority',
               })}
-              labelClassName="text-sm font-medium text-slate-500 mb-1"
+              labelClassName="text-sm font-medium text-text-muted mb-1"
               type="number"
-              className="w-full py-2 text-sm text-slate-900 sm:mt-0"
+              className="w-full py-2 text-sm text-text-primary sm:mt-0"
             />
 
             <TextField
@@ -111,9 +111,9 @@ const WorkForm = () => {
                 id: 'retries',
                 defaultMessage: 'Retries',
               })}
-              labelClassName="text-sm  font-medium text-slate-500 mb-1"
+              labelClassName="text-sm  font-medium text-text-muted mb-1"
               type="number"
-              className="w-full py-2 text-sm text-slate-900 sm:mt-0"
+              className="w-full py-2 text-sm text-text-primary sm:mt-0"
             />
           </div>
 
@@ -125,9 +125,9 @@ const WorkForm = () => {
                 id: 'original_work_id',
                 defaultMessage: 'Original Work Id',
               })}
-              labelClassName="text-sm font-medium text-slate-500 mb-1"
+              labelClassName="text-sm font-medium text-text-muted mb-1"
               autoComplete="on"
-              className="w-full py-2 text-sm text-slate-900 sm:mt-0"
+              className="w-full py-2 text-sm text-text-primary sm:mt-0"
             />
 
             <DatePickerField
@@ -135,9 +135,9 @@ const WorkForm = () => {
                 id: 'scheduled',
                 defaultMessage: 'Scheduled',
               })}
-              labelClassName="text-sm font-medium text-slate-500 mb-1"
+              labelClassName="text-sm font-medium text-text-muted mb-1"
               className="w-full py-2 text-sm text-text-primary dark:bg-slate-900 sm:mt-0 "
-              containerClassName="w-full py-2 text-sm text-slate-900 sm:mt-0"
+              containerClassName="w-full py-2 text-sm text-text-primary sm:mt-0"
               name="scheduled"
               showTimeInput
             />
@@ -147,7 +147,7 @@ const WorkForm = () => {
             <JSONAreaField
               name="input"
               className="dark:text-slate-200"
-              labelClassName="font-sm text-slate-500 mb-1"
+              labelClassName="font-sm text-text-muted mb-1"
               label={formatMessage({
                 id: 'input',
                 defaultMessage: 'Input',

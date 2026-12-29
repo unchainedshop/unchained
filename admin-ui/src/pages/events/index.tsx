@@ -1,51 +1,29 @@
 import { useIntl } from 'react-intl';
-import { useRouter } from 'next/router';
-import { VariableIcon } from '@heroicons/react/24/outline';
 import BreadCrumbs from '@/components/ui/BreadCrumbs';
 
 import InfiniteScroll from '../../modules/common/components/InfiniteScroll';
 import Loading from '@/components/ui/Loading';
 import PageHeader from '@/components/ui/PageHeader';
-import { DefaultLimit } from '../../modules/common/data/miscellaneous';
 import EventList from '../../modules/event/components/EventList';
 import useEvents from '../../modules/event/hooks/useEvents';
 import useEventTypes from '../../modules/event/hooks/useEventTypes';
 import MultipleSelect from '../../modules/common/components/MultipleSelect';
 import { extractQuery } from '../../modules/common/utils/normalizeFilterKeys';
-import {
-  convertSortFieldsToQueryFormat,
-  normalizeQuery,
-} from '../../modules/common/utils/utils';
+import { normalizeQuery } from '../../modules/common/utils/utils';
 import ListHeader from '@/components/ui/ListHeader';
 import SearchWithTags from '../../modules/common/components/SearchWithTags';
 import EventDetailPage from './EventDetailPage';
 import AnimatedCounter from '@/components/ui/AnimatedCounter';
 import DateRangeFilterInput from '@/components/ui/DateRangeFilterInput';
 import { useMemo } from 'react';
+import useListQuery from '../../modules/common/hooks/useListQuery';
 
 const Events = () => {
   const { formatMessage } = useIntl();
-  const { query, push } = useRouter();
-  const limit = parseInt(query?.limit as string, 10) || DefaultLimit;
-  const offset = parseInt(query?.skip as string, 10) || 0;
-  const sort = query?.sort || '';
+  const { query, push, queryString, setQueryString, limit, offset, sortKeys } =
+    useListQuery();
 
-  const { queryString, eventId, ...restQuery } = query;
-
-  const setQueryString = (searchString) => {
-    const { skip, ...withoutSkip } = restQuery;
-    if (searchString) {
-      push({
-        query: normalizeQuery(withoutSkip, searchString, 'queryString'),
-      });
-    } else {
-      push({
-        query: normalizeQuery(restQuery),
-      });
-    }
-  };
-
-  const sortKeys = convertSortFieldsToQueryFormat(sort);
+  const { eventId } = query;
 
   const typeChangeHandler = (selectedTypes) => {
     const { types, ...rest } = query;
@@ -69,7 +47,7 @@ const Events = () => {
     limit,
     types: (query?.types as string)?.split(','),
     offset,
-    queryString: queryString as string,
+    queryString,
     sort: sortKeys,
     created,
   });

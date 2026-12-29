@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
+import { useIntl } from 'react-intl';
 import {
   CameraIcon,
   PaperAirplaneIcon,
@@ -9,7 +10,9 @@ import {
 } from '@heroicons/react/24/outline';
 import useLocalStorage from '../../common/hooks/useLocalStorage';
 import { useChatContext } from '../ChatContext';
+
 const CopilotInput: React.FC = () => {
+  const { formatMessage } = useIntl();
   const [input, setInput] = useState('');
   const { status, stop, handleSubmit, addInterruptionMessage, reload } =
     useChatContext();
@@ -155,6 +158,10 @@ const CopilotInput: React.FC = () => {
                       />
                       <button
                         type="button"
+                        aria-label={formatMessage({
+                          id: 'copilot_remove_image',
+                          defaultMessage: 'Remove image',
+                        })}
                         onClick={() =>
                           setImageUrls((prev) =>
                             prev.filter((_, index) => index !== i),
@@ -177,7 +184,10 @@ const CopilotInput: React.FC = () => {
                   id="copilot-input"
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Message Copilot..."
+                  placeholder={formatMessage({
+                    id: 'copilot_message_placeholder',
+                    defaultMessage: 'Message Copilot...',
+                  })}
                   className="w-full border-0 bg-transparent text-text-primary placeholder-gray-500 dark:placeholder-gray-400 focus:ring-0 focus:outline-none resize-none text-base leading-5 overflow-hidden py-1"
                   rows={1}
                   style={{
@@ -205,14 +215,20 @@ const CopilotInput: React.FC = () => {
                   accept="image/*"
                   multiple
                   onChange={handleFileChange}
-                  className="hidden"
+                  className="peer sr-only"
+                  aria-label={formatMessage({
+                    id: 'copilot_attach_images',
+                    defaultMessage: 'Attach images',
+                  })}
                   id="image-upload"
                 />
                 <label
                   htmlFor="image-upload"
-                  className="flex items-center justify-center w-8 h-8 text-text-secondary hover:text-text-primary cursor-pointer hover:bg-surface-raised rounded-full transition-all duration-200"
-                  title="Attach images"
-                  tabIndex={0}
+                  className="flex items-center justify-center w-8 h-8 text-text-secondary hover:text-text-primary cursor-pointer hover:bg-surface-raised rounded-full transition-all duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-focus-ring"
+                  title={formatMessage({
+                    id: 'copilot_attach_images',
+                    defaultMessage: 'Attach images',
+                  })}
                 >
                   <CameraIcon className="h-5 w-5" strokeWidth={1.5} />
                 </label>
@@ -222,7 +238,10 @@ const CopilotInput: React.FC = () => {
                     type="button"
                     onClick={reload}
                     className="flex items-center justify-center w-8 h-8 text-text-secondary hover:text-text-primary hover:bg-surface-raised rounded-full transition-all duration-200"
-                    title="Regenerate last response"
+                    title={formatMessage({
+                      id: 'copilot_regenerate',
+                      defaultMessage: 'Regenerate last response',
+                    })}
                   >
                     <ArrowPathIcon className="h-5 w-5" strokeWidth={1.5} />
                   </button>
@@ -234,7 +253,10 @@ const CopilotInput: React.FC = () => {
                     type="button"
                     onClick={handleStop}
                     className="flex items-center justify-center w-8 h-8 bg-gray-600 dark:bg-gray-700 text-white hover:bg-gray-700 dark:hover:bg-gray-600 rounded-full transition-all duration-200"
-                    title="Stop generation"
+                    title={formatMessage({
+                      id: 'copilot_stop',
+                      defaultMessage: 'Stop generation',
+                    })}
                   >
                     <StopIcon className="h-5 w-5" strokeWidth={1.5} />
                   </button>
@@ -243,7 +265,10 @@ const CopilotInput: React.FC = () => {
                     type="submit"
                     disabled={!input.trim() && imageUrls.length === 0}
                     className="flex items-center justify-center w-8 h-8 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-200 disabled:bg-gray-300 dark:disabled:bg-gray-600 disabled:text-gray-500 dark:disabled:text-gray-400 disabled:cursor-not-allowed rounded-full transition-all duration-200"
-                    title="Send message"
+                    title={formatMessage({
+                      id: 'copilot_send',
+                      defaultMessage: 'Send message',
+                    })}
                   >
                     <PaperAirplaneIcon className="h-5 w-5" strokeWidth={1.5} />
                   </button>
@@ -254,7 +279,12 @@ const CopilotInput: React.FC = () => {
 
           {uploading && (
             <div className="mt-2 px-2">
-              <p className="text-sm text-text-muted">Uploading images...</p>
+              <p className="text-sm text-text-muted">
+                {formatMessage({
+                  id: 'copilot_uploading_images',
+                  defaultMessage: 'Uploading images...',
+                })}
+              </p>
             </div>
           )}
         </form>

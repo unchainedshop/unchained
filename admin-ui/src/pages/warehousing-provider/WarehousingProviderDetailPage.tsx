@@ -2,17 +2,15 @@ import { useRouter } from 'next/router';
 import { IRoleAction } from '../../gql/types';
 
 import { useIntl } from 'react-intl';
-import { toast } from 'react-toastify';
 
 import BreadCrumbs from '@/components/ui/BreadCrumbs';
 import PageHeader from '@/components/ui/PageHeader';
 import useRemoveWarehousingProvider from '../../modules/warehousing-providers/hooks/useRemoveWarehousingProvider';
 import useUpdateWarehousingProvider from '../../modules/warehousing-providers/hooks/useUpdateWarehousingProvider';
 import useWarehousingProvider from '../../modules/warehousing-providers/hooks/useWarehousingProvider';
-import useModal from '../../modules/modal/hooks/useModal';
 import ProviderDetail from '../../modules/common/components/ProviderDetail';
 import Loading from '@/components/ui/Loading';
-import DangerMessage from '../../modules/modal/components/DangerMessage';
+import useConfirmAction from '../../modules/modal/hooks/useConfirmAction';
 import Button from '@/components/ui/Button';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { getInterfaceLabel } from '../../modules/common/utils/utils';
@@ -20,8 +18,8 @@ import useAuth from '../../modules/Auth/useAuth';
 
 const WarehousingProviderDetailPage = ({ warehousingProviderId }) => {
   const { formatMessage } = useIntl();
-  const { setModal } = useModal();
-  const { push: routerPush, query } = useRouter();
+  const confirmAction = useConfirmAction();
+  const { push: routerPush } = useRouter();
   const { hasRole } = useAuth();
 
   const { updateWarehousingProvider } = useUpdateWarehousingProvider();
@@ -45,33 +43,26 @@ const WarehousingProviderDetailPage = ({ warehousingProviderId }) => {
   };
 
   const handleOnClick = async () => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={() => setModal('')}
-        message={formatMessage({
-          id: 'delete_warehousing_provider_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this warehousing provider? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeWarehousingProvider({
-            warehousingProviderId: warehousingProviderId as string,
-          });
-          toast.success(
-            formatMessage({
-              id: 'warehousing_provider_deleted',
-              defaultMessage: 'Warehousing provider deleted successfully',
-            }),
-          );
-          routerPush('/warehousing-provider');
-        }}
-        okText={formatMessage({
-          id: 'delete_warehousing_provider',
-          defaultMessage: 'Delete warehousing Provider',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_warehousing_provider_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this warehousing provider? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_warehousing_provider',
+        defaultMessage: 'Delete warehousing Provider',
+      }),
+      onConfirm: () =>
+        removeWarehousingProvider({
+          warehousingProviderId: warehousingProviderId as string,
+        }),
+      successMessage: formatMessage({
+        id: 'warehousing_provider_deleted',
+        defaultMessage: 'Warehousing provider deleted successfully',
+      }),
+      onSuccess: () => routerPush('/warehousing-provider'),
+    });
   };
 
   return (

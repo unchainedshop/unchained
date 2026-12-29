@@ -13,6 +13,7 @@ import useBulkResultHandler from '../../common/hooks/useBulkResultHandler';
 import useBulkAssortmentOperations from '../hooks/useBulkAssortmentOperations';
 import useBulkActionConfirmation from '../../common/hooks/useBulkActionConfirmation';
 import AssortmentListItem from './AssortmentListItem';
+import SelectionCheckbox from '../../common/components/SelectionCheckbox';
 
 const AssortmentList = ({
   assortments,
@@ -150,12 +151,10 @@ const AssortmentList = ({
           <Table.Row key={assortment._id} header enablesort={sortable}>
             {canSelect && (
               <Table.Cell>
-                <input
-                  type="checkbox"
+                <SelectionCheckbox
+                  all
                   checked={allSelected}
                   onChange={toggleAll}
-                  className="h-4 w-4 rounded border-slate-300 text-slate-800 focus:ring-slate-800 cursor-pointer"
-                  onClick={(e) => e.stopPropagation()}
                 />
               </Table.Cell>
             )}

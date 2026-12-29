@@ -13,26 +13,6 @@ const AssortmentMediaList = ({ medias = [], onDeleteMedia, items = [] }) => {
   const { formatMessage } = useIntl();
   const { selectedLocale } = useApp();
 
-  // Safety check for required components
-  if (!SortableContext || !AssortmentMediaListItem || !NoData) {
-    console.error('Required components not loaded in AssortmentMediaList:', {
-      SortableContext: !!SortableContext,
-      AssortmentMediaListItem: !!AssortmentMediaListItem,
-      NoData: !!NoData,
-    });
-    return (
-      <div className="rounded-md lg:col-span-6">
-        <div className="mx-auto max-w-7xl overflow-hidden">
-          <div className="flex items-center justify-center p-8">
-            <div className="text-rose-500">
-              Media list component loading error. Please refresh the page.
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="rounded-md lg:col-span-6">
       <div className="mx-auto max-w-7xl overflow-hidden">

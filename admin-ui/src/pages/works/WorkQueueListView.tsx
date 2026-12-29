@@ -1,5 +1,4 @@
 import { useIntl } from 'react-intl';
-import { useRouter } from 'next/router';
 import { useMemo, useCallback, useState } from 'react';
 
 import InfiniteScroll from '../../modules/common/components/InfiniteScroll';
@@ -10,21 +9,18 @@ import MessagesList from '../../modules/work/components/MessagesList';
 import Tab from '@/components/ui/Tab';
 import SearchWithTags from '../../modules/common/components/SearchWithTags';
 import useWorkQueue from '../../modules/work/hooks/useWorkQueue';
-import { DefaultLimit } from '../../modules/common/data/miscellaneous';
-import {
-  convertSortFieldsToQueryFormat,
-  normalizeQuery,
-} from '../../modules/common/utils/utils';
 import { ISortOptionInput, IWorkStatus, IWorkType } from '../../gql/types';
 import groupMessageWorks from '../../modules/work/utils/groupMessageWorks';
 import { EnvelopeIcon, RectangleStackIcon } from '@heroicons/react/24/outline';
 import useActiveWorkTypes from '../../modules/work/hooks/useActiveWorkTypes';
 import ListHeader from '@/components/ui/ListHeader';
 import Toggle from '@/components/ui/Toggle';
+import useListQuery from '../../modules/common/hooks/useListQuery';
 const SYSTEM_MESSAGE_TYPES = ['MESSAGE', 'EMAIL', 'SMS', 'PUSH'];
 const isMessageType = (type: string) => SYSTEM_MESSAGE_TYPES.includes(type);
 const WorkQueueListView = () => {
-  const { query, push } = useRouter();
+  const { query, queryString, setQueryString, limit, offset, sortKeys } =
+    useListQuery();
   const { formatMessage } = useIntl();
   const [expandedMessages, setExpandedMessages] = useState<Set<string>>(
     new Set(),
@@ -49,15 +45,9 @@ const WorkQueueListView = () => {
     status: (query?.status as string)?.split(',') as IWorkStatus[],
     types: currentTypes as IWorkType[],
   };
-  const limit = parseInt(query?.limit as string, 10) || DefaultLimit;
-  const offset = parseInt(query?.skip as string, 10) || 0;
-
-  const sort = query?.sort || '';
-  const { queryString, workerId, ...restQuery } = query;
-  const sortKeys = convertSortFieldsToQueryFormat(sort);
 
   const { workQueue, loadMore, loading, hasMore } = useWorkQueue({
-    queryString: queryString as string,
+    queryString,
     limit,
     ...filter,
     sort: sortKeys as ISortOptionInput[],
@@ -88,22 +78,6 @@ const WorkQueueListView = () => {
       },
     ],
     [formatMessage],
-  );
-
-  const setQueryStringCallback = useCallback(
-    (searchString) => {
-      const { skip, ...withoutSkip } = restQuery;
-      if (searchString) {
-        push({
-          query: normalizeQuery(withoutSkip, searchString, 'queryString'),
-        });
-      } else {
-        push({
-          query: normalizeQuery(restQuery),
-        });
-      }
-    },
-    [restQuery, push],
   );
 
   const toggleExpanded = useCallback((messageId: string) => {
@@ -174,7 +148,7 @@ const WorkQueueListView = () => {
         </ListHeader>
       )}
       <SearchWithTags
-        onSearchChange={setQueryStringCallback}
+        onSearchChange={setQueryString}
         defaultSearchValue={queryString}
       >
         <Tab tabItems={tabItems} defaultTab="all">

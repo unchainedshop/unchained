@@ -5,7 +5,6 @@ import useAuth from '../../Auth/useAuth';
 import Form from '../../forms/components/Form';
 import FieldWithHelp from '@/components/ui/form/FieldWithHelp';
 import SubmitButton from '@/components/ui/form/SubmitButton';
-import TextField from '@/components/ui/form/TextField';
 import useForm, { OnSubmitType } from '../../forms/hooks/useForm';
 
 const ProductVariationOptionForm = ({

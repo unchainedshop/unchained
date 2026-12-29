@@ -9,8 +9,7 @@ import { getInterfaceLabel, useFormatPrice } from '../../common/utils/utils';
 import useDeliveryProviderTypes from '../../delivery-provider/hooks/useDeliveryProviderTypes';
 import useStatusTypes from '../../common/hooks/useStatusTypes';
 import useFormatDateTime from '../../common/utils/useFormatDateTime';
-import AlertMessage from '../../modal/components/AlertMessage';
-import useModal from '../../modal/hooks/useModal';
+import useConfirmAction from '../../modal/hooks/useConfirmAction';
 import useDeliverOrder from '../hooks/useDeliverOrder';
 import StatusInformation from '../../common/components/StatusInformation';
 import useAuth from '../../Auth/useAuth';
@@ -18,7 +17,7 @@ import getOrderActionErrorMessage from '../getOrderActionErrorMessage';
 
 const OrderDetailDelivery = ({ order }) => {
   const { deliveryProviderType } = useDeliveryProviderTypes();
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { statusTypes: deliveryStatusType } = useStatusTypes(
     'OrderDeliveryStatus',
   );
@@ -29,37 +28,28 @@ const OrderDetailDelivery = ({ order }) => {
   const { hasRole } = useAuth();
 
   const markAsDelivered = async () => {
-    await setModal(
-      <AlertMessage
-        buttonText={formatMessage({
-          id: 'delivered',
-          defaultMessage: 'Delivered',
-        })}
-        message={formatMessage({
-          id: 'mark_as_delivered_message',
-          defaultMessage:
-            'This will change the order delivery status to delivered',
-        })}
-        headerText={formatMessage({
-          id: 'mark_as_delivered_question',
-          defaultMessage: 'Mark as delivered ?',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          try {
-            await deliverOrder({ orderId: order._id });
-            toast.success(
-              formatMessage({
-                id: 'order__marked_delivered',
-                defaultMessage: 'Order marked as delivered successfully',
-              }),
-            );
-          } catch (error) {
-            toast.error(getOrderActionErrorMessage(error, formatMessage));
-          }
-        }}
-      />,
-    );
+    await confirmAction({
+      variant: 'info',
+      headerText: formatMessage({
+        id: 'mark_as_delivered_question',
+        defaultMessage: 'Mark as delivered ?',
+      }),
+      message: formatMessage({
+        id: 'mark_as_delivered_message',
+        defaultMessage:
+          'This will change the order delivery status to delivered',
+      }),
+      okText: formatMessage({
+        id: 'delivered',
+        defaultMessage: 'Delivered',
+      }),
+      onConfirm: () => deliverOrder({ orderId: order._id }),
+      successMessage: formatMessage({
+        id: 'order__marked_delivered',
+        defaultMessage: 'Order marked as delivered successfully',
+      }),
+      getErrorMessage: getOrderActionErrorMessage,
+    });
   };
 
   const sendAgain = async () => {

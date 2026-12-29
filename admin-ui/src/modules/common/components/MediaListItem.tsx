@@ -12,8 +12,8 @@ import { TrashIcon } from '@heroicons/react/20/solid';
 import { PencilSquareIcon } from '@heroicons/react/20/solid';
 import SaveAndCancelButtons from '@/components/ui/SaveAndCancelButtons';
 import FormErrors from '@/components/ui/form/FormErrors';
-import DraggableIcon from '@/components/ui/DraggableIcon';
 import ImageWithFallback from '@/components/ui/ImageWithFallback';
+import DragHandle from './DragHandle';
 
 const MediaListItem = ({
   media,
@@ -54,13 +54,20 @@ const MediaListItem = ({
 
   return (
     <li
-      key={media._id}
       ref={setNodeRef}
       style={style}
-      className="flex flex-wrap gap-4 rounded-sm hover:cursor-pointer"
+      className="flex flex-wrap gap-4 rounded-sm"
     >
-      <div className="">
-        <a onClick={() => displayImageInModal({ url: media?.file?.url })}>
+      <div>
+        <button
+          type="button"
+          onClick={() => displayImageInModal({ url: media?.file?.url })}
+          aria-label={formatMessage({
+            id: 'enlarge_image',
+            defaultMessage: 'Enlarge image',
+          })}
+          className="cursor-zoom-in rounded-md focus:outline-hidden focus:ring-2 focus:ring-focus-ring"
+        >
           <ImageWithFallback
             src={media?.file?.url}
             alt={
@@ -70,13 +77,13 @@ const MediaListItem = ({
             width={100}
             height={100}
           />
-        </a>
+        </button>
 
         {media?.tags && (
           <div className="space-x-2">
-            {media?.tags.map((tag, i) => (
+            {media.tags.map((tag) => (
               <span
-                key={`${tag}${i + 1}`}
+                key={tag}
                 className="rounded border px-1 text-sm font-light capitalize text-text-primary shadow-xs dark:shadow-none"
               >
                 {tag}
@@ -89,7 +96,7 @@ const MediaListItem = ({
       <div className="my-auto flex-1 basis-1/3">
         <Form form={form}>
           <div className="space-y-2 sm:flex sm:flex-col sm:items-start sm:justify-between">
-            <div className="flex flex-auto flex-col justify-center space-y-1 text-sm font-medium text-slate-900 dark:text-slate-500">
+            <div className="flex flex-auto flex-col justify-center space-y-1 text-sm font-medium text-text-primary">
               <h3>
                 {isEdit ? (
                   <TextField
@@ -144,45 +151,32 @@ const MediaListItem = ({
           </div>
         </Form>
       </div>
-      <span
-        className="flex items-center gap-5"
-        onClick={(e) => {
-          e.stopPropagation();
-        }}
-      >
+      <div className="flex items-center gap-5">
         {!isEdit && onEdit && (
           <Button
             variant="ghost"
             size="xs"
             rounded="full"
             icon={<PencilSquareIcon className="h-5 w-5" />}
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit(!isEdit);
-            }}
+            ariaLabel={formatMessage({ id: 'edit', defaultMessage: 'Edit' })}
+            onClick={() => onEdit(!isEdit)}
           />
         )}
-        <button
-          type="button"
-          {...attributes}
-          {...listeners}
-          className="hover:cursor-move"
-        >
-          <DraggableIcon />
-        </button>
+        <DragHandle {...attributes} {...listeners} />
         {onDelete && (
           <Button
             variant="danger"
             size="xs"
             rounded="full"
             icon={<TrashIcon className="h-5 w-5" />}
-            onClick={async (e) => {
-              e.stopPropagation();
-              onDelete(media._id);
-            }}
+            ariaLabel={formatMessage({
+              id: 'delete',
+              defaultMessage: 'Delete',
+            })}
+            onClick={() => onDelete(media._id)}
           />
         )}
-      </span>
+      </div>
     </li>
   );
 };

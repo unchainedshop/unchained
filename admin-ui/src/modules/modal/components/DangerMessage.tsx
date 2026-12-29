@@ -1,4 +1,5 @@
 import { useIntl } from 'react-intl';
+import ModalTitle from './ModalTitle';
 
 const DangerMessage = ({
   onOkClick,
@@ -35,10 +36,10 @@ const DangerMessage = ({
           </div>
         )}
         <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
-          <h3 className="text-lg text-text-primary" id="modal-title">
+          <ModalTitle>
             {headerText ||
               formatMessage({ id: 'warning', defaultMessage: 'Warning!' })}
-          </h3>
+          </ModalTitle>
           <div className="mt-2">
             <p className="text-sm text-text-muted">
               {message ||

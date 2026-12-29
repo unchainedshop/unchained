@@ -1,32 +1,15 @@
-import { useRouter } from 'next/router';
 import Loading from '@/components/ui/Loading';
 import SearchField from '@/components/ui/SearchField';
 import QuotationList from '../../quotation/components/QuotationList';
 import useUserQuotations from '../../quotation/hooks/useUserQuotations';
+import useListQuery from '../../common/hooks/useListQuery';
 
 const UserQuotations = ({ _id: userId }) => {
-  const { query, push } = useRouter();
-  const { queryString, ...rest } = query;
+  const { queryString, setQueryString } = useListQuery();
 
-  const setQueryString = (searchString) => {
-    const { skip, ...withoutSkip } = rest;
-    if (searchString)
-      push({
-        query: {
-          ...withoutSkip,
-          queryString: searchString,
-        },
-      });
-    else
-      push({
-        query: {
-          ...rest,
-        },
-      });
-  };
   const { quotations, loading } = useUserQuotations({
     userId,
-    queryString: queryString as string,
+    queryString,
   });
 
   if (loading) return <Loading variant="list" />;

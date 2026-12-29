@@ -14,14 +14,14 @@ const QuotationDetailHeader = ({ quotation }) => {
       <DetailHeader user={quotation?.user} contact={quotation?.contact} />
       <div className="mt-2 flex border-b border-border-default pb-2 text-sm">
         <dl className="flex flex-wrap items-center gap-1">
-          <dt className="hidden capitalize text-slate-500 sm:block">
+          <dt className="hidden capitalize text-text-muted sm:block">
             {formatMessage({
               id: 'quotation',
               defaultMessage: 'quotation',
             })}
             &#35; &nbsp;
           </dt>
-          <dd className="inline-flex text-lg font-medium text-slate-900 sm:text-xl sm:font-semibold">
+          <dd className="inline-flex text-lg font-medium text-text-primary sm:text-xl sm:font-semibold">
             <span className="sm:hidden">&#35;&nbsp;</span>
             {quotation?.quotationNumber ? (
               <Badge
@@ -46,7 +46,7 @@ const QuotationDetailHeader = ({ quotation }) => {
               {formatMessage({ id: 'date', defaultMessage: 'Date' })}
             </span>
           </dt>
-          <dd className="font-medium text-slate-900">
+          <dd className="font-medium text-text-primary">
             {quotation?.ordered &&
               formatDateTime(quotation?.ordered, {
                 timeStyle: 'short',
@@ -55,7 +55,7 @@ const QuotationDetailHeader = ({ quotation }) => {
           </dd>
         </dl>
 
-        <div className="ml-auto flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-slate-900 sm:text-base">
+        <div className="ml-auto flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-text-primary sm:text-base">
           <span>{quotation?.country?.flagEmoji}</span>
           <span>
             {normalizeCurrencyISOCode(locale, quotation?.currency?.isoCode)}

@@ -1,10 +1,6 @@
 import { useIntl } from 'react-intl';
 import { IRoleAction } from '../../gql/types';
 
-import { toast } from 'react-toastify';
-import { useRouter } from 'next/router';
-
-import { DefaultLimit } from '../../modules/common/data/miscellaneous';
 import CurrencyList from '../../modules/currency/components/CurrencyList';
 import useCurrencies from '../../modules/currency/hooks/useCurrencies';
 import useRemoveCurrency from '../../modules/currency/hooks/useRemoveCurrency';
@@ -13,82 +9,59 @@ import PageHeader from '@/components/ui/PageHeader';
 import ListHeader from '@/components/ui/ListHeader';
 import Toggle from '@/components/ui/Toggle';
 import InfiniteScroll from '../../modules/common/components/InfiniteScroll';
-import DangerMessage from '../../modules/modal/components/DangerMessage';
-import useModal from '../../modules/modal/hooks/useModal';
+import useConfirmAction from '../../modules/modal/hooks/useConfirmAction';
 import Loading from '@/components/ui/Loading';
 import useAuth from '../../modules/Auth/useAuth';
-import {
-  convertSortFieldsToQueryFormat,
-  normalizeQuery,
-} from '../../modules/common/utils/utils';
 import SearchWithTags from '../../modules/common/components/SearchWithTags';
 import CurrencyDetailPage from './CurrencyDetailPage';
 import AnimatedCounter from '@/components/ui/AnimatedCounter';
 import InfoTextBanner from '@/components/ui/InfoTextBanner';
+import useListQuery from '../../modules/common/hooks/useListQuery';
 
 const Currencies = () => {
   const { formatMessage } = useIntl();
-  const { query, push } = useRouter();
+  const {
+    query,
+    queryString,
+    setQueryString,
+    limit,
+    offset,
+    sortKeys,
+    includeInactive,
+  } = useListQuery();
   const { hasRole } = useAuth();
-  const limit = parseInt(query?.limit as string, 10) || DefaultLimit;
-  const offset = parseInt(query?.skip as string, 10) || 0;
-  const includeInactive =
-    query?.includeInactive === 'true' || !query?.includeInactive;
-  const sort = query?.sort || '';
 
-  const { queryString, currencyId, ...restQuery } = query;
-
-  const setQueryString = (searchString) => {
-    const { skip, ...withoutSkip } = restQuery;
-    if (searchString) {
-      push({
-        query: normalizeQuery(withoutSkip, searchString, 'queryString'),
-      });
-    } else {
-      push({
-        query: normalizeQuery(restQuery),
-      });
-    }
-  };
-  const sortKeys = convertSortFieldsToQueryFormat(sort);
+  const { currencyId } = query;
 
   const { currencies, currenciesCount, loading, loadMore, hasMore } =
     useCurrencies({
-      queryString: queryString as string,
+      queryString,
       limit,
       offset,
       includeInactive,
       sort: sortKeys,
     });
 
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { removeCurrency } = useRemoveCurrency();
 
   const onRemove = async (currencyId) => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_currency_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this currency? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeCurrency({ currencyId });
-          toast.success(
-            formatMessage({
-              id: 'currency_deleted',
-              defaultMessage: 'Currency deleted successfully',
-            }),
-          );
-        }}
-        okText={formatMessage({
-          id: 'delete_currency',
-          defaultMessage: 'Delete currency',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_currency_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this currency? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_currency',
+        defaultMessage: 'Delete currency',
+      }),
+      onConfirm: () => removeCurrency({ currencyId }),
+      successMessage: formatMessage({
+        id: 'currency_deleted',
+        defaultMessage: 'Currency deleted successfully',
+      }),
+    });
   };
 
   if (currencyId) return <CurrencyDetailPage currencyId={currencyId} />;

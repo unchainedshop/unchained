@@ -6,6 +6,7 @@ import {
   Transition,
   TransitionChild,
 } from '@headlessui/react';
+import { ModalDialogContext } from './ModalTitle';
 
 interface ModalProps {
   onClose?: () => void;
@@ -86,11 +87,13 @@ const Modal: React.FC<ModalProps> = ({
                     </svg>
                   </button>
                 </div>
-                {children && React.isValidElement(children)
-                  ? React.cloneElement(children as React.ReactElement<any>, {
-                      close,
-                    })
-                  : children}
+                <ModalDialogContext.Provider value>
+                  {children && React.isValidElement(children)
+                    ? React.cloneElement(children as React.ReactElement<any>, {
+                        close,
+                      })
+                    : children}
+                </ModalDialogContext.Provider>
               </DialogPanel>
             </TransitionChild>
           </div>

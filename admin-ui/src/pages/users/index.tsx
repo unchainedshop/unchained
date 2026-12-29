@@ -1,5 +1,4 @@
 import { useIntl } from 'react-intl';
-import { useRouter } from 'next/router';
 import UserList from '../../modules/accounts/components/UserList';
 import useUsers from '../../modules/accounts/hooks/useUsers';
 import BreadCrumbs from '@/components/ui/BreadCrumbs';
@@ -7,7 +6,6 @@ import InfiniteScroll from '../../modules/common/components/InfiniteScroll';
 import Loading from '@/components/ui/Loading';
 import PageHeader from '@/components/ui/PageHeader';
 import Toggle from '@/components/ui/Toggle';
-import { DefaultLimit } from '../../modules/common/data/miscellaneous';
 import ListHeader from '@/components/ui/ListHeader';
 import UserFilter from '../../modules/accounts/components/UserFilter';
 import NoData from '@/components/ui/NoData';
@@ -17,33 +15,16 @@ import AnimatedCounter from '@/components/ui/AnimatedCounter';
 import useApp from '../../modules/common/hooks/useApp';
 import useAuth from '../../modules/Auth/useAuth';
 import { IRoleAction } from '../../gql/types';
+import useListQuery from '../../modules/common/hooks/useListQuery';
 
 const Users = () => {
   const { formatMessage } = useIntl();
-  const { query, push, isReady } = useRouter();
+  const { query, isReady, queryString, setQueryString, limit, offset, tags } =
+    useListQuery();
   const { shopInfo } = useApp();
-  const { queryString, tags, userId, ...rest } = query;
+  const { userId } = query;
   const { hasRole } = useAuth();
 
-  const setQueryString = (searchString) => {
-    const { skip, ...withoutSkip } = rest || { skip: null };
-    if (searchString)
-      push({
-        query: {
-          ...withoutSkip,
-          queryString: searchString,
-        },
-      });
-    else
-      push({
-        query: {
-          ...rest,
-        },
-      });
-  };
-
-  const limit = parseInt(query?.limit as string, 10) || DefaultLimit;
-  const offset = parseInt(query?.skip as string, 10) || 0;
   const includeGuests = query?.includeGuests === 'true';
   let emailVerified = null;
   if (query?.emailVerified === 'true') {
@@ -60,11 +41,11 @@ const Users = () => {
   const { users, usersCount, loading, loadMore, hasMore } = useUsers({
     limit,
     includeGuests,
-    queryString: queryString as string,
+    queryString,
     offset,
     lastLogin,
     emailVerified,
-    tags: tags as string[],
+    tags,
   });
   if (!isReady) {
     return null; // or a loading spinner

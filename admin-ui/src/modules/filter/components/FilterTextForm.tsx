@@ -22,6 +22,8 @@ const FilterTextForm = ({ filterId }) => {
     filterId,
   });
   const { hasRole } = useAuth();
+  const canManage = hasRole(IRoleAction.ManageFilters);
+
   const successMessage = formatMessage({
     id: 'saved',
     defaultMessage: 'Saved',
@@ -44,6 +46,8 @@ const FilterTextForm = ({ filterId }) => {
   };
 
   const form = useForm({
+    // texts that arrive later would replace what has been typed already
+    disabled: !canManage || (loading && !translatedFilterTexts.length),
     submit: onSubmit,
     successMessage,
     initialValues: {
@@ -88,7 +92,6 @@ const FilterTextForm = ({ filterId }) => {
             <TextField
               name="title"
               id="title"
-              disabled={!hasRole(IRoleAction.ManageFilters)}
               label={formatMessage({
                 id: 'title',
                 defaultMessage: 'Title',
@@ -102,7 +105,6 @@ const FilterTextForm = ({ filterId }) => {
             <TextField
               name="subtitle"
               id="subtitle"
-              disabled={!hasRole(IRoleAction.ManageFilters)}
               label={formatMessage({
                 id: 'subtitle',
                 defaultMessage: 'Subtitle',
@@ -112,7 +114,7 @@ const FilterTextForm = ({ filterId }) => {
             />
           </div>
 
-          {hasRole(IRoleAction.ManageFilters) && (
+          {canManage && (
             <div className="flex bg-slate-100 dark:bg-slate-900 mt-5">
               <SubmitButton
                 label={formatMessage({

@@ -40,7 +40,7 @@ const EventDetail = ({ event }) => {
   return (
     <>
       <div className="mt-5 rounded-lg border border-border-default p-4 shadow-sm sm:p-6 lg:p-8">
-        <div className="flex justify-between ">
+        <div className="flex flex-wrap justify-between gap-x-4">
           <div className="my-1 pb-1 text-sm  font-semibold">
             {formatMessage({
               id: 'type_colon',

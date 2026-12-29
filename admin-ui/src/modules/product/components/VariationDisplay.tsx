@@ -1,19 +1,7 @@
-import { useState } from 'react';
-import { useIntl } from 'react-intl';
-import { EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
 import Badge from '@/components/ui/Badge';
-import Portal from '@/components/ui/Portal/Portal';
-import { PencilSquareIcon, TrashIcon } from '@heroicons/react/20/solid';
-import { useMenuPosition } from '../hooks/useMenuPosition';
+import TableActionsMenu from '../../common/components/TableActionsMenu';
 
 const VariationDisplay = ({ type, variation, onEdit, onDelete }) => {
-  const [showMenu, setShowMenu] = useState(false);
-  const { formatMessage } = useIntl();
-  const { buttonRef, menuRef, menuPosition } = useMenuPosition(
-    showMenu,
-    setShowMenu,
-  );
-
   return (
     <div className="variation-display bg-surface px-4 py-3 border-b border-border-subtle w-full overflow-x-hidden overflow-y-visible relative hover:outline hover:outline-2 hover:outline-slate-400 dark:hover:outline-slate-500 transition-all">
       <div
@@ -57,64 +45,11 @@ const VariationDisplay = ({ type, variation, onEdit, onDelete }) => {
           </div>
         </div>
 
-        <div className="relative flex-shrink-0">
-          <button
-            ref={buttonRef}
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              event.preventDefault();
-              setShowMenu((prev) => !prev);
-            }}
-            className="flex items-center justify-center w-8 h-8 rounded-md hover:bg-surface-raised transition-colors"
-          >
-            <EllipsisHorizontalIcon className="w-5 h-5 text-text-muted" />
-          </button>
-
-          {showMenu && (
-            <Portal>
-              <div
-                ref={menuRef}
-                className="fixed w-48 bg-surface rounded-md shadow-xl border border-border-subtle z-[9999]"
-                style={{
-                  top: menuPosition.top,
-                  left: menuPosition.left,
-                  boxShadow:
-                    '0 10px 25px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-                }}
-              >
-                <div className="py-1">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      e.preventDefault();
-                      onEdit();
-                      setShowMenu(false);
-                    }}
-                    className="flex items-center w-full px-4 py-2 text-sm text-text-secondary hover:bg-surface-raised transition-colors"
-                  >
-                    <PencilSquareIcon className="mr-3 h-5 w-5" />
-                    {formatMessage({ id: 'edit', defaultMessage: 'Edit' })}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      e.preventDefault();
-                      onDelete(variation._id);
-                      setShowMenu(false);
-                    }}
-                    className="flex items-center w-full px-4 py-2 text-sm text-danger hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors"
-                  >
-                    <TrashIcon className="mr-3 h-5 w-5" />
-                    {formatMessage({ id: 'delete', defaultMessage: 'Delete' })}
-                  </button>
-                </div>
-              </div>
-            </Portal>
-          )}
+        <div className="flex-shrink-0">
+          <TableActionsMenu
+            onEdit={onEdit}
+            onDelete={() => onDelete(variation._id)}
+          />
         </div>
       </div>
     </div>

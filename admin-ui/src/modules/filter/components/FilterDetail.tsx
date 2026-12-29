@@ -4,18 +4,14 @@ import {
   ClipboardDocumentListIcon,
   PuzzlePieceIcon,
 } from '@heroicons/react/20/solid';
-import { IRoleAction } from '../../../gql/types';
-
-import { toast } from 'react-toastify';
 import SelectOptions from '../../common/components/SelectOptions';
 import Tab from '@/components/ui/Tab';
 import FilterTextForm from './FilterTextForm';
 import FilterOptions from './FilterOptions';
 import FilterSummary from './FilterSummary';
-import useUpdateFilter from '../hooks/useUpdateFilter';
+import useFilterStatusOptions from '../hooks/useFilterStatusOptions';
 import DisplayExtendedFields from '../../common/components/DisplayExtendedFields';
 import LocaleWrapper from '../../common/components/LocaleWrapper';
-import useAuth from '../../Auth/useAuth';
 import { usePlugins } from '../../plugins/PluginContext';
 import PluginSlot from '../../plugins/PluginSlot';
 
@@ -55,10 +51,9 @@ const GetCurrentTab = ({ selectedView, id, ...extendedData }) => {
 };
 
 const FilterDetail = ({ filter, extendedData }) => {
-  const { _id: filterId, isActive, key, type, created, updated } = filter || {};
-  const { formatMessage, formatDate } = useIntl();
-  const { updateFilter } = useUpdateFilter();
-  const { hasRole } = useAuth();
+  const { _id: filterId, isActive, key, type } = filter || {};
+  const { formatMessage } = useIntl();
+  const statusOptions = useFilterStatusOptions({ filterId, isActive });
   const { getSlotPlugins } = usePlugins();
 
   const filterOptions = [
@@ -94,65 +89,6 @@ const FilterDetail = ({ filter, extendedData }) => {
     })),
   ].filter(Boolean);
 
-  const activeOptions = [
-    {
-      id: 'activate',
-      title: formatMessage({
-        id: 'activate',
-        defaultMessage: 'Activate',
-      }),
-      selectedTitle: formatMessage({
-        id: 'active',
-        defaultMessage: 'Active',
-      }),
-      onClick: async () => {
-        await updateFilter({
-          filterId,
-          filter: { isActive: true },
-        });
-        toast.success(
-          formatMessage({
-            id: 'filter_activated',
-            defaultMessage: 'Filter activated!',
-            description: 'shown on successful toggle of filter status',
-          }),
-        );
-      },
-
-      current: isActive,
-      disable: !hasRole(IRoleAction.ManageFilters),
-      bgColor: 'green',
-    },
-    {
-      id: 'deactivate',
-      title: formatMessage({
-        id: 'deactivate',
-        defaultMessage: 'Deactivate',
-      }),
-      onClick: async () => {
-        await updateFilter({
-          filterId,
-          filter: { isActive: false },
-        });
-        toast.success(
-          formatMessage({
-            id: 'filter_deactivated',
-            defaultMessage: 'Filter deactivated!',
-            description: 'shown on successful toggle of filter status',
-          }),
-        );
-      },
-      selectedTitle: formatMessage({
-        id: 'deactivated',
-        defaultMessage: 'Deactivated',
-      }),
-
-      current: !isActive,
-      disable: !hasRole(IRoleAction.ManageFilters),
-      bgColor: 'slate',
-    },
-  ];
-
   return (
     <>
       <div className="flex items-center justify-between">
@@ -161,7 +97,7 @@ const FilterDetail = ({ filter, extendedData }) => {
         </div>
         <div className="self-end">
           <SelectOptions
-            options={activeOptions}
+            options={statusOptions}
             type={formatMessage({ id: 'filter', defaultMessage: 'Filter' })}
           />
         </div>

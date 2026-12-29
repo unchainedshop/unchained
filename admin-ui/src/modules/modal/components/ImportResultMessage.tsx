@@ -1,6 +1,7 @@
 import React from 'react';
 import { useIntl } from 'react-intl';
 import type { ImportResult } from '../../common/hooks/useCSVImport';
+import ModalTitle from './ModalTitle';
 
 interface ImportResultMessageProps {
   result: ImportResult;
@@ -14,16 +15,16 @@ const ImportResultMessage: React.FC<ImportResultMessageProps> = ({
   const { formatMessage } = useIntl();
   return (
     <div className="p-4">
-      <h3 className="text-lg font-semibold mb-4">
+      <ModalTitle className="text-lg font-semibold mb-4 text-text-primary">
         {title ||
           formatMessage({
             id: 'import_results',
             defaultMessage: 'Import Results',
           })}
-      </h3>
+      </ModalTitle>
 
       {result?.success > 0 && (
-        <p className="text-green-600">
+        <p className="text-emerald-600 dark:text-emerald-400">
           {formatMessage(
             {
               id: 'items_queued_for_import',
@@ -37,7 +38,7 @@ const ImportResultMessage: React.FC<ImportResultMessageProps> = ({
 
       {result?.errors?.length > 0 && (
         <div>
-          <p className="text-red-600 mt-2">
+          <p className="text-danger mt-2">
             {formatMessage(
               {
                 id: 'import_problems',
@@ -49,12 +50,12 @@ const ImportResultMessage: React.FC<ImportResultMessageProps> = ({
           </p>
           <div className="mt-2 max-h-40 overflow-y-auto">
             {result.errors.slice(0, 10).map((err, i) => (
-              <p key={i} className="text-sm text-red-500">
+              <p key={i} className="text-sm text-danger">
                 {err}
               </p>
             ))}
             {result.errors.length > 10 && (
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-text-muted">
                 {formatMessage(
                   {
                     id: 'import_more_problems',

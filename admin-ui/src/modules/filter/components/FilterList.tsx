@@ -15,6 +15,7 @@ import useBulkActionConfirmation from '../../common/hooks/useBulkActionConfirmat
 import useFilters from '../hooks/useFilters';
 import FilterListItem from './FilterListItem';
 import useApp from '../../common/hooks/useApp';
+import SelectionCheckbox from '../../common/components/SelectionCheckbox';
 
 const FilterList = ({
   onRemoveFilter,
@@ -137,12 +138,10 @@ const FilterList = ({
             <Table.Row key={filter._id} header>
               {canSelect && (
                 <Table.Cell>
-                  <input
-                    type="checkbox"
+                  <SelectionCheckbox
+                    all
                     checked={allSelected}
                     onChange={toggleAll}
-                    className="h-4 w-4 rounded border-slate-300 text-slate-800 focus:ring-slate-800 cursor-pointer"
-                    onClick={(e) => e.stopPropagation()}
                   />
                 </Table.Cell>
               )}

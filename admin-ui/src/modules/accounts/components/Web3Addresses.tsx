@@ -1,12 +1,11 @@
 import { useIntl } from 'react-intl';
-import { toast } from 'react-toastify';
 
 import Form from '../../forms/components/Form';
 import SubmitButton from '@/components/ui/form/SubmitButton';
 import TextField from '@/components/ui/form/TextField';
 import useForm, { OnSubmitType } from '../../forms/hooks/useForm';
 import useModal from '../../modal/hooks/useModal';
-import DangerMessage from '../../modal/components/DangerMessage';
+import useConfirmAction from '../../modal/hooks/useConfirmAction';
 
 import ActiveInActive from '@/components/ui/ActiveInActive';
 import Button from '@/components/ui/Button';
@@ -21,6 +20,7 @@ const Web3Addresses = ({ web3Addresses }) => {
   const { addWeb3Address } = useAddWeb3Address();
   const { formatMessage } = useIntl();
   const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const onAddAddress: OnSubmitType = async ({ address }) => {
     await addWeb3Address({ address });
     return { success: true };
@@ -35,30 +35,22 @@ const Web3Addresses = ({ web3Addresses }) => {
   };
 
   const onRemoveWeb3Address = async ({ address }) => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_web3_address_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this address? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeWeb3Address({ address });
-          toast.success(
-            formatMessage({
-              id: 'web3_address_deleted',
-              defaultMessage: 'Address deleted successfully',
-            }),
-          );
-        }}
-        okText={formatMessage({
-          id: 'delete_web3_address',
-          defaultMessage: 'Delete address?',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_web3_address_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this address? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_web3_address',
+        defaultMessage: 'Delete address?',
+      }),
+      onConfirm: () => removeWeb3Address({ address }),
+      successMessage: formatMessage({
+        id: 'web3_address_deleted',
+        defaultMessage: 'Address deleted successfully',
+      }),
+    });
   };
 
   const onVerifyAddress = async ({ address, nonce }) => {
@@ -98,18 +90,17 @@ const Web3Addresses = ({ web3Addresses }) => {
               </div>
               <div className="my-1 flex items-center cursor-pointer">
                 {!verified && (
-                  <a
-                    id="send_verification_mail"
+                  <Button
+                    id="verify_web3_address"
+                    variant="secondary"
                     onClick={async () => {
                       await onVerifyAddress({ address, nonce });
                     }}
-                    className="inline-flex items-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-xs hover:bg-slate-50 focus:outline-hidden focus:ring-2 focus:ring-focus-ring focus:ring-offset-2"
-                  >
-                    {formatMessage({
+                    text={formatMessage({
                       id: 'verification_web3_address',
                       defaultMessage: 'Verify',
                     })}
-                  </a>
+                  />
                 )}
 
                 <Button
@@ -117,6 +108,10 @@ const Web3Addresses = ({ web3Addresses }) => {
                   size="xs"
                   rounded="full"
                   icon={<TrashIcon className="h-5 w-5" />}
+                  ariaLabel={formatMessage({
+                    id: 'delete',
+                    defaultMessage: 'Delete',
+                  })}
                   onClick={() => onRemoveWeb3Address({ address })}
                   className="ml-2"
                 />

@@ -3,6 +3,7 @@ import SaveAndCancelButtons from '@/components/ui/SaveAndCancelButtons';
 import FormErrors from '@/components/ui/form/FormErrors';
 import Form from '../../forms/components/Form';
 import useForm, { OnSubmitType } from '../../forms/hooks/useForm';
+import ModalTitle from '../../modal/components/ModalTitle';
 
 const EnrollmentActionForm = ({
   headerText,
@@ -32,11 +33,11 @@ const EnrollmentActionForm = ({
 
   return (
     <Form form={form}>
-      <h3 className="text-lg text-text-primary">{headerText}</h3>
+      <ModalTitle>{headerText}</ModalTitle>
       {message && <p className="mt-2 text-sm text-text-secondary">{message}</p>}
       <div className="mt-4 space-y-4">{children}</div>
       <FormErrors />
-      <div className="border border-t-slate-100 bg-slate-50 mt-6 -mx-5 -mb-6 dark:bg-slate-500 dark:border-0">
+      <div className="border-t border-border-subtle bg-surface-subtle mt-6 -mx-5 -mb-6">
         <SaveAndCancelButtons
           onCancel={onCancel}
           submitText={submitText}

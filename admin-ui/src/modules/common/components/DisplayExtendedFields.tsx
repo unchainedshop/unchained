@@ -43,7 +43,7 @@ const DisplayData = ({ value }) => {
   if (isURL(value)) {
     if (isImageURL(value)) {
       return (
-        <div className="ring-2 ring-offset-2 ring-slate-900 group block w-full aspect-w-10 aspect-h-7 rounded-lg bg-slate-50 overflow-hidden">
+        <div className="ring-2 ring-offset-2 ring-border-default group block w-full aspect-w-10 aspect-h-7 rounded-lg bg-surface-raised overflow-hidden">
           <ImageWithFallback
             src={value}
             className="relative h-10 w-10 rounded-full"
@@ -62,7 +62,7 @@ const DisplayData = ({ value }) => {
       <div className="ml-4 shrink-0">
         <a
           href={value}
-          className="font-medium text-slate-900 hover:text-slate-800"
+          className="font-medium text-text-primary hover:text-text-primary"
           target="_blank"
           rel="noreferrer"
         >
@@ -85,7 +85,7 @@ const DisplayData = ({ value }) => {
 const DisplayLabel = ({ value }) => {
   return (
     <h3 className="text-base font-medium">
-      <span className="text-slate-900">{value}</span>
+      <span className="text-text-primary">{value}</span>
     </h3>
   );
 };
@@ -112,7 +112,7 @@ const DisplayExtendedFields = (props) => {
             {value?.map((item) => (
               <span
                 key={item}
-                className="inline-flex items-center rounded-md bg-slate-50 px-2.5 py-0.5 text-sm font-medium text-slate-800 ml-2"
+                className="inline-flex items-center rounded-md bg-surface-raised px-2.5 py-0.5 text-sm font-medium text-text-primary ml-2"
               >
                 <DisplayData value={item} />
               </span>
@@ -125,14 +125,14 @@ const DisplayExtendedFields = (props) => {
           listItems.push(
             <li
               key={i}
-              className="flex items-center text-slate-600  justify-between py-3 pl-3 pr-4 text-sm"
+              className="flex items-center text-text-secondary  justify-between py-3 pl-3 pr-4 text-sm"
             >
               {DisplayExtendedFields({ data: item, parentKey: i })}
             </li>,
           );
         });
         elements.push(
-          <ul key={key} className="divide-y divide-slate-200 rounded-md ">
+          <ul key={key} className="divide-y divide-border-subtle rounded-md ">
             {listItems}
           </ul>,
         );
@@ -142,10 +142,10 @@ const DisplayExtendedFields = (props) => {
     } else if (parentKey === undefined) {
       elements.push(
         <div key={key} className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5">
-          <dt className="text-sm font-medium text-slate-700">
+          <dt className="text-sm font-medium text-text-secondary">
             <DisplayLabel value={key} key={key} />
           </dt>
-          <dd className="mt-1 text-sm text-slate-900 sm:col-span-2 sm:mt-0">
+          <dd className="mt-1 text-sm text-text-primary sm:col-span-2 sm:mt-0">
             <DisplayData value={value} />
           </dd>
         </div>,
@@ -156,10 +156,10 @@ const DisplayExtendedFields = (props) => {
           key={key}
           className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6"
         >
-          <dt className="text-sm font-medium text-slate-700">
+          <dt className="text-sm font-medium text-text-secondary">
             <DisplayLabel value={key} key={key} />
           </dt>
-          <dd className="mt-1 text-sm text-slate-900 sm:col-span-2 sm:mt-0">
+          <dd className="mt-1 text-sm text-text-primary sm:col-span-2 sm:mt-0">
             <DisplayData value={value} />
           </dd>
         </div>,
@@ -168,7 +168,7 @@ const DisplayExtendedFields = (props) => {
   });
 
   return (
-    <div className=" bg-white  px-4 py-5 ">
+    <div className=" bg-surface  px-4 py-5 ">
       <dl>{elements}</dl>
     </div>
   );

@@ -97,8 +97,8 @@ export const convertSortFieldsToQueryFormat = (sort): ISortOptionInput[] => {
 
 const normalizeObjectToString = (object: Object) => {
   return Object.keys(object)
-    ?.map((key) => [key, object[key]].join('='))
-    ?.join('&');
+    .map((key) => `${key}=${encodeURIComponent(object[key] ?? '')}`)
+    .join('&');
 };
 
 const normalizeQuery = (

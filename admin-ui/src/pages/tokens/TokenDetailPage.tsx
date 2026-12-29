@@ -9,46 +9,36 @@ import TokenDetail from '../../modules/token/components/TokenDetail';
 import ExportToken from '../../modules/accounts/components/ExportToken';
 import Button from '@/components/ui/Button';
 import { XMarkIcon } from '@heroicons/react/24/outline';
-import DangerMessage from '../../modules/modal/components/DangerMessage';
-import useModal from '../../modules/modal/hooks/useModal';
+import useConfirmAction from '../../modules/modal/hooks/useConfirmAction';
 import useInvalidateTicket from '../../modules/token/hooks/useInvalidateTicket';
-import { toast } from 'react-toastify';
 import { useCallback } from 'react';
 import useAuth from '../../modules/Auth/useAuth';
 
 const TokenDetailPage = ({ tokenId }) => {
   const { formatMessage } = useIntl();
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
 
   const { token, loading } = useToken({ tokenId: tokenId as string });
   const { invalidateTicket } = useInvalidateTicket();
   const { hasRole } = useAuth();
 
   const onInvalidateToken = useCallback(async () => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={() => setModal('')}
-        message={formatMessage({
-          id: 'invalidate_token_confirmation',
-          defaultMessage:
-            'Are you sure you want to invalidate this token? This marks it as redeemed.',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await invalidateTicket({ tokenId });
-          toast.success(
-            formatMessage({
-              id: 'token_invalidated',
-              defaultMessage: 'Token invalidated successfully',
-            }),
-          );
-        }}
-        okText={formatMessage({
-          id: 'invalidate-token',
-          defaultMessage: 'Invalidate',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'invalidate_token_confirmation',
+        defaultMessage:
+          'Are you sure you want to invalidate this token? This marks it as redeemed.',
+      }),
+      okText: formatMessage({
+        id: 'invalidate-token',
+        defaultMessage: 'Invalidate',
+      }),
+      onConfirm: () => invalidateTicket({ tokenId }),
+      successMessage: formatMessage({
+        id: 'token_invalidated',
+        defaultMessage: 'Token invalidated successfully',
+      }),
+    });
   }, [tokenId]);
 
   if (loading) return <Loading variant="detail" />;

@@ -1,5 +1,4 @@
 import { useIntl } from 'react-intl';
-import { useRouter } from 'next/router';
 
 import BreadCrumbs from '@/components/ui/BreadCrumbs';
 import ListHeader from '@/components/ui/ListHeader';
@@ -7,13 +6,8 @@ import InfiniteScroll from '../../modules/common/components/InfiniteScroll';
 import Loading from '@/components/ui/Loading';
 import PageHeader from '@/components/ui/PageHeader';
 import Toggle from '@/components/ui/Toggle';
-import { DefaultLimit } from '../../modules/common/data/miscellaneous';
 import OrderList from '../../modules/order/components/OrderList';
 import useOrders from '../../modules/order/hooks/useOrders';
-import {
-  convertSortFieldsToQueryFormat,
-  normalizeQuery,
-} from '../../modules/common/utils/utils';
 import SearchWithTags from '../../modules/common/components/SearchWithTags';
 import OrderDetailPage from './OrderDetailPage';
 import AnimatedCounter from '@/components/ui/AnimatedCounter';
@@ -27,10 +21,12 @@ import {
 } from '../../gql/types';
 import usePaymentProviders from '../../modules/payment-providers/hooks/usePaymentProviders';
 import useDeliveryProviders from '../../modules/delivery-provider/hooks/useDeliveryProviders';
+import useListQuery from '../../modules/common/hooks/useListQuery';
 
 const Orders = () => {
   const { formatMessage } = useIntl();
-  const { query, push } = useRouter();
+  const { query, queryString, setQueryString, limit, offset, sortKeys } =
+    useListQuery();
 
   const { paymentProviders } = usePaymentProviders();
   const { deliveryProviders } = useDeliveryProviders();
@@ -43,30 +39,13 @@ const Orders = () => {
     label: provider.interface.label,
   }));
 
-  const limit = parseInt(query?.limit as string, 10) || DefaultLimit;
-  const offset = parseInt(query?.skip as string, 10) || 0;
   const includeCarts = query?.includeCarts === 'true';
-  const sort = query?.sort || '';
-  const { queryString, orderId, ...restQuery } = query;
+  const { orderId } = query;
 
-  const setQueryString = (searchString) => {
-    const { skip, ...withoutSkip } = restQuery;
-    if (searchString) {
-      push({
-        query: normalizeQuery(withoutSkip, searchString, 'queryString'),
-      });
-    } else {
-      push({
-        query: normalizeQuery(restQuery),
-      });
-    }
-  };
-
-  const sortKeys = convertSortFieldsToQueryFormat(sort);
   const { orders, ordersCount, loading, loadMore, hasMore } = useOrders({
     limit,
     includeCarts,
-    queryString: queryString as string,
+    queryString,
     offset,
     sort: sortKeys,
     dateRange:
