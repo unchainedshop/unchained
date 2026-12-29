@@ -29,6 +29,9 @@ export default [
       discounts: [OrderItemDiscount!]
       dispatches: [Dispatch!]
       configuration: [ProductConfigurationParameter!]
+      """
+      Tokens of this order position that the buyer still holds
+      """
       tokens: [Token!]!
     }
   `,

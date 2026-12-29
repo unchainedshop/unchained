@@ -177,6 +177,33 @@ describe('cached ticket renders and saved wallet passes', () => {
     });
   });
 
+  test('the Apple pass of a new holder drops the passes of earlier holders', async () => {
+    const { passes, unchainedAPI, modules, tokens } = await createAPI('apple-pass-holders');
+    await tokens.insertOne(ticket('h', { userId: 'buyer' }));
+    await withRenderers([], async () => {
+      registerRenderer(RendererTypes.APPLE_WALLET, async (token) => ({
+        serialNumber: `h-${token.ownershipVersion ?? 0}`,
+        passTypeIdentifier: 'pass.test',
+        asBuffer: async () => Buffer.from(token.userId),
+        asURL: async () => '',
+      }));
+      const load = async () =>
+        loadAppleWalletPass.call(
+          modules,
+          { token: (await tokens.findOne({ _id: 'h' }))! },
+          unchainedAPI,
+        );
+      await load();
+      await tokens.updateOne(
+        { _id: 'h' },
+        { $set: { userId: 'friend' }, $inc: { ownershipVersion: 1 } },
+      );
+      await load();
+      assert.equal(await passes.findAppleWalletPass('pass.test', 'h-0'), null);
+      assert.equal((await passes.findAppleWalletPass('pass.test', 'h-1'))?.tokenId, 'h');
+    });
+  });
+
   test('the reconcile voids the passes of redeemed tickets, and a new rendererVersion renders again', async () => {
     const { db, unchainedAPI, modules, tokens } = await createAPI('wallet-pass-reconcile');
     await tokens.insertMany([ticket('a'), ticket('b')]);
@@ -304,7 +331,7 @@ describe('cached ticket renders and saved wallet passes', () => {
     await withRenderers(rendered, async () => {
       await refreshWalletPasses.call(modules, {}, unchainedAPI);
       assert.deepEqual(rendered, []);
-      assert.equal(await passes.findAppleWalletPass('pass.test', 'serial-m'), null);
+      assert.equal((await passes.findAppleWalletPass('pass.test', 'serial-m'))?.voided, true);
       const { pass } = await loadAppleWalletPass.call(
         modules,
         { token: (await tokens.findOne({ _id: 'm' }))! },

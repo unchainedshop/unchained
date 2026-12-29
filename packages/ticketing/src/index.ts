@@ -99,7 +99,6 @@ export {
 export { TICKET_PRODUCTION_TAG, isTicketProduction } from './production.ts';
 export { createBoxOfficeSaleRule, inTicketEventScope } from './api/roles.ts';
 export {
-  findOrderTickets,
   findTicketCategoryTitle,
   findTicketPrice,
   findTicketPurchase,

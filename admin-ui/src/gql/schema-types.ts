@@ -2575,6 +2575,7 @@ export type IOrderItem = {
   product: IProduct;
   quantity: Scalars['Int']['output'];
   quotation?: Maybe<IQuotation>;
+  /** Tokens of this order position that the buyer still holds */
   tokens: Array<IToken>;
   total?: Maybe<IPrice>;
   unitPrice?: Maybe<IPrice>;

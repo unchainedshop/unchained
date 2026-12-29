@@ -49,7 +49,7 @@ const configurePasses = async ({ db, migrationRepository, options }: ModuleInput
 
   /** A hash of what a render shows, which changes with rendererVersion as well. */
   const buildRenderFingerprint = (...data: unknown[]) =>
-    sha256(JSON.stringify(['holder-passes-v1', options?.rendererVersion ?? null, ...data]));
+    sha256(JSON.stringify([options?.rendererVersion ?? null, ...data]));
 
   /**
    * Marks a ticket cancelled unless it already is, else null. With `onlyValid` a redeemed ticket

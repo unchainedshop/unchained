@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Security
-- **Tickets require a fresh download after every transfer.** PassKit authenticates the holder and retires previous device registrations on refresh. The buyer's order, PDF renderer and attachments only return tickets they still hold. Update wallet and PDF renderers as described in MIGRATION.md.
+- **Wallet passes and the tickets PDF follow the ticket's holder** (`@unchainedshop/ticketing`, `@unchainedshop/core-warehousing`, `@unchainedshop/api`): after a transfer, the earlier holder's Apple pass kept updating and the buyer's order, tickets PDF and attachments kept the ticket, both with the new QR code; renderers change, see MIGRATION.md.
 
 ### Improvements
 - **Holders give tokens to other users with `transferToken(tokenId, userId)` when the issuer allows it** (`@unchainedshop/api`, `@unchainedshop/core`, `@unchainedshop/ticketing`): warehousing adapters decide with `prepareTransfer`, the ticket issuer with its `prepareTransfer` option.

@@ -58,16 +58,14 @@ const sendPass = (pass: NodeJS.ReadableStream, headers: Record<string, string> =
     headers: { 'Content-Type': 'application/vnd.apple.pkpass', ...headers },
   });
 
-const findAuthorizedPassTicket = async (
+const findAuthorizedToken = async (
   request: Request,
-  { tokenId, ownershipVersion }: WalletPass,
+  { tokenId }: WalletPass,
   context: TicketingRouteContext,
 ) => {
   const token = await context.modules.warehousing.findToken({ tokenId });
-  const authenticationToken =
-    request.headers.get('authorization')?.match(/^ApplePass (.+)$/)?.[1] ?? null;
-  if (!token || ownershipVersion !== (token.ownershipVersion ?? 0)) return null;
-  return (await hasValidAccessKey(token, authenticationToken, context)) ? token : null;
+  const accessKey = request.headers.get('authorization')?.match(/^ApplePass (.+)$/)?.[1] ?? null;
+  return token && (await hasValidAccessKey(token, accessKey, context)) ? token : null;
 };
 
 /** GET {print}?orderId&otp[&variant]: the order's ticket PDF for viewers of the order. */
@@ -173,9 +171,7 @@ export async function appleRegisterDeviceHandler(
   try {
     const pass = await passes.findAppleWalletPass(passTypeIdentifier, serialNumber);
     if (!pass) return new Response(null, { status: 404 });
-    if (!(await findAuthorizedPassTicket(request, pass, context))) {
-      return new Response(null, { status: 401 });
-    }
+    if (!(await findAuthorizedToken(request, pass, context))) return new Response(null, { status: 401 });
 
     const { pushToken } = await request.json().catch(() => ({}));
     if (!pushToken) return new Response(null, { status: 400 });
@@ -201,9 +197,7 @@ export async function appleUnregisterDeviceHandler(
   try {
     const pass = await passes.findAppleWalletPass(passTypeIdentifier, serialNumber);
     if (!pass) return new Response(null, { status: 404 });
-    if (!(await findAuthorizedPassTicket(request, pass, context))) {
-      return new Response(null, { status: 401 });
-    }
+    if (!(await findAuthorizedToken(request, pass, context))) return new Response(null, { status: 401 });
 
     await passes.unregisterDeviceForAppleWalletPass(pass._id, deviceLibraryIdentifier);
     return new Response(null, { status: 200 });
@@ -251,7 +245,7 @@ export async function appleLatestPassHandler(
   try {
     const walletPass = await modules.passes.findAppleWalletPass(passTypeIdentifier, serialNumber);
     if (!walletPass) return new Response(null, { status: 404 });
-    const token = await findAuthorizedPassTicket(request, walletPass, context);
+    const token = await findAuthorizedToken(request, walletPass, context);
     if (!token) return new Response(null, { status: 401 });
 
     const ifModifiedSinceHeader = request.headers.get('if-modified-since');

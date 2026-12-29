@@ -6,9 +6,7 @@
 
 ## Wallet passes of the ticket's holder
 
-Use `ticket.walletPassId` from `getTicketDetails` as both the Apple pass serial number and the serial number returned by the renderer. Set `authenticationToken: ticket.accessKey`. Use `ticket.walletPassId` in the Google object ID. The cache refreshes automatically on first use after upgrading. Previously saved passes need a new download for updates. Existing printed codes keep working until ownership changes. Every transfer requires a fresh download, including a transfer back to a former holder.
-
-PDF renderers receive `{ orderId, variant, tokens }`. Print only those `tokens`. Like `OrderItem.tokens`, they exclude tickets the buyer no longer holds. Original order positions and quantities stay intact. Use the administrative tokens query for all holders.
+Wallet renderers use `ticket.passSerialNumber` from `getTicketDetails` as the Apple serial number, in the pass and the returned `serialNumber`, and in the Google object id, and set `authenticationToken: ticket.accessKey`. PDF renderers print the `tokens` they receive, the tickets the buyer still holds, like `OrderItem.tokens`. Bump `rendererVersion` along with these changes. Apple passes saved before stop updating and need a new download; printed codes keep scanning until the ticket changes hands.
 
 ## nodemailer 11
 

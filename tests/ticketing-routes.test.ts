@@ -166,11 +166,12 @@ test.describe('Ticketing: routes', () => {
   });
 
   const renderedApplePasses: string[] = [];
+  const passSerialOf = (token, ownershipVersion = 0) => `${token._id}-${ownershipVersion}`;
   const createAppleWalletPass = async (token) => {
     renderedApplePasses.push(token._id);
     const status = token.invalidatedDate ? 'redeemed' : 'valid';
     return {
-      serialNumber: token._id,
+      serialNumber: passSerialOf(token, token.ownershipVersion),
       passTypeIdentifier: PASS_TYPE,
       asBuffer: async () => Buffer.from(`pkpass ${token._id} ${status}`),
       asURL: async () => `${baseUrl}/rest/apple-wallet/download/${token._id}.pkpass`,
@@ -192,7 +193,7 @@ test.describe('Ticketing: routes', () => {
       assert.deepEqual(renderedApplePasses, [ticket._id]);
 
       const webService = `${baseUrl}/rest/apple-wallet/v1`;
-      const registration = `${webService}/devices/device-1/registrations/${PASS_TYPE}/${ticket._id}`;
+      const registration = `${webService}/devices/device-1/registrations/${PASS_TYPE}/${passSerialOf(ticket)}`;
       const authorization = `ApplePass ${ticket.accessKey}`;
       const register = (headers: Record<string, string>) =>
         fetch(registration, {
@@ -208,15 +209,15 @@ test.describe('Ticketing: routes', () => {
 
       const updatable = await fetch(`${webService}/devices/device-1/registrations/${PASS_TYPE}`);
       assert.equal(updatable.status, 200);
-      assert.deepEqual((await updatable.json()).serialNumbers, [ticket._id]);
+      assert.deepEqual((await updatable.json()).serialNumbers, [passSerialOf(ticket)]);
 
-      const latest = await fetch(`${webService}/passes/${PASS_TYPE}/${ticket._id}`, {
+      const latest = await fetch(`${webService}/passes/${PASS_TYPE}/${passSerialOf(ticket)}`, {
         headers: { authorization },
       });
       assert.equal(latest.status, 200);
       assert.equal(await latest.text(), `pkpass ${ticket._id} valid`);
       assert.deepEqual(renderedApplePasses, [ticket._id]);
-      const notModified = await fetch(`${webService}/passes/${PASS_TYPE}/${ticket._id}`, {
+      const notModified = await fetch(`${webService}/passes/${PASS_TYPE}/${passSerialOf(ticket)}`, {
         headers: { authorization, 'if-modified-since': new Date(Date.now() + 60000).toUTCString() },
       });
       assert.equal(notModified.status, 304);
@@ -248,7 +249,7 @@ test.describe('Ticketing: routes', () => {
       };
       assert.equal((await register({ authorization })).status, 201);
       await giveTicketTo('admin');
-      const givenAway = await fetch(`${webService}/passes/${PASS_TYPE}/${ticket._id}`, {
+      const givenAway = await fetch(`${webService}/passes/${PASS_TYPE}/${passSerialOf(ticket)}`, {
         headers: { authorization },
       });
       assert.equal(givenAway.status, 401);
@@ -297,8 +298,12 @@ test.describe('Ticketing: routes', () => {
         (await fetch(`${webService}/devices/device-1/registrations/${PASS_TYPE}`)).status,
         204,
       );
-      assert.equal((await register({ authorization })).status, 401);
-      assert.equal((await register({ authorization: `ApplePass ${returned.accessKey}` })).status, 201);
+      const returnedAuthorization = `ApplePass ${returned.accessKey}`;
+      assert.equal((await register({ authorization: returnedAuthorization })).status, 404);
+      const returnedPass = await fetch(`${webService}/passes/${PASS_TYPE}/${passSerialOf(ticket, 2)}`, {
+        headers: { authorization: returnedAuthorization },
+      });
+      assert.equal(returnedPass.status, 200);
     });
   });
 
@@ -307,10 +312,10 @@ test.describe('Ticketing: routes', () => {
       renderedApplePasses.length = 0;
       const webService = `${baseUrl}/rest/apple-wallet/v1`;
       const authorization = `ApplePass ${secondTicket.accessKey}`;
-      const latestPass = `${webService}/passes/${PASS_TYPE}/${secondTicket._id}`;
+      const latestPass = `${webService}/passes/${PASS_TYPE}/${passSerialOf(secondTicket)}`;
       const updatablePasses = `${webService}/devices/device-2/registrations/${PASS_TYPE}`;
       assert.equal((await downloadApplePass(secondTicket)).status, 200);
-      const registered = await fetch(`${updatablePasses}/${secondTicket._id}`, {
+      const registered = await fetch(`${updatablePasses}/${passSerialOf(secondTicket)}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization },
         body: JSON.stringify({ pushToken: 'push-token-2' }),
@@ -335,7 +340,7 @@ test.describe('Ticketing: routes', () => {
       await waitForBackgroundWork();
 
       const updated = await fetch(`${updatablePasses}?passesUpdatedSince=${lastUpdated}`);
-      assert.deepEqual((await updated.json()).serialNumbers, [secondTicket._id]);
+      assert.deepEqual((await updated.json()).serialNumbers, [passSerialOf(secondTicket)]);
       const redeemed = await fetch(latestPass, {
         headers: { authorization, 'if-modified-since': savedAt },
       });

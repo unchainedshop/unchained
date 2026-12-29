@@ -8,7 +8,7 @@ export type PDFRenderer = (
   }: {
     orderId: string;
     variant?: string;
-    /** The tickets from this purchase still held by its buyer, also used for the cache key. */
+    /** The tickets of the order that its buyer still holds */
     tokens: TokenSurrogate[];
   },
   context: UnchainedCore,

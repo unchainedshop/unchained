@@ -15,8 +15,6 @@ export interface WalletPass {
   updated: Date;
   passTypeIdentifier?: string;
   serialNumber?: string;
-  /** Apple device registrations belong to one issuance of the pass. */
-  ownershipVersion?: number;
   registrations?: { deviceLibraryIdentifier: string; pushToken: string }[];
   link?: string;
 }
@@ -87,7 +85,10 @@ export const configureWalletPasses = async (db: mongodb.Db) => {
   /** The tickets whose saved passes still show them as valid. */
   const findTokenIdsOfValidWalletPasses = () => WalletPasses.distinct('tokenId', { voided: false });
 
-  /** Records a rendered Apple pass; an existing record keeps the version its holders have. */
+  /**
+   * Records a rendered Apple pass and drops the ticket's passes with another serial number, those
+   * of earlier holders. An existing record keeps the version its holders have.
+   */
   const addAppleWalletPass = async (
     token: TokenSurrogate,
     {
@@ -103,7 +104,6 @@ export const configureWalletPasses = async (db: mongodb.Db) => {
         $setOnInsert: {
           _id: generateDbObjectId(),
           tokenId: token._id,
-          ownershipVersion: token.ownershipVersion ?? 0,
           fingerprint,
           voided: isVoided(token),
           registrations: [],
@@ -112,6 +112,11 @@ export const configureWalletPasses = async (db: mongodb.Db) => {
         },
       },
     );
+    await WalletPasses.deleteMany({
+      tokenId: token._id,
+      type: RendererTypes.APPLE_WALLET,
+      serialNumber: { $ne: serialNumber },
+    });
   };
 
   const saveGoogleWalletPass = async (
@@ -133,23 +138,14 @@ export const configureWalletPasses = async (db: mongodb.Db) => {
    * updated, so concurrent updates announce a version once.
    */
   const updateAppleWalletPassFingerprints = async (token: TokenSurrogate, fingerprint: string) => {
-    const ownershipVersion = token.ownershipVersion ?? 0;
     const outdatedPasses = await WalletPasses.find({
       tokenId: token._id,
       type: RendererTypes.APPLE_WALLET,
       fingerprint: { $ne: fingerprint },
     }).toArray();
     const updatedPasses = await Promise.all(
-      outdatedPasses.map(async (walletPass) => {
-        // Retire pre-upgrade registrations and earlier holders before sending any pushes.
-        // A late render of an earlier version must never retire the new holder's pass.
-        if (walletPass.ownershipVersion !== ownershipVersion) {
-          if ((walletPass.ownershipVersion ?? -1) < ownershipVersion) {
-            await WalletPasses.deleteOne({ _id: walletPass._id });
-          }
-          return null;
-        }
-        return WalletPasses.findOneAndUpdate(
+      outdatedPasses.map((walletPass) =>
+        WalletPasses.findOneAndUpdate(
           { _id: walletPass._id, fingerprint: walletPass.fingerprint },
           {
             $set: {
@@ -159,8 +155,8 @@ export const configureWalletPasses = async (db: mongodb.Db) => {
             },
           },
           { returnDocument: 'after' },
-        );
-      }),
+        ),
+      ),
     );
     return updatedPasses.filter((walletPass) => walletPass !== null);
   };

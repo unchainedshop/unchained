@@ -170,6 +170,6 @@ test('getTicketDetails collects what a ticket shows', async () => {
   assert.equal(details.status, 'VALID');
   assert.equal(details.attendeeName, 'Ada');
   assert.equal(details.serialNumber, '7');
-  assert.equal(details.walletPassId, 'ticket-0');
+  assert.equal(details.passSerialNumber, 'ticket-0');
   assert.equal(details.scanPayload, 'https://shop.example.com/tickets/ticket?hash=key-ticket');
 });

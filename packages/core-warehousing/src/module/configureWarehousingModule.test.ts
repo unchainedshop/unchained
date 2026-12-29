@@ -101,7 +101,7 @@ describe('createTokens', () => {
     assert.equal(emitted.length, 1);
   });
 
-  it('changes the pass version only on a change of user or wallet', async () => {
+  it('bumps the ownership version only when the user or wallet changes', async () => {
     const tokenId = 'ticket';
     await warehousing.createTokens([token(tokenId, 'event', 'line')]);
     const report = (userId: string) => warehousing.updateTokenOwnership({ tokenId, userId });

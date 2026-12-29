@@ -51,7 +51,7 @@ Every ticket carries the same QR code, whether it is printed, in Apple Wallet or
 ```
 
 - `buildTicketScanPayload({ tokenId, accessKey }, { baseUrl })` builds it.
-- `accessKey` is `modules.warehousing.buildAccessKeyFromToken(token)`. It changes when the ticket changes hands: the old code no longer opens the ticket page, passes saved before stop updating, the new holder downloads the pass again, and the tickets PDF of the order leaves the ticket out.
+- `accessKey` is `modules.warehousing.buildAccessKeyFromToken(token)`. It changes when the ticket changes hands: the old code no longer opens the ticket page and the new holder downloads a new pass.
 - `scanBaseUrl` is a page of your storefront that shows the ticket, for example `https://shop.example.com/tickets`. Someone who scans the code with a phone camera lands on that page; the gate scanner of the Admin UI reads the token id from it.
 - `parseTicketScanPayload(text)` reads it back. It also understands the older formats `unchained-scanner://<tokenId>?hash=…` and `unchained://ticket/<tokenId>?hash=…`, so tickets already issued keep scanning.
 
@@ -86,7 +86,7 @@ What it returns:
 - `status`: `VALID`, `REDEEMED` or `CANCELLED` (a cancelled event cancels all its tickets).
 - `attendeeName`: only there if the ticket issuer stored one (your `ticketMeta` hook, or the order position configuration `attendees`).
 - `serialNumber`, `accessKey` and `scanPayload`, the QR code content built with `buildTicketScanPayload`.
-- `walletPassId` identifies this ticket for the duration of this ownership. Each transfer starts a new pass, even if the ticket returns to a former holder.
+- `passSerialNumber`: the serial number of the holder's wallet pass. It changes with every transfer.
 - `token` and `product` for anything else.
 
 ## Tickets PDF
@@ -242,7 +242,7 @@ Pitfalls seen in production renderers:
 - **Variable fonts.** react-pdf only renders the default instance of a variable font (`Jost-VF.ttf`), so bold text stays regular. Use one static file per weight.
 - **SVG logos.** `Image` draws PNG and JPEG only. Convert SVG logos once, for example with `sharp`, instead of on every render.
 - **Time zones.** Containers run in UTC. Without `timeZone`, a 19:00 show prints as 17:00.
-- **Finding the tickets.** Print the supplied `tokens`. They match the cache fingerprint and exclude tickets the buyer gave away. Outside a PDF renderer, use `findOrderTickets(orderId, context)` for the same selection.
+- **Finding the tickets.** Print the supplied `tokens`, the tickets of the order that its buyer still holds. Loading them yourself prints tickets the buyer gave away.
 - **Cancelled and redeemed tickets** were printed like valid ones. Check `status` (above) and never print a QR code on a cancelled ticket.
 - **Awaiting the QR code.** `QRCode.toDataURL()` returns a promise. Await it instead of handing the promise to `Image`.
 - **Hyphenation.** react-pdf hyphenates with English rules and splits names and German compounds; disable it as shown or supply your own callback.
@@ -392,10 +392,9 @@ export function createAppleWalletPassRenderer(options: AppleWalletPassOptions): 
       {
         passTypeIdentifier,
         teamIdentifier,
-        // Each holder downloads a separate pass. Updates keep its serial number.
-        serialNumber: ticket.walletPassId,
-        // The web service of @unchainedshop/ticketing accepts only the access key of the current
-        // holder, so the pass stops updating once the ticket changes hands.
+        // A new pass for every holder of the ticket
+        serialNumber: ticket.passSerialNumber,
+        // The web service of @unchainedshop/ticketing accepts only the current holder's access key.
         authenticationToken: ticket.accessKey,
         // Wallet only accepts https web services; leave it out in local development.
         ...(webServiceURL.startsWith('https://') && { webServiceURL }),
@@ -445,7 +444,7 @@ export function createAppleWalletPassRenderer(options: AppleWalletPassOptions): 
     }
 
     return {
-      serialNumber: ticket.walletPassId,
+      serialNumber: ticket.passSerialNumber,
       passTypeIdentifier,
       asBuffer: async () => pass.getAsBuffer(),
       // The download link of this pass (the renderer contract asks for one; the route serves the file)
@@ -465,12 +464,12 @@ The plugin implements Apple's PassKit web service under `APPLE_WALLET_WEBSERVICE
 
 For step 2, set `PASS_CERTIFICATE_PATH` / `PASS_CERTIFICATE_SECRET` as above. Without them devices only see the change when they refresh the pass themselves. `ROOT_URL` must be the public `https://` URL of the engine, and `APPLE_WALLET_WEBSERVICE_PATH` must not change once passes are out: saved passes keep the URL they were issued with.
 
-Other changes, like new event details (`updateTicketEvent`), are not pushed: devices get them the next time the pass is downloaded or fetched. A ticket that changes hands gets a new access key, so the passes saved before no longer authenticate and stop updating; the new holder downloads the pass again.
+Other changes, like new event details (`updateTicketEvent`), are not pushed: devices get them the next time the pass is downloaded or fetched. A pass stops updating once its ticket changes hands; the new holder downloads a new one.
 
 ### Pitfalls
 
-- **`serialNumber`** must match the serial number returned by the renderer. Use `ticket.walletPassId` for both. Old device registrations are removed on the next download or refresh.
-- **`authenticationToken`** must be the ticket's `accessKey`: the web service compares the `Authorization: ApplePass …` header with the access key of the current holder. Passes issued with `token._id` no longer authenticate and need a new download.
+- **`serialNumber`** of the pass and the one the renderer returns must both be `ticket.passSerialNumber`. Rendering the pass of a new holder drops the device registrations of the earlier passes.
+- **`authenticationToken`** must be `ticket.accessKey`: the web service compares the `Authorization: ApplePass …` header with it. Passes issued with `token._id` stop updating and need a new download.
 - **Latitude and longitude.** A production pass had them swapped (latitude 8.8, longitude 47.3), which moves a Swiss venue to the Horn of Africa. Latitude comes first.
 - **`http` web service URLs.** Wallet only accepts `https` web services, unless "Allow HTTP Services" is switched on in the developer settings of the device, and refuses such passes otherwise. Only set `webServiceURL` when `ROOT_URL` is `https`, as above.
 - **Environment at import time.** Renderers that read the certificate and `APPLE_WALLET_WEBSERVICE_PATH` when their module is imported miss values that are loaded later. Read them in the factory, as above, so the values from your `.env` files and secrets are used.
@@ -524,9 +523,9 @@ export function createGoogleWallet(options: GoogleWalletOptions) {
 
   // Ids are unique per issuer and may only contain letters, digits, '.', '_' and '-'.
   const toId = (value: string) => `${issuerId}.${`${idPrefix}${value}`.replace(/[^\w.-]/g, '_')}`;
-  // One class per event, one object per ownership of a ticket.
+  // One class per event, one object per holder of a ticket.
   const classIdOf = (productId: string) => toId(`event-${productId}`);
-  const objectIdOf = (walletPassId: string) => toId(`ticket-${walletPassId}`);
+  const objectIdOf = (passSerialNumber: string) => toId(`ticket-${passSerialNumber}`);
   const localized = (value: string) => ({ defaultValue: { language: locale, value } });
 
   async function upsertClass(id: string, body: walletobjects_v1.Schema$EventTicketClass) {
@@ -584,13 +583,9 @@ export function createGoogleWallet(options: GoogleWalletOptions) {
       ...(location && { venue: { name: localized(location), address: localized(location) } }),
     });
 
-    const objectId = objectIdOf(ticket.walletPassId);
-    const end = endsAt || startsAt;
+    const objectId = objectIdOf(ticket.passSerialNumber);
     await upsertObject(objectId, {
       classId,
-      ...(end && {
-        validTimeInterval: { end: { date: new Date(end.getTime() + 6 * 60 * 60 * 1000).toISOString() } },
-      }),
       // Rendering again must not bring a redeemed or cancelled ticket back to life.
       state: ticket.status === TicketStatus.VALID ? 'ACTIVE' : 'EXPIRED',
       ticketNumber: token.tokenSerialNumber,
@@ -609,11 +604,11 @@ export function createGoogleWallet(options: GoogleWalletOptions) {
 }
 ```
 
-The plugin calls the renderer again for a ticket with a saved pass when the ticket is redeemed or cancelled, through the same `REFRESH_WALLET_PASSES` work as for Apple, and when the link of a changed ticket is asked for. The renderer upserts the object with the current state, so a redeemed or cancelled ticket expires. A ticket that changes hands gets a new object for its new holder; the object saved before keeps the old QR code, which no longer opens the ticket. A failed Google API call fails the work, which is retried.
+The plugin calls the renderer again for a ticket with a saved pass when the ticket is redeemed or cancelled, through the same `REFRESH_WALLET_PASSES` work as for Apple, and when the link of a changed ticket is asked for. The renderer upserts the object with the current state, so a redeemed or cancelled ticket expires. A ticket that changes hands gets a new object; the earlier holder keeps the old QR code, which no longer scans. A failed Google API call fails the work, which is retried.
 
 ### Pitfalls
 
-- **Object ids from the serial number.** Serial numbers start again for every event. Use `ticket.walletPassId` so another event or a later holder gets a different object. Reissue links for passes saved under serial-based ids.
+- **Object ids from the serial number.** Renderers have used `issuerId.tokenSerialNumber`. Serial numbers start again for every event, so ticket #12 of one event overwrote ticket #12 of another, including its QR code: one customer's wallet showed another customer's valid ticket. Use `ticket.passSerialNumber`. Passes already saved under serial-based ids cannot be mapped back; re-issue links.
 - **Never expired.** Renderers had an `expireObject` function that nothing called, and every render wrote `state: 'ACTIVE'`, so asking for the link again revived a redeemed ticket. Derive the state from the ticket, as above.
 - **Barcode on the class.** `EventTicketClass` has no `barcode` field, and one class serves all tickets of an event anyway. The barcode belongs on each ticket's object.
 - **SVG logos.** Google Wallet rejects SVG images. Use PNG or JPEG over `https`.

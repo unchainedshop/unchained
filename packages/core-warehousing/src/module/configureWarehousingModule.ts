@@ -211,16 +211,16 @@ export const configureWarehousingModule = async ({
             walletAddress: string;
           },
     ) => {
-      // A repeated ownership report from the wallet worker must leave a saved pass valid.
       const owner =
         'userId' in params ? { userId: params.userId } : { walletAddress: params.walletAddress };
       const other = 'userId' in params ? 'walletAddress' : 'userId';
+      const unchanged = { _id: params.tokenId, ...owner, [other]: null };
       const token = await TokenSurrogates.findOneAndUpdate(
-        { _id: params.tokenId, $nor: [{ ...owner, [other]: null }] },
+        { _id: params.tokenId, $nor: [unchanged] },
         { $set: owner, $unset: { [other]: 1 }, $inc: { ownershipVersion: 1 } },
         { returnDocument: 'after' },
       );
-      if (!token) return TokenSurrogates.findOne({ _id: params.tokenId, ...owner });
+      if (!token) return TokenSurrogates.findOne(unchanged);
       await emit('TOKEN_OWNERSHIP_CHANGED', { token });
       return token;
     },
@@ -266,7 +266,6 @@ export const configureWarehousingModule = async ({
           cause: 'UNCHAINED_SECRET_MISSING',
         });
       }
-      // Keep already printed tickets valid until ownership actually changes.
       const holder = token.walletAddress || token.userId;
       const payload = token.ownershipVersion
         ? JSON.stringify([token._id, holder, token.ownershipVersion, secret])
