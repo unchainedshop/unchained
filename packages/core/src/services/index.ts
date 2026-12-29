@@ -79,6 +79,7 @@ import { resolveOrderItemDispatchesService } from './resolveOrderItemDispatches.
 import { findProductSiblingsService } from './findProductSiblings.ts';
 import { simulateConfigurablePriceRangeService } from './simulateConfigurablePriceRange.ts';
 import { createFileDownloadURLService } from './createFileDownloadURL.ts';
+import { exportTokenService } from './exportToken.ts';
 import { resolveTokenStatusService } from './resolveTokenStatus.ts';
 import { transferTokenService } from './transferToken.ts';
 import { isTokenInvalidateableService } from './isTokenInvalidateable.ts';
@@ -253,6 +254,7 @@ export default function initServices(modules: Modules, customServices: CustomSer
     },
     warehousing: {
       ercMetadata: ercMetadataService as Bound<typeof ercMetadataService>,
+      exportToken: exportTokenService as Bound<typeof exportTokenService>,
       resolveTokenStatus: resolveTokenStatusService as Bound<typeof resolveTokenStatusService>,
       transferToken: transferTokenService as Bound<typeof transferTokenService>,
       isTokenInvalidateable: isTokenInvalidateableService as Bound<typeof isTokenInvalidateableService>,
