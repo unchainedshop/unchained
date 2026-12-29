@@ -25,7 +25,7 @@ const ProductExport = ({
     includeDrafts,
     tags,
   });
-  const { exportProducts, isExporting } = useProductExport();
+  const { canExport, exportProducts, isExporting } = useProductExport();
   const { formatMessage } = useIntl();
 
   const EXPORT_OPTIONS: ExportOption[] = [
@@ -65,7 +65,7 @@ const ProductExport = ({
     [queryString, includeDrafts, tags, exportProducts, setModal],
   );
 
-  if (loading) return null;
+  if (loading || !canExport) return null;
 
   return (
     <Button

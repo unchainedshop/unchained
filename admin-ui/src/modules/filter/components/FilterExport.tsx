@@ -20,7 +20,7 @@ const FilterExport = ({ queryString, includeInactive }: FilterExportProps) => {
     includeInactive,
   });
   const { setModal } = useModal();
-  const { exportFilters, isExporting } = useFilterExport();
+  const { canExport, exportFilters, isExporting } = useFilterExport();
 
   const EXPORT_OPTIONS: ExportOption[] = [
     {
@@ -44,7 +44,7 @@ const FilterExport = ({ queryString, includeInactive }: FilterExportProps) => {
     [queryString, includeInactive, exportFilters, setModal],
   );
 
-  if (loading) return null;
+  if (loading || !canExport) return null;
 
   return (
     <Button

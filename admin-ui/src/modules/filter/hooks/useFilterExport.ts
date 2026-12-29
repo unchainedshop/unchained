@@ -22,7 +22,7 @@ export const buildFilterOptionHeaders = (locales: string[]) => [
 ];
 
 export const useFilterExport = () => {
-  const { exportCSV, isExporting } = useCSVExport();
+  const { canExport, exportCSV, isExporting } = useCSVExport();
 
   const exportFilters = useCallback(
     async (params: Record<string, unknown>) => {
@@ -31,5 +31,5 @@ export const useFilterExport = () => {
     [exportCSV],
   );
 
-  return { exportFilters, isExporting };
+  return { canExport, exportFilters, isExporting };
 };

@@ -47,7 +47,7 @@ export const buildAssortmentChildrenHeaders = () => [
 ];
 
 export const useAssortmentExport = () => {
-  const { exportCSV, isExporting } = useCSVExport();
+  const { canExport, exportCSV, isExporting } = useCSVExport();
 
   const exportAssortments = useCallback(
     async (data: Record<string, unknown>) => {
@@ -56,5 +56,5 @@ export const useAssortmentExport = () => {
     [exportCSV],
   );
 
-  return { exportAssortments, isExporting };
+  return { canExport, exportAssortments, isExporting };
 };
