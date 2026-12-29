@@ -42,7 +42,7 @@ const AssignmentListCompact = ({ assignments }) => {
                 {Object.entries(assignment.vector).map(([key, value]: any) => (
                   <span
                     key={key}
-                    className="bg-surface-raised text-slate-800 dark:text-white px-2 py-0.5 rounded"
+                    className="bg-surface-raised text-text-primary px-2 py-0.5 rounded"
                   >
                     {key}: {value}
                   </span>
@@ -71,7 +71,7 @@ const AssignmentListCompact = ({ assignments }) => {
               <div className="ml-4">
                 <Link
                   href={`/products?slug=${generateUniqueId(assignedProduct)}`}
-                  className="text-sm px-3 py-1 rounded-md border border-border-default hover:bg-surface-raised text-slate-700 dark:text-white"
+                  className="text-sm px-3 py-1 rounded-md border border-border-default hover:bg-surface-raised text-text-primary"
                 >
                   {formatMessage({ id: 'edit', defaultMessage: 'Edit' })}
                 </Link>

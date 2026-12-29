@@ -67,7 +67,7 @@ const CopilotImage = ({ imageUrl, media, file }: any) => {
               height={128}
               className="w-full h-full object-cover rounded shadow"
             />
-            <span className="text-xs text-gray-500 break-all font-mono">
+            <span className="text-xs text-text-muted break-all font-mono">
               {item._id}
             </span>
           </div>

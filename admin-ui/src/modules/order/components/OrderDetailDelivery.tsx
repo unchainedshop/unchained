@@ -92,7 +92,7 @@ const OrderDetailDelivery = ({ order }) => {
           {order?.delivery && (
             <Link
               href={`/delivery-provider?deliveryProviderId=${order?.delivery?.provider?._id}`}
-              className="text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-600"
+              className="text-text-muted hover:text-text-primary"
             >
               {getInterfaceLabel(order?.delivery?.provider?.interface)}
             </Link>
@@ -155,7 +155,7 @@ const OrderDetailDelivery = ({ order }) => {
                           ? sendAgain
                           : markAsDelivered
                       }
-                      className="my-2  mr-2  inline-flex  h-full  items-center justify-center  rounded-sm border border-slate-300 border-transparent bg-accent py-1 px-2 text-xs font-semibold text-text-on-accent  shadow-xs hover:bg-accent-hover focus:outline-hidden focus:ring-2 focus:ring-focus-ring dark:focus:ring-focus-ring focus:ring-offset-2"
+                      className="my-2  mr-2  inline-flex  h-full  items-center justify-center  rounded-sm border border-transparent bg-accent py-1 px-2 text-xs font-semibold text-text-on-accent  shadow-xs hover:bg-accent-hover focus:outline-hidden focus:ring-2 focus:ring-focus-ring dark:focus:ring-focus-ring focus:ring-offset-2"
                     >
                       <span className="mr-1">
                         <PlusIcon className="inline-block h-3 w-3 text-white" />

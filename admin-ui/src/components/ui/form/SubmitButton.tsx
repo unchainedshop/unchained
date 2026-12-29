@@ -28,7 +28,7 @@ const SubmitButton = ({
   return (
     <input
       className={clsx(
-        'inline-flex cursor-pointer justify-center rounded-sm border border-slate-300 px-4 py-2 text-center text-sm font-medium leading-5 shadow-sm hover:shadow-md focus:ring-focus-ring',
+        'inline-flex cursor-pointer justify-center rounded-sm border border-border-default px-4 py-2 text-center text-sm font-medium leading-5 shadow-sm hover:shadow-md focus:ring-focus-ring',
         className,
         {
           'bg-danger-surface dark:text-rose-300 cursor-not-allowed border-rose-300 dark:border-rose-600 text-rose-900':

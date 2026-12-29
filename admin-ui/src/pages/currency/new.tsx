@@ -41,7 +41,7 @@ const AddCurrency = () => {
           </FormWrapper>
         </div>
         <div className="mt-10 lg:mt-44 lg:col-span-1">
-          <div className="-my-5 divide-y divide-slate-200 dark:divide-slate-700 dark:text-slate-400 mr-4">
+          <div className="-my-5 divide-y divide-border-subtle text-text-secondary mr-4">
             {formatMessage({
               id: 'currency_contract_address_description',
               defaultMessage:

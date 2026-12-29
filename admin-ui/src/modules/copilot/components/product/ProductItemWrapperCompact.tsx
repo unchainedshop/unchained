@@ -100,7 +100,7 @@ const ProductItemWrapperCompact = ({
               {price ? (
                 formatPrice(price)
               ) : (
-                <span className="text-slate-400">
+                <span className="text-text-muted">
                   {formatMessage({ id: 'no_price', defaultMessage: 'N/A' })}
                 </span>
               )}

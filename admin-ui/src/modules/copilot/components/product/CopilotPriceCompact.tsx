@@ -90,7 +90,7 @@ const CopilotPriceCompact: React.FC<Props> = ({
 
         {!!leveledCatalogPrice.length && (
           <div className="pt-2 border-t border-border-subtle text-left">
-            <div className="font-medium mb-1 text-xs text-slate-600 uppercase">
+            <div className="font-medium mb-1 text-xs text-text-secondary uppercase">
               {formatMessage({
                 id: 'tiered_pricing',
                 defaultMessage: 'Tiered Pricing',

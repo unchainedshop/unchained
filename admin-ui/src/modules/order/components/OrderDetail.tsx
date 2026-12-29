@@ -136,7 +136,7 @@ const OrderDetail = ({ order }) => {
   };
 
   return (
-    <div className="space-y-4 lg:gap-10 dark:text-slate-200">
+    <div className="space-y-4 lg:gap-10 text-text-primary">
       <div>
         <OrderDetailHeader order={order} />
       </div>
@@ -149,7 +149,7 @@ const OrderDetail = ({ order }) => {
 
       <div className="mt-20 lg:grid lg:grid-cols-2 lg:gap-10">
         <div>
-          <div className="mb-6 text-xl dark:text-slate-400">
+          <div className="mb-6 text-xl text-text-primary">
             {formatMessage({
               id: 'items_purchased',
               defaultMessage: 'Items purchased',

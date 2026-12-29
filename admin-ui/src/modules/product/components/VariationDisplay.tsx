@@ -3,7 +3,7 @@ import TableActionsMenu from '../../common/components/TableActionsMenu';
 
 const VariationDisplay = ({ type, variation, onEdit, onDelete }) => {
   return (
-    <div className="variation-display bg-surface px-4 py-3 border-b border-border-subtle w-full overflow-x-hidden overflow-y-visible relative hover:outline hover:outline-2 hover:outline-slate-400 dark:hover:outline-slate-500 transition-all">
+    <div className="variation-display bg-surface px-4 py-3 border-b border-border-subtle w-full overflow-x-hidden overflow-y-visible relative hover:outline hover:outline-2 hover:outline-text-muted transition-all">
       <div
         className="flex items-center justify-between w-full gap-4"
         tabIndex={-1}

@@ -40,7 +40,7 @@ const CopilotMediaList: React.FC<CopilotMediaListProps> = ({ media }) => {
                   height={128}
                 />
               ) : (
-                <div className="flex items-center justify-center h-full text-slate-400">
+                <div className="flex items-center justify-center h-full text-text-muted">
                   <span className="text-3xl">🖼️</span>
                 </div>
               )}

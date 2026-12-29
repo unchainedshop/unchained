@@ -81,7 +81,7 @@ const MediaUploader = ({
           onDragOver={handleDragOver}
           onDragEnter={handleDragEnter}
           onDragLeave={handleDragLeave}
-          className="text-slate-500 dark:text-slate-300"
+          className="text-text-muted"
         >
           <label
             htmlFor="file-upload"
@@ -89,7 +89,7 @@ const MediaUploader = ({
           >
             <div
               className={clsx(
-                'flex justify-center rounded-md border-1 border-dashed border-slate-300 px-6 py-10 cursor-pointer hover:border-slate-400 dark:hover:border-slate-500 dark:border-slate-600 dark:text-slate-400 transition-colors',
+                'flex justify-center rounded-md border-1 border-dashed border-border-default px-6 py-10 cursor-pointer hover:border-text-muted text-text-secondary transition-colors',
                 {
                   '!border-accent bg-surface-raised': dragArea,
                 },
@@ -97,7 +97,7 @@ const MediaUploader = ({
             >
               <div className="pl-5 space-y-1 text-center pointer-events-none">
                 <svg
-                  className="mx-auto h-12 w-12 text-slate-400 dark:text-slate-400"
+                  className="mx-auto h-12 w-12 text-text-muted"
                   stroke="currentColor"
                   fill="none"
                   viewBox="0 0 48 48"
@@ -111,7 +111,7 @@ const MediaUploader = ({
                   />
                 </svg>
                 <div className="flex text-sm text-text-secondary">
-                  <span className="px-1 font-medium text-slate-950 dark:text-slate-300">
+                  <span className="px-1 font-medium text-text-primary">
                     {formatMessage({
                       id: 'upload_file',
                       defaultMessage: 'Upload a file',

@@ -121,8 +121,8 @@ const ProductAssignmentForm = ({ proxyId, disabled = false }) => {
       />
       {!hasVariations && (
         <div className="text-center py-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 dark:bg-gray-800 mb-4">
-            <InformationCircleIcon className="w-8 h-8 text-gray-400" />
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-surface-raised mb-4">
+            <InformationCircleIcon className="w-8 h-8 text-text-muted" />
           </div>
           <h3 className="text-lg font-medium text-text-primary mb-2">
             {formatMessage({
@@ -147,18 +147,18 @@ const ProductAssignmentForm = ({ proxyId, disabled = false }) => {
               {columnKeys.map((key) => (
                 <Table.Cell
                   key={key}
-                  className="font-semibold bg-gray-50 dark:bg-gray-800"
+                  className="font-semibold bg-surface-subtle"
                 >
                   {variations.find((v) => v.key === key)?.texts?.title || key}
                 </Table.Cell>
               ))}
-              <Table.Cell className="font-semibold bg-gray-50 dark:bg-gray-800">
+              <Table.Cell className="font-semibold bg-surface-subtle">
                 {formatMessage({
                   id: 'assigned_product_column_header',
                   defaultMessage: 'Assigned Product',
                 })}
               </Table.Cell>
-              <Table.Cell className="font-semibold bg-gray-50 dark:bg-gray-800">
+              <Table.Cell className="font-semibold bg-surface-subtle">
                 {formatMessage({
                   id: 'actions_column_header',
                   defaultMessage: 'Actions',
@@ -198,7 +198,7 @@ const ProductAssignmentForm = ({ proxyId, disabled = false }) => {
                 'Please configure all variation options before assigning a product.',
             })}
           </h3>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
+          <p className="text-sm text-text-secondary">
             {formatMessage({
               id: 'assignment_matrix_help',
               defaultMessage:

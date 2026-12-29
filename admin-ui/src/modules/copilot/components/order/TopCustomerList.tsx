@@ -46,7 +46,7 @@ const TopCustomerList = ({ customers, dateRange }) => {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="flex items-center justify-center h-full text-slate-400">
+                    <div className="flex items-center justify-center h-full text-text-muted">
                       <span className="text-2xl">👤</span>
                     </div>
                   )}

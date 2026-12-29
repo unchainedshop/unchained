@@ -100,7 +100,7 @@ const EmailAddresses = ({
         emailBodyContainer,
       )}
     >
-      <ul className="-my-5 divide-y divide-slate-200 dark:divide-slate-700">
+      <ul className="-my-5 divide-y divide-border-subtle">
         {(emails || []).map(({ address, verified }) => (
           <li className="py-4" key={address}>
             <div className="flex flex-wrap items-center justify-between">

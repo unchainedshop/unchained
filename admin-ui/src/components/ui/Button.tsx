@@ -97,7 +97,7 @@ const Button: React.FC<ButtonProps> = ({
     neutral:
       'border border-border-default bg-surface-raised text-text-secondary hover:bg-surface-raised focus:ring-focus-ring',
     input:
-      'border border-border-default bg-surface text-text-primary hover:border-slate-400 dark:hover:border-slate-500 focus:ring-focus-ring focus:border-slate-500',
+      'border border-border-default bg-surface text-text-primary hover:border-text-muted focus:ring-focus-ring focus:border-slate-500',
   };
 
   const content = children || text;

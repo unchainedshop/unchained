@@ -14,7 +14,7 @@ const BundleProductsListItem = ({ item, onDelete, index }) => {
 
   return (
     <Link href={`/products?slug=${generateUniqueId(product)}`}>
-      <div className=" group flex w-full items-center justify-between border-b border-border-subtle hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50/80 dark:hover:bg-slate-700/50 transition-all duration-200 ease-in-out hover:shadow-sm last:border-none">
+      <div className=" group flex w-full items-center justify-between border-b border-border-subtle hover:border-border-default hover:bg-surface-raised/50 transition-all duration-200 ease-in-out hover:shadow-sm last:border-none">
         <div className="flex w-full items-center space-x-6 py-4">
           {product.media?.length ? (
             <div className="flex w-20 flex-col items-center">
@@ -36,7 +36,7 @@ const BundleProductsListItem = ({ item, onDelete, index }) => {
             <h3 className="text-lg text-text-secondary">
               {product?.texts?.title}
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-200">
+            <p className="text-xs text-text-secondary">
               {product?.texts?.subtitle}
             </p>
           </div>

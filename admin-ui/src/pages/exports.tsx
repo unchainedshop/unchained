@@ -35,17 +35,15 @@ const RecentExports = () => {
     header: (
       <div className="flex flex-1 justify-between items-center px-4 py-2 text-sm">
         <div className="flex flex-col items-start text-left">
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-text-muted">
             {formatMessage({ id: 'id', defaultMessage: 'ID' })}{' '}
             {batch.id.slice(-6).toUpperCase()}
           </span>
-          <span className="font-bold text-slate-700 dark:text-slate-100">
-            {batch.type}
-          </span>
+          <span className="font-bold text-text-primary">{batch.type}</span>
         </div>
         <div className="flex flex-col items-start text-left">
           <span className="text-text-secondary">{batch.finished}</span>
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-text-muted">
             {formatMessage({ id: 'exported', defaultMessage: 'Exported' })}
           </span>
         </div>
@@ -135,7 +133,7 @@ const RecentExports = () => {
 
       {!recentExports?.count ? (
         <div className="p-10 text-center border-2 border-dashed rounded-xl">
-          <p className="text-slate-500">
+          <p className="text-text-muted">
             {formatMessage({
               id: 'no_active_exports_found',
               defaultMessage:
@@ -158,7 +156,7 @@ const RecentExports = () => {
         <Accordion
           data={accordionData}
           headerCSS="flex items-center rounded-lg shadow-sm"
-          bodyCSS="bg-surface/50 rounded-b-lg border-x border-b dark:border-slate-800"
+          bodyCSS="bg-surface/50 rounded-b-lg border-x border-b border-border-subtle"
         />
       )}
     </>

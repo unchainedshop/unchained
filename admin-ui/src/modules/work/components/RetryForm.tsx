@@ -51,7 +51,7 @@ const RetryForm = ({
           <ModalTitle as="h2" className="text-2xl font-bold text-text-primary">
             {formatMessage({ id: 'retry_work', defaultMessage: 'Retry Work' })}
           </ModalTitle>
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center dark:border-slate-700 pb-4 mb-4">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center pb-4 mb-4">
             <div className="text-sm text-text-muted mt-2 sm:mt-0 flex flex-col sm:flex-row sm:gap-4">
               <span>
                 <strong>
@@ -70,7 +70,7 @@ const RetryForm = ({
                 id: 'priority',
                 defaultMessage: 'Priority',
               })}
-              labelClassName="text-sm font-medium text-slate-500 mb-1"
+              labelClassName="text-sm font-medium text-text-muted mb-1"
               type="number"
               className="w-full py-2 text-sm text-text-primary bg-surface-input rounded-md"
             />
@@ -82,7 +82,7 @@ const RetryForm = ({
                 id: 'retries',
                 defaultMessage: 'Retries',
               })}
-              labelClassName="text-sm font-medium text-slate-500 mb-1"
+              labelClassName="text-sm font-medium text-text-muted mb-1"
               type="number"
               className="w-full py-2 text-sm text-text-primary bg-surface-input rounded-md"
             />
@@ -94,7 +94,7 @@ const RetryForm = ({
               id: 'scheduled',
               defaultMessage: 'Scheduled',
             })}
-            labelClassName="text-sm font-medium text-slate-500 mb-1"
+            labelClassName="text-sm font-medium text-text-muted mb-1"
             className="w-full py-2 text-sm text-text-primary bg-surface-input rounded-md"
             containerClassName="w-full"
             showTimeInput
@@ -114,11 +114,11 @@ const RetryForm = ({
                 },
               ]}
               label={formatMessage({ id: 'input', defaultMessage: 'Input' })}
-              labelClassName="text-sm font-medium text-slate-500 mb-1"
+              labelClassName="text-sm font-medium text-text-muted mb-1"
               className="w-full h-48 text-sm text-text-primary bg-surface-input rounded-md"
             />
           </div>
-          <div className="border-t-slate-100 border-t border-t-border-subtle space-y-6 bg-surface-subtle p-5 text-right">
+          <div className="border-t border-t-border-subtle space-y-6 bg-surface-subtle p-5 text-right">
             <SubmitButton
               label={formatMessage({
                 id: 'retry_submit',

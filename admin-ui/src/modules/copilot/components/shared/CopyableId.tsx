@@ -26,7 +26,7 @@ const CopyableId = ({
     <div className="relative inline-block group bg-surface-raised px-2 py-1 rounded text-xs text-text-muted">
       <button
         onClick={copyToClipboard}
-        className={`${className} hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer transition-colors truncate text-left`}
+        className={`${className} hover:text-text-primary cursor-pointer transition-colors truncate text-left`}
       >
         {displayLabel}:{' '}
         {copied ? (

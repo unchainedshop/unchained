@@ -146,7 +146,7 @@ const WorkForm = () => {
           <div>
             <JSONAreaField
               name="input"
-              className="dark:text-slate-200"
+              className="text-text-primary"
               labelClassName="font-sm text-text-muted mb-1"
               label={formatMessage({
                 id: 'input',
@@ -157,7 +157,7 @@ const WorkForm = () => {
         </div>
 
         {hasRole(IRoleAction.ManageWorker) && (
-          <div className="border-t-slate-100 border-t border-t-border-subtle space-y-6 bg-surface-subtle p-5 text-right">
+          <div className="border-t border-t-border-subtle space-y-6 bg-surface-subtle p-5 text-right">
             <SubmitButton
               label={formatMessage({
                 id: 'add_work',

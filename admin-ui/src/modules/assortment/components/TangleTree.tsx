@@ -57,7 +57,7 @@ const TangleTree = ({ data, options = {} }: { data: any; options?: any }) => {
             return (
               <Fragment key={d}>
                 <path
-                  className="link stroke-white dark:stroke-slate-600"
+                  className="link stroke-surface-input"
                   d={`${d}`}
                   strokeWidth="5"
                 />

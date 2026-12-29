@@ -43,12 +43,10 @@ const colorConfigs: Record<string, ColorConfig> = {
     description: 'text-amber-600 dark:text-amber-400',
   },
   slate: {
-    button:
-      'bg-surface text-text-secondary border border-slate-200 dark:border-slate-600',
-    hover: 'hover:bg-slate-100 dark:hover:bg-slate-600',
+    button: 'bg-surface text-text-secondary border border-border-default',
+    hover: 'hover:bg-surface-raised',
     focus: 'focus:ring-focus-ring',
-    dropdown:
-      'text-text-secondary bg-surface border border-slate-200 dark:border-slate-600',
+    dropdown: 'text-text-secondary bg-surface border border-border-default',
     description: 'text-text-secondary',
   },
   stone: {
@@ -132,7 +130,7 @@ const SelectOptions = ({
               leaveFrom="opacity-100"
               leaveTo="opacity-0"
             >
-              <Listbox.Options className="mt-1 absolute right-0 z-10 w-64 origin-top-right divide-y divide-slate-200 dark:divide-slate-600 overflow-hidden rounded-md bg-surface shadow-lg ring-1 ring-black dark:ring-slate-600 ring-opacity-5 dark:ring-opacity-50 focus:outline-hidden">
+              <Listbox.Options className="mt-1 absolute right-0 z-10 w-64 origin-top-right divide-y divide-border-subtle overflow-hidden rounded-md bg-surface shadow-lg ring-1 ring-border-default focus:outline-hidden">
                 {options.map((option) => (
                   <Listbox.Option
                     key={option.title}

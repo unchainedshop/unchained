@@ -78,7 +78,7 @@ const ChoicesField = ({ multiple, options, ...props }: ChoicesFieldProps) => {
                 value={value}
                 checked={mappableValue.includes(value)}
                 className={clsx(
-                  'mr-2 h-4 w-4 rounded-sm border-border-default bg-white dark:!bg-slate-800 text-slate-950 focus:ring-focus-ring',
+                  'mr-2 h-4 w-4 rounded-sm border-border-default not-checked:bg-surface text-accent focus:ring-focus-ring',
                   inputClassName,
                 )}
                 disabled={field.disabled}

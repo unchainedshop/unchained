@@ -96,7 +96,7 @@ const QuotationConfigurationForm = ({
             defaultMessage: 'Quotation context',
           })}
           rows={10}
-          labelClassName="text-sm font-medium text-slate-500 mb-2"
+          labelClassName="text-sm font-medium text-text-muted mb-2"
         />
       </div>
       <div className="border-t border-border-subtle bg-surface-subtle mt-6 -mx-5 -mb-6">

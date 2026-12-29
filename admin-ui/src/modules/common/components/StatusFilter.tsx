@@ -29,7 +29,7 @@ const StatusFilter = ({ selectedStatuses = [], onStatusChange, statuses }) => {
       key={status}
     >
       <input
-        className="h-4 w-4 rounded-sm border-border-default bg-white dark:!bg-slate-800 text-slate-950 focus:ring-focus-ring"
+        className="h-4 w-4 rounded-sm border-border-default bg-surface text-accent focus:ring-focus-ring"
         type="checkbox"
         id={`${idPrefix}${status}`}
         name={status}
@@ -39,7 +39,7 @@ const StatusFilter = ({ selectedStatuses = [], onStatusChange, statuses }) => {
       />
       <div className="ml-2">
         <label
-          className="text-sm text-slate-600 dark:text-slate-200"
+          className="text-sm text-text-secondary"
           htmlFor={`${idPrefix}${status}`}
         >
           {getStatusTranslation(status)}

@@ -85,7 +85,7 @@ const ProductListItem = ({
         {product?.status !== 'DELETED' ? (
           <Link
             href={productUrl}
-            className="flex items-center text-sm text-text-primary group-hover:text-slate-700 dark:group-hover:text-slate-100"
+            className="flex items-center text-sm text-text-primary group-hover:text-text-secondary"
           >
             {showAvatar && (
               <MediaAvatar

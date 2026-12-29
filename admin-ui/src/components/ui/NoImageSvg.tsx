@@ -33,7 +33,7 @@ const NoImageSvg = ({
         strokeWidth="3"
         strokeDasharray="8 4"
         fill="transparent"
-        className="text-slate-800 dark:text-slate-400"
+        className="text-text-secondary"
       />
 
       {/* Image icon outline */}

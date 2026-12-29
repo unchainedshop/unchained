@@ -28,7 +28,7 @@ export const CopilotProviderListItem = ({ provider, type }) => {
       </Link>
 
       <div className="flex items-start gap-4">
-        <div className="shrink-0 mt-1 text-slate-500 dark:text-slate-300">
+        <div className="shrink-0 mt-1 text-text-muted">
           <CreditCardIcon className="w-8 h-8" />
         </div>
 

@@ -21,7 +21,7 @@ export const createRenderer = ({
         return fallbackComponent({ action, data });
       }
       return (
-        <pre className="p-2 bg-gray-100 rounded text-xs overflow-auto">
+        <pre className="p-2 bg-surface-raised rounded text-xs overflow-auto">
           {JSON.stringify({ action, data }, null, 2)}
         </pre>
       );

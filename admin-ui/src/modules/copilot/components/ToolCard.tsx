@@ -51,7 +51,7 @@ export const ToolCard: React.FC<ToolCardProps> = ({ tool }) => {
     categoryColors[tool.category] || categoryColors['Other Tools'];
 
   return (
-    <div className="group relative p-4 bg-surface rounded-lg border border-border-subtle hover:border-slate-300 dark:hover:border-slate-600 transition-all hover:shadow-md">
+    <div className="group relative p-4 bg-surface rounded-lg border border-border-subtle hover:border-border-default transition-all hover:shadow-md">
       <div className="flex items-start gap-3">
         <div className={`p-2 rounded-lg ${colorClass}`}>
           <Icon className="h-5 w-5" />

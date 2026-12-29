@@ -36,7 +36,7 @@ const ListViewWrapper: React.FC<ListViewWrapperProps> = ({
               'p-2 rounded-md transition-colors',
               viewMode === 'grid'
                 ? 'bg-surface text-text-primary shadow-sm'
-                : 'text-text-muted hover:text-slate-700 dark:hover:text-slate-200',
+                : 'text-text-muted hover:text-text-primary',
             )}
           >
             <Squares2X2Icon className="w-4 h-4" />
@@ -53,7 +53,7 @@ const ListViewWrapper: React.FC<ListViewWrapperProps> = ({
               'p-2 rounded-md transition-colors',
               viewMode === 'list'
                 ? 'bg-surface text-text-primary shadow-sm'
-                : 'text-text-muted hover:text-slate-700 dark:hover:text-slate-200',
+                : 'text-text-muted hover:text-text-primary',
             )}
           >
             <ListBulletIcon className="w-4 h-4" />

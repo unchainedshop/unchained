@@ -8,7 +8,7 @@ const FilterSummary = ({ filterKey, filterType }) => {
         <div className="text-sm">
           {formatMessage({ id: 'key', defaultMessage: 'Key' })}
         </div>
-        <div className="rounded-md border-1 border-slate-200 dark:border-slate-600 bg-surface-raised py-1 px-2 text-sm text-text-secondary">
+        <div className="rounded-md border-1 border-border-default bg-surface-raised py-1 px-2 text-sm text-text-secondary">
           {filterKey}
         </div>
       </div>
@@ -19,7 +19,7 @@ const FilterSummary = ({ filterKey, filterType }) => {
             defaultMessage: 'Filter Type',
           })}
         </div>
-        <div className="rounded-md border-1 border-slate-200 dark:border-slate-600 bg-surface-raised py-1 px-2 text-sm text-text-secondary">
+        <div className="rounded-md border-1 border-border-default bg-surface-raised py-1 px-2 text-sm text-text-secondary">
           {filterType}
         </div>
       </div>

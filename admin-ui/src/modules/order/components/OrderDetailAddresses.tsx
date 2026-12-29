@@ -21,7 +21,7 @@ const OrderDetailAddresses = ({ order }) => {
       className="lg:grid lg:grid-cols-2 flex flex-col gap-8"
     >
       <div>
-        <div className="mb-2 text-xl dark:text-slate-400 flex items-center gap-2">
+        <div className="mb-2 text-xl text-text-primary flex items-center gap-2">
           <CreditCardIcon className="h-5 w-5" />
           {formatMessage({
             id: 'billing_address',
@@ -58,7 +58,7 @@ const OrderDetailAddresses = ({ order }) => {
       </div>
 
       <div>
-        <div className="mb-2 text-xl dark:text-slate-400 flex items-center gap-2">
+        <div className="mb-2 text-xl text-text-primary flex items-center gap-2">
           <TruckIcon className="h-5 w-5" />
           {formatMessage({
             id: 'delivery_details',
@@ -68,7 +68,7 @@ const OrderDetailAddresses = ({ order }) => {
         <div>
           {isPickup ? (
             <div className="mb-1 flex items-center gap-1">
-              <BuildingStorefrontIcon className="h-5 w-5 text-gray-500" />
+              <BuildingStorefrontIcon className="h-5 w-5 text-text-muted" />
               <span className="font-semibold">
                 {pickupLocationName ||
                   formatMessage({
@@ -94,7 +94,7 @@ const OrderDetailAddresses = ({ order }) => {
             <span>{deliveryAddress?.postalCode}</span>
             &nbsp;
             <span>{deliveryAddress?.city}</span>
-            <span className="block text-gray-500 text-sm">
+            <span className="block text-text-muted text-sm">
               {deliveryAddress?.regionCode} — {deliveryAddress?.countryCode}
             </span>
           </div>

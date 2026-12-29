@@ -74,7 +74,7 @@ const ForgotPasswordForm = ({
             })}
           />
         </div>
-        <p className="text-center text-sm text-slate-400">
+        <p className="text-center text-sm text-text-muted">
           {formatMessage({
             id: 'dont_have_account',
             defaultMessage: "Don't have an account yet?",

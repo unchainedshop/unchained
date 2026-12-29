@@ -59,7 +59,7 @@ const AssortmentListItemCompact = ({ assortment, children = null }) => {
               height={64}
             />
           ) : (
-            <div className="flex items-center justify-center h-full text-slate-400 text-2xl">
+            <div className="flex items-center justify-center h-full text-text-muted text-2xl">
               📁
             </div>
           )}

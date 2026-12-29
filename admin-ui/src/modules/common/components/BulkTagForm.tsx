@@ -42,10 +42,7 @@ const BulkTagForm: React.FC<BulkTagFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
       <div className="flex w-56 flex-col gap-1">
-        <label
-          htmlFor="bulk-add-tags"
-          className="text-xs text-slate-500 dark:text-slate-300"
-        >
+        <label htmlFor="bulk-add-tags" className="text-xs text-text-muted">
           {formatMessage({
             id: 'bulk_add_tags',
             defaultMessage: 'Add tags',
@@ -65,10 +62,7 @@ const BulkTagForm: React.FC<BulkTagFormProps> = ({
         />
       </div>
       <div className="flex w-56 flex-col gap-1">
-        <label
-          htmlFor="bulk-remove-tags"
-          className="text-xs text-slate-500 dark:text-slate-300"
-        >
+        <label htmlFor="bulk-remove-tags" className="text-xs text-text-muted">
           {formatMessage({
             id: 'bulk_remove_tags',
             defaultMessage: 'Remove tags',
@@ -90,7 +84,7 @@ const BulkTagForm: React.FC<BulkTagFormProps> = ({
       <button
         type="submit"
         disabled={loading || (!addTags.length && !removeTags.length)}
-        className="text-xs font-medium px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-900 text-white dark:bg-white/10 dark:hover:bg-white/20 disabled:opacity-50"
+        className="text-xs font-medium px-3 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-text-on-accent disabled:opacity-50"
       >
         {formatMessage({ id: 'apply', defaultMessage: 'Apply' })}
       </button>
@@ -98,7 +92,7 @@ const BulkTagForm: React.FC<BulkTagFormProps> = ({
         type="button"
         disabled={loading}
         onClick={onCancel}
-        className="text-xs font-medium px-3 py-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-white/10 text-slate-500 dark:text-slate-300"
+        className="text-xs font-medium px-3 py-1.5 rounded-md hover:bg-surface-raised text-text-muted"
       >
         {formatMessage({ id: 'cancel', defaultMessage: 'Cancel' })}
       </button>

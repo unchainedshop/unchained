@@ -84,7 +84,7 @@ const WarehousingForm = ({ productId, disabled = false }) => {
             </div>
           </div>
           {hasRole(IRoleAction.ManageProducts) && (
-            <div className="border-t-slate-100 border-t border-t-border-subtle space-y-6 bg-surface-subtle text-right sm:p-6">
+            <div className="border-t border-t-border-subtle space-y-6 bg-surface-subtle text-right sm:p-6">
               <SubmitButton
                 label={formatMessage({
                   id: 'save',

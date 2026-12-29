@@ -78,7 +78,7 @@ const Web3Addresses = ({ web3Addresses }) => {
 
   return (
     <div className="rounded-md shadow-sm px-4 py-5 sm:p-6 bg-surface">
-      <ul className="-my-5 divide-y divide-slate-200 dark:divide-slate-700">
+      <ul className="-my-5 divide-y divide-border-subtle">
         {(web3Addresses || []).map(({ address, verified, nonce }) => (
           <li className="py-4" key={address}>
             <div className="flex flex-wrap items-center justify-between">

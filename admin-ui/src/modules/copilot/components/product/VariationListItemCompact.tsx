@@ -34,7 +34,7 @@ const VariationListItemCompact: React.FC<VariationListItemCompactProps> = ({
           <span className="text-text-secondary bg-surface-subtle px-2 py-0.5 rounded">
             {variation.type}
           </span>
-          <span className="text-slate-400 truncate">
+          <span className="text-text-muted truncate">
             {formatMessage({ id: 'variation.id', defaultMessage: 'ID' })}:{' '}
             {variation._id}
           </span>

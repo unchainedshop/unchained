@@ -32,7 +32,7 @@ const ThemeToggle = () => {
       >
         <SunIcon
           className={clsx(
-            'w-6 h-6 text-slate-600 transition-all ease-out delay-1000',
+            'w-6 h-6 text-text-secondary transition-all ease-out delay-1000',
             {
               hidden: theme === 'dark',
             },

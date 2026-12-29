@@ -52,7 +52,7 @@ const TokenDetail = ({ token }) => {
           <p className="mt-2 text-lg font-semibold text-text-secondary">
             {formatPrice(token?.product?.simulatedPrice)}
           </p>
-          <p className="mt-2 text-slate-700 dark:text-slate-400">
+          <p className="mt-2 text-text-secondary">
             {formatMessage({
               id: 'item_quantity',
               defaultMessage: 'Quantity:',

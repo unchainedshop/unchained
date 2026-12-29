@@ -21,7 +21,7 @@ const EventDetail = ({ event }) => {
       <JSONView
         disabled
         value={JSON.stringify(event.payload, null, 2)}
-        className="bg-surface-input dark:text-slate-200 mt-1 block w-full max-w-full rounded-md border-1 resize-none border-border-default shadow-xs sm:text-sm"
+        className="bg-surface-input text-text-primary mt-1 block w-full max-w-full rounded-md border-1 resize-none border-border-default shadow-xs sm:text-sm"
       />
     ) : (
       <NoData

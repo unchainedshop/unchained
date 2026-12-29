@@ -9,9 +9,7 @@ import formatUsername from '../../modules/common/utils/formatUsername';
 import ImageWithFallback from './ImageWithFallback';
 
 const FallbackAvatar = ({ username }) => {
-  return (
-    <UserCircleIcon className="h-8 w-8 text-slate-800 dark:text-slate-600" />
-  );
+  return <UserCircleIcon className="h-8 w-8 text-text-secondary" />;
 };
 
 const DetailHeader = ({ user, contact }) => {
@@ -36,7 +34,7 @@ const DetailHeader = ({ user, contact }) => {
             <h3 className="text-xl font-semibold capitalize">
               <Link
                 href={`/users?userId=${user?._id}`}
-                className="text-text-secondary hover:text-slate-900 dark:hover:text-slate-600"
+                className="text-text-secondary hover:text-text-primary"
               >
                 {formatUsername(user)}
               </Link>

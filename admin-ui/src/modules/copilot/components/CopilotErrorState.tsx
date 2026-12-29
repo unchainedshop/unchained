@@ -1,5 +1,6 @@
 import React from 'react';
 import { useIntl } from 'react-intl';
+import Button from '@/components/ui/Button';
 
 const CopilotErrorState = ({ onRetry }: { onRetry: () => void }) => {
   const { formatMessage } = useIntl();
@@ -13,12 +14,12 @@ const CopilotErrorState = ({ onRetry }: { onRetry: () => void }) => {
               'An error occurred while processing your request, please reload the  conversation and submit something shorter.',
           })}
         </p>
-        <button
+        <Button
+          className="mt-6"
+          variant="secondary"
           onClick={onRetry}
-          className="mt-6 bg-white hover:bg-slate-950 text-slate-950 hover:text-white dark:hover:text-white rounded-sm shadow-sm hover:shadow-lg py-2 px-4 border border-slate-950 dark:border-slate-200 hover:border-transparent"
-        >
-          {formatMessage({ id: 'retry_prompt', defaultMessage: 'Retry' })}
-        </button>
+          text={formatMessage({ id: 'retry_prompt', defaultMessage: 'Retry' })}
+        />
       </div>
     </div>
   );

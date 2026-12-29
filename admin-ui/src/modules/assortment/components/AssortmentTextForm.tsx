@@ -197,7 +197,7 @@ const AssortmentTextForm = ({ assortmentId }) => {
               </div>
             </div>
 
-            <div className="border-t-slate-100 border-t border-t-border-subtle bg-surface-subtle px-4 py-5 text-right sm:px-6">
+            <div className="border-t border-t-border-subtle bg-surface-subtle px-4 py-5 text-right sm:px-6">
               {canManage && (
                 <SubmitButton
                   label={formatMessage({
