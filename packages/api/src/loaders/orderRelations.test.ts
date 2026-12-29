@@ -6,6 +6,7 @@ import orderDiscountsLoader from './orderDiscountsLoader.ts';
 import orderPaymentLoader from './orderPaymentLoader.ts';
 import orderDeliveryLoader from './orderDeliveryLoader.ts';
 import enrollmentByOrderLoader from './enrollmentByOrderLoader.ts';
+import orderPositionTokensLoader from './orderPositionTokensLoader.ts';
 
 describe('order relation loaders', () => {
   for (const [name, factory, moduleName, method] of [
@@ -106,5 +107,33 @@ describe('order relation loaders', () => {
     );
     assert.deepEqual(calls, [['second', '__proto__', 'constructor']]);
     assert.deepEqual(results, [enrollment, enrollment, null, enrollment]);
+  });
+
+  it('batches the tokens of order positions and keeps only the holder asked for', async () => {
+    const calls: unknown[] = [];
+    const tokens = [
+      { _id: 'a', orderPositionId: '__proto__', userId: 'buyer' },
+      { _id: 'b', orderPositionId: 'second', userId: 'buyer' },
+      { _id: 'c', orderPositionId: '__proto__', userId: 'friend' },
+    ];
+    const api = {
+      modules: {
+        warehousing: {
+          findTokens: async (selector) => {
+            calls.push(selector);
+            return tokens;
+          },
+        },
+      },
+    } as unknown as UnchainedCore;
+    const loader = orderPositionTokensLoader(api);
+    const results = await Promise.all([
+      loader.load({ orderPositionId: 'second' }),
+      loader.load({ orderPositionId: '__proto__', userId: 'buyer' }),
+      loader.load({ orderPositionId: '__proto__' }),
+      loader.load({ orderPositionId: 'constructor', userId: 'buyer' }),
+    ]);
+    assert.deepEqual(calls, [{ orderPositionId: { $in: ['second', '__proto__', 'constructor'] } }]);
+    assert.deepEqual(results, [[tokens[1]], [tokens[0]], [tokens[0], tokens[2]], []]);
   });
 });
