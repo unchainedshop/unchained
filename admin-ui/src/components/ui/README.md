@@ -43,7 +43,7 @@ ImageWithFallback, NoImage, NoImageSvg
 Portal, DraggableIcon, SearchField, SaveAndCancelButtons
 
 ### Icons
-Central re-export in `@/components/ui/icons.ts`.
+Import icons directly from `@heroicons/react`.
 
 ### Shadcn-style
 card.tsx, chart.tsx (pre-existing)
