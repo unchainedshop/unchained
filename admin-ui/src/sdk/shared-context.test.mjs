@@ -28,6 +28,7 @@ test('without a window (server rendering) every copy keeps its own context', () 
 test('the contexts with host providers are shared', () => {
   for (const [file, name] of [
     ['modal/utils/ModalContext.ts', 'ModalContext'],
+    ['modal/components/ModalTitle.tsx', 'ModalDialogContext'],
     ['common/components/AppContext.tsx', 'AppContext'],
     ['Auth/AuthContext.ts', 'AuthContext'],
     ['common/components/ThemeWrapper.tsx', 'ThemeContext'],

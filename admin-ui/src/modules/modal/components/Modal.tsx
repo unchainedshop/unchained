@@ -3,6 +3,7 @@ import { useIntl } from 'react-intl';
 import {
   Dialog,
   DialogPanel,
+  DialogTitle,
   Transition,
   TransitionChild,
 } from '@headlessui/react';
@@ -87,7 +88,7 @@ const Modal: React.FC<ModalProps> = ({
                     </svg>
                   </button>
                 </div>
-                <ModalDialogContext.Provider value>
+                <ModalDialogContext.Provider value={DialogTitle}>
                   {children && React.isValidElement(children)
                     ? React.cloneElement(children as React.ReactElement<any>, {
                         close,

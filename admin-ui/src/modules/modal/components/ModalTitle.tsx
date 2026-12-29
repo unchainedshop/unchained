@@ -1,8 +1,16 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { DialogTitle } from '@headlessui/react';
+import type { DialogTitle } from '@headlessui/react';
+import sharedContext from '../../common/utils/sharedContext';
 
-/** Tells whether a component renders inside of the `Modal` dialog. */
-export const ModalDialogContext = createContext(false);
+/**
+ * The title component of the surrounding `Modal`, empty outside of a dialog. The dialog passes
+ * its own one, because the title of a plugin comes from another copy of Headless UI that
+ * doesn't know the dialog of the host app.
+ */
+export const ModalDialogContext = sharedContext(
+  'ModalDialogContext',
+  createContext<typeof DialogTitle | null>(null),
+);
 
 /** Title of a modal's content, it becomes the accessible name of the dialog. */
 const ModalTitle = ({
@@ -15,12 +23,12 @@ const ModalTitle = ({
   children?: ReactNode;
 }) => {
   // messages are exported by the SDK and may render without a dialog
-  const isInDialog = useContext(ModalDialogContext);
+  const Title = useContext(ModalDialogContext);
 
-  return isInDialog ? (
-    <DialogTitle as={Heading} className={className}>
+  return Title ? (
+    <Title as={Heading} className={className}>
       {children}
-    </DialogTitle>
+    </Title>
   ) : (
     <Heading className={className}>{children}</Heading>
   );
