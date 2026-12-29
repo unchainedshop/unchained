@@ -1,5 +1,10 @@
 # Unchained Engine v5.0 (Breaking Changes)
 
+## Unreleased
+
+### Improvements
+- **Holders give tokens to other users with `transferToken(tokenId, userId)` when the issuer allows it** (`@unchainedshop/api`, `@unchainedshop/core`, `@unchainedshop/ticketing`): warehousing adapters decide with `prepareTransfer`, the ticket issuer with its `prepareTransfer` option.
+
 ## v5.0.0-alpha.16 (2026-12-28)
 
 ### Security

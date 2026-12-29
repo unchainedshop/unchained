@@ -29,6 +29,7 @@ export interface WarehousingAdapterActions {
   tokenize: () => Promise<Omit<TokenSurrogate, 'userId' | 'productId' | 'orderPositionId'>[]>;
   tokenMetadata: (tokenSerialNumber: string, referenceDate: Date) => Promise<any>;
   isInvalidateable: (tokenSerialNumber: string, referenceDate: Date) => Promise<boolean>;
+  prepareTransfer: (toUserId: string) => Promise<Record<string, unknown> | null>;
 }
 
 export interface WarehousingContext {
@@ -117,6 +118,8 @@ export const WarehousingAdapter: Omit<IWarehousingAdapter, 'key' | 'label' | 've
       tokenMetadata: async () => ({}),
 
       isInvalidateable: async () => true,
+
+      prepareTransfer: async () => null,
     };
   },
 };

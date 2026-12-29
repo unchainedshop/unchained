@@ -4,6 +4,7 @@ export interface TokenSurrogate {
   _id: string;
   userId?: string;
   walletAddress?: string;
+  ownershipVersion?: number;
   invalidatedDate?: Date | null;
   expiryDate?: Date;
   quantity: number;

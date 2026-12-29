@@ -127,6 +127,23 @@ describe('Worker module', { timeout: 15000 }, () => {
     assert.equal(finishes.filter(Boolean).length, 1);
   });
 
+  it('pending work includes an outstanding retry until the replacement takes over', async () => {
+    const worker = await configure();
+    await attempt(worker, {}, { success: true });
+    await attempt(worker, { retries: 0 });
+    const failed = await attempt(worker);
+    const pending = () => worker.findPendingWork('TEST_RETRIES');
+    assert.deepEqual(
+      (await pending()).map((work) => work._id),
+      [failed!._id],
+    );
+    await worker.addPendingRetries();
+    assert.deepEqual(
+      (await pending()).map((work) => work.retryOf),
+      [failed!._id],
+    );
+  });
+
   it('adds one retry per failed attempt, for the worker it was added for, 5 s after it failed', async () => {
     const worker = await configure();
     const failed = await attempt(worker, { worker: 'pinned', input: { a: 1 } }, { ranBy: 'pinned' });

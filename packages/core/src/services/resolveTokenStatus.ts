@@ -1,6 +1,5 @@
 import type { TokenSurrogate, TokenStatus as TokenStatusType } from '@unchainedshop/core-warehousing';
 import { TokenStatus } from '@unchainedshop/core-warehousing';
-import { WorkStatus } from '@unchainedshop/core-worker';
 import type { Modules } from '../modules.ts';
 
 export async function resolveTokenStatusService(
@@ -15,10 +14,7 @@ export async function resolveTokenStatusService(
     return TokenStatus.DECENTRALIZED;
   }
 
-  const workItems = await this.worker.findWorkQueue({
-    types: ['EXPORT_TOKEN'],
-    status: [WorkStatus.NEW, WorkStatus.ALLOCATED],
-  });
+  const workItems = await this.worker.findPendingWork('EXPORT_TOKEN');
 
   if (workItems.find((item) => item.input?.token?._id === token._id)) {
     return TokenStatus.EXPORTING;

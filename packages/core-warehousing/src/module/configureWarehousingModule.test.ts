@@ -61,6 +61,22 @@ describe('createTokens', () => {
     await server?.stop();
   });
 
+  it('transfers a token once from the holder it was read with, and never an invalidated one', async () => {
+    const ticket = { ...token('ticket', 'event', 'line'), meta: { orderId: 'order' } };
+    await warehousing.createTokens([ticket]);
+    const transfers = await Promise.all(
+      ['one', 'two'].map((userId) =>
+        warehousing.transferToken(ticket, userId, { attendeeName: userId }),
+      ),
+    );
+    const [transferred, ...others] = transfers.filter((result) => result !== null);
+    assert.equal(others.length, 0);
+    assert.deepEqual(transferred.meta, { orderId: 'order', attendeeName: transferred.userId });
+    assert.equal(transferred.ownershipVersion, 1);
+    await warehousing.invalidateToken(ticket._id);
+    assert.equal(await warehousing.transferToken(transferred, 'three', {}), null);
+  });
+
   it('emits TOKEN_CREATED for each token once the tokens are stored', async () => {
     const tokens = [
       token('t1', 'product-a', 'position-1'),
