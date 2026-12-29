@@ -12,17 +12,10 @@ import {
   PuzzlePieceIcon,
 } from '@heroicons/react/20/solid';
 
-import { toast } from 'react-toastify';
-import { useRouter } from 'next/router';
 import LocaleWrapper from '../../common/components/LocaleWrapper';
-import SelectOptions from '../../common/components/SelectOptions';
-import Button from '@/components/ui/Button';
-import { XMarkIcon } from '@heroicons/react/24/outline';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
-import DangerMessage from '../../modal/components/DangerMessage';
-import useRemoveAssortment from '../hooks/useRemoveAssortment';
 import AssortmentTextForm from './AssortmentTextForm';
-import SafeAssortmentMediaForm from './SafeAssortmentMediaForm';
+import AssortmentMediaForm from './AssortmentMediaForm';
 import AssortmentLinks from './AssortmentLinks';
 import AssortmentProducts from './AssortmentProducts';
 import AssortmentFilters from './AssortmentFilters';
@@ -30,7 +23,6 @@ import useUpdateAssortment from '../hooks/useUpdateAssortment';
 import Tab from '@/components/ui/Tab';
 import TagList from '@/components/ui/Tag/TagList';
 import useAuth from '../../Auth/useAuth';
-import useModal from '../../modal/hooks/useModal';
 import DisplayExtendedFields from '../../common/components/DisplayExtendedFields';
 import useApp from '../../common/hooks/useApp';
 
@@ -51,7 +43,7 @@ const GetCurrentTab = ({ id, selectedView, ...extendedData }) => {
     return (
       <ErrorBoundary>
         <LocaleWrapper>
-          <SafeAssortmentMediaForm assortmentId={id} />
+          <AssortmentMediaForm assortmentId={id} />
         </LocaleWrapper>
       </ErrorBoundary>
     );
@@ -91,31 +83,13 @@ const GetCurrentTab = ({ id, selectedView, ...extendedData }) => {
     </LocaleWrapper>
   );
 };
-const AssortmentDetail = ({
-  assortment,
-  extendedData,
-  hideControls = false,
-}) => {
-  const { isActive, isRoot } = assortment || {};
+const AssortmentDetail = ({ assortment, extendedData }) => {
   const { hasRole } = useAuth();
   const { shopInfo } = useApp();
   const { getSlotPlugins } = usePlugins();
   const { formatMessage } = useIntl();
   const { updateAssortment } = useUpdateAssortment();
-  const { removeAssortment } = useRemoveAssortment();
-  const { setModal } = useModal();
-  const router = useRouter();
 
-  const updateAssortmentSequence = async (e) => {
-    if (e.target.value) {
-      await updateAssortment({
-        assortmentId: assortment?._id,
-        assortment: {
-          sequence: parseInt(e.target.value as string, 10),
-        },
-      });
-    }
-  };
   const assortmentOptions = [
     {
       id: 'texts',
@@ -173,166 +147,12 @@ const AssortmentDetail = ({
     })),
   ];
 
-  const setIsRoot = async (isRoot) => {
-    await updateAssortment({
-      assortmentId: assortment?._id,
-      assortment: { isRoot },
-    });
-    return true;
-  };
-
   const updateAssortmentTags = async ({ tags }) => {
     await updateAssortment({
       assortmentId: assortment?._id,
       assortment: { tags },
     });
     return true;
-  };
-
-  const setActive = async (value) => {
-    await updateAssortment({
-      assortmentId: assortment?._id,
-      assortment: { isActive: value },
-    });
-    return true;
-  };
-
-  const activeOptions = [
-    {
-      id: 'active',
-      title: formatMessage({
-        id: 'activate',
-        defaultMessage: 'Activate',
-      }),
-      selectedTitle: formatMessage({
-        id: 'activated',
-        defaultMessage: 'Activated',
-      }),
-      description: formatMessage({
-        id: 'activate_assortment_description',
-        defaultMessage: 'Will be visible on search',
-      }),
-      current: isActive,
-      bgColor: 'emerald',
-      disable: !hasRole(IRoleAction.ManageAssortments),
-      onClick: async () => {
-        await setActive(true);
-        toast.success(
-          formatMessage({
-            id: 'assortment_activated',
-            defaultMessage: 'Assortment activated successfully',
-          }),
-        );
-      },
-    },
-    {
-      id: 'in-active',
-      title: formatMessage({
-        id: 'deactivate',
-        defaultMessage: 'Deactivate',
-      }),
-      selectedTitle: formatMessage({
-        id: 'deactivated',
-        defaultMessage: 'Deactivated',
-      }),
-      description: formatMessage({
-        id: 'deactivate_assortment_description',
-        defaultMessage: 'Will not be visible on search',
-      }),
-      current: !isActive,
-      bgColor: 'amber',
-      disable: !hasRole(IRoleAction.ManageAssortments),
-      onClick: async () => {
-        await setActive(false);
-        toast.success(
-          formatMessage({
-            id: 'assortment_deactivated',
-            defaultMessage: 'Assortment deactivated successfully',
-          }),
-        );
-      },
-    },
-  ];
-
-  const rootOptions = [
-    {
-      id: 'root',
-      title: formatMessage({
-        id: 'make_root',
-        defaultMessage: 'Make root',
-      }),
-      selectedTitle: formatMessage({
-        id: 'root',
-        defaultMessage: 'Root',
-      }),
-      description: formatMessage({
-        id: 'root_assortment_description',
-        defaultMessage: 'Can not be assigned as a child of another assortment ',
-      }),
-      current: isRoot,
-      bgColor: 'emerald',
-      disable: !hasRole(IRoleAction.ManageAssortments),
-      onClick: async () => {
-        await setIsRoot(true);
-        toast.success(
-          formatMessage({
-            id: 'assortment_changed_to_root',
-            defaultMessage: 'Assortment changed to root',
-          }),
-        );
-      },
-    },
-    {
-      id: 'leaf',
-      selectedTitle: formatMessage({
-        id: 'leaf',
-        defaultMessage: 'Leaf',
-      }),
-      title: formatMessage({
-        id: 'make_leaf',
-        defaultMessage: 'Make leaf',
-      }),
-      description: formatMessage({
-        id: 'leaf_assortment_description',
-        defaultMessage: 'Can be assigned as a child of another assortment ',
-      }),
-      current: !isRoot,
-      bgColor: 'emerald',
-      disable: !hasRole(IRoleAction.ManageAssortments),
-      onClick: async () => {
-        await setIsRoot(false);
-        toast.success(
-          formatMessage({
-            id: 'assortment_changed_to_leaf',
-            defaultMessage: 'Assortment changed to leaf',
-          }),
-        );
-      },
-    },
-  ];
-
-  const handleDeleteAssortment = async () => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={() => setModal('')}
-        message={formatMessage({
-          id: 'delete_assortment_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it and it is nonreversible. Are you sure you want to delete this assortment?',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeAssortment({ assortmentId: assortment._id });
-          toast.success(
-            formatMessage({
-              id: 'assortment_deleted_success',
-              defaultMessage: 'Deleted successfully',
-            }),
-          );
-          router.push('/assortments');
-        }}
-      />,
-    );
   };
 
   return (
@@ -351,51 +171,6 @@ const AssortmentDetail = ({
               })) || []
           }
         />
-        {!hideControls && (
-          <div className="mt-5 flex flex-wrap gap-3">
-            <div className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium leading-5 shadow-sm bg-surface h-[38px]">
-              <label
-                htmlFor="sequence"
-                className="text-text-secondary font-medium"
-              >
-                {formatMessage({
-                  id: 'sequence',
-                  defaultMessage: 'Display Order',
-                })}
-              </label>
-              <input
-                id="sequence"
-                type="number"
-                className="text-center w-12 bg-transparent border border-border-default rounded focus:ring-0 focus:outline-none text-sm font-semibold text-text-primary px-2 py-1"
-                defaultValue={assortment?.sequence}
-                disabled={!hasRole(IRoleAction.ManageAssortments)}
-                onBlur={updateAssortmentSequence}
-              />
-            </div>
-            <SelectOptions
-              options={rootOptions}
-              type={formatMessage({
-                id: 'assortment',
-                defaultMessage: 'Assortment',
-              })}
-            />
-            <SelectOptions
-              options={activeOptions}
-              type={formatMessage({
-                id: 'assortment',
-                defaultMessage: 'Assortment',
-              })}
-            />
-            {hasRole(IRoleAction.ManageAssortments) && (
-              <Button
-                variant="danger"
-                icon={<XMarkIcon className="h-5 w-5" />}
-                text="Delete"
-                onClick={handleDeleteAssortment}
-              />
-            )}
-          </div>
-        )}
       </div>
 
       <Tab tabItems={assortmentOptions} defaultTab="texts">

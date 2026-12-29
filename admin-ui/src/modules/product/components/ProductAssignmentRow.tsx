@@ -7,7 +7,7 @@ import Button from '@/components/ui/Button';
 import { TrashIcon } from '@heroicons/react/20/solid';
 import Combobox from '@/components/ui/form/Combobox';
 import deBounce from '../../common/utils/deBounce';
-import DangerMessage from '../../modal/components/DangerMessage';
+import useConfirmAction from '../../modal/hooks/useConfirmAction';
 import useModal from '../../modal/hooks/useModal';
 import useAddProductAssignment from '../hooks/useAddProductAssignment';
 import useProducts from '../hooks/useProducts';
@@ -40,6 +40,7 @@ const ProductAssignmentRow = ({
   const { removeProductAssignment } = useRemoveProductAssignment();
   const { hasRole } = useAuth();
   const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { products } = useProducts({
     queryString,
     limit: 50,
@@ -65,24 +66,18 @@ const ProductAssignmentRow = ({
   );
 
   const handleRemoveAssignment = useCallback(async () => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_product_assignment',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this assignment? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeProductAssignment({ proxyId, vectors });
-        }}
-        okText={formatMessage({
-          id: 'delete_variation_assignment',
-          defaultMessage: 'Delete assignment',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_product_assignment',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this assignment? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_variation_assignment',
+        defaultMessage: 'Delete assignment',
+      }),
+      onConfirm: () => removeProductAssignment({ proxyId, vectors }),
+    });
   }, [proxyId, vectors, formatMessage, setModal, removeProductAssignment]);
 
   const debouncedQuery = useMemo(() => deBounce(200)(setQueryString), []);
@@ -169,6 +164,10 @@ const ProductAssignmentRow = ({
             size="xs"
             rounded="full"
             icon={<TrashIcon className="h-5 w-5" />}
+            ariaLabel={formatMessage({
+              id: 'delete',
+              defaultMessage: 'Delete',
+            })}
             onClick={handleRemoveAssignment}
           />
         )}

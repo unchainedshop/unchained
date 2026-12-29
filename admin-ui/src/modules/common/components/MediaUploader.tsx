@@ -63,7 +63,7 @@ const MediaUploader = ({
             </span>
             <button
               type="button"
-              className="ml-5 rounded-md border border-slate-300 bg-white py-2 px-3 text-sm font-medium leading-4 text-slate-700 shadow-xs hover:bg-slate-50 focus:outline-hidden focus:ring-2 focus:ring-focus-ring focus:ring-offset-2"
+              className="ml-5 rounded-md border border-border-default bg-surface py-2 px-3 text-sm font-medium leading-4 text-text-secondary shadow-xs hover:bg-surface-raised focus:outline-hidden focus:ring-2 focus:ring-focus-ring focus:ring-offset-2"
             >
               {text ||
                 formatMessage({
@@ -91,7 +91,7 @@ const MediaUploader = ({
               className={clsx(
                 'flex justify-center rounded-md border-1 border-dashed border-slate-300 px-6 py-10 cursor-pointer hover:border-slate-400 dark:hover:border-slate-500 dark:border-slate-600 dark:text-slate-400 transition-colors',
                 {
-                  'border-slate-950': dragArea,
+                  '!border-accent bg-surface-raised': dragArea,
                 },
               )}
             >

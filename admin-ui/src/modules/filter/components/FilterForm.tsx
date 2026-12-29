@@ -57,6 +57,10 @@ const OptionsFieldArray = () => {
                 size="xs"
                 rounded="full"
                 icon={<TrashIcon className="h-5 w-5" />}
+                ariaLabel={formatMessage({
+                  id: 'delete',
+                  defaultMessage: 'Delete',
+                })}
                 onClick={() => remove(index)}
               />
             </div>
@@ -68,6 +72,10 @@ const OptionsFieldArray = () => {
           <div className="shrink-0">
             <button
               type="button"
+              aria-label={formatMessage({
+                id: 'add_option',
+                defaultMessage: 'Add option',
+              })}
               className="items-right inline-flex rounded-sm border border-transparent bg-slate-800 px-2 py-2 text-sm font-medium text-white shadow-xs hover:bg-slate-950 focus:outline-hidden focus:ring-2 focus:ring-focus-ring focus:ring-offset-2"
               onClick={() => append('')}
             >

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useIntl } from 'react-intl';
 import { Tool } from '../hooks/useAvailableTools';
 import ToolCard from './ToolCard';
 import {
@@ -18,6 +19,7 @@ export const ToolGrid: React.FC<ToolGridProps> = ({
   loading,
   error,
 }) => {
+  const { formatMessage } = useIntl();
   const [searchTerm, setSearchTerm] = useState('');
   const [expandedCategories, setExpandedCategories] = useState<
     Record<string, boolean>
@@ -58,7 +60,6 @@ export const ToolGrid: React.FC<ToolGridProps> = ({
 
   const filteredGroups = getFilteredGroups();
   const totalTools = Object.values(groupedTools).flat().length;
-  const categories = Object.keys(groupedTools);
 
   const toggleCategory = (category: string) => {
     setExpandedCategories((prev) => ({
@@ -82,7 +83,14 @@ export const ToolGrid: React.FC<ToolGridProps> = ({
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-text-primary">
-              {totalTools} tools available
+              {formatMessage(
+                {
+                  id: 'copilot_tools_available',
+                  defaultMessage:
+                    '{count, plural, one {# tool} other {# tools}} available',
+                },
+                { count: totalTools },
+              )}
             </span>
           </div>
 
@@ -91,7 +99,10 @@ export const ToolGrid: React.FC<ToolGridProps> = ({
             <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input
               type="text"
-              placeholder="Search tools..."
+              placeholder={formatMessage({
+                id: 'copilot_search_tools',
+                defaultMessage: 'Search tools...',
+              })}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 pr-4 py-2 text-sm border border-border-subtle rounded-lg bg-surface text-text-primary placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-focus-ring"
@@ -105,7 +116,13 @@ export const ToolGrid: React.FC<ToolGridProps> = ({
         {Object.entries(filteredGroups).length === 0 ? (
           <div className="text-center py-8">
             <p className="text-text-muted">
-              No tools found matching &quot;{searchTerm}&quot;
+              {formatMessage(
+                {
+                  id: 'copilot_no_tools_found',
+                  defaultMessage: 'No tools found matching "{searchTerm}"',
+                },
+                { searchTerm },
+              )}
             </p>
           </div>
         ) : (
@@ -121,6 +138,8 @@ export const ToolGrid: React.FC<ToolGridProps> = ({
                 className="border border-border-subtle rounded-lg overflow-hidden"
               >
                 <button
+                  type="button"
+                  aria-expanded={isExpanded}
                   onClick={() => toggleCategory(category)}
                   className="w-full p-4 bg-surface/50 hover:bg-surface-raised transition-colors text-left"
                 >

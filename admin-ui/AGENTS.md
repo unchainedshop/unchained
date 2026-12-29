@@ -97,6 +97,14 @@ const form = useForm({
 - Detail components handle layout and tabs
 - Form components handle specific data sections
 
+**Shared building blocks**: use these instead of re-implementing them in a module
+- `useListQuery` (`common/hooks`): search, paging, sorting and tags of a list view, stored in the URL
+- `useConfirmAction` (`modal/hooks`): confirmation dialog, then the mutation, then a success or error toast
+- `useRunAction` (`common/hooks`): the same outcome toasts for actions without a confirmation
+- `CSVImportForm`, `ReorderContext`, `TableActionsMenu`, `SelectionCheckbox`, `EntityMeta`, `StatusPage` (`common/components`)
+- `ModalTitle` (`modal/components`): title of modal content, it names the dialog for assistive technology
+- `useForm({ disabled })` disables all fields of a form, fields only need their own `disabled` for exceptions
+
 ### Chat/Copilot Integration
 - **AI SDK React**: `@ai-sdk/react` for streaming chat
 - **Endpoint**: Same-origin `/chat`, overridden by `NEXT_PUBLIC_CHAT_URL`; `.env.development` points at `http://localhost:4010/chat`

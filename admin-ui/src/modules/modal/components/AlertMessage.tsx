@@ -1,4 +1,5 @@
 import { CheckIcon } from '@heroicons/react/24/outline';
+import ModalTitle from './ModalTitle';
 
 const AlertMessage = ({
   onOkClick,
@@ -23,9 +24,7 @@ const AlertMessage = ({
         )}
 
         <div className="mt-3 text-center sm:mt-5">
-          <h3 className="text-lg text-text-primary" id="modal-title">
-            {headerText}
-          </h3>
+          <ModalTitle>{headerText}</ModalTitle>
           <div className="mt-2">
             <p className="text-sm text-text-muted">{message}</p>
           </div>

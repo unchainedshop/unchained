@@ -5,38 +5,22 @@ import Loading from '@/components/ui/Loading';
 import useTokens from '../../modules/token/hooks/useTokens';
 import TokenList from '../../modules/token/components/TokenList';
 import NoData from '@/components/ui/NoData';
-import { useRouter } from 'next/router';
 import ListHeader from '@/components/ui/ListHeader';
 import SearchWithTags from '../../modules/common/components/SearchWithTags';
 import TokenDetailPage from './TokenDetailPage';
 import AnimatedCounter from '@/components/ui/AnimatedCounter';
+import useListQuery from '../../modules/common/hooks/useListQuery';
 
 const TokensPage = () => {
   const { formatMessage } = useIntl();
-  const { query, push } = useRouter();
+  const { query, queryString, setQueryString } = useListQuery();
 
-  const { queryString, tokenId, ...rest } = query;
+  const { tokenId } = query;
 
-  const setQueryString = (searchString) => {
-    const { skip, ...withoutSkip } = rest;
-    if (searchString)
-      push({
-        query: {
-          ...withoutSkip,
-          queryString: searchString,
-        },
-      });
-    else
-      push({
-        query: {
-          ...rest,
-        },
-      });
-  };
   const { tokens, loading, tokensCount } = useTokens({
     limit: 0,
     offset: 0,
-    queryString: queryString as string,
+    queryString,
   });
 
   if (tokenId) return <TokenDetailPage tokenId={tokenId} />;

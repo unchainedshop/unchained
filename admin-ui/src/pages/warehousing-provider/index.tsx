@@ -3,7 +3,6 @@ import { useRouter } from 'next/router';
 import { IRoleAction } from '../../gql/types';
 
 import { useIntl } from 'react-intl';
-import { toast } from 'react-toastify';
 import { IWarehousingProviderType } from '../../gql/types';
 import useAuth from '../../modules/Auth/useAuth';
 import BreadCrumbs from '@/components/ui/BreadCrumbs';
@@ -13,8 +12,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import ProvidersFilter from '../../modules/common/components/ProvidersFilter';
 
 import ProvidersList from '../../modules/common/components/ProvidersList';
-import DangerMessage from '../../modules/modal/components/DangerMessage';
-import useModal from '../../modules/modal/hooks/useModal';
+import useConfirmAction from '../../modules/modal/hooks/useConfirmAction';
 import useRemoveWarehousingProvider from '../../modules/warehousing-providers/hooks/useRemoveWarehousingProvider';
 import useWarehousingProviders from '../../modules/warehousing-providers/hooks/useWarehousingProviders';
 import useWarehousingProviderTypes from '../../modules/warehousing-providers/hooks/useWarehousingProviderTypes';
@@ -31,34 +29,26 @@ const WarehousingProviders = () => {
     });
   const { removeWarehousingProvider } = useRemoveWarehousingProvider();
   const { warehousingProviderType } = useWarehousingProviderTypes();
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { hasRole } = useAuth();
 
   const onRemoveWarehousingProvider = async (warehousingProviderId) => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={() => setModal('')}
-        message={formatMessage({
-          id: 'delete_warehousing_provider_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this warehousing provider? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeWarehousingProvider({ warehousingProviderId });
-          toast.success(
-            formatMessage({
-              id: 'warehousing_provider_deleted',
-              defaultMessage: 'Warehousing provider deleted successfully',
-            }),
-          );
-        }}
-        okText={formatMessage({
-          id: 'delete_warehousing_provider',
-          defaultMessage: 'Delete warehousing Provider',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_warehousing_provider_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this warehousing provider? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_warehousing_provider',
+        defaultMessage: 'Delete warehousing Provider',
+      }),
+      onConfirm: () => removeWarehousingProvider({ warehousingProviderId }),
+      successMessage: formatMessage({
+        id: 'warehousing_provider_deleted',
+        defaultMessage: 'Warehousing provider deleted successfully',
+      }),
+    });
 
     return true;
   };

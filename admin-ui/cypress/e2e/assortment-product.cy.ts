@@ -218,7 +218,7 @@ describe('Assortment Detail Products', () => {
     cy.get('button[aria-label="Actions menu"]').first().click({ force: true });
     cy.get('.fixed.w-48 button').contains(localizations.en.delete).click();
     cy.get('button[type="button"]#danger_continue')
-      .contains(localizations.en.delete_product)
+      .contains(localizations.en.remove_assortment_product)
       .click();
 
     cy.wait(fullAliasMutationName(AssortmentOperation.RemoveProduct)).then(

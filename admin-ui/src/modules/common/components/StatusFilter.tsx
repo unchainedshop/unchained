@@ -25,7 +25,7 @@ const StatusFilter = ({ selectedStatuses = [], onStatusChange, statuses }) => {
 
   return statuses?.map((status) => (
     <div
-      className="inline-flex items-center rounded-md py-2 text-sm font-medium text-slate-900"
+      className="inline-flex items-center rounded-md py-2 text-sm font-medium text-text-primary"
       key={status}
     >
       <input

@@ -6,7 +6,7 @@ const MiniUserAvatar = ({
   return (
     <div className={`flex-col ${className}`}>
       {name && showName && (
-        <p className="text-sm font-medium text-slate-700 group-hover:text-slate-900">
+        <p className="text-sm font-medium text-text-secondary group-hover:text-text-primary">
           {name}
         </p>
       )}

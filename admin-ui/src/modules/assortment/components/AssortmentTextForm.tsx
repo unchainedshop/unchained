@@ -12,6 +12,7 @@ import useForm, { OnSubmitType } from '../../forms/hooks/useForm';
 import useTranslatedAssortmentTexts from '../hooks/useTranslatedAssortmentTexts';
 import useUpdateAssortmentTexts from '../hooks/useUpdateAssortmentTexts';
 import SelfDocumentingView from '../../common/components/SelfDocumentingView';
+import documentationMarkup from '../../common/utils/documentationMarkup';
 import useAuth from '../../Auth/useAuth';
 import FormWrapper from '../../common/components/FormWrapper';
 import MarkdownTextAreaField from '@/components/ui/form/MarkdownTextAreaField';
@@ -27,6 +28,8 @@ const AssortmentTextForm = ({ assortmentId }) => {
   const { translatedAssortmentTexts, loading } = useTranslatedAssortmentTexts({
     assortmentId,
   });
+
+  const canManage = hasRole(IRoleAction.ManageAssortments);
 
   const successMessage = formatMessage({
     id: 'saved',
@@ -57,6 +60,8 @@ const AssortmentTextForm = ({ assortmentId }) => {
   };
 
   const form = useForm({
+    // texts that arrive later would replace what has been typed already
+    disabled: !canManage || (loading && !translatedAssortmentTexts.length),
     submit: onSubmit,
     successMessage,
     initialValues: {
@@ -134,30 +139,17 @@ const AssortmentTextForm = ({ assortmentId }) => {
            <li><strong>Category Organization:</strong> Use clear, descriptive titles that help customers navigate your product catalog. Think about how customers would search for this category.</li>
            <li><strong>SEO Tip:</strong> Well-written category descriptions help search engines understand your product organization and improve discoverability.</li>
            </ul>"
-          values={{
-            ul: (chunk) => <ul className="space-y-2">{chunk} </ul>,
-            li: (chunk) => (
-              <li key={Math.random()} className="text-sm">
-                {chunk}{' '}
-              </li>
-            ),
-            strong: (chunk) => (
-              <strong className="font-semibold text-text-secondary">
-                {chunk}
-              </strong>
-            ),
-          }}
+          values={documentationMarkup}
         />
       }
     >
       <FormWrapper>
-        <Form form={form} disabled={!hasRole(IRoleAction.ManageAssortments)}>
+        <Form form={form}>
           <div className="shadow sm:rounded-md">
             <div className="grid gap-6 px-4 py-5 sm:p-6">
               <div className="col-span-12">
                 <TextField
                   name="slug"
-                  disabled={!hasRole(IRoleAction.ManageAssortments)}
                   required
                   id="slug"
                   label={formatMessage({
@@ -171,7 +163,6 @@ const AssortmentTextForm = ({ assortmentId }) => {
               <div className="col-span-12">
                 <TextField
                   name="title"
-                  disabled={!hasRole(IRoleAction.ManageAssortments)}
                   id="title"
                   label={formatMessage({
                     id: 'title',
@@ -185,7 +176,6 @@ const AssortmentTextForm = ({ assortmentId }) => {
               <div className="col-span-12">
                 <TextField
                   name="subtitle"
-                  disabled={!hasRole(IRoleAction.ManageAssortments)}
                   id="subtitle"
                   label={formatMessage({
                     id: 'subtitle',
@@ -198,7 +188,6 @@ const AssortmentTextForm = ({ assortmentId }) => {
               <div className="col-span-12">
                 <MarkdownTextAreaField
                   name="description"
-                  disabled={!hasRole(IRoleAction.ManageAssortments)}
                   id="description"
                   label={formatMessage({
                     id: 'description',
@@ -209,7 +198,7 @@ const AssortmentTextForm = ({ assortmentId }) => {
             </div>
 
             <div className="border-t-slate-100 border-t border-t-border-subtle bg-surface-subtle px-4 py-5 text-right sm:px-6">
-              {hasRole(IRoleAction.ManageAssortments) && (
+              {canManage && (
                 <SubmitButton
                   label={formatMessage({
                     id: 'save',

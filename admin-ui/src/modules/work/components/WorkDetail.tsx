@@ -36,7 +36,7 @@ const WorkDetail = ({ work }) => {
       className={`rounded-xl xl:-mx-8 mt-10 p-2 sm:p-6 lg:p-8 ${getShadowStyle(work?.status)}`}
     >
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 auto-rows-max">
-        <div className="max-h-fit col-span-2 rounded-lg border border-border-default bg-surface-input p-4 shadow-md dark:shadow-none sm:p-6 lg:col-span-1 lg:p-8">
+        <div className="max-h-fit rounded-lg border border-border-default bg-surface-input p-4 shadow-md dark:shadow-none sm:p-6 lg:p-8">
           <div className="mb-2 flex flex-wrap items-center justify-between">
             <div className="mr-4 text-base text-text-muted ">
               {formatMessage({
@@ -162,7 +162,7 @@ const WorkDetail = ({ work }) => {
           )}
         </div>
 
-        <div className="col-span-2 rounded-lg border border-border-default bg-surface-input p-4 shadow-md dark:shadow-none sm:p-6 lg:col-span-1 lg:p-8">
+        <div className="rounded-lg border border-border-default bg-surface-input p-4 shadow-md dark:shadow-none sm:p-6 lg:p-8">
           <div className="grid grid-cols-2 gap-5">
             <div className="sm:col-span-1">
               <div className="flex text-base text-text-muted ">
@@ -182,7 +182,7 @@ const WorkDetail = ({ work }) => {
                   defaultMessage: 'Scheduled',
                 })}
               </div>
-              <div className="flex text-sm w-100">
+              <div className="flex text-sm">
                 <Tooltip text={formatDateTime(work?.scheduled, options)}>
                   {getScheduledTime(work)}
                 </Tooltip>
@@ -236,7 +236,7 @@ const WorkDetail = ({ work }) => {
         </div>
 
         {work?.error && (
-          <div className="rounded-lg shadow-md dark:shadow-none border-2 border-rose-300 dark:border-rose-800 col-span-2 lg:col-span-2 order-first overflow-hidden bg-rose-100 dark:bg-rose-800">
+          <div className="rounded-lg shadow-md dark:shadow-none border-2 border-rose-300 dark:border-rose-800 lg:col-span-2 order-first overflow-hidden bg-rose-100 dark:bg-rose-800">
             <div className="px-4 py-5 sm:px-6 border-b border-rose-300 dark:border-rose-800">
               <h3 className="text-lg font-medium leading-6 text-rose-700 dark:text-rose-300 flex items-center gap-2">
                 <svg
@@ -266,7 +266,7 @@ const WorkDetail = ({ work }) => {
         )}
 
         {work?.input && (
-          <div className="overflow-hidden rounded-lg border border-border-default col-span-2 shadow-md dark:shadow-none bg-surface-input lg:col-span-1">
+          <div className="overflow-hidden rounded-lg border border-border-default shadow-md dark:shadow-none bg-surface-input">
             <div className="px-4 py-5 sm:px-6">
               <h3 className="text-lg font-medium leading-6 text-slate-900 dark:text-slate-500">
                 {formatMessage({ id: 'input', defaultMessage: 'Input' })}
@@ -281,7 +281,7 @@ const WorkDetail = ({ work }) => {
         )}
 
         {work?.result && (
-          <div className="overflow-hidden rounded-lg shadow-md dark:shadow-none border border-border-default col-span-2 bg-surface-input lg:col-span-1">
+          <div className="overflow-hidden rounded-lg shadow-md dark:shadow-none border border-border-default bg-surface-input">
             <div className="px-4 py-5 sm:px-6 flex items-center justify-between">
               <h3 className="text-lg font-medium leading-6 text-slate-900 dark:text-slate-500">
                 {formatMessage({ id: 'result', defaultMessage: 'Result' })}

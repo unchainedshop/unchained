@@ -9,10 +9,10 @@ import Table from '../../common/components/Table';
 import TableActionsMenu from '../../common/components/TableActionsMenu';
 import generateUniqueId from '../../common/utils/getUniqueId';
 import useAuth from '../../Auth/useAuth';
-import useModal from '../../modal/hooks/useModal';
-import DangerMessage from '../../modal/components/DangerMessage';
+import useConfirmAction from '../../modal/hooks/useConfirmAction';
 import useUpdateAssortment from '../hooks/useUpdateAssortment';
 import useRemoveAssortment from '../hooks/useRemoveAssortment';
+import SelectionCheckbox from '../../common/components/SelectionCheckbox';
 
 const AssortmentListItem = ({
   assortment,
@@ -24,7 +24,7 @@ const AssortmentListItem = ({
   const { formatMessage } = useIntl();
   const router = useRouter();
   const { hasRole } = useAuth();
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { updateAssortment } = useUpdateAssortment();
   const { removeAssortment } = useRemoveAssortment();
   const STATUS = {
@@ -37,24 +37,18 @@ const AssortmentListItem = ({
   };
 
   const handleDelete = async () => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_assortment_warning',
-          defaultMessage:
-            'This action will permanently delete this assortment and all associated data. Are you sure you want to continue?',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeAssortment({ assortmentId: assortment._id });
-        }}
-        okText={formatMessage({
-          id: 'delete_assortment',
-          defaultMessage: 'Delete Assortment',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_assortment_warning',
+        defaultMessage:
+          'This action will permanently delete this assortment and all associated data. Are you sure you want to continue?',
+      }),
+      okText: formatMessage({
+        id: 'delete_assortment',
+        defaultMessage: 'Delete Assortment',
+      }),
+      onConfirm: () => removeAssortment({ assortmentId: assortment._id }),
+    });
   };
 
   const updateAssortmentSequence = async (e) => {
@@ -70,17 +64,11 @@ const AssortmentListItem = ({
     <Table.Row>
       {showCheckbox && (
         <Table.Cell>
-          <input
-            type="checkbox"
-            checked={isSelected}
-            onChange={onToggleSelect}
-            className="h-4 w-4 rounded border-slate-300 text-slate-800 focus:ring-slate-800 cursor-pointer"
-            onClick={(e) => e.stopPropagation()}
-          />
+          <SelectionCheckbox checked={isSelected} onChange={onToggleSelect} />
         </Table.Cell>
       )}
       <Table.Cell className="whitespace-nowrap">
-        <div className="flex items-center text-sm text-slate-900">
+        <div className="flex items-center text-sm text-text-primary">
           {showAvatar && (
             <MediaAvatar
               file={assortment?.media?.length && assortment.media[0].file}
@@ -113,7 +101,7 @@ const AssortmentListItem = ({
       </Table.Cell>
 
       <Table.Cell className="whitespace-nowrap">
-        <div className="flex items-center text-sm text-slate-900">
+        <div className="flex items-center text-sm text-text-primary">
           {assortment.isRoot && (
             <Badge
               text={formatMessage({

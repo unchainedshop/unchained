@@ -9,6 +9,7 @@ import SubmitButton from '@/components/ui/form/SubmitButton';
 import SelectField from '@/components/ui/form/SelectField';
 import useAuth from '../../Auth/useAuth';
 import useScaffoldBundleItem from '../hooks/useScaffoldBundleItem';
+import ModalTitle from '../../modal/components/ModalTitle';
 
 const BundleItemScaffoldForm = ({ bundleProduct, onSuccess }) => {
   const { formatMessage } = useIntl();
@@ -51,12 +52,12 @@ const BundleItemScaffoldForm = ({ bundleProduct, onSuccess }) => {
   return (
     <Form className="mt-4 rounded-md border border-border-subtle" form={form}>
       <div className="p-5 flex flex-col gap-3">
-        <h3 className="text-md font-semibold text-slate-800 dark:text-slate-100">
+        <ModalTitle className="font-semibold text-text-primary">
           {formatMessage({
             id: 'scaffold_bundle_item_title',
             defaultMessage: 'Scaffold New Bundle Item',
           })}
-        </h3>
+        </ModalTitle>
 
         <TextField
           name="title"

@@ -9,9 +9,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import UserSettings from '../../modules/accounts/components/UserSettings';
 import useDeleteUser from '../../modules/accounts/hooks/useDeleteUser';
 import { useCallback } from 'react';
-import useModal from '../../modules/modal/hooks/useModal';
-import DangerMessage from '../../modules/modal/components/DangerMessage';
-import { toast } from 'react-toastify';
+import useConfirmAction from '../../modules/modal/hooks/useConfirmAction';
 import formatUsername from '../../modules/common/utils/formatUsername';
 import UserExport from '../../modules/accounts/components/UserExport';
 import getUserManagementErrorMessage from '../../modules/accounts/getUserManagementErrorMessage';
@@ -19,7 +17,7 @@ import getUserManagementErrorMessage from '../../modules/accounts/getUserManagem
 const UserDetailPage = ({ userId }) => {
   const { formatMessage } = useIntl();
 
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { deleteUser } = useDeleteUser();
   const { user, extendedData } = useUser({ userId: userId as string });
   const router = useRouter();
@@ -28,35 +26,24 @@ const UserDetailPage = ({ userId }) => {
   );
 
   const onDeleteUser = useCallback(async () => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_user_account_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          try {
-            await deleteUser(user._id);
-            toast.success(
-              formatMessage({
-                id: 'user_deleted',
-                defaultMessage: 'User deleted successfully',
-              }),
-            );
-            router.push('/users');
-          } catch (error) {
-            toast.error(getUserManagementErrorMessage(error, formatMessage));
-          }
-        }}
-        okText={formatMessage({
-          id: 'delete_user_account',
-          defaultMessage: 'Delete user',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_user_account_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it ',
+      }),
+      okText: formatMessage({
+        id: 'delete_user_account',
+        defaultMessage: 'Delete user',
+      }),
+      onConfirm: () => deleteUser(user._id),
+      successMessage: formatMessage({
+        id: 'user_deleted',
+        defaultMessage: 'User deleted successfully',
+      }),
+      onSuccess: () => router.push('/users'),
+      getErrorMessage: getUserManagementErrorMessage,
+    });
   }, [user]);
   return (
     <div className=" max-w-6xl">

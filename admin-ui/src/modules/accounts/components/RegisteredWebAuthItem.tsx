@@ -51,6 +51,10 @@ const RegisteredWebAuthItem = ({
                 size="xs"
                 rounded="full"
                 icon={<TrashIcon className="h-5 w-5" />}
+                ariaLabel={formatMessage({
+                  id: 'delete',
+                  defaultMessage: 'Delete',
+                })}
                 onClick={() => onRemoveCredential(_id)}
               />
             </div>

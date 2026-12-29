@@ -3,7 +3,6 @@ import { IUser } from '../../../gql/types';
 import MiniUserAvatar from '../../common/components/MiniUserAvatar';
 import MarkdownText from './MarkdownText';
 import ToolInvocationRenderer from './ToolInvocationRenderer';
-import renderImage from './tool-renderers/imageRenderer';
 
 interface MessageRendererProps {
   message: any;

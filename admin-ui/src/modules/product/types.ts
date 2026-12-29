@@ -83,13 +83,6 @@ export interface ProductPayload {
   [key: string]: any;
 }
 
-export type ProductCSVFileKey =
-  | 'productsCSV'
-  | 'pricesCSV'
-  | 'bundleItemsCSV'
-  | 'variationsCSV'
-  | 'variationOptionsCSV';
-
 export type BuildProductEventsParam = ProductCSVRow & {
   commerce: ProductPriceCSVRow[];
   bundleItems: ProductBundleItemsCSVRow[];

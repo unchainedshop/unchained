@@ -32,14 +32,18 @@ const UserFilter: React.FC = () => {
     <>
       <div className="mt-5 flex flex-wrap gap-10">
         <div className="flex-1 min-w-[200px]">
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-500 mb-1">
+          <label
+            htmlFor="email-verified-filter"
+            className="block text-sm font-medium text-text-secondary mb-1"
+          >
             {formatMessage({
               id: 'email_verified_label',
               defaultMessage: 'E-Mail verified',
             })}
           </label>
           <select
-            className="w-full p-2 border-1 border-slate-300 rounded-lg dark:bg-slate-700 dark:border-slate-500 focus:ring-2 focus:ring-focus-ring focus:outline-hidden"
+            id="email-verified-filter"
+            className="w-full p-2 border-1 border-border-default rounded-lg bg-surface-input text-text-primary focus:ring-2 focus:ring-focus-ring focus:outline-hidden"
             defaultValue={router.query?.emailVerified || ''}
             onChange={(e) => updateQuery('emailVerified', e.target.value)}
           >
@@ -65,12 +69,12 @@ const UserFilter: React.FC = () => {
         </div>
 
         <div className="flex-1">
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-500 mb-1">
+          <span className="block text-sm font-medium text-text-secondary mb-1">
             {formatMessage({
               id: 'login_date_range',
               defaultMessage: 'Login Date Range',
             })}
-          </label>
+          </span>
           <div className="flex items-center flex-wrap md:flex-nowrap space-y-1 md:space-x-3">
             <label htmlFor="lastLoginStart" className="text-sm">
               {formatMessage({ id: 'from', defaultMessage: 'From' })}

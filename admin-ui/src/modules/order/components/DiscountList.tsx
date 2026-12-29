@@ -46,7 +46,7 @@ const DiscountList = ({ discounts }) => {
               <Fragment key={discount._id}>
                 <Table.Row>
                   <Table.Cell>
-                    <div className="flex items-center text-sm text-slate-900">
+                    <div className="flex items-center text-sm text-text-primary">
                       {discount.code ? discount.code : 'n/a'}
                       <span className="mr-2 inline-block rounded-full py-1 text-xs font-semibold leading-5">
                         <Badge
@@ -59,7 +59,7 @@ const DiscountList = ({ discounts }) => {
                   </Table.Cell>
 
                   <Table.Cell>
-                    <div className="flex items-center text-sm text-slate-900">
+                    <div className="flex items-center text-sm text-text-primary">
                       {formatPrice(discount.total)}
                     </div>
                   </Table.Cell>

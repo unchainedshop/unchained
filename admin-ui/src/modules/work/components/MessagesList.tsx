@@ -115,6 +115,12 @@ const MessageItem = ({
         <Table.Cell>
           <div className="flex items-center text-sm">
             <button
+              type="button"
+              aria-expanded={expanded}
+              aria-label={formatMessage({
+                id: 'toggle_retries',
+                defaultMessage: 'Show retries',
+              })}
               onClick={onToggleExpanded}
               className="mr-2 p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded"
             >

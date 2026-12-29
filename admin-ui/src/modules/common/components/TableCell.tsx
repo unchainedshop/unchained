@@ -1,39 +1,36 @@
-import { ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/20/solid';
+import {
+  ChevronDownIcon,
+  ChevronUpDownIcon,
+  ChevronUpIcon,
+} from '@heroicons/react/20/solid';
 import clsx from 'clsx';
 import { useRouter } from 'next/router';
-import React from 'react';
+import { useIntl } from 'react-intl';
 import { getSortKeys, normalizeQuery } from '../utils/utils';
 
-const getNextSortDirection = (direction) => {
-  if (!direction) return 'ASC';
-  if (direction === 'ASC') return 'DESC';
-  return null;
-};
+const NEXT_DIRECTION = { ASC: 'DESC', DESC: null };
+const ARIA_SORT = { ASC: 'ascending', DESC: 'descending' } as const;
 
 const SortButton = ({ onSort, sortDirection }) => {
-  if (!sortDirection)
-    return (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-        strokeWidth={1.5}
-        stroke="currentColor"
-        className="ml-2 w-6 h-6"
-        onClick={onSort}
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9"
-        />
-      </svg>
-    );
+  const { formatMessage } = useIntl();
+  const Icon =
+    { ASC: ChevronUpIcon, DESC: ChevronDownIcon }[sortDirection] ||
+    ChevronUpDownIcon;
+  const label = formatMessage({
+    id: 'change_sort_order',
+    defaultMessage: 'Change sort order',
+  });
 
-  return sortDirection === 'ASC' ? (
-    <ChevronUpIcon className="ml-2 w-5 h-5 text-slate-700" onClick={onSort} />
-  ) : (
-    <ChevronDownIcon className="ml-2 w-5 h-5 text-slate-700" onClick={onSort} />
+  return (
+    <button
+      type="button"
+      onClick={onSort}
+      aria-label={label}
+      title={label}
+      className="ml-2 rounded-sm text-text-secondary hover:text-text-primary focus:outline-hidden focus:ring-2 focus:ring-focus-ring"
+    >
+      <Icon className="h-5 w-5" aria-hidden="true" />
+    </button>
   );
 };
 
@@ -49,50 +46,37 @@ const TableCell = ({
   const router = useRouter();
   const sortKeys = getSortKeys(router.query?.sort);
 
-  const onSort = (event) => {
-    event.preventDefault();
-    const next = getNextSortDirection(sortKeys[sortKey]);
+  const sortDirection = Object.keys(sortKeys).length
+    ? sortKeys[sortKey]
+    : defaultSortDirection;
+  const isSortable = header && enablesort && sortKey;
 
-    let newSortKeys;
-    if (!next && sortKeys[sortKey]) {
-      delete sortKeys[sortKey];
-      newSortKeys = sortKeys;
-    } else {
-      newSortKeys = {
-        ...sortKeys,
-        [sortKey]: sortKeys[sortKey] === 'ASC' ? 'DESC' : 'ASC',
-      };
-    }
+  // none -> ascending -> descending -> none, the other sorted columns are kept
+  const onSort = () => {
+    const direction = sortKeys[sortKey];
+    const nextDirection = direction ? NEXT_DIRECTION[direction] : 'ASC';
+    const { [sortKey]: _previous, ...otherSortKeys } = sortKeys as any;
+    const nextSortKeys = nextDirection
+      ? { ...sortKeys, [sortKey]: nextDirection }
+      : otherSortKeys;
 
-    const sort = Object.entries(newSortKeys)
-      .map(([key, value]) => [key, value].join('_'))
+    const sort = Object.entries(nextSortKeys)
+      .map((entry) => entry.join('_'))
       .join(',');
-
-    const { sort: currentSort, ...rest } = router.query;
-
-    const newRest = Object.keys(rest)
-      .map((key) => [key, rest[key]].join('='))
-      .join('&');
-
-    const newURL =
-      Object.keys(rest).length === 0
-        ? `${router.basePath}?sort=${sort}`
-        : `${router.basePath}?${newRest}&sort=${sort}`;
-
-    if (sort) router.push(newURL);
-    else
-      router.push({
-        query: normalizeQuery(rest),
-      });
+    const { sort: _currentSort, ...rest } = router.query;
+    router.push({
+      query: sort ? normalizeQuery(rest, sort, 'sort') : normalizeQuery(rest),
+    });
   };
 
   const Td = header ? 'th' : 'td';
   return (
     <Td
+      aria-sort={isSortable ? (ARIA_SORT[sortDirection] ?? 'none') : undefined}
       className={clsx(
         header
           ? 'px-4 py-3 text-left text-text-muted'
-          : 'whitespace-nowrap px-4 py-3 text-text-muted border-b dark:border-slate-300 last:border-b-0 sm:border-b-0 text-left flex items-center sm:table-cell',
+          : 'whitespace-nowrap px-4 py-3 text-text-muted border-b border-border-subtle last:border-b-0 sm:border-b-0 text-left flex items-center sm:table-cell',
         className,
       )}
       {...props}
@@ -100,15 +84,8 @@ const TableCell = ({
       <div className="flex items-center">
         {children}
 
-        {Td === 'th' && enablesort && sortKey && (
-          <SortButton
-            onSort={onSort}
-            sortDirection={
-              Object.keys(sortKeys).length
-                ? sortKeys[sortKey]
-                : defaultSortDirection
-            }
-          />
+        {isSortable && (
+          <SortButton onSort={onSort} sortDirection={sortDirection} />
         )}
       </div>
     </Td>

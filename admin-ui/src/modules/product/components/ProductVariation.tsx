@@ -21,6 +21,7 @@ import convertArrayOfObjectToObject from '../../common/convertArrayOfObjectToObj
 
 import ProductVariationsList from './ProductVariationsList';
 import useApp from '../../common/hooks/useApp';
+import ModalTitle from '../../modal/components/ModalTitle';
 
 const ProductVariationModalForm = ({ onSubmit, disabled, formatMessage }) => {
   const { variationTypes } = useProductVariationTypes();
@@ -45,12 +46,12 @@ const ProductVariationModalForm = ({ onSubmit, disabled, formatMessage }) => {
   return (
     <div>
       <div className="mb-6">
-        <h3 className="text-lg font-semibold text-text-primary mb-2">
+        <ModalTitle className="text-lg font-semibold text-text-primary mb-2">
           {formatMessage({
             id: 'product_variations_explanation_title',
             defaultMessage: 'About Product Variations',
           })}
-        </h3>
+        </ModalTitle>
         <p className="text-sm text-text-secondary">
           {formatMessage({
             id: 'product_variations_explanation',

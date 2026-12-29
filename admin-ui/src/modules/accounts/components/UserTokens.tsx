@@ -27,8 +27,8 @@ const UserTokens = ({ _id: userId }) => {
 
   if (loading) return <Loading variant="list" />;
   return tokens.length ? (
-    <div className="bg-white">
-      <div className="mt-5 -mx-px grid grid-cols-1 border-l border-slate-300 sm:mx-0 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="bg-surface">
+      <div className="mt-5 -mx-px grid grid-cols-1 border-l border-border-default sm:mx-0 sm:grid-cols-2 lg:grid-cols-3">
         {tokens?.map(
           ({
             _id,
@@ -41,11 +41,11 @@ const UserTokens = ({ _id: userId }) => {
           }) => (
             <div
               key={_id}
-              className="group relative border-r border-b border-slate-300 p-4 sm:p-6"
+              className="group relative border-r border-b border-border-default p-4 sm:p-6"
             >
               <Link
                 href={`/products?slug=${generateUniqueId(product)}`}
-                className="aspect-w-1 aspect-h-1 overflow-hidden rounded-lg bg-slate-200 group-hover:opacity-75"
+                className="aspect-w-1 aspect-h-1 overflow-hidden rounded-lg bg-surface-raised group-hover:opacity-75"
               >
                 <div>
                   <ImageWithFallback
@@ -65,7 +65,7 @@ const UserTokens = ({ _id: userId }) => {
                   />
                 </div>
                 <div className="pt-2">
-                  <h3 className="text-lg font-medium text-slate-900">
+                  <h3 className="text-lg font-medium text-text-primary">
                     {product?.texts?.title}
                   </h3>
                   <p>
@@ -98,30 +98,16 @@ const UserTokens = ({ _id: userId }) => {
                       { chainId },
                     )}
                   </p>
-                  <p>
-                    {formatMessage(
-                      {
-                        id: 'token-id',
-                        defaultMessage:
-                          'Token Serial Number {tokenSerialNumber}',
-                      },
-                      { tokenSerialNumber },
-                    )}
-                  </p>
-                  <p className="mt-2 text-base font-medium text-slate-900">
+                  <p className="mt-2 text-base font-medium text-text-primary">
                     {formatPrice(product?.simulatedPrice)}
                   </p>
                   <div className="mt-2 mb-8">
-                    <div className="">
-                      <Badge
-                        text={
-                          status === 'CENTRALIZED'
-                            ? 'Off-Chain 🏛'
-                            : 'On-Chain ⛓'
-                        }
-                        color={TokenStatusColor[status]}
-                      />
-                    </div>
+                    <Badge
+                      text={
+                        status === 'CENTRALIZED' ? 'Off-Chain 🏛' : 'On-Chain ⛓'
+                      }
+                      color={TokenStatusColor[status]}
+                    />
                   </div>
                 </div>
               </Link>

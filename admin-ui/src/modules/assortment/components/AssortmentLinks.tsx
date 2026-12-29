@@ -1,31 +1,21 @@
 import { FormattedMessage, useIntl } from 'react-intl';
 import { IRoleAction } from '../../../gql/types';
 
-import { toast } from 'react-toastify';
-
-import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import Loading from '@/components/ui/Loading';
-import DangerMessage from '../../modal/components/DangerMessage';
-import useModal from '../../modal/hooks/useModal';
+import useConfirmAction from '../../modal/hooks/useConfirmAction';
 import useAssortmentLinks from '../hooks/useAssortmentLinks';
 import useRemoveAssortmentLink from '../hooks/useRemoveAssortmentLink';
 import AssortmentLinkForm from './AssortmentLinkForm';
 import AssortmentLinksList from './AssortmentLinksList';
 import useReorderAssortmentLink from '../hooks/useReorderAssortmentLinks';
 import SelfDocumentingView from '../../common/components/SelfDocumentingView';
+import documentationMarkup from '../../common/utils/documentationMarkup';
 import useAuth from '../../Auth/useAuth';
+import ReorderContext from '../../common/components/ReorderContext';
 
 const AssortmentLinks = ({ assortmentId }) => {
   const { formatMessage } = useIntl();
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { hasRole } = useAuth();
   const { linkedAssortments, loading } = useAssortmentLinks({ assortmentId });
 
@@ -34,81 +24,31 @@ const AssortmentLinks = ({ assortmentId }) => {
   const items = linkedAssortments?.map((link) => link._id);
 
   const onRemoveLink = async (assortmentLinkId) => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_assortment_link',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this language? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeAssortmentLink({ assortmentLinkId });
-          toast.success(
-            formatMessage({
-              id: 'assortment_link',
-              defaultMessage: 'Link deleted successfully',
-            }),
-          );
-        }}
-        okText={formatMessage({
-          id: 'delete_link',
-          defaultMessage: 'Delete link',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_assortment_link',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this link?',
+      }),
+      okText: formatMessage({
+        id: 'delete_link',
+        defaultMessage: 'Delete link',
+      }),
+      onConfirm: () => removeAssortmentLink({ assortmentLinkId }),
+      successMessage: formatMessage({
+        id: 'assortment_link',
+        defaultMessage: 'Link deleted successfully',
+      }),
+    });
   };
 
-  const handleDragEnd = async (event) => {
-    const { active, over } = event;
-
-    if (active.id !== over.id) {
-      const oldIndex = items.indexOf(active.id);
-      const newIndex = items.indexOf(over.id);
-      const newItems = arrayMove(items, oldIndex, newIndex);
-
-      const sortedItems = newItems.map((id, index) => ({
+  const onReorder = (ids: string[]) =>
+    reorderAssortmentLink({
+      sortKeys: ids.map((id, index) => ({
         assortmentLinkId: id,
         sortKey: index,
-      }));
-
-      try {
-        await reorderAssortmentLink({ sortKeys: sortedItems });
-        toast.success(
-          formatMessage({
-            id: 'link_reorder',
-            defaultMessage: 'Link reorder successfully',
-          }),
-        );
-      } catch (error) {
-        toast.error(
-          formatMessage({
-            id: 'fail_reorder',
-            defaultMessage: 'Reordering failed, Try again!',
-          }),
-        );
-      }
-    } else {
-      toast.info(
-        formatMessage({
-          id: 'reorder_original',
-          defaultMessage: 'Reorder to original location',
-        }),
-      );
-    }
-  };
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 5,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+      })),
+    });
 
   return (
     <>
@@ -124,19 +64,7 @@ const AssortmentLinks = ({ assortmentId }) => {
               id="assortment_link_form_description"
               defaultMessage="<ul> <li>Assign assortment that are direct child of this assortment </li>
           </ul>"
-              values={{
-                ul: (chunk) => <ul className="space-y-2">{chunk} </ul>,
-                li: (chunk) => (
-                  <li key={Math.random()} className="text-sm">
-                    {chunk}{' '}
-                  </li>
-                ),
-                strong: (chunk) => (
-                  <strong className="font-semibold text-text-secondary">
-                    {chunk}
-                  </strong>
-                ),
-              }}
+              values={documentationMarkup}
             />
           }
         >
@@ -156,19 +84,7 @@ const AssortmentLinks = ({ assortmentId }) => {
             <li> Drag and drop list items to sort assortment links </li>
          <li> Parents are assortments found in the ancestors tree on any level </li>
          <li> Descendants are assortments found in the children tree on any level </li> </ul>"
-            values={{
-              ul: (chunk) => <ul className="space-y-2">{chunk} </ul>,
-              li: (chunk) => (
-                <li key={Math.random()} className="text-sm">
-                  {chunk}{' '}
-                </li>
-              ),
-              strong: (chunk) => (
-                <strong className="font-semibold text-text-secondary">
-                  {chunk}
-                </strong>
-              ),
-            }}
+            values={documentationMarkup}
           />
         }
       >
@@ -176,11 +92,10 @@ const AssortmentLinks = ({ assortmentId }) => {
           <Loading variant="list" />
         ) : (
           <div className="ml-auto shadow-sm dark:shadow-none dark:bg-slate-800 w-full md:col-span-2 bg-white">
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
+            <ReorderContext
               id="assortment-link"
+              items={items}
+              onReorder={onReorder}
             >
               <AssortmentLinksList
                 currentAssortmentId={assortmentId}
@@ -188,7 +103,7 @@ const AssortmentLinks = ({ assortmentId }) => {
                 onRemoveLink={onRemoveLink}
                 items={items}
               />
-            </DndContext>
+            </ReorderContext>
           </div>
         )}
       </SelfDocumentingView>

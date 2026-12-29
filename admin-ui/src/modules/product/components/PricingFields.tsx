@@ -159,6 +159,10 @@ const PricingFieldArray = ({
             {hasRole(IRoleAction.ManageProducts) && (
               <div className="absolute -top-2 right-0 mt-0 mr-0 shrink-0  pb-1 md:mr-0 lg:mt-6 lg:py-0 lg:px-0 ">
                 <button
+                  aria-label={formatMessage({
+                    id: 'delete',
+                    defaultMessage: 'Delete',
+                  })}
                   className="items-center rounded-full bg-surface-input px-1 py-1 text-sm text-rose-500 dark:text-rose-400 hover:bg-rose-50 focus:outline-hidden focus:ring-0 focus:ring-rose-500 focus:ring-offset-2"
                   type="button"
                   onClick={() => {

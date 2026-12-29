@@ -6,14 +6,12 @@ import useTranslatedProductMediaTexts from '../hooks/useTranslatedProductMediaTe
 import useUpdateProductMediaTexts from '../hooks/useUpdateProductMediaTexts';
 import useApp from '../../common/hooks/useApp';
 import useAuth from '../../Auth/useAuth';
-import DangerMessage from '../../modal/components/DangerMessage';
+import useConfirmAction from '../../modal/hooks/useConfirmAction';
 import useRemoveProductMedia from '../hooks/useRemoveProductMedia';
-import useModal from '../../modal/hooks/useModal';
 import { useIntl } from 'react-intl';
-import { toast } from 'react-toastify';
 
 const ProductMediaListItem = ({ media, id, removeMedia = null }) => {
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { removeProductMedia } = useRemoveProductMedia();
   const { formatMessage } = useIntl();
   const { selectedLocale } = useApp();
@@ -27,30 +25,22 @@ const ProductMediaListItem = ({ media, id, removeMedia = null }) => {
     translatedMediaTexts?.find((text) => text.locale === selectedLocale) || {};
 
   const onDelete = async (productMediaId) => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_product_media_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this media? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await (removeMedia ?? removeProductMedia)({ productMediaId });
-          toast.success(
-            formatMessage({
-              id: 'product_media_deleted',
-              defaultMessage: 'Media deleted successfully',
-            }),
-          );
-        }}
-        okText={formatMessage({
-          id: 'delete_product_media',
-          defaultMessage: 'Delete media',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_product_media_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this media? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_product_media',
+        defaultMessage: 'Delete media',
+      }),
+      onConfirm: () => (removeMedia ?? removeProductMedia)({ productMediaId }),
+      successMessage: formatMessage({
+        id: 'product_media_deleted',
+        defaultMessage: 'Media deleted successfully',
+      }),
+    });
   };
 
   const onUpdateMediaText = async ({ title, subtitle }) => {

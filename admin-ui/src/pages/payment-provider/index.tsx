@@ -1,4 +1,3 @@
-import { toast } from 'react-toastify';
 import { IRoleAction } from '../../gql/types';
 
 import { useIntl } from 'react-intl';
@@ -8,8 +7,7 @@ import useRemovePaymentProvider from '../../modules/payment-providers/hooks/useR
 import ProvidersList from '../../modules/common/components/ProvidersList';
 import BreadCrumbs from '@/components/ui/BreadCrumbs';
 import PageHeader from '@/components/ui/PageHeader';
-import useModal from '../../modules/modal/hooks/useModal';
-import DangerMessage from '../../modules/modal/components/DangerMessage';
+import useConfirmAction from '../../modules/modal/hooks/useConfirmAction';
 import Loading from '@/components/ui/Loading';
 import ListHeader from '@/components/ui/ListHeader';
 import ProvidersFilter from '../../modules/common/components/ProvidersFilter';
@@ -27,36 +25,28 @@ const PaymentProviders = () => {
     usePaymentProviders({
       type: type as IPaymentProviderType,
     });
-  const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { removePaymentProvider } = useRemovePaymentProvider();
   const { paymentProviderType } = usePaymentProviderTypes();
   const { hasRole } = useAuth();
 
   const onRemovePaymentProvider = async (paymentProviderId) => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={() => setModal('')}
-        message={formatMessage({
-          id: 'delete_paymentProvider_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this Payment provider? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removePaymentProvider({ paymentProviderId });
-          toast.success(
-            formatMessage({
-              id: 'payment_provider_deleted',
-              defaultMessage: 'Payment provider deleted successfully',
-            }),
-          );
-        }}
-        okText={formatMessage({
-          id: 'delete_payment_provider',
-          defaultMessage: 'Delete payment provider',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_paymentProvider_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this Payment provider? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_payment_provider',
+        defaultMessage: 'Delete payment provider',
+      }),
+      onConfirm: () => removePaymentProvider({ paymentProviderId }),
+      successMessage: formatMessage({
+        id: 'payment_provider_deleted',
+        defaultMessage: 'Payment provider deleted successfully',
+      }),
+    });
   };
 
   if (paymentProviderId)

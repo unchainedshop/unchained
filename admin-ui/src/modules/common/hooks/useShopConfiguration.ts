@@ -6,7 +6,6 @@ import getSetupStepsConfigurationsMeta, {
   ConfigurationStep,
   ShopConfiguration,
 } from '../utils/getSetupStepsConfigurationsMeta';
-import useFormatDateTime from '../utils/useFormatDateTime';
 import useAuth from '../../Auth/useAuth';
 import { IRoleAction } from '../../../gql/types';
 

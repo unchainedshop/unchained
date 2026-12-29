@@ -6,12 +6,11 @@ import {
 import { useIntl } from 'react-intl';
 import { IRoleAction } from '../../../gql/types';
 
-import { toast } from 'react-toastify';
 import clsx from 'clsx';
 import Button from '@/components/ui/Button';
 import { TrashIcon } from '@heroicons/react/20/solid';
 import useFormatDateTime from '../../common/utils/useFormatDateTime';
-import DangerMessage from '../../modal/components/DangerMessage';
+import useConfirmAction from '../../modal/hooks/useConfirmAction';
 import useModal from '../../modal/hooks/useModal';
 import useRemoveProductReview from '../hooks/useRemoveProductReview';
 import Badge from '@/components/ui/Badge';
@@ -24,7 +23,6 @@ import useCurrentUser from '../../accounts/hooks/useCurrentUser';
 import ProductReviewReportCommentForm from './ProductReviewReportCommentForm';
 import CustomError from '../../common/CustomError';
 import { OnSubmitType } from '../../forms/hooks/useForm';
-import { IUser } from '../../../gql/types';
 
 const voteTypes = {
   UPVOTE: 'UPVOTE',
@@ -41,6 +39,7 @@ const ProductReviewsItem = ({
   const { currentUser } = useCurrentUser();
   const { formatDateTime } = useFormatDateTime();
   const { setModal } = useModal();
+  const confirmAction = useConfirmAction();
   const { addProductReviewVote } = useAddProductReviewVote();
   const { removeProductReviewVote } = useRemoveProductReviewVote();
   const { hasRole, isAdmin } = useAuth();
@@ -92,30 +91,22 @@ const ProductReviewsItem = ({
   const product = review?.product;
 
   const onRemove = async (productReviewId) => {
-    await setModal(
-      <DangerMessage
-        onCancelClick={async () => setModal('')}
-        message={formatMessage({
-          id: 'delete_review_confirmation',
-          defaultMessage:
-            'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this review? ',
-        })}
-        onOkClick={async () => {
-          setModal('');
-          await removeProductReview({ productReviewId });
-          toast.success(
-            formatMessage({
-              id: 'review_deleted',
-              defaultMessage: 'Review deleted successfully',
-            }),
-          );
-        }}
-        okText={formatMessage({
-          id: 'delete_review',
-          defaultMessage: 'Delete review',
-        })}
-      />,
-    );
+    await confirmAction({
+      message: formatMessage({
+        id: 'delete_review_confirmation',
+        defaultMessage:
+          'This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this review? ',
+      }),
+      okText: formatMessage({
+        id: 'delete_review',
+        defaultMessage: 'Delete review',
+      }),
+      onConfirm: () => removeProductReview({ productReviewId }),
+      successMessage: formatMessage({
+        id: 'review_deleted',
+        defaultMessage: 'Review deleted successfully',
+      }),
+    });
   };
 
   return (
@@ -243,7 +234,10 @@ const ProductReviewsItem = ({
                   ? 'bg-orange-100 dark:bg-orange-900 hover:bg-orange-200 dark:hover:bg-orange-800'
                   : 'hover:bg-surface-raised'
               }`}
-              title="Report review"
+              title={formatMessage({
+                id: 'report_review',
+                defaultMessage: 'Report review',
+              })}
             >
               <FlagIcon
                 className={clsx('h-4 w-4', {
@@ -261,6 +255,10 @@ const ProductReviewsItem = ({
               size="xs"
               rounded="full"
               icon={<TrashIcon className="h-5 w-5" />}
+              ariaLabel={formatMessage({
+                id: 'delete',
+                defaultMessage: 'Delete',
+              })}
               onClick={() => onRemove(review._id)}
             />
           )}

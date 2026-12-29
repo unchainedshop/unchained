@@ -4,6 +4,7 @@ import CheckboxField from '@/components/ui/form/CheckboxField';
 import useForm from '../../forms/hooks/useForm';
 import SubmitButton from '@/components/ui/form/SubmitButton';
 import { useIntl } from 'react-intl';
+import ModalTitle from '../../modal/components/ModalTitle';
 
 export type ExportOption = {
   key: string;
@@ -59,13 +60,12 @@ export default function ExportOptionsForm({
         </div>
       ) : (
         <fieldset disabled={loading} style={{ border: 'none', padding: 0 }}>
-          <h3>
-            {' '}
+          <ModalTitle>
             {formatMessage({
               id: 'export_options',
               defaultMessage: 'Export options',
             })}
-          </h3>
+          </ModalTitle>
 
           {options.map((o) => (
             <CheckboxField
@@ -73,7 +73,7 @@ export default function ExportOptionsForm({
               key={o.key}
               label={o.label}
               hideLabel
-              className="mr-2 h-4 w-4 justify-between rounded-sm border-border-default bg-white text-slate-950 focus:ring-focus-ring lg:items-center"
+              className="mr-2 h-4 w-4 justify-between rounded-sm border-border-default bg-surface text-text-primary focus:ring-focus-ring lg:items-center"
               type="checkbox"
             />
           ))}

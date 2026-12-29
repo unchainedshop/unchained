@@ -13,6 +13,7 @@ import useUpdateProductTexts from '../hooks/useUpdateProductTexts';
 import useAuth from '../../Auth/useAuth';
 import FormWrapper from '../../common/components/FormWrapper';
 import SelfDocumentingView from '../../common/components/SelfDocumentingView';
+import documentationMarkup from '../../common/utils/documentationMarkup';
 
 import MarkdownTextAreaField from '@/components/ui/form/MarkdownTextAreaField';
 import TagInputField from '@/components/ui/form/TagInputField';
@@ -30,7 +31,8 @@ const ProductTextsForm = ({
   const { formatMessage } = useIntl();
   const { hasRole } = useAuth();
   const { defaultLocale, shopInfo, loading: shopInfoLoading } = useShopInfo();
-  const { translatedTexts } = useTranslatedProductTexts({ productId });
+  const { translatedTexts, loading } = useTranslatedProductTexts({ productId });
+  const canManage = hasRole(IRoleAction.ManageProducts);
   const successMessage = formatMessage({
     id: 'saved',
     defaultMessage: 'Saved',
@@ -65,7 +67,8 @@ const ProductTextsForm = ({
   };
 
   const form = useForm({
-    disabled,
+    // texts that arrive later would replace what has been typed already
+    disabled: disabled || !canManage || (loading && !translatedTexts.length),
     submit: onSubmit,
     successMessage,
     initialValues: {
@@ -139,30 +142,17 @@ const ProductTextsForm = ({
            <li><strong>Labels:</strong> Eye-catching badges that appear on your product (e.g., 'New Arrival', '50% Off', 'Limited Edition'). Perfect for promotions and highlighting special features. Each language can have unique labels.</li>
            <li><strong>Key Difference:</strong> Labels are customer-facing promotional badges, while Tags are internal keywords for organization and filtering.</li>
            </ul>"
-          values={{
-            ul: (chunk) => <ul className="space-y-2">{chunk} </ul>,
-            li: (chunk) => (
-              <li key={Math.random()} className="text-sm">
-                {chunk}{' '}
-              </li>
-            ),
-            strong: (chunk) => (
-              <strong className="font-semibold text-text-secondary">
-                {chunk}
-              </strong>
-            ),
-          }}
+          values={documentationMarkup}
         />
       }
     >
       <FormWrapper>
-        <Form form={form} disabled={!hasRole(IRoleAction.ManageProducts)}>
+        <Form form={form}>
           <div className="relative text-text-muted px-4 py-5 sm:p-6">
             <div className="grid grid-cols-6 gap-6">
               <div className="col-span-6 sm:col-span-3">
                 <TextField
                   name="slug"
-                  disabled={!hasRole(IRoleAction.ManageProducts)}
                   required
                   id="slug"
                   label={formatMessage({
@@ -176,7 +166,6 @@ const ProductTextsForm = ({
               <div className="col-span-6 sm:col-span-3">
                 <TextField
                   name="title"
-                  disabled={!hasRole(IRoleAction.ManageProducts)}
                   required
                   id="title"
                   label={formatMessage({
@@ -190,7 +179,6 @@ const ProductTextsForm = ({
               <div className="col-span-6 sm:col-span-3">
                 <TextField
                   name="subtitle"
-                  disabled={!hasRole(IRoleAction.ManageProducts)}
                   id="subtitle"
                   label={formatMessage({
                     id: 'subtitle',
@@ -203,7 +191,6 @@ const ProductTextsForm = ({
               <div className="col-span-6 sm:col-span-3">
                 <TextField
                   name="vendor"
-                  disabled={!hasRole(IRoleAction.ManageProducts)}
                   id="vendor"
                   label={formatMessage({
                     id: 'vendor',
@@ -216,7 +203,6 @@ const ProductTextsForm = ({
               <div className="col-span-6 sm:col-span-3">
                 <TextField
                   name="brand"
-                  disabled={!hasRole(IRoleAction.ManageProducts)}
                   id="brand"
                   label={formatMessage({
                     id: 'brand',
@@ -230,7 +216,6 @@ const ProductTextsForm = ({
                 <TagInputField
                   name="labels"
                   id="labels"
-                  disabled={!hasRole(IRoleAction.ManageProducts)}
                   label={formatMessage({
                     id: 'labels',
                     defaultMessage: 'Labels',
@@ -257,7 +242,6 @@ const ProductTextsForm = ({
               <MarkdownTextAreaField
                 name="description"
                 id="description"
-                disabled={!hasRole(IRoleAction.ManageProducts)}
                 label={formatMessage({
                   id: 'description',
                   defaultMessage: 'Description',
@@ -265,7 +249,7 @@ const ProductTextsForm = ({
               />
             </div>
           </div>
-          {hasRole(IRoleAction.ManageProducts) && (
+          {canManage && (
             <div className="border-t-slate-100 border-t border-t-border-subtle bg-surface-subtle px-4 py-5 text-right sm:px-6">
               <SubmitButton
                 label={formatMessage({

@@ -36,13 +36,6 @@ export interface FilterPayload {
   meta?: Record<string, any>;
 }
 
-export type CSVFileKey = 'filtersCSV' | 'optionsCSV';
-export interface FileConfig {
-  key: CSVFileKey;
-  label: string;
-  optional?: boolean;
-}
-
 export type BuildFilterEventsParam = FilterCSVRow & {
   options: FilterOptionCSVRow[];
 };

@@ -1,102 +1,73 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useIntl } from 'react-intl';
+import Button from '@/components/ui/Button';
+import Modal from '../../modal/components/Modal';
+import ModalTitle from '../../modal/components/ModalTitle';
 
 const ExportTokenForm = ({ isOpen, addresses, cancel, onExport }) => {
   const [value, setValue] = useState('');
+  const id = useId();
   const { formatMessage } = useIntl();
+
   return (
-    isOpen && (
-      <div
-        className="relative z-10"
-        aria-labelledby="modal-title"
-        role="dialog"
-        aria-modal="true"
-      >
-        <div className="fixed inset-0 bg-slate-500 bg-opacity/75 transition-opacity" />
-
-        <div className="fixed inset-0 z-10 overflow-y-auto">
-          <div className="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
-            <div className="relative transform overflow-hidden rounded-lg bg-white px-4 pt-5 pb-4 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg sm:p-6">
-              <div>
-                <fieldset className="space-y-5">
-                  {addresses?.map((web3Address) => (
-                    <div
-                      key={web3Address.address}
-                      className="relative flex items-start"
-                    >
-                      <div className="flex h-5 items-center">
-                        <input
-                          id={web3Address.address}
-                          name="addresses"
-                          value={web3Address.address}
-                          onChange={() => {
-                            setValue(web3Address.address);
-                          }}
-                          checked={
-                            value?.toLowerCase() ===
-                            web3Address.address?.toLowerCase()
-                          }
-                          type="checkbox"
-                          className="h-4 w-4 rounded-sm border-border-default bg-white dark:!bg-slate-800 text-slate-950 focus:ring-focus-ring"
-                        />
-                      </div>
-                      <div className="ml-3 text-sm">
-                        <label
-                          htmlFor="comments"
-                          className="font-medium text-slate-700"
-                        >
-                          {web3Address.address}
-                        </label>
-                      </div>
-                    </div>
-                  ))}
-                </fieldset>
-              </div>
-
-              <div className="mt-4">
-                <label
-                  htmlFor="Address"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  {formatMessage({
-                    id: 'or_manually_enter_address',
-                    defaultMessage: 'Or enter address manually',
-                  })}
-                </label>
-                <div className="mt-1">
-                  <input
-                    type="text"
-                    onChange={(e) => setValue(e.target.value)}
-                    value={value}
-                    name="Address"
-                    id="Address"
-                    className="block w-full rounded-md border-slate-300 shadow-xs focus:border-slate-900 focus:ring-focus-ring sm:text-sm"
-                    placeholder="0xF5F72AE7fa1fa990ebaF163208Ed7aD6a3f42DEA"
-                  />
-                </div>
-              </div>
-
-              <div className="mt-5 sm:mt-6 sm:grid sm:grid-flow-row-dense sm:grid-cols-2 sm:gap-3">
-                <button
-                  type="button"
-                  onClick={() => onExport(value)}
-                  className="inline-flex w-full justify-center rounded-md border border-transparent bg-slate-950 px-4 py-2 text-base font-medium text-white shadow-xs hover:bg-slate-950 focus:outline-hidden focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 sm:col-start-2 sm:text-sm"
-                >
-                  {formatMessage({ id: 'export', defaultMessage: 'Export' })}
-                </button>
-                <button
-                  type="button"
-                  onClick={cancel}
-                  className="mt-3 inline-flex w-full justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-base font-medium text-slate-700 shadow-xs hover:bg-slate-50 focus:outline-hidden focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 sm:col-start-1 sm:mt-0 sm:text-sm"
-                >
-                  {formatMessage({ id: 'cancel', defaultMessage: 'Cancel' })}
-                </button>
-              </div>
-            </div>
-          </div>
+    <Modal visible={isOpen} onClose={cancel}>
+      <ModalTitle>
+        {formatMessage({ id: 'export', defaultMessage: 'Export' })}
+      </ModalTitle>
+      {addresses?.length > 0 && (
+        <div className="mt-4 space-y-5">
+          {addresses.map(({ address }) => (
+            <label
+              key={address}
+              className="flex items-start gap-3 text-sm font-medium text-text-secondary"
+            >
+              <input
+                type="radio"
+                name={`${id}-addresses`}
+                value={address}
+                checked={value?.toLowerCase() === address?.toLowerCase()}
+                onChange={() => setValue(address)}
+                className="mt-0.5 h-4 w-4 border-border-default bg-surface text-accent focus:ring-focus-ring"
+              />
+              <span className="break-all">{address}</span>
+            </label>
+          ))}
         </div>
+      )}
+
+      <label
+        htmlFor={`${id}-address`}
+        className="mt-4 block text-sm font-medium text-text-secondary"
+      >
+        {formatMessage({
+          id: 'or_manually_enter_address',
+          defaultMessage: 'Or enter address manually',
+        })}
+      </label>
+      <input
+        type="text"
+        id={`${id}-address`}
+        name="Address"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        className="mt-1 block w-full rounded-md border-border-default bg-surface-input text-text-primary shadow-xs placeholder:text-text-muted focus:border-border-default focus:ring-focus-ring sm:text-sm"
+        placeholder="0xF5F72AE7fa1fa990ebaF163208Ed7aD6a3f42DEA"
+      />
+
+      <div className="mt-6 grid gap-3 sm:grid-flow-row-dense sm:grid-cols-2">
+        <Button
+          className="sm:col-start-2"
+          text={formatMessage({ id: 'export', defaultMessage: 'Export' })}
+          onClick={() => onExport(value)}
+        />
+        <Button
+          variant="secondary"
+          className="sm:col-start-1"
+          text={formatMessage({ id: 'cancel', defaultMessage: 'Cancel' })}
+          onClick={cancel}
+        />
       </div>
-    )
+    </Modal>
   );
 };
 

@@ -1,18 +1,13 @@
 import { useIntl } from 'react-intl';
-import { useRouter } from 'next/router';
 
 import BreadCrumbs from '@/components/ui/BreadCrumbs';
 import ListHeader from '@/components/ui/ListHeader';
 import InfiniteScroll from '../../modules/common/components/InfiniteScroll';
 import Loading from '@/components/ui/Loading';
 import PageHeader from '@/components/ui/PageHeader';
-import { DefaultLimit } from '../../modules/common/data/miscellaneous';
 import EnrollmentList from '../../modules/enrollment/components/EnrollmentList';
 import useEnrollments from '../../modules/enrollment/hooks/useEnrollments';
-import {
-  convertSortFieldsToQueryFormat,
-  normalizeQuery,
-} from '../../modules/common/utils/utils';
+import { normalizeQuery } from '../../modules/common/utils/utils';
 import { extractQuery } from '../../modules/common/utils/normalizeFilterKeys';
 
 import useStatusTypes from '../../modules/common/hooks/useStatusTypes';
@@ -22,36 +17,21 @@ import EnrollmentDetailPage from './EnrollmentDetailPage';
 import AnimatedCounter from '@/components/ui/AnimatedCounter';
 import LocaleWrapper from '../../modules/common/components/LocaleWrapper';
 import useApp from '../../modules/common/hooks/useApp';
+import useListQuery from '../../modules/common/hooks/useListQuery';
 
 const EnrollmentListView = () => {
   const { formatMessage } = useIntl();
-  const { query, push } = useRouter();
-  const limit = parseInt(query?.limit as string, 10) || DefaultLimit;
-  const offset = parseInt(query?.skip as string, 10) || 0;
-  const sort = query?.sort || '';
+  const { query, push, queryString, setQueryString, limit, offset, sortKeys } =
+    useListQuery();
   const { selectedLocale } = useApp();
 
-  const { queryString, enrollmentId, ...restQuery } = query;
+  const { enrollmentId } = query;
 
-  const setQueryString = (searchString) => {
-    const { skip, ...withoutSkip } = restQuery;
-    if (searchString) {
-      push({
-        query: normalizeQuery(withoutSkip, searchString, 'queryString'),
-      });
-    } else {
-      push({
-        query: normalizeQuery(restQuery),
-      });
-    }
-  };
-
-  const sortKeys = convertSortFieldsToQueryFormat(sort);
   const appliedStatuses = extractQuery(query?.status);
 
   const { enrollments, enrollmentsCount, loading, loadMore, hasMore } =
     useEnrollments({
-      queryString: queryString as string,
+      queryString,
       limit,
       offset,
       sort: sortKeys,

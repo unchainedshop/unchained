@@ -3,7 +3,7 @@ import useFormatDateTime from '../../common/utils/useFormatDateTime';
 import DetailHeader from '@/components/ui/DetailHeader';
 
 const OrderDetailHeader = ({ order }) => {
-  const { formatMessage, locale } = useIntl();
+  const { formatMessage } = useIntl();
   const { formatDateTime } = useFormatDateTime();
   if (!order) return null;
 
