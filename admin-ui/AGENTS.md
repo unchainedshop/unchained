@@ -103,6 +103,7 @@ const form = useForm({
 - `useRunAction` (`common/hooks`): the same outcome toasts for actions without a confirmation
 - `CSVImportForm`, `ReorderContext`, `TableActionsMenu`, `SelectionCheckbox`, `EntityMeta`, `StatusPage` (`common/components`)
 - `ModalTitle` (`modal/components`): title of modal content, it names the dialog for assistive technology
+- The SDK exports most of them (`src/sdk/hooks.ts`, `src/sdk/modal.ts`, `src/components/ui/index.ts`): other projects build on their names and props, so keep them compatible
 - `useForm({ disabled })` disables all fields of a form, fields only need their own `disabled` for exceptions
 
 ### Chat/Copilot Integration

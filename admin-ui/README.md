@@ -189,19 +189,19 @@ npm install @unchainedshop/admin-ui
 **Available imports:**
 
 ```typescript
-// UI primitives — Button, Badge, Card, Tab, etc.
+// UI primitives — Button, Badge, Card, Tab, TableActionsMenu, BulkActionsToolbar, etc.
 import { Button, Badge, Loading, Tab, Accordion } from '@unchainedshop/admin-ui/ui';
 
 // Form components — TextField, SelectField, Combobox, CheckboxField, etc.
 import { TextField, SelectField, Combobox, SubmitButton } from '@unchainedshop/admin-ui/form';
 
-// Hooks — useTheme, useModal, useField, useForm, etc.
+// Hooks — useTheme, useModal, useField, useForm, useListQuery, useRunAction, etc.
 import { useTheme, useModal, useField, useForm } from '@unchainedshop/admin-ui/hooks';
 
 // Providers — ThemeWrapper, ModalWrapper for app composition
 import { ThemeWrapper, ModalWrapper } from '@unchainedshop/admin-ui/providers';
 
-// Modal system — Modal, AlertMessage, DangerMessage
+// Modal system — Modal, ModalTitle, AlertMessage, DangerMessage, useConfirmAction
 import { Modal, AlertMessage, DangerMessage, useModal } from '@unchainedshop/admin-ui/modal';
 
 // Styles — import the full design token stylesheet
