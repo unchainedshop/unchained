@@ -35,7 +35,7 @@ const Combobox = ({
   value,
   onChange,
   onSearch,
-  placeholder = 'Search...',
+  placeholder,
   multiple = false,
   isLoading = false,
   disabled = false,
@@ -73,6 +73,80 @@ const Combobox = ({
     return options.find((o) => o.value === value)?.label || '';
   }, [value, options, multiple]);
 
+  const removeOption = (removed: string) =>
+    onChange((value as string[]).filter((entry) => entry !== removed));
+
+  // both variants render the same input and listbox
+  const field = (
+    <div className={clsx('relative', !multiple && className)}>
+      <ComboboxInput
+        id={id}
+        className={clsx(
+          'w-full rounded-md border border-border-default bg-surface-input pr-10 text-sm text-text-primary placeholder:text-text-muted shadow-xs focus:outline-hidden focus:ring-2 focus:ring-focus-ring',
+          multiple ? 'py-2 pl-3' : 'py-2.5 pl-4',
+        )}
+        placeholder={
+          placeholder ??
+          formatMessage({ id: 'search', defaultMessage: 'Search' })
+        }
+        onChange={handleInputChange}
+        displayValue={() => query || displayValue}
+      />
+      <ComboboxButton
+        aria-label={formatMessage({
+          id: 'toggle_options',
+          defaultMessage: 'Show options',
+        })}
+        className="absolute inset-y-0 right-0 flex items-center pr-2"
+      >
+        <ChevronUpDownIcon
+          className="h-5 w-5 text-text-muted"
+          aria-hidden="true"
+        />
+      </ComboboxButton>
+      <ComboboxOptions className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md bg-surface border border-border-subtle py-1 text-sm shadow-lg focus:outline-hidden">
+        {isLoading ? (
+          <div className="px-4 py-2 text-text-muted">
+            {formatMessage({ id: 'loading', defaultMessage: 'Loading ...' })}
+          </div>
+        ) : filteredOptions.length === 0 ? (
+          <div className="px-4 py-2 text-text-muted">
+            {formatMessage({
+              id: 'no_results_found',
+              defaultMessage: 'No results found',
+            })}
+          </div>
+        ) : (
+          filteredOptions.map((opt) => (
+            <ComboboxOption
+              key={opt.value}
+              value={opt.value}
+              className="group relative cursor-pointer select-none py-2 pl-10 pr-4 text-text-primary data-focus:bg-surface-raised"
+            >
+              {({ selected }) => (
+                <>
+                  <span
+                    className={clsx(
+                      'block truncate',
+                      selected && 'font-medium',
+                    )}
+                  >
+                    {opt.label}
+                  </span>
+                  {selected && (
+                    <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-accent">
+                      <CheckIcon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                  )}
+                </>
+              )}
+            </ComboboxOption>
+          ))
+        )}
+      </ComboboxOptions>
+    </div>
+  );
+
   if (multiple) {
     return (
       <div className={className}>
@@ -83,12 +157,7 @@ const Combobox = ({
                 key={opt.value}
                 text={opt.label}
                 color="slate"
-                onClick={() => {
-                  const next = (value as string[]).filter(
-                    (v) => v !== opt.value,
-                  );
-                  onChange(next);
-                }}
+                onClick={() => removeOption(opt.value)}
               />
             ))}
           </div>
@@ -101,64 +170,7 @@ const Combobox = ({
           name={name}
           immediate
         >
-          <div className="relative">
-            <ComboboxInput
-              id={id}
-              className="w-full rounded-md border border-border-default bg-surface-input py-2 pl-3 pr-10 text-sm text-text-primary placeholder:text-text-muted shadow-xs focus:outline-hidden focus:ring-2 focus:ring-focus-ring"
-              placeholder={placeholder}
-              onChange={handleInputChange}
-              displayValue={() => query}
-            />
-            <ComboboxButton className="absolute inset-y-0 right-0 flex items-center pr-2">
-              <ChevronUpDownIcon
-                className="h-5 w-5 text-text-muted"
-                aria-hidden="true"
-              />
-            </ComboboxButton>
-            <ComboboxOptions className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md bg-surface border border-border-subtle py-1 text-sm shadow-lg focus:outline-hidden">
-              {isLoading ? (
-                <div className="px-4 py-2 text-text-muted">
-                  {formatMessage({
-                    id: 'loading',
-                    defaultMessage: 'Loading ...',
-                  })}
-                </div>
-              ) : filteredOptions.length === 0 ? (
-                <div className="px-4 py-2 text-text-muted">
-                  {formatMessage({
-                    id: 'no_results_found',
-                    defaultMessage: 'No results found',
-                  })}
-                </div>
-              ) : (
-                filteredOptions.map((opt) => (
-                  <ComboboxOption
-                    key={opt.value}
-                    value={opt.value}
-                    className="group relative cursor-pointer select-none py-2 pl-10 pr-4 text-text-primary data-focus:bg-surface-raised"
-                  >
-                    {({ selected }) => (
-                      <>
-                        <span
-                          className={clsx(
-                            'block truncate',
-                            selected && 'font-medium',
-                          )}
-                        >
-                          {opt.label}
-                        </span>
-                        {selected && (
-                          <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-accent">
-                            <CheckIcon className="h-5 w-5" aria-hidden="true" />
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </ComboboxOption>
-                ))
-              )}
-            </ComboboxOptions>
-          </div>
+          {field}
         </HeadlessCombobox>
       </div>
     );
@@ -171,61 +183,7 @@ const Combobox = ({
       disabled={disabled}
       name={name}
     >
-      <div className={clsx('relative', className)}>
-        <ComboboxInput
-          id={id}
-          className="w-full rounded-md border border-border-default bg-surface-input py-2.5 pl-4 pr-10 text-sm text-text-primary placeholder:text-text-muted shadow-xs focus:outline-hidden focus:ring-2 focus:ring-focus-ring"
-          placeholder={placeholder}
-          onChange={handleInputChange}
-          displayValue={() => query || displayValue}
-        />
-        <ComboboxButton className="absolute inset-y-0 right-0 flex items-center pr-2">
-          <ChevronUpDownIcon
-            className="h-5 w-5 text-text-muted"
-            aria-hidden="true"
-          />
-        </ComboboxButton>
-        <ComboboxOptions className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md bg-surface border border-border-subtle py-1 text-sm shadow-lg focus:outline-hidden">
-          {isLoading ? (
-            <div className="px-4 py-2 text-text-muted">
-              {formatMessage({ id: 'loading', defaultMessage: 'Loading ...' })}
-            </div>
-          ) : filteredOptions.length === 0 ? (
-            <div className="px-4 py-2 text-text-muted">
-              {formatMessage({
-                id: 'no_results_found',
-                defaultMessage: 'No results found',
-              })}
-            </div>
-          ) : (
-            filteredOptions.map((opt) => (
-              <ComboboxOption
-                key={opt.value}
-                value={opt.value}
-                className="group relative cursor-pointer select-none py-2 pl-10 pr-4 text-text-primary data-focus:bg-surface-raised"
-              >
-                {({ selected }) => (
-                  <>
-                    <span
-                      className={clsx(
-                        'block truncate',
-                        selected && 'font-medium',
-                      )}
-                    >
-                      {opt.label}
-                    </span>
-                    {selected && (
-                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-accent">
-                        <CheckIcon className="h-5 w-5" aria-hidden="true" />
-                      </span>
-                    )}
-                  </>
-                )}
-              </ComboboxOption>
-            ))
-          )}
-        </ComboboxOptions>
-      </div>
+      {field}
     </HeadlessCombobox>
   );
 };

@@ -28,26 +28,21 @@ const flattenErrors = (errors, path = '') => {
 
 const FormErrorsPure = ({ submitError = '', fieldErrors = {} }) => {
   return (
-    <div className="my-2 mb-5 text-rose-700">
+    <div className="my-2 mb-5 text-danger">
       <ul className="space-y-1">
         {submitError && (
-          <li key="submitError" className="disabled">
-            <span dangerouslySetInnerHTML={{ __html: submitError }} />
+          <li key="submitError" role="alert" className="disabled">
+            {submitError}
           </li>
         )}
         {Object.entries(fieldErrors).map(([name, message]: any) => (
           <li key={name} className="disabled">
             <button
               type="button"
-              className="no-button text-danger"
-              aria-label="Error button"
+              className="no-button text-left text-danger"
               onClick={createHandler(name)}
             >
-              {React.isValidElement(message) ? (
-                message
-              ) : (
-                <span dangerouslySetInnerHTML={{ __html: message }} />
-              )}
+              {message}
             </button>
           </li>
         ))}

@@ -6,8 +6,6 @@ import { MessageDescriptor, useIntl } from 'react-intl';
 import { PrimitiveType } from 'intl-messageformat';
 import { CountryCodes, LanguageCodes } from '../../common/data/iso-codes';
 
-const DATE_FORMAT = 'd.M.y';
-
 export type Validator = {
   isValid: (arg0: any) => boolean;
   intlMessageDescriptor: MessageDescriptor;

@@ -29,7 +29,7 @@ const TagListForm = ({ tags, onSubmit, onCancel, selectOptions = [] }) => {
           selectOptions={selectOptions}
         />
       </div>
-      <div className="border border-t-slate-100 bg-slate-50 mt-6 -mx-6 -mb-6 px-6 dark:bg-slate-900 dark:border-0">
+      <div className="border-t border-border-subtle bg-surface-subtle mt-6 -mx-6 -mb-6 px-6">
         <SaveAndCancelButtons onCancel={onCancel} className="justify-end " />
       </div>
     </Form>

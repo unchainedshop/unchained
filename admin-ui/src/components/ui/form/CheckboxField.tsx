@@ -22,6 +22,7 @@ const CheckboxField = (props: CommonFieldProps) => {
       )}
     >
       <input
+        {...field.ariaProps}
         checked={!!field.value}
         disabled={disabled}
         id={field.name}
@@ -43,6 +44,11 @@ const CheckboxField = (props: CommonFieldProps) => {
       >
         {field.label}
       </label>
+      {field.error && (
+        <span id={`${field.name}-error`} role="alert" className="sr-only">
+          {field.error}
+        </span>
+      )}
     </div>
   );
 };

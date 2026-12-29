@@ -28,6 +28,7 @@ const DatePickerField = ({
   return (
     <FieldWrapper {...field} className={containerClassName}>
       <input
+        {...field.ariaProps}
         type={showTimeInput ? 'datetime-local' : 'date'}
         id={field.name}
         name={field.name}

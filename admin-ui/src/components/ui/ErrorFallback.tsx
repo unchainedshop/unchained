@@ -1,8 +1,6 @@
 import Link from 'next/link';
 import { useIntl } from 'react-intl';
-import Button from './Button';
 import FormWrapper from '../../modules/common/components/FormWrapper';
-import ImageWithFallback from './ImageWithFallback';
 
 const ErrorFallback = ({ error = null, resetError = null }) => {
   const { formatMessage } = useIntl();

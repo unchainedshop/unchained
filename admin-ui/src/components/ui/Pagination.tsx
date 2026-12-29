@@ -46,9 +46,12 @@ const MobilePaginator = ({
               e.stopPropagation();
               onLimitChange(parseInt(e.target.value, 10));
             }}
-            id="location"
-            defaultValue={DefaultLimit}
-            name="location"
+            aria-label={formatMessage({
+              id: 'results_per_page',
+              defaultMessage: 'Results per page',
+            })}
+            value={limit}
+            name="limit"
             className="block h-8 w-full rounded-md bg-surface-input border-border-default py-0 text-base  focus:outline-hidden focus:ring-focus-ring sm:text-sm"
           >
             {LimitSteps.map((l) => (
@@ -86,7 +89,7 @@ const Step = ({ onClick, disabled = false, label }) => {
     <button
       type="button"
       onClick={onClick}
-      aria-current="page"
+      aria-current={disabled ? 'page' : undefined}
       disabled={disabled}
       className={clsx(
         'relative inline-flex items-center border border-border-default bg-surface px-4 py-2 text-sm font-medium  hover:bg-surface-subtle ',
@@ -100,6 +103,12 @@ const Step = ({ onClick, disabled = false, label }) => {
     </button>
   );
 };
+
+const Dots = () => (
+  <span className="inline-flex items-center border border-border-default bg-surface px-4 py-2 text-sm text-text-secondary">
+    …
+  </span>
+);
 
 const Pagination = ({
   total = 0,
@@ -144,7 +153,6 @@ const Pagination = ({
           e.stopPropagation();
           changeOffset(limit * stepOffset);
         }}
-        aria-current="page"
         disabled={currentPage === number}
         label={number}
       />
@@ -174,28 +182,8 @@ const Pagination = ({
     if (includeThreeLeft) filteredCenter.unshift(addStep(2));
     if (includeThreeRight) filteredCenter.push(addStep(pages - 1));
 
-    if (includeLeftDots)
-      filteredCenter.unshift(
-        <Step
-          key="dash-1"
-          aria-current="page"
-          onClick={(e) => {
-            e.stopPropagation();
-          }}
-          label="..."
-        />,
-      );
-    if (includeRightDots)
-      filteredCenter.push(
-        <Step
-          key="dash-2"
-          aria-current="page"
-          onClick={(e) => {
-            e.stopPropagation();
-          }}
-          label="..."
-        />,
-      );
+    if (includeLeftDots) filteredCenter.unshift(<Dots key="dash-1" />);
+    if (includeRightDots) filteredCenter.push(<Dots key="dash-2" />);
     steps.push(addStep(1));
 
     steps.push(...filteredCenter);
@@ -244,7 +232,7 @@ const Pagination = ({
                       <span className="font-medium">{chunks}</span>
                     ),
                     to: offset + data.length,
-                    from: offset || 1,
+                    from: offset + 1,
                     total,
                   }}
                 />
@@ -253,7 +241,10 @@ const Pagination = ({
             <div>
               <nav
                 className="relative z-0 inline-flex h-8 -space-x-px rounded-md shadow-xs"
-                aria-label="Pagination"
+                aria-label={formatMessage({
+                  id: 'pagination',
+                  defaultMessage: 'Pagination',
+                })}
               >
                 <button
                   type="button"
@@ -350,9 +341,12 @@ const Pagination = ({
               e.stopPropagation();
               changeLimit(parseInt(e.target.value, 10));
             }}
-            id="location"
-            defaultValue={limit}
-            name="location"
+            aria-label={formatMessage({
+              id: 'results_per_page',
+              defaultMessage: 'Results per page',
+            })}
+            value={limit}
+            name="limit"
             className="block h-8 w-full rounded-md text-text-muted bg-surface-input border-border-default py-0 text-base  focus:outline-hidden focus:ring-focus-ring sm:text-sm"
           >
             {LimitSteps.map((l) => (

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import clsx from 'clsx';
 import { useRouter } from 'next/router';
 import { normalizeQuery } from '../../modules/common/utils/utils';
@@ -15,21 +16,29 @@ const Toggle = ({
 
   const toggleState = router?.query?.[toggleKey] === 'true' || active;
 
+  // the query changes only once the navigation is done, a second click until
+  // then has to undo the first one instead of repeating it
+  const requestedState = useRef(toggleState);
+  useEffect(() => {
+    requestedState.current = toggleState;
+  }, [toggleState]);
+
   const toggle = () => {
+    requestedState.current = !requestedState.current;
     const { skip, ...rest } = router.query;
     router.push({
-      query: normalizeQuery(rest, !toggleState, toggleKey),
+      query: normalizeQuery(rest, requestedState.current, toggleKey),
     });
   };
 
   return (
-    <div className={clsx('', className)}>
+    <div className={clsx('flex items-center', className)}>
       <button
         id={toggleKey}
         disabled={disabled}
         type="button"
         className={clsx(
-          'relative inline-flex h-3.5 w-9 shrink-0 cursor-pointer rounded-full border-1 border-transparent transition-all duration-200 ease-in-out focus:outline-hidden focus:ring-2 focus:ring-focus-ring focus:ring-offset-2',
+          'relative inline-flex h-3.5 w-9 shrink-0 cursor-pointer rounded-full disabled:cursor-not-allowed disabled:opacity-50 border-1 border-transparent transition-all duration-200 ease-in-out focus:outline-hidden focus:ring-2 focus:ring-focus-ring focus:ring-offset-2',
           {
             'bg-slate-200 dark:bg-slate-700': !toggleState,
             'bg-emerald-500 dark:bg-emerald-600 shadow-sm': toggleState,
@@ -96,11 +105,15 @@ const Toggle = ({
           </span>
         </span>
       </button>
-      <span className="ml-3" id="annual-billing-label">
-        <span className="text-sm font-medium text-text-primary">
-          {toggleText}
-        </span>
-      </span>
+      <label
+        htmlFor={toggleKey ?? undefined}
+        className={clsx(
+          'ml-3 text-sm font-medium text-text-primary',
+          disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
+        )}
+      >
+        {toggleText}
+      </label>
     </div>
   );
 };

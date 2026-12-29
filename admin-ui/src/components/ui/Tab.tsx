@@ -80,6 +80,9 @@ const Tab = ({
                 key={option.id}
                 role="tab"
                 aria-selected={currentTab === option.id}
+                aria-controls={
+                  currentTab === option.id ? `tabpanel-${option.id}` : undefined
+                }
                 tabIndex={0}
                 onClick={() => onTabSelected(option.id)}
                 onKeyDown={(e) => {
@@ -112,7 +115,12 @@ const Tab = ({
           </nav>
         </div>
       </div>
-      <div className="mt-5">
+      <div
+        role="tabpanel"
+        id={`tabpanel-${currentTab}`}
+        aria-labelledby={currentTab}
+        className="mt-5"
+      >
         {React.cloneElement(children, { selectedView: currentTab })}
       </div>
     </div>

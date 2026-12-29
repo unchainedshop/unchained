@@ -37,6 +37,12 @@ export interface ComputedProps extends CommonFieldProps {
   setError: (message: string) => void;
   setTouched: (touched: boolean) => void;
   value: string;
+  /** Describes the state of the field to assistive technology. */
+  ariaProps: {
+    'aria-invalid'?: true;
+    'aria-required'?: true;
+    'aria-describedby'?: string;
+  };
 }
 
 const useField = (props: FieldHookProps): ComputedProps => {
@@ -127,6 +133,11 @@ const useField = (props: FieldHookProps): ComputedProps => {
     onChange,
     onBlur: field.onBlur,
     value: isNullOrUndefined(field.value) ? '' : field.value,
+    ariaProps: {
+      'aria-invalid': error ? true : undefined,
+      'aria-required': required ? true : undefined,
+      'aria-describedby': error ? `${name}-error` : undefined,
+    },
     setValue: (value: any, shouldValidate?: boolean) => {
       rhf?.setValue(name, value, {
         shouldDirty: true,

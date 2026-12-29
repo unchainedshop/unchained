@@ -1,4 +1,3 @@
-import { CheckBadgeIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
 import { useIntl } from 'react-intl';
 

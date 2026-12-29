@@ -5,7 +5,7 @@ const ListHeader = ({ children = null, totalRecords = null }) => {
   return (
     <div className="mt-5">
       {totalRecords !== null ? (
-        <div className="text-md text-slate-950 dark:text-slate-100 mb-3">
+        <div className="text-md text-text-primary mb-3">
           {formatMessage(
             { id: 'total_records', defaultMessage: '{total} records found' },
             {
@@ -15,8 +15,8 @@ const ListHeader = ({ children = null, totalRecords = null }) => {
         </div>
       ) : null}
       {children && (
-        <div className="flex items-center mt-10">
-          <h3 className="text-xs leading-6 text-text-muted">{children}</h3>
+        <div className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3 text-xs leading-6 text-text-muted">
+          {children}
         </div>
       )}
     </div>
