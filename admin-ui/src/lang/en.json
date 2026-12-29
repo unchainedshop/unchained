@@ -77,6 +77,9 @@
   "add_filter_option": {
     "defaultMessage": "Add option"
   },
+  "add_filter_option_title": {
+    "defaultMessage": "Add filter option"
+  },
   "add_language": {
     "defaultMessage": "Add Language"
   },
@@ -465,7 +468,7 @@
     "defaultMessage": "Cart"
   },
   "cart_created": {
-    "defaultMessage": "Warenkorb erstellt"
+    "defaultMessage": "Cart created"
   },
   "cart_empty": {
     "defaultMessage": "Cart is empty"
@@ -543,7 +546,7 @@
     "defaultMessage": "Sub-Assortment"
   },
   "children": {
-    "defaultMessage": "Children:"
+    "defaultMessage": "Children"
   },
   "children_count": {
     "defaultMessage": "{count} children"
@@ -627,7 +630,7 @@
     "defaultMessage": "Confirm password"
   },
   "confirmed": {
-    "defaultMessage": "CONFIRMED"
+    "defaultMessage": "Confirmed"
   },
   "connection_status": {
     "defaultMessage": "No Connection"
@@ -669,7 +672,7 @@
     "defaultMessage": "Contract start"
   },
   "copied": {
-    "defaultMessage": "Copied!"
+    "defaultMessage": "Copied"
   },
   "copilot": {
     "defaultMessage": "Copilot"
@@ -695,6 +698,9 @@
   "copilot_search_tools": {
     "defaultMessage": "Search tools..."
   },
+  "copilot_selected_image": {
+    "defaultMessage": "Selected image {number}"
+  },
   "copilot_send": {
     "defaultMessage": "Send message"
   },
@@ -703,6 +709,15 @@
   },
   "copilot_tools_available": {
     "defaultMessage": "{count, plural, one {# tool} other {# tools}} available"
+  },
+  "copilot_tools_unavailable": {
+    "defaultMessage": "Unable to load tools"
+  },
+  "copilot_tools_unavailable_hint": {
+    "defaultMessage": "Using default tool set. Full capabilities will be available when connected to the backend."
+  },
+  "copilot_unknown_part": {
+    "defaultMessage": "Unknown content"
   },
   "copilot_uploading_images": {
     "defaultMessage": "Uploading images..."
@@ -838,6 +853,9 @@
   },
   "deactivated": {
     "defaultMessage": "Deactivated"
+  },
+  "debug_info": {
+    "defaultMessage": "Debug info"
   },
   "decimals": {
     "defaultMessage": "Decimals"
@@ -1212,7 +1230,7 @@
     "defaultMessage": "End"
   },
   "end_date": {
-    "defaultMessage": "End date"
+    "defaultMessage": "End Date"
   },
   "end_date_updated": {
     "defaultMessage": "End date updated"
@@ -1224,7 +1242,7 @@
     "defaultMessage": "Enlarge image"
   },
   "enrollment": {
-    "defaultMessage": "enrollment"
+    "defaultMessage": "Enrollment"
   },
   "enrollment_count_header": {
     "defaultMessage": "{count} Enrollments"
@@ -1557,7 +1575,7 @@
     "defaultMessage": "From"
   },
   "fulfilled": {
-    "defaultMessage": "FULFILLED"
+    "defaultMessage": "Fulfilled"
   },
   "fulfillment": {
     "defaultMessage": "Fulfillment"
@@ -1582,6 +1600,9 @@
   },
   "general_tool_definition": {
     "defaultMessage": "\"Help me with {toolName}\""
+  },
+  "generated_image": {
+    "defaultMessage": "Generated image"
   },
   "global_search_error": {
     "defaultMessage": "Search failed. Please try again."
@@ -1665,7 +1686,7 @@
     "defaultMessage": "InValid"
   },
   "inactive": {
-    "defaultMessage": "In-Active"
+    "defaultMessage": "Inactive"
   },
   "include_drafts": {
     "defaultMessage": "Include drafts"
@@ -1783,7 +1804,7 @@
     "defaultMessage": "You can't delete the only active administrator or revoke their admin role. Assign the admin role to another active user first."
   },
   "last_login": {
-    "defaultMessage": "Last Login:"
+    "defaultMessage": "Last log in"
   },
   "last_order_date": {
     "defaultMessage": "Last order"
@@ -1908,6 +1929,9 @@
   "media_add_tool_definition": {
     "defaultMessage": "\"Add media files\""
   },
+  "media_file": {
+    "defaultMessage": "Media file: {name}"
+  },
   "media_management_tool_definition": {
     "defaultMessage": "\"Manage media files\""
   },
@@ -2028,6 +2052,9 @@
   "no_event_found": {
     "defaultMessage": "No event found"
   },
+  "no_image": {
+    "defaultMessage": "No image"
+  },
   "no_internet_access": {
     "defaultMessage": "You aren't connected to a working internet connection."
   },
@@ -2086,7 +2113,7 @@
     "defaultMessage": "Ok"
   },
   "open": {
-    "defaultMessage": "OPEN"
+    "defaultMessage": "Open"
   },
   "open_sidebar": {
     "defaultMessage": "Open sidebar"
@@ -2227,7 +2254,7 @@
     "defaultMessage": "Payment"
   },
   "payment_credentials": {
-    "defaultMessage": "Payment credentials"
+    "defaultMessage": "Payment Credentials"
   },
   "payment_detail_title": {
     "defaultMessage": "Payment provider {name}"
@@ -2248,7 +2275,7 @@
     "defaultMessage": "Payment providers"
   },
   "pending": {
-    "defaultMessage": "PENDING"
+    "defaultMessage": "Pending"
   },
   "periods": {
     "defaultMessage": "Periods"
@@ -2440,7 +2467,7 @@
     "defaultMessage": "Failed to unpublish product"
   },
   "product_untitled": {
-    "defaultMessage": "Untitled Product"
+    "defaultMessage": "Untitled product"
   },
   "product_variation_added": {
     "defaultMessage": "Product variation added successfully"
@@ -2539,7 +2566,7 @@
     "defaultMessage": "Quantity"
   },
   "quotation": {
-    "defaultMessage": "quotation"
+    "defaultMessage": "Quotation"
   },
   "quotation-context-input-label": {
     "defaultMessage": "Quotation context"
@@ -2626,7 +2653,7 @@
     "defaultMessage": "Reject order?"
   },
   "rejected": {
-    "defaultMessage": "REJECTED"
+    "defaultMessage": "Rejected"
   },
   "remove_assortment_product": {
     "defaultMessage": "Remove product"
@@ -2805,6 +2832,9 @@
   "scaffold_product": {
     "defaultMessage": "Scaffold"
   },
+  "scaffold_variation_title": {
+    "defaultMessage": "Scaffold variation product"
+  },
   "scheduled": {
     "defaultMessage": "Scheduled"
   },
@@ -2891,6 +2921,9 @@
   },
   "setup_now": {
     "defaultMessage": "Setup Now"
+  },
+  "setup_steps_completed": {
+    "defaultMessage": "{completed} of {total} complete"
   },
   "shipping": {
     "defaultMessage": "Shipping"
@@ -3225,8 +3258,17 @@
   "unknown_delivery_provider": {
     "defaultMessage": "Unknown delivery provider"
   },
+  "unknown_error": {
+    "defaultMessage": "Unknown error"
+  },
+  "unknown_user": {
+    "defaultMessage": "Unknown user"
+  },
   "unnamed-product": {
     "defaultMessage": "Unnamed product"
+  },
+  "untitled": {
+    "defaultMessage": "Untitled"
   },
   "untitled_assortment": {
     "defaultMessage": "Untitled Assortment"
@@ -3281,6 +3323,9 @@
   },
   "upload_file": {
     "defaultMessage": "Upload a file"
+  },
+  "upload_file_hint": {
+    "defaultMessage": "PNG, JPG, GIF up to 10MB"
   },
   "usage_calculation_type": {
     "defaultMessage": "Usage calculation type"

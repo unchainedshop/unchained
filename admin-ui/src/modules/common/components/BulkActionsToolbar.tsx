@@ -81,7 +81,7 @@ const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
   if (selectedCount === 0) return null;
 
   return (
-    <div className="sticky top-0 z-30 bg-white dark:bg-slate-700 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-600 rounded-lg shadow-lg px-4 py-3 mb-3 flex flex-wrap items-center gap-3">
+    <div className="sticky top-0 z-30 bg-surface text-text-primary border border-border-default rounded-lg shadow-lg px-4 py-3 mb-3 flex flex-wrap items-center gap-3">
       <div className="flex items-center gap-2 mr-2">
         <span className="bg-slate-800 dark:bg-white text-white dark:text-slate-800 text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center">
           {selectedCount}
@@ -102,7 +102,7 @@ const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
           onClick={() => {
             if (!actionInFlight.current) onClear();
           }}
-          className="ml-1 p-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-600 transition-colors disabled:opacity-50"
+          className="ml-1 p-0.5 rounded hover:bg-surface-raised transition-colors disabled:opacity-50"
           aria-label={formatMessage({
             id: 'clear_selection',
             defaultMessage: 'Clear selection',
@@ -112,7 +112,7 @@ const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
         </button>
       </div>
 
-      <div className="h-5 w-px bg-slate-300 dark:bg-slate-500 hidden sm:block" />
+      <div className="h-5 w-px bg-border-default hidden sm:block" />
 
       <div className="flex flex-wrap items-center gap-2">
         {actions.map((action) => (
@@ -133,7 +133,7 @@ const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
       </div>
 
       {activeAction?.renderForm && (
-        <div className="w-full mt-2 pt-2 border-t border-slate-200 dark:border-slate-600">
+        <div className="w-full mt-2 pt-2 border-t border-border-subtle">
           {activeAction.renderForm({
             onSubmit: handleFormSubmit,
             onCancel: () => setActiveAction(null),

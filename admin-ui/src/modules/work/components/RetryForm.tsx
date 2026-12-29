@@ -72,7 +72,7 @@ const RetryForm = ({
               })}
               labelClassName="text-sm font-medium text-slate-500 mb-1"
               type="number"
-              className="w-full py-2 text-sm text-text-primary dark:bg-slate-800 rounded-md"
+              className="w-full py-2 text-sm text-text-primary bg-surface-input rounded-md"
             />
 
             <TextField
@@ -84,7 +84,7 @@ const RetryForm = ({
               })}
               labelClassName="text-sm font-medium text-slate-500 mb-1"
               type="number"
-              className="w-full py-2 text-sm text-text-primary dark:bg-slate-800 rounded-md"
+              className="w-full py-2 text-sm text-text-primary bg-surface-input rounded-md"
             />
           </div>
 
@@ -95,7 +95,7 @@ const RetryForm = ({
               defaultMessage: 'Scheduled',
             })}
             labelClassName="text-sm font-medium text-slate-500 mb-1"
-            className="w-full py-2 text-sm text-text-primary dark:bg-slate-800 rounded-md"
+            className="w-full py-2 text-sm text-text-primary bg-surface-input rounded-md"
             containerClassName="w-full"
             showTimeInput
           />
@@ -115,7 +115,7 @@ const RetryForm = ({
               ]}
               label={formatMessage({ id: 'input', defaultMessage: 'Input' })}
               labelClassName="text-sm font-medium text-slate-500 mb-1"
-              className="w-full h-48 text-sm text-text-primary dark:bg-slate-800 rounded-md"
+              className="w-full h-48 text-sm text-text-primary bg-surface-input rounded-md"
             />
           </div>
           <div className="border-t-slate-100 border-t border-t-border-subtle space-y-6 bg-surface-subtle p-5 text-right">

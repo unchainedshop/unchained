@@ -37,7 +37,10 @@ const TopCustomerList = ({ customers, dateRange }) => {
                   {avatar?.file?.url ? (
                     <ImageWithFallback
                       src={avatar.file.url}
-                      alt="Customer avatar"
+                      alt={formatMessage({
+                        id: 'user_avatar',
+                        defaultMessage: 'User avatar',
+                      })}
                       width={56}
                       height={56}
                       className="w-full h-full object-cover"
@@ -53,7 +56,10 @@ const TopCustomerList = ({ customers, dateRange }) => {
                   <div className="text-sm font-semibold text-text-primary truncate">
                     {customer?.user?.profile?.displayName ||
                       customer?.user?.username ||
-                      'Unknown User'}
+                      formatMessage({
+                        id: 'unknown_user',
+                        defaultMessage: 'Unknown user',
+                      })}
                   </div>
                   <div className="text-xs text-text-muted">
                     {formatMessage({ id: 'id', defaultMessage: 'ID' })}{' '}

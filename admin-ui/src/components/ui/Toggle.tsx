@@ -40,7 +40,7 @@ const Toggle = ({
         className={clsx(
           'relative inline-flex h-3.5 w-9 shrink-0 cursor-pointer rounded-full disabled:cursor-not-allowed disabled:opacity-50 border-1 border-transparent transition-all duration-200 ease-in-out focus:outline-hidden focus:ring-2 focus:ring-focus-ring focus:ring-offset-2',
           {
-            'bg-slate-200 dark:bg-slate-700': !toggleState,
+            'bg-border-subtle': !toggleState,
             'bg-emerald-500 dark:bg-emerald-600 shadow-sm': toggleState,
           },
         )}

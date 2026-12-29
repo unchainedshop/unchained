@@ -240,7 +240,7 @@ const useEnrollmentActions = (enrollment: IEnrollment) => {
         <DatePickerField
           name="expires"
           required
-          label={formatMessage({ id: 'end_date', defaultMessage: 'End date' })}
+          label={formatMessage({ id: 'end_date', defaultMessage: 'End Date' })}
         />
       </EnrollmentActionForm>,
     );

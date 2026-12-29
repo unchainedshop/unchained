@@ -23,7 +23,7 @@ export const CopilotFilterItem = ({ filter, toolCallId = '' }) => {
           <CopyableId id={filter._id} />
 
           <div className="flex items-center gap-2 mt-1 text-xs">
-            <span className="bg-slate-100 dark:bg-slate-600 text-slate-500 dark:text-slate-300 px-2 py-0.5 rounded">
+            <span className="bg-surface-subtle text-text-secondary px-2 py-0.5 rounded">
               {filter.type}
             </span>
             {typeof filter.sortKey === 'number' && (
@@ -53,7 +53,7 @@ export const CopilotFilterItem = ({ filter, toolCallId = '' }) => {
                     className={`inline-block px-2 py-0.5 text-xs font-medium rounded ${
                       opt.isActive
                         ? 'bg-blue-100 text-blue-700 dark:bg-blue-800 dark:text-blue-200'
-                        : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'
+                        : 'bg-surface-subtle text-text-secondary'
                     }`}
                   >
                     {opt.filterOption || opt.key}

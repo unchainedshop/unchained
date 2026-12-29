@@ -51,15 +51,15 @@ const StatusProgress = ({
   const statusLabels = {
     CONFIRMED: formatMessage({
       id: 'confirmed',
-      defaultMessage: 'CONFIRMED',
+      defaultMessage: 'Confirmed',
     }),
-    PENDING: formatMessage({ id: 'pending', defaultMessage: 'PENDING' }),
-    OPEN: formatMessage({ id: 'open', defaultMessage: 'OPEN' }),
+    PENDING: formatMessage({ id: 'pending', defaultMessage: 'Pending' }),
+    OPEN: formatMessage({ id: 'open', defaultMessage: 'Open' }),
     FULFILLED: formatMessage({
       id: 'fulfilled',
-      defaultMessage: 'FULFILLED',
+      defaultMessage: 'Fulfilled',
     }),
-    REJECTED: formatMessage({ id: 'rejected', defaultMessage: 'REJECTED' }),
+    REJECTED: formatMessage({ id: 'rejected', defaultMessage: 'Rejected' }),
   };
 
   return (

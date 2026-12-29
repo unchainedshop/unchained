@@ -176,7 +176,7 @@ const EnrollmentInfo = ({
         </DetailField>
 
         <DetailField
-          label={formatMessage({ id: 'end_date', defaultMessage: 'End date' })}
+          label={formatMessage({ id: 'end_date', defaultMessage: 'End Date' })}
         >
           <span className="block">
             {enrollment.expires

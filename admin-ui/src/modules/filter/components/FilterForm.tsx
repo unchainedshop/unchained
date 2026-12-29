@@ -153,7 +153,7 @@ const FilterForm = ({
         formatMessage({
           id: 'error-something-went-wrong',
           defaultMessage:
-            'Unable to complete the task successfully please try again',
+            'Unable to complete the task successfully. Please try again.',
         })
       );
     },

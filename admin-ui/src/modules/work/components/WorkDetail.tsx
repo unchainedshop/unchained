@@ -268,7 +268,7 @@ const WorkDetail = ({ work }) => {
         {work?.input && (
           <div className="overflow-hidden rounded-lg border border-border-default shadow-md dark:shadow-none bg-surface-input">
             <div className="px-4 py-5 sm:px-6">
-              <h3 className="text-lg font-medium leading-6 text-slate-900 dark:text-slate-500">
+              <h3 className="text-lg font-medium leading-6 text-text-primary">
                 {formatMessage({ id: 'input', defaultMessage: 'Input' })}
               </h3>
             </div>
@@ -283,7 +283,7 @@ const WorkDetail = ({ work }) => {
         {work?.result && (
           <div className="overflow-hidden rounded-lg shadow-md dark:shadow-none border border-border-default bg-surface-input">
             <div className="px-4 py-5 sm:px-6 flex items-center justify-between">
-              <h3 className="text-lg font-medium leading-6 text-slate-900 dark:text-slate-500">
+              <h3 className="text-lg font-medium leading-6 text-text-primary">
                 {formatMessage({ id: 'result', defaultMessage: 'Result' })}
               </h3>
               {work?.type === 'BULK_IMPORT' && work?.result?.created && (

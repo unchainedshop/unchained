@@ -15,7 +15,7 @@ const TokenListItem = ({ token }) => {
         <div className="flex items-center text-sm">
           <Link
             href={`/tokens?tokenId=${token._id}`}
-            className="font-medium text-slate-800 dark:text-slate-700"
+            className="font-medium text-text-primary"
           >
             {token?._id}
           </Link>
@@ -29,7 +29,7 @@ const TokenListItem = ({ token }) => {
       <Table.Cell>
         <Link
           href={`/users?userId=${token.user._id}`}
-          className="flex items-center text-sm text-slate-800 dark:text-slate-700 hover:text-decoration"
+          className="flex items-center text-sm text-text-primary hover:text-decoration"
         >
           <MediaAvatar file={token.user?.avatar} className="mr-3" />
 
@@ -48,7 +48,7 @@ const TokenListItem = ({ token }) => {
           {token.order ? (
             <Link
               href={`/orders?orderId=${token.order._id}`}
-              className="font-medium text-slate-800 dark:text-slate-700"
+              className="font-medium text-text-primary"
             >
               {token.order.orderNumber || token.order._id}
             </Link>

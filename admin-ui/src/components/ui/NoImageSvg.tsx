@@ -1,3 +1,5 @@
+import { useIntl } from 'react-intl';
+
 interface NoImageSvgProps {
   className?: string;
   width?: number;
@@ -9,6 +11,8 @@ const NoImageSvg = ({
   width = 200,
   height = 200,
 }: NoImageSvgProps) => {
+  const { formatMessage } = useIntl();
+
   return (
     <svg
       width={width}
@@ -72,7 +76,7 @@ const NoImageSvg = ({
         className="text-text-secondary text-sm font-semibold"
         fill="currentColor"
       >
-        No Image
+        {formatMessage({ id: 'no_image', defaultMessage: 'No image' })}
       </text>
     </svg>
   );

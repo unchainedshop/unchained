@@ -31,7 +31,7 @@ const VariationListItemCompact: React.FC<VariationListItemCompactProps> = ({
             })}
         </h3>
         <div className="flex items-center gap-3 mt-1 text-xs">
-          <span className="text-text-muted bg-slate-100 dark:bg-slate-600 px-2 py-0.5 rounded">
+          <span className="text-text-secondary bg-surface-subtle px-2 py-0.5 rounded">
             {variation.type}
           </span>
           <span className="text-slate-400 truncate">

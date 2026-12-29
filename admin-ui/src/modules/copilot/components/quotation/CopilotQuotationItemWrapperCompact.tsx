@@ -2,13 +2,14 @@ import React from 'react';
 import Link from 'next/link';
 import { useIntl } from 'react-intl';
 import { formatDistance } from 'date-fns';
+import getDateFnsLocale from '../../../common/utils/getDateFnsLocale';
 import CopyableId from '../shared/CopyableId';
 import Badge from '@/components/ui/Badge';
 import { QUOTATION_STATUS } from '../../../common/data/miscellaneous';
 import ConfigurationDisplay from '../shared/ConfigurationDisplay';
 
 const CopilotQuotationItemWrapperCompact = ({ quotation, children }) => {
-  const { formatMessage } = useIntl();
+  const { formatMessage, locale } = useIntl();
 
   if (!quotation) return children;
 
@@ -31,10 +32,16 @@ const CopilotQuotationItemWrapperCompact = ({ quotation, children }) => {
     user?.emails?.[0]?.address;
   const userId = user?._id;
   const createdAgo = created
-    ? formatDistance(new Date(created), new Date(), { addSuffix: true })
+    ? formatDistance(new Date(created), new Date(), {
+        addSuffix: true,
+        locale: getDateFnsLocale(locale),
+      })
     : '';
   const expiresIn = expires
-    ? formatDistance(new Date(expires), new Date(), { addSuffix: true })
+    ? formatDistance(new Date(expires), new Date(), {
+        addSuffix: true,
+        locale: getDateFnsLocale(locale),
+      })
     : null;
 
   return (
@@ -46,7 +53,7 @@ const CopilotQuotationItemWrapperCompact = ({ quotation, children }) => {
       <div className="space-y-3">
         <div className="flex items-center gap-3">
           {quotationNumber && (
-            <span className="text-xs text-text-muted bg-slate-100 dark:bg-slate-600 px-2 py-1 rounded">
+            <span className="text-xs text-text-secondary bg-surface-subtle px-2 py-1 rounded">
               #{quotationNumber}
             </span>
           )}

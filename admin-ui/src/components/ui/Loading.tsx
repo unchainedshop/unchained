@@ -1,7 +1,5 @@
 const Skeleton = ({ className = '' }: { className?: string }) => (
-  <div
-    className={`animate-pulse rounded bg-slate-200 dark:bg-slate-700 ${className}`}
-  />
+  <div className={`animate-pulse rounded bg-border-subtle ${className}`} />
 );
 
 const ListSkeleton = ({ rows = 5 }: { rows?: number }) => (

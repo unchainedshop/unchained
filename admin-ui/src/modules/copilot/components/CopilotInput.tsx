@@ -151,7 +151,13 @@ const CopilotInput: React.FC = () => {
                     <div key={img} className="relative">
                       <Image
                         src={img}
-                        alt={`Selected ${i}`}
+                        alt={formatMessage(
+                          {
+                            id: 'copilot_selected_image',
+                            defaultMessage: 'Selected image {number}',
+                          },
+                          { number: i + 1 },
+                        )}
                         width={48}
                         height={48}
                         className="h-12 w-12 object-cover rounded-lg border border-border-default"

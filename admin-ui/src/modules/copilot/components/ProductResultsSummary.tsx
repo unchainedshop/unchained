@@ -36,7 +36,8 @@ const ProductResultsSummary: React.FC<ProductResultsSummaryProps> = ({
         </h4>
         {requestedFilters?.status && (
           <span className="text-xs text-text-secondary">
-            Filter: {requestedFilters.status}
+            {formatMessage({ id: 'filter', defaultMessage: 'Filter' })}:{' '}
+            {requestedFilters.status}
           </span>
         )}
       </div>
@@ -66,7 +67,7 @@ const ProductResultsSummary: React.FC<ProductResultsSummaryProps> = ({
             <div key={status} className="flex items-center gap-1">
               <span className="w-2 h-2 bg-slate-500 rounded-full"></span>
               <span className="text-text-secondary">
-                {totalCount} {status}
+                {count as number} {status}
               </span>
             </div>
           );

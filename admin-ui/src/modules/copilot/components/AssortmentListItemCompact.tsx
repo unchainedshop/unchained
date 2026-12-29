@@ -47,7 +47,13 @@ const AssortmentListItemCompact = ({ assortment, children = null }) => {
           {thumbnailUrl ? (
             <ImageWithFallback
               src={thumbnailUrl}
-              alt={texts.title || 'Assortment'}
+              alt={
+                texts.title ||
+                formatMessage({
+                  id: 'untitled_assortment',
+                  defaultMessage: 'Untitled Assortment',
+                })
+              }
               className="w-full h-full object-cover"
               width={64}
               height={64}
@@ -93,7 +99,7 @@ const AssortmentListItemCompact = ({ assortment, children = null }) => {
             text={
               isActive
                 ? formatMessage({ id: 'active', defaultMessage: 'Active' })
-                : formatMessage({ id: 'inactive', defaultMessage: 'In-Active' })
+                : formatMessage({ id: 'inactive', defaultMessage: 'Inactive' })
             }
             color={isActive ? 'green' : 'yellow'}
             square

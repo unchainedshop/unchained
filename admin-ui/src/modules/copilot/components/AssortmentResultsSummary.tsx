@@ -52,7 +52,7 @@ const AssortmentResultsSummary: React.FC<AssortmentResultsSummaryProps> = ({
               <EyeSlashIcon className="w-4 h-4" />
               {formatMessage({
                 id: 'inactive',
-                defaultMessage: 'In-Active',
+                defaultMessage: 'Inactive',
               })}
               : {count}
             </span>
@@ -65,7 +65,7 @@ const AssortmentResultsSummary: React.FC<AssortmentResultsSummaryProps> = ({
   return (
     <div
       className={clsx(
-        'dark:bg-slate-900 rounded-lg border-1 dark:border-slate-700 p-4 my-5',
+        'bg-surface-input rounded-lg border-1 border-border-subtle p-4 my-5',
         className,
       )}
     >
@@ -105,7 +105,7 @@ const AssortmentResultsSummary: React.FC<AssortmentResultsSummaryProps> = ({
             {stats.inactive}
           </div>
           <div className="text-xs text-text-muted">
-            {formatMessage({ id: 'inactive', defaultMessage: 'In-Active' })}
+            {formatMessage({ id: 'inactive', defaultMessage: 'Inactive' })}
           </div>
         </div>
 

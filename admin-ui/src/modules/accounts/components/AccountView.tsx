@@ -90,7 +90,7 @@ const AccountView = ({
                   <a
                     href="https://etherscan.io/verifiedSignatures"
                     target="__blank"
-                    className="text-sm text-slate-900 hover:text-sky-600 dark:text-slate-800 dark:hover:text-slate-400"
+                    className="text-sm text-text-primary hover:text-sky-600 dark:hover:text-sky-400"
                   >
                     {chunk}
                   </a>

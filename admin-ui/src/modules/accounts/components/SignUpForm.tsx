@@ -205,7 +205,7 @@ const SignUpForm = ({
                 })}
                 <Link
                   href="/log-in"
-                  className=" ml-2 font-medium text-slate-950 hover:text-slate-900 dark:text-slate-800 dark:hover:text-slate-400"
+                  className="ml-2 font-medium text-text-primary hover:text-text-secondary"
                 >
                   {formatMessage({
                     id: 'log_in',

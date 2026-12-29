@@ -158,7 +158,7 @@ const UserList = ({ users, availableTagOptions = [] }) => {
             <Table.Cell>
               {formatMessage({
                 id: 'last_login',
-                defaultMessage: 'Last Login:',
+                defaultMessage: 'Last log in',
               })}
             </Table.Cell>
             <Table.Cell>
@@ -228,7 +228,7 @@ const BulkRolesForm = ({
           disabled={loading}
           onChange={(e) => setRoles(e.target.value)}
           placeholder="admin, editor"
-          className="text-sm px-2 py-1 rounded bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-500 text-slate-900 dark:text-white placeholder:text-slate-400 w-48"
+          className="text-sm px-2 py-1 rounded bg-surface-input border border-border-default text-text-primary placeholder:text-slate-400 w-48"
         />
       </div>
       <button

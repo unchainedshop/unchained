@@ -1,6 +1,11 @@
 import { formatDistanceToNowStrict, formatDuration } from 'date-fns';
+import { useIntl } from 'react-intl';
+import getDateFnsLocale from '../../common/utils/getDateFnsLocale';
 
 const useFormatWorkDurations = () => {
+  const { locale: uiLocale } = useIntl();
+  const locale = getDateFnsLocale(uiLocale);
+
   const getScheduledTime = (time) => {
     if (!time) return null;
     const { scheduled, status, started } = time;
@@ -11,6 +16,7 @@ const useFormatWorkDurations = () => {
     if (status === 'ALLOCATED' || (status === 'NEW' && !started)) {
       return formatDistanceToNowStrict(scheduledTime, {
         addSuffix: true,
+        locale,
       });
     }
     return null;
@@ -33,7 +39,7 @@ const useFormatWorkDurations = () => {
         minutes: Number(Math.floor(durationInMS / 1000 / 60) % 60),
         seconds: Number(Math.ceil(durationInMS / 1000) % 60),
       },
-      { zero: false },
+      { zero: false, locale },
     );
   };
 

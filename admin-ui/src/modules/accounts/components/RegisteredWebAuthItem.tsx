@@ -34,7 +34,7 @@ const RegisteredWebAuthItem = ({
           />
         </div>
       )}
-      <div className="flex-1 flex items-center justify-between border-t border-r border-b border-slate-300 dark:bg-slate-800 bg-white rounded-r-md truncate dark:text-slate-200">
+      <div className="flex-1 flex items-center justify-between border-t border-r border-b border-border-default bg-surface rounded-r-md truncate text-text-primary">
         <div className="flex-1 px-4 py-2 text-sm truncate">
           <span className="text-text-primary font-medium ">{aaguid}</span>
           <div className="mt-1 mb-1">{md5Metadata?.description}</div>

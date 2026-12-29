@@ -3,6 +3,7 @@ import Form from '../../forms/components/Form';
 
 import SubmitButton from '@/components/ui/form/SubmitButton';
 import TextField from '@/components/ui/form/TextField';
+import ModalTitle from '../../modal/components/ModalTitle';
 import useForm, { OnSubmitType } from '../../forms/hooks/useForm';
 
 const FilterOptionForm = ({
@@ -28,6 +29,12 @@ const FilterOptionForm = ({
   });
   return (
     <Form form={form}>
+      <ModalTitle className="mb-4 text-lg text-text-primary">
+        {formatMessage({
+          id: 'add_filter_option_title',
+          defaultMessage: 'Add filter option',
+        })}
+      </ModalTitle>
       <div className="flex gap-2">
         <TextField
           name="value"
@@ -51,7 +58,7 @@ const FilterOptionForm = ({
         <button
           onClick={onCancel}
           type="button"
-          className="mr-2 rounded-md border border-border-subtle bg-surface px-3 py-1 text-sm font-medium leading-5 text-slate-700 dark:text-slate-500 shadow-xs"
+          className="mr-2 rounded-md border border-border-subtle bg-surface px-3 py-1 text-sm font-medium leading-5 text-text-secondary shadow-xs"
         >
           {formatMessage({ id: 'cancel', defaultMessage: 'Cancel' })}
         </button>

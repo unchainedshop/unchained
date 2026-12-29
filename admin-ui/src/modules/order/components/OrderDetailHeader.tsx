@@ -37,7 +37,7 @@ const OrderDetailHeader = ({ order }) => {
             {isCart
               ? formatMessage({
                   id: 'cart_created',
-                  defaultMessage: 'Warenkorb erstellt',
+                  defaultMessage: 'Cart created',
                 })
               : formatMessage({
                   id: 'order_placed',

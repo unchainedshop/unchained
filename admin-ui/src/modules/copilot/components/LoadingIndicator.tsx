@@ -31,15 +31,15 @@ const LoadingIndicator: React.FC = () => {
           </span>
           <div className="flex gap-1">
             <div
-              className="w-2 h-2 bg-slate-300 dark:bg-slate-600 rounded-full animate-bounce"
+              className="w-2 h-2 bg-border-default rounded-full animate-bounce"
               style={{ animationDelay: '0ms' }}
             />
             <div
-              className="w-2 h-2 bg-slate-300 dark:bg-slate-600 rounded-full animate-bounce"
+              className="w-2 h-2 bg-border-default rounded-full animate-bounce"
               style={{ animationDelay: '150ms' }}
             />
             <div
-              className="w-2 h-2 bg-slate-300 dark:bg-slate-600 rounded-full animate-bounce"
+              className="w-2 h-2 bg-border-default rounded-full animate-bounce"
               style={{ animationDelay: '300ms' }}
             />
           </div>

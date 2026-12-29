@@ -47,7 +47,8 @@ export const TextItemCompact = ({ text }: Props) => {
       <div className="flex-1 min-w-0 space-y-1">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-semibold text-text-primary">
-            {text.title || 'Untitled'}
+            {text.title ||
+              formatMessage({ id: 'untitled', defaultMessage: 'Untitled' })}
           </h3>
           <Badge text={text.locale.toUpperCase()} color="blue" square dotted />
         </div>

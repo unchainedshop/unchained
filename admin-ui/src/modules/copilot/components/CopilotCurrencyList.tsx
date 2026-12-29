@@ -58,7 +58,7 @@ export const CurrencyItemCompact = ({ currency }) => {
           >
             {currency.isActive
               ? formatMessage({ id: 'active', defaultMessage: 'Active' })
-              : formatMessage({ id: 'inactive', defaultMessage: 'In-Active' })}
+              : formatMessage({ id: 'inactive', defaultMessage: 'Inactive' })}
           </span>
           <span>
             {formatMessage({ id: 'created', defaultMessage: 'Created' })}:{' '}

@@ -1255,5 +1255,20 @@
   "list_view": "Listenansicht",
   "select_all_rows": "Alle auswählen",
   "select_row": "Zeile auswählen",
-  "toggle_retries": "Wiederholungen anzeigen"
+  "toggle_retries": "Wiederholungen anzeigen",
+  "add_filter_option_title": "Filteroption hinzufügen",
+  "copilot_selected_image": "Ausgewähltes Bild {number}",
+  "copilot_tools_unavailable": "Werkzeuge konnten nicht geladen werden",
+  "copilot_tools_unavailable_hint": "Es werden die Standardwerkzeuge verwendet. Alle Funktionen sind verfügbar, sobald eine Verbindung zum Backend besteht.",
+  "copilot_unknown_part": "Unbekannter Inhalt",
+  "debug_info": "Debug-Informationen",
+  "generated_image": "Generiertes Bild",
+  "media_file": "Mediendatei: {name}",
+  "no_image": "Kein Bild",
+  "scaffold_variation_title": "Gerüst – Neues Variationsprodukt",
+  "setup_steps_completed": "{completed} von {total} abgeschlossen",
+  "unknown_error": "Unbekannter Fehler",
+  "unknown_user": "Unbekannter Benutzer",
+  "untitled": "Ohne Titel",
+  "upload_file_hint": "PNG, JPG, GIF bis 10 MB"
 }

@@ -32,7 +32,7 @@ const VariationDisplay = ({ type, variation, onEdit, onDelete }) => {
               {variation.options.map((option, index) => (
                 <span
                   key={option.value || index}
-                  className="inline-flex text-nowrap items-center px-2 py-0.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-900 text-text-secondary border border-border-subtle"
+                  className="inline-flex text-nowrap items-center px-2 py-0.5 rounded-lg text-xs font-medium bg-surface-subtle text-text-secondary border border-border-subtle"
                 >
                   {option?.texts?.title || option.value}
                 </span>

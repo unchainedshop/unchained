@@ -28,7 +28,7 @@ const ExternalLink = () => {
       <div className="mt-6">
         <Link
           href="/"
-          className="text-base font-medium text-slate-950 dark:text-slate-800 hover:text-slate-900 dark:hover:text-slate-400"
+          className="text-base font-medium text-text-primary hover:text-text-secondary"
         >
           {formatMessage({
             id: 'go_back_home',

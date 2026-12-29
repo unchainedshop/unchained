@@ -1,5 +1,6 @@
 import { useIntl } from 'react-intl';
 import Form from '../../forms/components/Form';
+import ModalTitle from '../../modal/components/ModalTitle';
 import SubmitButton from '@/components/ui/form/SubmitButton';
 import TextAreaField from '@/components/ui/form/TextAreaField';
 import useForm, {
@@ -30,6 +31,12 @@ const ProductReviewReportCommentForm = ({
   });
   return (
     <Form form={form}>
+      <ModalTitle className="mb-4 text-lg text-text-primary">
+        {formatMessage({
+          id: 'report_review',
+          defaultMessage: 'Report review',
+        })}
+      </ModalTitle>
       <TextAreaField
         rows={3}
         required

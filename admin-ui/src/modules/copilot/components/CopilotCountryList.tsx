@@ -55,7 +55,7 @@ export const CountryItemCompact = ({ country }) => {
               ? formatMessage({ id: 'active', defaultMessage: 'Active' })
               : formatMessage({
                   id: 'inactive',
-                  defaultMessage: 'In-Active',
+                  defaultMessage: 'Inactive',
                 })}
           </span>
           <span>

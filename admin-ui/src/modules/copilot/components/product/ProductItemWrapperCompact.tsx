@@ -65,7 +65,13 @@ const ProductItemWrapperCompact = ({
       <div className="flex items-center gap-4">
         <ImageWithFallback
           src={imageUrl}
-          alt={text?.title || 'Product image'}
+          alt={
+            text?.title ||
+            formatMessage({
+              id: 'product-image',
+              defaultMessage: 'Product image',
+            })
+          }
           width={60}
           height={60}
           className="rounded-md object-cover shrink-0"
@@ -73,13 +79,17 @@ const ProductItemWrapperCompact = ({
 
         <div className="flex-1 space-y-1 overflow-hidden">
           <div className="text-sm font-semibold text-text-primary truncate">
-            {text?.title || 'Untitled Product'}
+            {text?.title ||
+              formatMessage({
+                id: 'product_untitled',
+                defaultMessage: 'Untitled product',
+              })}
           </div>
 
           <div className="flex items-center gap-3 mt-1">
             <ProductStatusBadge status={status} />
 
-            <span className="text-xs text-text-muted bg-slate-100 dark:bg-slate-600 px-2 py-1 rounded">
+            <span className="text-xs text-text-secondary bg-surface-subtle px-2 py-1 rounded">
               {(product.__typename || type || 'SimpleProduct').replace(
                 '_PRODUCT',
                 '',

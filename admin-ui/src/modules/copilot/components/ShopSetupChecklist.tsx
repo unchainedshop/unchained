@@ -260,8 +260,16 @@ const ShopSetupChecklist: React.FC<ShopSetupChecklistProps> = ({
                   })}
                 </span>
                 <span className="font-medium text-text-primary">
-                  {configuration.completedSteps.length} of{' '}
-                  {Object.keys(configuration.steps).length} complete
+                  {formatMessage(
+                    {
+                      id: 'setup_steps_completed',
+                      defaultMessage: '{completed} of {total} complete',
+                    },
+                    {
+                      completed: configuration.completedSteps.length,
+                      total: Object.keys(configuration.steps).length,
+                    },
+                  )}
                 </span>
               </div>
               <ProgressIndicator

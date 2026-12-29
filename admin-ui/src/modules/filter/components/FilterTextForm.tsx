@@ -115,7 +115,7 @@ const FilterTextForm = ({ filterId }) => {
           </div>
 
           {canManage && (
-            <div className="flex bg-slate-100 dark:bg-slate-900 mt-5">
+            <div className="flex bg-surface-subtle mt-5">
               <SubmitButton
                 label={formatMessage({
                   id: 'update_filter',

@@ -17,7 +17,7 @@ const QuotationDetailHeader = ({ quotation }) => {
           <dt className="hidden capitalize text-text-muted sm:block">
             {formatMessage({
               id: 'quotation',
-              defaultMessage: 'quotation',
+              defaultMessage: 'Quotation',
             })}
             &#35; &nbsp;
           </dt>
