@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 
-import { useIntl } from 'react-intl';
 import JSONView from '../JSONView';
 import useField, {
   FieldHookProps,
@@ -64,6 +63,7 @@ const JSONAreaField = ({
   return (
     <FieldWrapper {...field}>
       <JSONView
+        {...field.ariaProps}
         className={clsx(
           'mt-1 block w-full max-w-full rounded-md border-1 border-border-default dark:bg-slate-900 dark:text-slate-200 shadow-xs dark:shadow-none focus:ring-focus-ring sm:text-sm',
           {

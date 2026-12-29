@@ -2,7 +2,6 @@ import { useIntl } from 'react-intl';
 import {
   CheckCircleIcon,
   XCircleIcon,
-  DevicePhoneMobileIcon,
   UserCircleIcon,
 } from '@heroicons/react/24/outline';
 import Link from 'next/link';
@@ -50,7 +49,7 @@ const DetailHeader = ({ user, contact }) => {
                     defaultMessage: 'Account status',
                   })}
                 </dt>
-                <dd className="mt-3 flex items-center self-end text-sm font-medium capitalize text-slate-900 sm:mr-6 sm:mt-0">
+                <dd className="mt-3 flex items-center self-end text-sm font-medium capitalize text-text-primary sm:mr-6 sm:mt-0">
                   {user?.primaryEmail?.verified ? (
                     <CheckCircleIcon
                       className="h-4 w-4 shrink-0 text-emerald-400"

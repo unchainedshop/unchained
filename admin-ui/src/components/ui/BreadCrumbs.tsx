@@ -82,7 +82,13 @@ const BreadCrumbs = ({
   return (
     <>
       {parent && (
-        <nav className="mb-4 flex sm:hidden" aria-label="Breadcrumb">
+        <nav
+          className="mb-4 flex sm:hidden"
+          aria-label={formatMessage({
+            id: 'breadcrumb',
+            defaultMessage: 'Breadcrumb',
+          })}
+        >
           <Link
             href={parent.path}
             className="flex items-center text-sm font-medium capitalize text-text-muted hover:text-text-primary focus:outline-hidden focus:ring-2 focus:ring-focus-ring rounded-md px-1 py-1"
@@ -106,7 +112,10 @@ const BreadCrumbs = ({
       )}
       <nav
         className="mb-5 hidden sm:flex lg:mt-5 lg:mb-8"
-        aria-label="Breadcrumb"
+        aria-label={formatMessage({
+          id: 'breadcrumb',
+          defaultMessage: 'Breadcrumb',
+        })}
       >
         <ol className="flex items-center space-x-4">
           {result?.map((data, i) => (

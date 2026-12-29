@@ -46,6 +46,11 @@ const FieldWrapper = ({
       >
         {error || label}
       </label>
+      {error && (
+        <span id={`${name}-error`} role="alert" className="sr-only">
+          {error}
+        </span>
+      )}
       {children}
     </div>
   );

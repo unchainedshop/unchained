@@ -13,8 +13,8 @@ const DateRangeFilterInput = () => {
   const router = useRouter();
 
   return (
-    <div className="flex items-center justify-center">
-      <label className="ml-1 mr-2" htmlFor="work-start">
+    <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 sm:grid-cols-[auto_1fr_auto_1fr]">
+      <label htmlFor="work-start">
         {formatMessage({ id: 'from', defaultMessage: 'From' })}
       </label>
       <DateInputField
@@ -40,7 +40,7 @@ const DateRangeFilterInput = () => {
         value={router?.query?.start ? parseDate(router?.query?.start) : null}
         containerClassName="w-full"
       />
-      <label className="mr-2 ml-3 " htmlFor="report-end">
+      <label htmlFor="work-end">
         {formatMessage({ id: 'to', defaultMessage: 'To' })}
       </label>
       <DateInputField

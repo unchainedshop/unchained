@@ -22,6 +22,7 @@ const SelectField = (props: SelectFieldProps) => {
     <FieldWrapper {...field}>
       <div className="select-wrap">
         <select
+          {...field.ariaProps}
           className={clsx(
             'block w-full bg-surface-input rounded-md border-1 border-border-default py-2.5 pl-3 pr-10 text-base text-text-primary shadow-xs  focus:outline-hidden focus:ring-2 focus:ring-focus-ring sm:text-sm',
             className,

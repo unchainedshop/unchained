@@ -27,6 +27,7 @@ const TextField = ({
   return (
     <FieldWrapper {...field}>
       <input
+        {...field.ariaProps}
         className={clsx(
           'relative mt-1 block w-full dark:focus:autofill dark:hover:autofill dark:autofill appearance-none rounded-md border-1 bg-surface-input px-4 py-2.5 text-sm text-text-primary border-border-default placeholder:text-text-muted focus:outline-hidden focus:ring-2 focus:ring-focus-ring shadow-xs',
           {
