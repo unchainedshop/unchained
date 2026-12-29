@@ -1,225 +1,107 @@
 import { useIntl } from 'react-intl';
 import SaveAndCancelButtons from '@/components/ui/SaveAndCancelButtons';
 import TextField from '@/components/ui/form/TextField';
+import ProfileField from './ProfileField';
 
-const AddressFields = ({ isEdit, address, setIsEdit }) => {
+const AddressFields = ({
+  isEdit,
+  address,
+  onCancel,
+}: {
+  isEdit: boolean;
+  address?: Record<string, any>;
+  onCancel: () => void;
+}) => {
   const { formatMessage } = useIntl();
 
+  const renderField = (name: string, label: string, className?: string) => (
+    <ProfileField
+      className={className}
+      label={label}
+      isEdit={isEdit}
+      input={<TextField className="mt-0 w-full" name={name} label={label} />}
+    >
+      {address?.[name]}
+    </ProfileField>
+  );
+
   return (
-    <dl className="space-y-4 -mb-6">
-      <div>
-        {!isEdit && (
-          <label className="text-sm text-text-muted">
-            {formatMessage({
-              id: 'full_name',
-              defaultMessage: 'Full name',
-            })}
-          </label>
-        )}
-        <div className="flex text-sm text-text-primary sm:col-span-2 sm:mt-0">
-          {isEdit ? (
-            <div className="flex w-full gap-2">
-              <TextField
-                className="w-full"
-                labelClassName="text-sm text-text-muted"
-                name="firstName"
-                label={formatMessage({
-                  id: 'first_name',
-                  defaultMessage: 'First name',
-                })}
-              />
-              <TextField
-                className="w-full"
-                labelClassName="text-sm text-text-muted"
-                name="lastName"
-                label={formatMessage({
-                  id: 'last_Name',
-                  defaultMessage: 'Last name',
-                })}
-              />
-            </div>
-          ) : (
-            <span className="grow">
-              {address?.firstName} {address?.lastName}{' '}
-            </span>
-          )}
-        </div>
-      </div>
-      <div>
-        <label className="text-sm text-text-muted">
-          {!isEdit &&
-            formatMessage({
-              id: 'company',
-              defaultMessage: 'Company',
-            })}
-        </label>
-        <div className="mt-1 flex text-sm text-text-primary sm:mt-0">
-          {isEdit ? (
+    <div className="space-y-4 -mb-6">
+      <ProfileField
+        label={formatMessage({ id: 'full_name', defaultMessage: 'Full name' })}
+        isEdit={isEdit}
+        input={
+          <div className="flex w-full gap-2">
             <TextField
-              className="mt-0 w-full"
-              name="company"
+              className="w-full"
+              labelClassName="text-sm text-text-muted"
+              name="firstName"
               label={formatMessage({
-                id: 'company',
-                defaultMessage: 'Company',
+                id: 'first_name',
+                defaultMessage: 'First name',
               })}
             />
-          ) : (
-            <span className="grow">{address?.company}</span>
-          )}
-        </div>
-      </div>
-      <div>
-        <label className="text-sm text-text-muted">
-          {!isEdit &&
-            formatMessage({
-              id: 'address_line_1',
-              defaultMessage: 'Address line 1 (Street, House no)',
-            })}
-        </label>
-        <div className="mt-1 flex text-sm text-text-primary sm:mt-0">
-          {isEdit ? (
             <TextField
-              className="mt-0 w-full"
-              name="addressLine"
+              className="w-full"
+              labelClassName="text-sm text-text-muted"
+              name="lastName"
               label={formatMessage({
-                id: 'address_line_1',
-                defaultMessage: 'Address line 1 (Street, House no)',
+                id: 'last_Name',
+                defaultMessage: 'Last name',
               })}
             />
-          ) : (
-            <span className="grow">{address?.addressLine}</span>
-          )}
-        </div>
-      </div>
-      <div>
-        <label className="text-sm text-text-muted">
-          {!isEdit &&
-            formatMessage({
-              id: 'address_line_2',
-              defaultMessage: 'Address line 2',
-            })}
-        </label>
-        <div className="mt-1 flex text-sm text-text-primary sm:mt-0">
-          {isEdit ? (
-            <TextField
-              className="mt-0 w-full"
-              name="addressLine2"
-              label={formatMessage({
-                id: 'address_line_2',
-                defaultMessage: 'Address line 2',
-              })}
-            />
-          ) : (
-            <span className="grow">{address?.addressLine2}</span>
-          )}
-        </div>
-      </div>
+          </div>
+        }
+      >
+        {address?.firstName} {address?.lastName}
+      </ProfileField>
+      {renderField(
+        'company',
+        formatMessage({ id: 'company', defaultMessage: 'Company' }),
+      )}
+      {renderField(
+        'addressLine',
+        formatMessage({
+          id: 'address_line_1',
+          defaultMessage: 'Address line 1 (Street, House no)',
+        }),
+      )}
+      {renderField(
+        'addressLine2',
+        formatMessage({
+          id: 'address_line_2',
+          defaultMessage: 'Address line 2',
+        }),
+      )}
 
       <div className="grid grid-cols-1 gap-x-2 sm:grid-cols-2">
-        <div>
-          <label className="text-sm text-text-muted">
-            {!isEdit &&
-              formatMessage({
-                id: 'region',
-                defaultMessage: 'Region',
-              })}
-          </label>
-
-          <div className="mt-1 flex text-sm text-text-primary sm:mt-0">
-            {isEdit ? (
-              <TextField
-                className="mt-0 w-full"
-                name="regionCode"
-                label={formatMessage({
-                  id: 'region_Code',
-                  defaultMessage: 'Region',
-                })}
-              />
-            ) : (
-              address?.regionCode
-            )}
-          </div>
-        </div>
-
-        <div>
-          <label className="text-sm text-text-muted">
-            {!isEdit &&
-              formatMessage({
-                id: 'postal_code',
-                defaultMessage: 'Postal/ZIP code',
-              })}
-          </label>
-          <div className="mt-1 w-full text-sm text-text-primary sm:mt-0">
-            {isEdit ? (
-              <TextField
-                className="mt-0 w-full"
-                name="postalCode"
-                label={formatMessage({
-                  id: 'postal_code',
-                  defaultMessage: 'Postal/ZIP code',
-                })}
-              />
-            ) : (
-              address?.postalCode
-            )}
-          </div>
-        </div>
-
-        <div className="mt-4">
-          <label className="text-sm text-text-muted">
-            {!isEdit &&
-              formatMessage({
-                id: 'city',
-                defaultMessage: 'City',
-              })}
-          </label>
-          <div className="mt-1 text-sm text-text-primary sm:mt-0">
-            {isEdit ? (
-              <TextField
-                className="mt-0 w-full"
-                name="city"
-                label={formatMessage({
-                  id: 'city',
-                  defaultMessage: 'City',
-                })}
-              />
-            ) : (
-              address?.city
-            )}
-          </div>
-        </div>
-
-        <div className="mt-4">
-          <label className="text-sm text-text-muted">
-            {!isEdit &&
-              formatMessage({
-                id: 'country_code',
-                defaultMessage: 'Country code',
-              })}
-          </label>
-          <div className="mt-1 text-sm text-text-primary sm:mt-0">
-            {isEdit ? (
-              <TextField
-                className="mt-0 w-full"
-                name="countryCode"
-                label={formatMessage({
-                  id: 'country_code',
-                  defaultMessage: 'Country code',
-                })}
-              />
-            ) : (
-              address?.countryCode
-            )}
-          </div>
-        </div>
+        {renderField(
+          'regionCode',
+          formatMessage({ id: 'region', defaultMessage: 'Region' }),
+        )}
+        {renderField(
+          'postalCode',
+          formatMessage({
+            id: 'postal_code',
+            defaultMessage: 'Postal/ZIP code',
+          }),
+        )}
+        {renderField(
+          'city',
+          formatMessage({ id: 'city', defaultMessage: 'City' }),
+          'mt-4',
+        )}
+        {renderField(
+          'countryCode',
+          formatMessage({ id: 'country_code', defaultMessage: 'Country code' }),
+          'mt-4',
+        )}
       </div>
 
       <div className="border-t border-t-border-subtle mt-3 -mx-6 -mb-6 bg-surface flex shrink-0 items-center justify-end space-x-4 pr-5">
-        {isEdit ? (
-          <SaveAndCancelButtons onCancel={() => setIsEdit(!isEdit)} />
-        ) : null}
+        {isEdit && <SaveAndCancelButtons onCancel={onCancel} />}
       </div>
-    </dl>
+    </div>
   );
 };
 
