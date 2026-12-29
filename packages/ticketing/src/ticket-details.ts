@@ -191,7 +191,7 @@ export async function getTicketDetails(
     attendeeName:
       typeof attendeeName === 'string' && attendeeName.trim() ? attendeeName.trim() : undefined,
     serialNumber: token.tokenSerialNumber,
-    passSerialNumber: `${token._id}-${token.ownershipVersion ?? 0}`,
+    passSerialNumber: token.ownershipVersion ? `${token._id}-${token.ownershipVersion}` : token._id,
     accessKey,
     scanPayload: buildTicketScanPayload({ tokenId: token._id, accessKey }, { baseUrl: scanBaseUrl }),
   };

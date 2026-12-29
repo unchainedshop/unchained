@@ -86,7 +86,7 @@ What it returns:
 - `status`: `VALID`, `REDEEMED` or `CANCELLED` (a cancelled event cancels all its tickets).
 - `attendeeName`: only there if the ticket issuer stored one (your `ticketMeta` hook, or the order position configuration `attendees`).
 - `serialNumber`, `accessKey` and `scanPayload`, the QR code content built with `buildTicketScanPayload`.
-- `passSerialNumber`: the serial number of the holder's wallet pass. It changes with every transfer.
+- `passSerialNumber`: the serial number of the holder's wallet pass, the ticket id until the ticket changes hands. It changes with every transfer.
 - `token` and `product` for anything else.
 
 ## Tickets PDF
@@ -469,7 +469,7 @@ Other changes, like new event details (`updateTicketEvent`), are not pushed: dev
 ### Pitfalls
 
 - **`serialNumber`** of the pass and the one the renderer returns must both be `ticket.passSerialNumber`. Rendering the pass of a new holder drops the device registrations of the earlier passes.
-- **`authenticationToken`** must be `ticket.accessKey`: the web service compares the `Authorization: ApplePass …` header with it. Passes issued with `token._id` stop updating and need a new download.
+- **`authenticationToken`** must be `ticket.accessKey`: the web service compares the `Authorization: ApplePass …` header with it. Passes issued with `token._id` stop updating until downloaded again; for a ticket that never changed hands, the new download replaces them.
 - **Latitude and longitude.** A production pass had them swapped (latitude 8.8, longitude 47.3), which moves a Swiss venue to the Horn of Africa. Latitude comes first.
 - **`http` web service URLs.** Wallet only accepts `https` web services, unless "Allow HTTP Services" is switched on in the developer settings of the device, and refuses such passes otherwise. Only set `webServiceURL` when `ROOT_URL` is `https`, as above.
 - **Environment at import time.** Renderers that read the certificate and `APPLE_WALLET_WEBSERVICE_PATH` when their module is imported miss values that are loaded later. Read them in the factory, as above, so the values from your `.env` files and secrets are used.

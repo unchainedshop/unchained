@@ -6,7 +6,7 @@
 
 ## Wallet passes of the ticket's holder
 
-Wallet renderers use `ticket.passSerialNumber` from `getTicketDetails` as the Apple serial number, in the pass and the returned `serialNumber`, and in the Google object id, and set `authenticationToken: ticket.accessKey`. PDF renderers print the `tokens` they receive, the tickets the buyer still holds, like `OrderItem.tokens`; `OrderItem.tokens(includeTransferred: true)` lists the given-away tickets as well, whose `accessKey` fails, so storefronts read it where one ticket is shown. Bump `rendererVersion` along with these changes. Apple passes saved before stop updating and need a new download; printed codes keep scanning until the ticket changes hands.
+Wallet renderers use `ticket.passSerialNumber` from `getTicketDetails` as the Apple serial number, in the pass and the returned `serialNumber`, and in the Google object id, and set `authenticationToken: ticket.accessKey`. PDF renderers print the `tokens` they receive, the tickets the buyer still holds, like `OrderItem.tokens`; `OrderItem.tokens(includeTransferred: true)` lists the given-away tickets as well, whose `accessKey` fails, so storefronts read it where one ticket is shown. Bump `rendererVersion` along with these changes. `passSerialNumber` is the ticket id until the ticket changes hands, as serials were before: Apple passes saved before stop updating until downloaded again, which replaces them, and Google objects saved under `ticket-‹id›` keep updating. Printed codes keep scanning until the ticket changes hands.
 
 ## nodemailer 11
 

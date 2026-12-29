@@ -166,7 +166,8 @@ test.describe('Ticketing: routes', () => {
   });
 
   const renderedApplePasses: string[] = [];
-  const passSerialOf = (token, ownershipVersion = 0) => `${token._id}-${ownershipVersion}`;
+  const passSerialOf = (token, ownershipVersion = 0) =>
+    ownershipVersion ? `${token._id}-${ownershipVersion}` : token._id;
   const createAppleWalletPass = async (token) => {
     renderedApplePasses.push(token._id);
     const status = token.invalidatedDate ? 'redeemed' : 'valid';

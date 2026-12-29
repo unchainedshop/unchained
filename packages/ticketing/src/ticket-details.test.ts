@@ -170,6 +170,14 @@ test('getTicketDetails collects what a ticket shows', async () => {
   assert.equal(details.status, 'VALID');
   assert.equal(details.attendeeName, 'Ada');
   assert.equal(details.serialNumber, '7');
-  assert.equal(details.passSerialNumber, 'ticket-0');
+  assert.equal(details.passSerialNumber, 'ticket');
   assert.equal(details.scanPayload, 'https://shop.example.com/tickets/ticket?hash=key-ticket');
+});
+
+test('the pass serial number is the ticket id until the ticket changes hands', async () => {
+  const options = { locale: 'de', scanBaseUrl: 'https://shop.example.com/tickets/' };
+  const token = { _id: 'ticket', productId: 'performance', meta: { orderId: 'order' } } as any;
+  assert.equal((await getTicketDetails(token, api, options)).passSerialNumber, 'ticket');
+  const transferred = await getTicketDetails({ ...token, ownershipVersion: 2 }, api, options);
+  assert.equal(transferred.passSerialNumber, 'ticket-2');
 });
