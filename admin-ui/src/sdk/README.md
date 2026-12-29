@@ -115,6 +115,42 @@ const ThingForm = ({ onSave }) => {
 };
 ```
 
+### Lists, confirmations and toasts
+
+The building blocks of the core pages are part of the SDK too:
+
+| Export | Entry | Purpose |
+| --- | --- | --- |
+| `useListQuery` | `hooks` | Search, paging, sorting and tags of a list, stored in the URL |
+| `useRunAction` | `hooks` | Runs a mutation and reports its outcome as a toast |
+| `useConfirmAction` | `modal` | Asks for confirmation, then does the same as `useRunAction` |
+| `ModalTitle` | `modal` | Title of your own modal content, it names the dialog for screen readers |
+| `EntityMeta` | `ui` | Id, type and dates below the title of a detail page |
+| `TableActionsMenu` | `ui` | Edit and delete menu of a table row |
+| `SelectionCheckbox`, `BulkActionsToolbar` | `ui` | Row selection and the actions for the selected rows |
+
+```tsx
+import { TableActionsMenu } from '@unchainedshop/admin-ui/ui';
+import { useConfirmAction } from '@unchainedshop/admin-ui/modal';
+
+const ThingActions = ({ thing, removeThing }) => {
+  const confirmAction = useConfirmAction();
+  return (
+    <TableActionsMenu
+      onDelete={() =>
+        confirmAction({
+          headerText: 'Delete thing',
+          message: `Delete ${thing.title}?`,
+          okText: 'Delete',
+          successMessage: 'Thing deleted',
+          onConfirm: () => removeThing(thing._id),
+        })
+      }
+    />
+  );
+};
+```
+
 ## Registering a plugin on the engine
 
 Pass the manifest in the `adminUI.plugins` option of the Express or Fastify
