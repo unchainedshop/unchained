@@ -5,9 +5,9 @@ import { resolveTokenStatusService } from './resolveTokenStatus.ts';
 
 export async function transferTokenService(
   this: Modules,
-  { token, userId }: { token: TokenSurrogate; userId: string },
+  { token, fromUserId, toUserId }: { token: TokenSurrogate; fromUserId: string; toUserId: string },
 ) {
-  if (token.userId === userId) return null;
+  if (token.userId !== fromUserId || fromUserId === toUserId) return null;
   if ((await resolveTokenStatusService.call(this, { token })) !== TokenStatus.CENTRALIZED) return null;
   const product = await this.products.findProduct({ productId: token.productId });
   if (!product) return null;
@@ -16,9 +16,9 @@ export async function transferTokenService(
   const meta = await WarehousingDirector.prepareTransfer(
     await WarehousingDirector.tokenIssuers(warehousingContext, { modules: this }),
     warehousingContext,
-    userId,
+    toUserId,
     { modules: this },
   );
   if (!meta) return null;
-  return this.warehousing.transferToken(token, userId, meta);
+  return this.warehousing.transferToken(token, toUserId, meta);
 }

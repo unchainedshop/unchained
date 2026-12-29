@@ -1,20 +1,21 @@
 import { log } from '@unchainedshop/logger';
 import type { Context } from '../../../context.ts';
-import { TokenNotFoundError, TokenWrongStatusError, UserNotFoundError } from '../../../errors.ts';
+import { TokenWrongStatusError, UserNotFoundError } from '../../../errors.ts';
+import { lockToken } from '../../lockToken.ts';
 
 export default async function transferToken(
   root: never,
-  { tokenId, userId: recipientId }: { tokenId: string; userId: string },
-  { modules, services, userId }: Context,
+  { tokenId, userId: toUserId }: { tokenId: string; userId: string },
+  context: Context,
 ) {
+  const { modules, services, userId } = context;
   log(`mutation transferToken ${tokenId}`, { userId });
 
-  const token = await modules.warehousing.findToken({ tokenId });
-  if (!token) throw new TokenNotFoundError({ tokenId });
-  if (!(await modules.users.userExists({ userId: recipientId }))) {
-    throw new UserNotFoundError({ userId: recipientId });
+  await using token = await lockToken(context, tokenId);
+  if (!(await modules.users.userExists({ userId: toUserId }))) {
+    throw new UserNotFoundError({ userId: toUserId });
   }
-  if (!(await services.warehousing.transferToken({ token, userId: recipientId }))) {
+  if (!(await services.warehousing.transferToken({ token, fromUserId: userId!, toUserId }))) {
     throw new TokenWrongStatusError({ tokenId });
   }
   return true;

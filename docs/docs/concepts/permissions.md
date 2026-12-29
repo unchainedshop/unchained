@@ -90,7 +90,7 @@ Roles `__all__`, `__loggedIn__`, `__notLoggedIn__`, and `__notAdmin__` are **spe
 | `updateEnrollment` | Modify enrollments |
 | `manageEnrollments` | Activate, suspend and resume enrollments, set or clear their end date (`updateEnrollment(expires)`) |
 | `updateToken` | Modify tokens |
-| `transferToken` | Give a token to another user if its issuer allows it (loggedIn: own only) |
+| `transferToken` | Give a token you hold to another user if its issuer allows it |
 
 ### Order Lifecycle
 
