@@ -36,6 +36,11 @@ export interface TicketMetaInput {
 }
 
 export interface TicketWarehousingOptions {
+  /** Allows giving tickets away: the `token.meta` changes, `{}` for none, or `null` to refuse */
+  prepareTransfer?: (
+    input: { token: TokenSurrogate; product: Product; toUserId: string },
+    unchainedAPI: TicketIssuerAPI,
+  ) => Record<string, unknown> | null | Promise<Record<string, unknown> | null>;
   /**
    * Extra data stored in `token.meta` of each ticket when it is issued, for example the attendee
    * from the order context: return `{ attendeeName }` to show the name to gate staff
@@ -125,6 +130,9 @@ export async function findTicketIssuerSettings(
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const ticketMetaFields = (extra: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(extra).filter(([key]) => !RESERVED_TICKET_META_KEYS.includes(key)));
+
 // Same shape as database ids elsewhere, without depending on the database package here.
 export const generateTicketId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) =>
@@ -173,9 +181,7 @@ export function createTicketWarehousingAdapter(
             { modules },
           );
           if (!isPlainObject(extra)) return {};
-          return Object.fromEntries(
-            Object.entries(extra).filter(([key]) => !RESERVED_TICKET_META_KEYS.includes(key)),
-          );
+          return ticketMetaFields(extra);
         } catch (error) {
           logger.error(`ticketMeta failed for order position ${orderPosition?._id}`, error);
           return {};
@@ -200,6 +206,13 @@ export function createTicketWarehousingAdapter(
             return WarehousingError.INCOMPLETE_CONFIGURATION;
           }
           return null;
+        },
+
+        async prepareTransfer(toUserId) {
+          if (!options.prepareTransfer || !token || !product) return null;
+          if (isTicketCancelled(token) || isTicketEventCancelled(product)) return null;
+          const changes = await options.prepareTransfer({ token, product, toUserId }, { modules });
+          return isPlainObject(changes) ? ticketMetaFields(changes) : null;
         },
 
         async isInvalidateable(_tokenSerialNumber, referenceDate) {

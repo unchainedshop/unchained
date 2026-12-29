@@ -97,6 +97,13 @@ export type IWarehousingDirector = IBaseDirector<IWarehousingAdapter> & {
     unchainedAPI,
   ) => Promise<any>;
 
+  prepareTransfer: (
+    virtualProviders: WarehousingProvider[],
+    warehousingContext: WarehousingContext,
+    toUserId: string,
+    unchainedAPI,
+  ) => Promise<Record<string, unknown> | null>;
+
   actions: (
     warehousingProvider: WarehousingProvider,
     warehousingContext: WarehousingContext,
@@ -109,6 +116,7 @@ export type IWarehousingDirector = IBaseDirector<IWarehousingAdapter> & {
     tokenize: () => Promise<TokenSurrogate[]>;
     tokenMetadata: (tokenSerialNumber: string) => Promise<any>;
     isInvalidateable: (tokenSerialNumber: string) => Promise<boolean>;
+    prepareTransfer: (toUserId: string) => Promise<Record<string, unknown> | null>;
   }>;
 };
 
@@ -238,6 +246,15 @@ export const WarehousingDirector: IWarehousingDirector = {
         } catch (error) {
           logger.error(error);
           return false;
+        }
+      },
+
+      prepareTransfer: async (toUserId) => {
+        try {
+          return await adapter.prepareTransfer(toUserId);
+        } catch (error) {
+          logger.error(error);
+          return null;
         }
       },
 
@@ -377,6 +394,16 @@ export const WarehousingDirector: IWarehousingDirector = {
     );
     if (!activeActions) return null;
     return activeActions.isInvalidateable(warehousingContext.token.tokenSerialNumber);
+  },
+
+  async prepareTransfer(virtualProviders, warehousingContext, toUserId, unchainedAPI) {
+    const activeActions = await findFirstActiveActions(
+      virtualProviders,
+      warehousingContext,
+      unchainedAPI,
+    );
+    if (!activeActions) return null;
+    return activeActions.prepareTransfer(toUserId);
   },
 };
 

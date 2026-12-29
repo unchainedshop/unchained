@@ -340,6 +340,14 @@ export const configureWorkerModule = async ({
       return WorkQueue.findOne({ originalWorkId: params.originalWorkId }, {});
     },
 
+    /** Unfinished work and failed work that still gets a retry */
+    findPendingWork: async (type: string) =>
+      WorkQueue.find({
+        type,
+        deleted: { $exists: false },
+        $or: [{ finished: { $exists: false } }, { success: false, retries: { $gt: 0 } }],
+      }).toArray(),
+
     findWorkQueue: async ({
       limit,
       skip,

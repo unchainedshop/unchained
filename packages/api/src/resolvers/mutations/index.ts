@@ -87,6 +87,7 @@ import removeWarehousingProvider from './warehousing/removeWarehousingProvider.t
 import exportToken from './warehousing/exportToken.ts';
 import invalidateToken from './warehousing/invalidateToken.ts';
 import updateTokenOwnership from './warehousing/updateTokenOwnership.ts';
+import transferToken from './warehousing/transferToken.ts';
 import setPassword from './accounts/setPassword.ts';
 import setRoles from './users/setRoles.ts';
 import setUsername from './accounts/setUsername.ts';
@@ -286,6 +287,7 @@ export default {
   exportToken: acl(actions.updateToken)(exportToken),
   invalidateToken: acl(actions.updateToken)(invalidateToken),
   updateTokenOwnership: acl(actions.manageWorker)(updateTokenOwnership),
+  transferToken: acl(actions.transferToken)(transferToken),
   createFilter: acl(actions.manageFilters)(createFilter),
   updateFilter: acl(actions.manageFilters)(updateFilter),
   removeFilter: acl(actions.manageFilters)(removeFilter),

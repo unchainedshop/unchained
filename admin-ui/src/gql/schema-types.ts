@@ -1380,6 +1380,8 @@ export type IMutation = {
    * enrollment runs until then. Optionally provide a cancellation reason and comment for churn analysis.
    */
   terminateEnrollment: IEnrollment;
+  /** Give a token you hold to another user if its issuer permits transfers. */
+  transferToken: Scalars['Boolean']['output'];
   /** Hide the product visible from any shop listings (product queries) */
   unpublishProduct: IProduct;
   /** Updates the provided assortment */
@@ -2214,6 +2216,12 @@ export type IMutationTerminateEnrollmentArgs = {
   comment?: InputMaybe<Scalars['String']['input']>;
   enrollmentId: Scalars['ID']['input'];
   reason?: InputMaybe<IEnrollmentTerminationReason>;
+};
+
+
+export type IMutationTransferTokenArgs = {
+  tokenId: Scalars['ID']['input'];
+  userId: Scalars['ID']['input'];
 };
 
 
@@ -3935,6 +3943,7 @@ export enum IRoleAction {
   Search = 'search',
   SendEmail = 'sendEmail',
   StopImpersonation = 'stopImpersonation',
+  TransferToken = 'transferToken',
   UpdateCart = 'updateCart',
   UpdateEnrollment = 'updateEnrollment',
   UpdateOrder = 'updateOrder',

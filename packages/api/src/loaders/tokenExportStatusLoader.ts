@@ -1,7 +1,6 @@
 import type { UnchainedCore } from '@unchainedshop/core';
 import type { TokenSurrogate, TokenStatus as TokenStatusType } from '@unchainedshop/core-warehousing';
 import { TokenStatus } from '@unchainedshop/core-warehousing';
-import { WorkStatus } from '@unchainedshop/core-worker';
 import DataLoader from 'dataloader';
 
 export default (unchainedAPI: UnchainedCore) =>
@@ -17,10 +16,7 @@ export default (unchainedAPI: UnchainedCore) =>
 
       let exportingTokenIds: Set<string>;
       if (tokensNeedingWorkCheck.length > 0) {
-        const workItems = await unchainedAPI.modules.worker.findWorkQueue({
-          types: ['EXPORT_TOKEN'],
-          status: [WorkStatus.NEW, WorkStatus.ALLOCATED],
-        });
+        const workItems = await unchainedAPI.modules.worker.findPendingWork('EXPORT_TOKEN');
         exportingTokenIds = new Set(workItems.map((item) => item.input?.token?._id).filter(Boolean));
       } else {
         exportingTokenIds = new Set();
