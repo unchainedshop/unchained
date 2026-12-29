@@ -265,6 +265,40 @@ describe('cached ticket renders and saved wallet passes', () => {
     });
   });
 
+  test('the next render or the reconcile expires the Google object of an earlier holder', async () => {
+    const { passes, unchainedAPI, modules, tokens } = await createAPI('google-pass-holders');
+    await tokens.insertMany([ticket('x', { userId: 'buyer' }), ticket('y', { userId: 'buyer' })]);
+    const replaced: unknown[] = [];
+    await withRenderers([], async () => {
+      registerRenderer(
+        RendererTypes.GOOGLE_WALLET,
+        async (token, _context, { replacedPassSerialNumber }) => {
+          replaced.push([token._id, replacedPassSerialNumber]);
+          return `https://pay.google.com/gp/v/save/${token._id}-${token.ownershipVersion ?? 0}`;
+        },
+      );
+      const load = async (tokenId: string) =>
+        loadGoogleWalletPass.call(
+          modules,
+          { token: (await tokens.findOne({ _id: tokenId }))! },
+          unchainedAPI,
+        );
+      await load('x');
+      await load('y');
+      await tokens.updateMany({}, { $set: { userId: 'friend' }, $inc: { ownershipVersion: 1 } });
+      await load('x');
+      await refreshWalletPasses.call(modules, {}, unchainedAPI);
+      await refreshWalletPasses.call(modules, {}, unchainedAPI);
+      assert.deepEqual(replaced, [
+        ['x', undefined],
+        ['y', undefined],
+        ['x', 'x'],
+        ['y', 'y'],
+      ]);
+      assert.equal((await passes.findGoogleWalletPass('y'))?.serialNumber, 'y-1');
+    });
+  });
+
   test('the tickets PDF of an order is cached per variant until a ticket its buyer holds changes', async () => {
     const { db, unchainedAPI, modules, files, tokens } = await createAPI('tickets-pdf');
     await db.collection<any>('orders').insertOne({ _id: 'order', userId: 'buyer', updated: new Date() });
@@ -343,5 +377,25 @@ describe('cached ticket renders and saved wallet passes', () => {
         [false],
       );
     });
+  });
+
+  test('the migration gives Google records the ticket id as serial number', async () => {
+    const migrations = new Map<number, Migration>();
+    const { db } = await createAPI('google-pass-serial-migration', {
+      db: client.db('google-pass-serial-migration'),
+      migrations,
+      register: (migration: Migration) => migrations.set(migration.id, migration),
+      allMigrations: () => [...migrations.values()],
+    });
+    const records = db.collection<any>('ticket_wallet_passes');
+    await records.insertMany([
+      { _id: 'saved-before', tokenId: 'g', type: 'google-wallet', voided: false },
+      { _id: 'saved-after', tokenId: 'h', type: 'google-wallet', voided: false, serialNumber: 'h-1' },
+    ]);
+    await migrations.get(20261229180000)!.up({ logger: undefined, unchainedAPI: undefined } as any);
+    assert.deepEqual(
+      (await records.find({}, { sort: { _id: 1 } }).toArray()).map(({ serialNumber }) => serialNumber),
+      ['h-1', 'g'],
+    );
   });
 });

@@ -12,6 +12,7 @@ import {
   setupDatabase,
   createLoggedInGraphqlFetch,
   getServerBaseUrl,
+  runWorkToCompletion,
   waitForBackgroundWork,
 } from './helpers.js';
 import { ADMIN_TOKEN, USER_TOKEN } from './seeds/users.js';
@@ -330,6 +331,21 @@ test.describe('Ticketing: routes', () => {
         headers: { authorization: returnedAuthorization },
       });
       assert.equal(returnedPass.status, 200);
+    });
+  });
+
+  test('Google Wallet: the reconcile expires the object the ticket had before it changed hands', async () => {
+    const rendered: string[] = [];
+    const createGoogleWalletPass = async (token, _context, { replacedPassSerialNumber }) => {
+      rendered.push(`${token._id} replaces ${replacedPassSerialNumber}`);
+      return `https://pay.google.com/gp/v/save/${token._id}`;
+    };
+    await withRenderers({ [RendererTypes.GOOGLE_WALLET]: createGoogleWalletPass }, async () => {
+      const reconcile = () =>
+        runWorkToCompletion(createLoggedInGraphqlFetch(ADMIN_TOKEN), 'REFRESH_WALLET_PASSES', {});
+      assert.equal(await reconcile(), 'SUCCESS');
+      assert.equal(await reconcile(), 'SUCCESS');
+      assert.deepEqual(rendered, [`${ticket._id} replaces ${passSerialOf(ticket)}`]);
     });
   });
 

@@ -150,6 +150,10 @@ export async function findTicketPrice(
   return { amount: Math.round(amount / position.quantity), currencyCode: order.currencyCode };
 }
 
+/** The serial number of the holder's wallet pass: the ticket id until the ticket changes hands. */
+export const getPassSerialNumber = (token: Pick<TokenSurrogate, '_id' | 'ownershipVersion'>) =>
+  token.ownershipVersion ? `${token._id}-${token.ownershipVersion}` : token._id;
+
 export interface TicketDetailsOptions {
   /** Language of the texts, e.g. 'de' */
   locale: Intl.Locale | string;
@@ -191,7 +195,7 @@ export async function getTicketDetails(
     attendeeName:
       typeof attendeeName === 'string' && attendeeName.trim() ? attendeeName.trim() : undefined,
     serialNumber: token.tokenSerialNumber,
-    passSerialNumber: token.ownershipVersion ? `${token._id}-${token.ownershipVersion}` : token._id,
+    passSerialNumber: getPassSerialNumber(token),
     accessKey,
     scanPayload: buildTicketScanPayload({ tokenId: token._id, accessKey }, { baseUrl: scanBaseUrl }),
   };

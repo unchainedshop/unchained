@@ -85,6 +85,13 @@ export const configureWalletPasses = async (db: mongodb.Db) => {
   /** The tickets whose saved passes still show them as valid. */
   const findTokenIdsOfValidWalletPasses = () => WalletPasses.distinct('tokenId', { voided: false });
 
+  /** The Google objects that still show their ticket as valid, with the serial number of each. */
+  const findValidGoogleWalletPasses = () =>
+    WalletPasses.find(
+      { type: RendererTypes.GOOGLE_WALLET, voided: false },
+      { projection: { tokenId: 1, serialNumber: 1 } },
+    ).toArray();
+
   /** Records a rendered Apple pass, keeps an existing one as is and drops those of earlier holders. */
   const addAppleWalletPass = async (
     token: TokenSurrogate,
@@ -118,13 +125,13 @@ export const configureWalletPasses = async (db: mongodb.Db) => {
 
   const saveGoogleWalletPass = async (
     token: TokenSurrogate,
-    { fingerprint, link }: { fingerprint: string; link: string },
+    { fingerprint, link, serialNumber }: { fingerprint: string; link: string; serialNumber: string },
   ) => {
     const now = new Date();
     await upsertWalletPass(
       { tokenId: token._id, type: RendererTypes.GOOGLE_WALLET },
       {
-        $set: { fingerprint, voided: isVoided(token), link, updated: now },
+        $set: { fingerprint, voided: isVoided(token), link, serialNumber, updated: now },
         $setOnInsert: { _id: generateDbObjectId(), created: now },
       },
     );
@@ -221,6 +228,7 @@ export const configureWalletPasses = async (db: mongodb.Db) => {
     findGoogleWalletPass,
     walletPassExists,
     findTokenIdsOfValidWalletPasses,
+    findValidGoogleWalletPasses,
     addAppleWalletPass,
     saveGoogleWalletPass,
     updateAppleWalletPassFingerprints,

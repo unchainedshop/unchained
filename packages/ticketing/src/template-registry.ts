@@ -32,6 +32,10 @@ export type PassRenderer = (
 export type GoogleWalletPassRenderer = (
   token: TokenSurrogate,
   context: UnchainedCore,
+  options: {
+    /** The pass serial number of an earlier holder's object, which the renderer expires */
+    replacedPassSerialNumber?: string;
+  },
 ) => Promise<string | { asURL: () => Promise<string> } | null | undefined>;
 
 export const RendererTypes = {

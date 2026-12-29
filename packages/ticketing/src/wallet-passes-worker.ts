@@ -3,7 +3,10 @@ import type { TicketingAPI } from './index.ts';
 
 export const REFRESH_WALLET_PASSES_WORK_TYPE = 'REFRESH_WALLET_PASSES';
 
-/** Refreshes the saved passes of the ticket in its input, else of all redeemed and cancelled tickets. */
+/**
+ * Refreshes the saved passes of the ticket in its input, else those of redeemed, cancelled and
+ * given-away tickets.
+ */
 export const RefreshWalletPassesWorker: IWorkerAdapter<{ tokenId?: string }, void> = {
   ...WorkerAdapter,
 
@@ -25,7 +28,7 @@ export const RefreshWalletPassesWorker: IWorkerAdapter<{ tokenId?: string }, voi
   },
 };
 
-/** Picks up the passes of tickets invalidated outside of ticketing every 10 minutes. */
+/** Picks up the passes of tickets invalidated or given away outside of ticketing every 10 minutes. */
 export const configureWalletPassRefreshAutoscheduling = () =>
   WorkerDirector.configureAutoscheduling({
     type: REFRESH_WALLET_PASSES_WORK_TYPE,

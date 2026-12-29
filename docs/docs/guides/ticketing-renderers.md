@@ -34,9 +34,9 @@ The setup of the package itself (plugin, ticket issuer, gate staff) is in [Event
 |------|------|-----------|---------|
 | `renderOrderPDF` | `PDFRenderer` | `GET /rest/print_tickets?orderId&otp[&variant]` | a Node.js readable stream of the PDF |
 | `createAppleWalletPass` | `PassRenderer` | `GET /rest/apple-wallet/download/<tokenId>.pkpass?hash=` and the devices that saved the pass | `{ serialNumber, passTypeIdentifier, asBuffer(), asURL() }` |
-| `createGoogleWalletPass` | `GoogleWalletPassRenderer` | `GET /rest/google-wallet/download/<tokenId>?hash=`, and again when a ticket with a saved pass is redeemed or cancelled | the "Add to Google Wallet" link as a string or as `{ asURL() }`; the route redirects to it with `302`, `null` answers `404` |
+| `createGoogleWalletPass` | `GoogleWalletPassRenderer` | `GET /rest/google-wallet/download/<tokenId>?hash=`, and again when a ticket with a saved pass is redeemed, cancelled or changes hands | the "Add to Google Wallet" link as a string or as `{ asURL() }`; the route redirects to it with `302`, `null` answers `404` |
 
-The types are exported from `@unchainedshop/ticketing`. The second argument is the request context on the routes and the Unchained API when a pass is refreshed in the background; both carry `modules` and `services`.
+The types are exported from `@unchainedshop/ticketing`. The second argument is the request context on the routes and the Unchained API when a pass is refreshed in the background; both carry `modules` and `services`. The Google renderer also gets `{ replacedPassSerialNumber }`, see [Google Wallet](#google-wallet).
 
 Renderers are only called when the data they show changed. The plugin keeps the last PDF of each order and variant, the last Apple pass and the last Google link of each ticket, together with a fingerprint of what `getTicketDetails` reads: the ticket and its access key, its event with the category texts, and for the PDF the order. The PDFs and passes are stored in the file storage (`ticket-pdfs`, `apple-wallet-passes`). Data your renderer reads beyond that, like images, your own texts or a new design, does not change the fingerprint: change `rendererVersion` of `createTicketingPlugin()` with such changes, and every PDF and pass renders again on its next download.
 
@@ -546,6 +546,14 @@ export function createGoogleWallet(options: GoogleWalletOptions) {
     }
   }
 
+  async function expireObject(id: string) {
+    try {
+      await client.eventticketobject.patch({ resourceId: id, requestBody: { state: 'EXPIRED' } });
+    } catch (error) {
+      if (!isNotFound(error)) throw error;
+    }
+  }
+
   // The "Add to Google Wallet" link: a JWT signed with the service account key (RS256).
   function buildSaveLink(objectId: string) {
     const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -562,7 +570,11 @@ export function createGoogleWallet(options: GoogleWalletOptions) {
     return `https://pay.google.com/gp/v/save/${unsigned}.${signature}`;
   }
 
-  const createGoogleWalletPass: GoogleWalletPassRenderer = async (token, context) => {
+  const createGoogleWalletPass: GoogleWalletPassRenderer = async (
+    token,
+    context,
+    { replacedPassSerialNumber },
+  ) => {
     const ticket = await loadTicketData(token, context, options);
     const { startsAt, endsAt, doorsOpenAt, location } = ticket.event;
     const classId = classIdOf(ticket.product._id);
@@ -596,6 +608,8 @@ export function createGoogleWallet(options: GoogleWalletOptions) {
         alternateText: `#${token.tokenSerialNumber}`,
       },
     });
+    // The earlier holder's object shows a QR code that no longer scans.
+    if (replacedPassSerialNumber) await expireObject(objectIdOf(replacedPassSerialNumber));
 
     return buildSaveLink(objectId);
   };
@@ -604,12 +618,12 @@ export function createGoogleWallet(options: GoogleWalletOptions) {
 }
 ```
 
-The plugin calls the renderer again for a ticket with a saved pass when the ticket is redeemed or cancelled, through the same `REFRESH_WALLET_PASSES` work as for Apple, and when the link of a changed ticket is asked for. The renderer upserts the object with the current state, so a redeemed or cancelled ticket expires. A ticket that changes hands gets a new object; the earlier holder keeps the old QR code, which no longer scans. A failed Google API call fails the work, which is retried.
+The plugin calls the renderer again for a ticket with a saved pass when the ticket is redeemed or cancelled, through the same `REFRESH_WALLET_PASSES` work as for Apple, and when the link of a changed ticket is asked for. The renderer upserts the object with the current state, so a redeemed or cancelled ticket expires. A ticket that changes hands gets a new object: the next render passes the serial number of the earlier holder's object as `replacedPassSerialNumber`, and the renderer expires it. When the new holder does not ask for the link, the `REFRESH_WALLET_PASSES` run every 10 minutes renders it. A failed Google API call fails the work, which is retried.
 
 ### Pitfalls
 
 - **Object ids from the serial number.** Renderers have used `issuerId.tokenSerialNumber`. Serial numbers start again for every event, so ticket #12 of one event overwrote ticket #12 of another, including its QR code: one customer's wallet showed another customer's valid ticket. Use `ticket.passSerialNumber`. Passes already saved under serial-based ids cannot be mapped back; re-issue links.
-- **Never expired.** Renderers had an `expireObject` function that nothing called, and every render wrote `state: 'ACTIVE'`, so asking for the link again revived a redeemed ticket. Derive the state from the ticket, as above.
+- **Never expired.** Renderers had an `expireObject` function that nothing called, and every render wrote `state: 'ACTIVE'`, so asking for the link again revived a redeemed ticket. Derive the state from the ticket and expire the object of `replacedPassSerialNumber`, as above.
 - **Barcode on the class.** `EventTicketClass` has no `barcode` field, and one class serves all tickets of an event anyway. The barcode belongs on each ticket's object.
 - **SVG logos.** Google Wallet rejects SVG images. Use PNG or JPEG over `https`.
 - **One issuer for staging and production.** Class and object ids are global per issuer. Without `idPrefix`, a staging system on a copy of the production database overwrites production passes.

@@ -9,6 +9,7 @@
 - **Holders give tokens to other users with `transferToken(tokenId, userId)` when the issuer allows it** (`@unchainedshop/api`, `@unchainedshop/core`, `@unchainedshop/ticketing`): warehousing adapters decide with `prepareTransfer`, the ticket issuer with its `prepareTransfer` option.
 - **`OrderItem.tokens(includeTransferred: true)` also lists the tickets the buyer gave away** (`@unchainedshop/api`, `@unchainedshop/ticketing`): without their access keys; the ticketing admin plugin's order page shows them again.
 - **`OrderItem.tokens` loads the tokens of all order items in one query** (`@unchainedshop/api`): through the new `orderPositionTokensLoader` on the GraphQL context.
+- **The earlier holder's Google Wallet pass expires when a ticket changes hands** (`@unchainedshop/ticketing`): within 10 minutes the plugin renders the new holder's object and passes the serial number of the earlier one as `replacedPassSerialNumber` for the renderer to expire, see MIGRATION.md.
 
 ## v5.0.0-alpha.16 (2026-12-28)
 

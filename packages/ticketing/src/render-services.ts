@@ -7,7 +7,12 @@ import { createLogger } from '@unchainedshop/logger';
 import { pushToApplePushNotificationService } from './mobile-tickets/apple-wallet.ts';
 import type { TicketingModule } from './module.ts';
 import { RendererTypes, getRenderer, hasRenderer } from './template-registry.ts';
-import { findOrderTickets, getTicketEventFingerprint, getTicketFingerprint } from './ticket-details.ts';
+import {
+  findOrderTickets,
+  getPassSerialNumber,
+  getTicketEventFingerprint,
+  getTicketFingerprint,
+} from './ticket-details.ts';
 import { toSeconds, type WalletPass } from './wallet-passes.ts';
 import { REFRESH_WALLET_PASSES_WORK_TYPE } from './wallet-passes-worker.ts';
 
@@ -83,15 +88,25 @@ async function renderGoogleWalletPass(
   modules: Modules,
   token: TokenSurrogate,
   fingerprint: string,
+  walletPass: WalletPass | null,
   unchainedAPI: UnchainedCore,
 ) {
-  const rendered = await getRenderer(RendererTypes.GOOGLE_WALLET)(token, unchainedAPI);
+  const serialNumber = getPassSerialNumber(token);
+  const replacedPassSerialNumber =
+    walletPass?.serialNumber !== serialNumber ? walletPass?.serialNumber : undefined;
+  const rendered = await getRenderer(RendererTypes.GOOGLE_WALLET)(token, unchainedAPI, {
+    replacedPassSerialNumber,
+  });
   const link = typeof rendered === 'string' ? rendered : await rendered?.asURL();
   if (!link) return null;
   if (!['https:', 'http:'].includes(new URL(link).protocol)) {
     throw new Error(`Google Wallet renderer returned an unsupported link for token ${token._id}`);
   }
-  await (modules as TicketingModules).passes.saveGoogleWalletPass(token, { fingerprint, link });
+  await (modules as TicketingModules).passes.saveGoogleWalletPass(token, {
+    fingerprint,
+    link,
+    serialNumber,
+  });
   return link;
 }
 
@@ -107,7 +122,7 @@ async function refreshTicketWalletPasses(
   if (!hasRenderer(RendererTypes.GOOGLE_WALLET)) return;
   const googlePass = await (modules as TicketingModules).passes.findGoogleWalletPass(token._id);
   if (googlePass && googlePass.fingerprint !== fingerprint) {
-    await renderGoogleWalletPass(modules, token, fingerprint, unchainedAPI);
+    await renderGoogleWalletPass(modules, token, fingerprint, googlePass, unchainedAPI);
   }
 }
 
@@ -207,13 +222,13 @@ async function loadGoogleWalletPass(
   const fingerprint = await fingerprintOf(this, token);
   const walletPass = await (this as TicketingModules).passes.findGoogleWalletPass(token._id);
   if (walletPass?.link && walletPass.fingerprint === fingerprint) return walletPass.link;
-  return renderGoogleWalletPass(this, token, fingerprint, unchainedAPI);
+  return renderGoogleWalletPass(this, token, fingerprint, walletPass, unchainedAPI);
 }
 
 /**
  * Brings the saved passes of a ticket up to date: Apple devices are told to fetch the pass again
  * and Google objects are rendered again. Without a ticket, it does so for the passes still shown
- * as valid whose ticket was redeemed or cancelled since.
+ * as valid whose ticket was redeemed or cancelled since, and for Google objects of earlier holders.
  */
 async function refreshWalletPasses(
   this: Modules,
@@ -225,13 +240,24 @@ async function refreshWalletPasses(
     if (token) await refreshTicketWalletPasses(this, token, unchainedAPI);
     return;
   }
-  const tokenIds = await (this as TicketingModules).passes.findTokenIdsOfValidWalletPasses();
+  const { passes } = this as TicketingModules;
+  const tokenIds = await passes.findTokenIdsOfValidWalletPasses();
   if (!tokenIds.length) return;
-  const voidedTokens = await this.warehousing.findTokens({
+  const googleSerialNumbers = new Map(
+    (await passes.findValidGoogleWalletPasses()).map(({ tokenId: id, serialNumber }) => [
+      id,
+      serialNumber,
+    ]),
+  );
+  const hasGoogleObjectOfEarlierHolder = (token: TokenSurrogate) =>
+    googleSerialNumbers.has(token._id) &&
+    googleSerialNumbers.get(token._id) !== getPassSerialNumber(token);
+  const tokens = await this.warehousing.findTokens({
     _id: { $in: tokenIds },
-    invalidatedDate: { $ne: null },
+    $or: [{ invalidatedDate: { $ne: null } }, { ownershipVersion: { $gt: 0 } }],
   });
-  for (const token of voidedTokens) {
+  for (const token of tokens) {
+    if (!token.invalidatedDate && !hasGoogleObjectOfEarlierHolder(token)) continue;
     try {
       await refreshTicketWalletPasses(this, token, unchainedAPI);
     } catch (error) {

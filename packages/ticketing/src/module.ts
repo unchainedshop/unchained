@@ -9,6 +9,7 @@ import { registerTicketingEvents } from './events.ts';
 import { OrderDiscountsCollection, OrdersCollection, OrderStatus } from '@unchainedshop/core-orders';
 import { configureWalletPasses } from './wallet-passes.ts';
 import migrateWalletPassRecords from './migrations/20261216170000-wallet-pass-records.ts';
+import migrateGoogleWalletPassSerialNumbers from './migrations/20261229180000-google-wallet-pass-serial-numbers.ts';
 
 export interface TicketingOptions {
   discountCode?: DiscountCodeHandlers;
@@ -35,6 +36,7 @@ const configurePasses = async ({ db, migrationRepository, options }: ModuleInput
 
   registerTicketingEvents();
   migrateWalletPassRecords(migrationRepository);
+  migrateGoogleWalletPassSerialNumbers(migrationRepository);
 
   const walletPasses = await configureWalletPasses(db);
 
