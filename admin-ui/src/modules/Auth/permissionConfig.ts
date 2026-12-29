@@ -20,7 +20,7 @@ const ROUTE_ROLES: Record<string, string> = {
   '/works/management': 'manageWorker',
   '/works': 'viewWorkQueue',
   '/delivery-provider/new': 'manageDeliveryProviders',
-  '/delivery-provider': 'manageDeliveryProviders',
+  '/delivery-provider': 'viewDeliveryProviders',
   '/payment-provider/new': 'managePaymentProviders',
   '/payment-provider': 'viewPaymentProviders',
   '/warehousing-provider/new': 'manageWarehousingProviders',

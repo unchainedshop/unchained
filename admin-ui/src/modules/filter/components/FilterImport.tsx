@@ -24,7 +24,7 @@ const FilterImport = () => {
     process: prepareFilterImport,
   });
 
-  if (!hasRole(IRoleAction.ManageProducts)) return null;
+  if (!hasRole(IRoleAction.ManageFilters)) return null;
 
   const handleOpenImport = () => {
     setModal(
