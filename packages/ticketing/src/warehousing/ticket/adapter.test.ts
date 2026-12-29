@@ -91,6 +91,23 @@ test('the ticket issuer is a VIRTUAL warehousing plugin for tokenized products',
   assert.equal(actionsFor({ modules }).isActive(), false);
 });
 
+test('gifts require an opt-in and personalization cannot replace purchase or cancellation data', async () => {
+  const context = { product: event(), token: { meta: { orderId: 'purchase' } } } as any;
+  const disabled = createTicketWarehousingAdapter().actions([], context);
+  assert.equal(await disabled.prepareTransfer('user'), null);
+  const adapter = createTicketWarehousingAdapter({
+    prepareTransfer: () => ({
+      attendeeName: null,
+      orderId: 'other',
+      cancelled: true,
+      exchangedFrom: 'other',
+    }),
+  });
+  assert.deepEqual(await adapter.actions([], context).prepareTransfer('user'), { attendeeName: null });
+  context.token.meta.cancelled = true;
+  assert.equal(await adapter.actions([], context).prepareTransfer('user'), null);
+});
+
 test('tickets need no NFT fields, but the passes module and a readable configuration', () => {
   const { modules } = createModules();
   const offChain = event({ tokenization: { supply: 5 } });

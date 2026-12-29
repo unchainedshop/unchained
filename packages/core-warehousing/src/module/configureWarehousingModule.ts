@@ -237,6 +237,23 @@ export const configureWarehousingModule = async ({
       return token;
     },
 
+    transferToken: async (token: TokenSurrogate, userId: string, meta: Record<string, unknown>) => {
+      const transferred = await TokenSurrogates.findOneAndUpdate(
+        { _id: token._id, userId: token.userId, invalidatedDate: null },
+        {
+          $set: {
+            userId,
+            ...Object.fromEntries(Object.entries(meta).map(([key, value]) => [`meta.${key}`, value])),
+          },
+          $inc: { ownershipVersion: 1 },
+        },
+        { returnDocument: 'after' },
+      );
+      if (!transferred) return null;
+      await emit('TOKEN_OWNERSHIP_CHANGED', { token: transferred });
+      return transferred;
+    },
+
     invalidateToken: async (tokenId: string) => {
       const token = await TokenSurrogates.findOneAndUpdate(
         { _id: tokenId, invalidatedDate: null },

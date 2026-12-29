@@ -57,6 +57,7 @@ const actions: Record<string, string> = [
   'manageDeliveryProviders',
   'manageWarehousingProviders',
   'updateToken',
+  'transferToken',
   'viewToken',
   'viewTokens',
   'manageAssortments',

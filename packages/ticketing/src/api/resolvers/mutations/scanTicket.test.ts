@@ -18,6 +18,7 @@ function createContext(data: {
   return {
     userId: 'scanner',
     modules: {
+      orders: { acquireLock: async () => ({ [Symbol.asyncDispose]: async () => undefined }) },
       products: { findProduct: async () => data.product },
       warehousing: {
         findToken: data.findToken || (async () => data.token),

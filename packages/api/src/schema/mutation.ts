@@ -895,6 +895,11 @@ export default [
       updateTokenOwnership(tokenId: ID!, walletAddress: String, userId: ID): Token!
 
       """
+      Give a token you hold to another user if its issuer permits transfers.
+      """
+      transferToken(tokenId: ID!, userId: ID!): Boolean!
+
+      """
       Publish or unpublish multiple products at once
       """
       bulkSetProductStatus(productIds: [ID!]!, status: ProductStatus!): BulkOperationResult!

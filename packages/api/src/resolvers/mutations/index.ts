@@ -1,5 +1,6 @@
 import { actions } from '../../roles/index.ts';
 import { checkResolver as acl } from '../../roles/acl.ts';
+import { withTokenLock } from '../withTokenLock.ts';
 import loginWithPassword from './accounts/loginWithPassword.ts';
 import loginWithWebAuthn from './accounts/loginWithWebAuthn.ts';
 import loginAsGuest from './accounts/loginAsGuest.ts';
@@ -87,6 +88,7 @@ import removeWarehousingProvider from './warehousing/removeWarehousingProvider.t
 import exportToken from './warehousing/exportToken.ts';
 import invalidateToken from './warehousing/invalidateToken.ts';
 import updateTokenOwnership from './warehousing/updateTokenOwnership.ts';
+import transferToken from './warehousing/transferToken.ts';
 import setPassword from './accounts/setPassword.ts';
 import setRoles from './users/setRoles.ts';
 import setUsername from './accounts/setUsername.ts';
@@ -283,9 +285,10 @@ export default {
   createWarehousingProvider: acl(actions.manageWarehousingProviders)(createWarehousingProvider),
   updateWarehousingProvider: acl(actions.manageWarehousingProviders)(updateWarehousingProvider),
   removeWarehousingProvider: acl(actions.manageWarehousingProviders)(removeWarehousingProvider),
-  exportToken: acl(actions.updateToken)(exportToken),
-  invalidateToken: acl(actions.updateToken)(invalidateToken),
+  exportToken: withTokenLock(acl(actions.updateToken)(exportToken)),
+  invalidateToken: withTokenLock(acl(actions.updateToken)(invalidateToken)),
   updateTokenOwnership: acl(actions.manageWorker)(updateTokenOwnership),
+  transferToken: withTokenLock(acl(actions.transferToken)(transferToken)),
   createFilter: acl(actions.manageFilters)(createFilter),
   updateFilter: acl(actions.manageFilters)(updateFilter),
   removeFilter: acl(actions.manageFilters)(removeFilter),

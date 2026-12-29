@@ -153,6 +153,9 @@ export async function initializeTestPlatform() {
   pluginRegistry.register(BoxOfficePlugin);
   pluginRegistry.register(
     createTicketWarehousingPlugin({
+      // Only one organizer allows gifts. Replace the attendee name with the new holder's name.
+      prepareTransfer: ({ product, toUserId }) =>
+        product.tags?.includes('organizer-b') ? { attendeeName: `Guest ${toUserId}` } : null,
       // Attendee names per seat, as a storefront would pass them with updateCart(meta), else the
       // order position configuration `attendees` (Box Office)
       ticketMeta: ({ order, orderPosition, index }) => {

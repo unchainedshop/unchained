@@ -197,7 +197,10 @@ test('GraphQL lets scanner staff list attendees and redeem without exposing priv
         },
         allProviders: async () => [],
       },
-      orders: { findOrder: async () => null },
+      orders: {
+        findOrder: async () => null,
+        acquireLock: async () => ({ [Symbol.asyncDispose]: async () => undefined }),
+      },
       payment: {
         paymentCredentials: {
           findPaymentCredentials: async () => [{ _id: 'card', token: { alias: 'stored-card' } }],

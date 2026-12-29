@@ -223,6 +223,11 @@ export const loggedIn = (role: any, actions: Record<string, string>) => {
     return credentials.userId === userId;
   };
 
+  const isTokenHolder = async (_, { tokenId }: { tokenId: string }, { modules, userId }: Context) => {
+    const token = await modules.warehousing.findToken({ tokenId });
+    return !token || token.userId === userId;
+  };
+
   // confirmMediaUpload takes a file id from the client and rewrites that file's type and
   // size, so it has to be a ticket the caller prepared themselves. Admins bypass via the
   // admin role, which is what the product and assortment media flows rely on.
@@ -286,6 +291,7 @@ export const loggedIn = (role: any, actions: Record<string, string>) => {
   role.allow(actions.voteProductReview, () => true);
   role.allow(actions.registerPaymentCredentials, () => true);
   role.allow(actions.managePaymentCredentials, isOwnedPaymentCredential);
+  role.allow(actions.transferToken, isTokenHolder);
   role.allow(actions.confirmMediaUpload, isOwnedFileUploadTicket);
   role.allow(actions.downloadFile, isFileAccessible);
   role.allow(actions.uploadUserAvatar, canUpdateAvatar);
