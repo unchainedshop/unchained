@@ -20,12 +20,13 @@ const ProductImport = () => {
   const { setModal } = useModal();
   const { prepareProductImport } = usePrepareProductImport();
 
-  const { isImporting, importItems } = useCSVImport<ProductImportPayload>({
-    validate: validateProduct,
-    process: prepareProductImport,
-  });
+  const { canImport, isImporting, importItems } =
+    useCSVImport<ProductImportPayload>({
+      validate: validateProduct,
+      process: prepareProductImport,
+    });
 
-  if (!hasRole(IRoleAction.ManageProducts)) return null;
+  if (!canImport || !hasRole(IRoleAction.ManageProducts)) return null;
 
   const handleOpenImport = () => {
     setModal(

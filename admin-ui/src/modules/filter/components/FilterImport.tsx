@@ -19,12 +19,13 @@ const FilterImport = () => {
   const { hasRole } = useAuth();
   const { setModal } = useModal();
   const { prepareFilterImport } = usePrepareFilterImport();
-  const { isImporting, importItems } = useCSVImport<FilterImportPayload>({
-    validate: validateFilter,
-    process: prepareFilterImport,
-  });
+  const { canImport, isImporting, importItems } =
+    useCSVImport<FilterImportPayload>({
+      validate: validateFilter,
+      process: prepareFilterImport,
+    });
 
-  if (!hasRole(IRoleAction.ManageFilters)) return null;
+  if (!canImport || !hasRole(IRoleAction.ManageFilters)) return null;
 
   const handleOpenImport = () => {
     setModal(

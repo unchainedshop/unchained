@@ -20,10 +20,11 @@ const AssortmentImport = () => {
   const { setModal } = useModal();
   const { prepareAssortmentImport } = usePrepareAssortmentImport();
 
-  const { isImporting, importItems } = useCSVImport<AssortmentImportPayload>({
-    validate: validateAssortment,
-    process: prepareAssortmentImport,
-  });
+  const { canImport, isImporting, importItems } =
+    useCSVImport<AssortmentImportPayload>({
+      validate: validateAssortment,
+      process: prepareAssortmentImport,
+    });
 
   const handleOpenImport = () => {
     setModal(
@@ -37,7 +38,7 @@ const AssortmentImport = () => {
     );
   };
 
-  if (!hasRole(IRoleAction.ManageAssortments)) return null;
+  if (!canImport || !hasRole(IRoleAction.ManageAssortments)) return null;
 
   return (
     <Button
