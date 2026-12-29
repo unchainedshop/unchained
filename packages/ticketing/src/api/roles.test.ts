@@ -56,7 +56,6 @@ function createContext(user?: { _id: string; roles: string[]; guest?: boolean })
       ticketing: { requestWalletPassRefresh: async () => null },
     },
     modules: {
-      orders: { acquireLock: async () => ({ [Symbol.asyncDispose]: async () => undefined }) },
       products: {
         findProduct: async ({ productId }: any) =>
           [event, draft].find((product) => product._id === productId) || null,
@@ -243,10 +242,7 @@ function createScopedPlatform() {
       },
       modules: {
         passes: { cancelTicket: async () => null },
-        orders: {
-          findOrder: async () => null,
-          acquireLock: async () => ({ [Symbol.asyncDispose]: async () => undefined }),
-        },
+        orders: { findOrder: async () => null },
         products: {
           findProduct: async ({ productId }: any) => products.find((p) => p._id === productId) || null,
           findProducts: async ({ productIds, limit, offset = 0 }: any) =>

@@ -16,7 +16,6 @@ const buildContext = (overrides: { token?: any; invalidateToken?: () => Promise<
         ),
       },
       products: { findProduct: mock.fn(async () => ({ _id: token.productId })) },
-      orders: { acquireLock: async () => ({ release: async () => undefined }) },
     },
   }) as any;
 

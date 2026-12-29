@@ -7,12 +7,16 @@ export async function transferTokenService(
   this: Modules,
   { token, fromUserId, toUserId }: { token: TokenSurrogate; fromUserId: string; toUserId: string },
 ) {
-  if (token.userId !== fromUserId || fromUserId === toUserId) return null;
-  if ((await resolveTokenStatusService.call(this, { token })) !== TokenStatus.CENTRALIZED) return null;
-  const product = await this.products.findProduct({ productId: token.productId });
+  await using lock = await this.orders.acquireLock(token._id, 'token');
+  const lockedToken = await this.warehousing.findToken({ tokenId: token._id });
+  if (lockedToken?.userId !== fromUserId || fromUserId === toUserId) return null;
+  if ((await resolveTokenStatusService.call(this, { token: lockedToken })) !== TokenStatus.CENTRALIZED) {
+    return null;
+  }
+  const product = await this.products.findProduct({ productId: lockedToken.productId });
   if (!product) return null;
 
-  const warehousingContext = { token, product, quantity: token.quantity };
+  const warehousingContext = { token: lockedToken, product, quantity: lockedToken.quantity };
   const meta = await WarehousingDirector.prepareTransfer(
     await WarehousingDirector.tokenIssuers(warehousingContext, { modules: this }),
     warehousingContext,
@@ -20,5 +24,5 @@ export async function transferTokenService(
     { modules: this },
   );
   if (!meta) return null;
-  return this.warehousing.transferToken(token, toUserId, meta);
+  return this.warehousing.transferToken(lockedToken, toUserId, meta);
 }

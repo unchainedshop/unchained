@@ -62,7 +62,6 @@ export default async function scanTicket(
   const { modules, services, userId } = context;
   log(`mutation scanTicket ${tokenId}`, { userId, productId });
   if (!tokenId) throw new InvalidIdError({ tokenId });
-  await using lock = await modules.orders.acquireLock(tokenId, 'token');
   const token = await modules.warehousing.findToken({ tokenId });
   if (!token) throw new TokenNotFoundError({ tokenId });
   const product = await modules.products.findProduct({ productId: token.productId });
