@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useIntl } from 'react-intl';
 import useAddWork from '../../work/hooks/useAddWork';
-import { IWorkType } from '../../../gql/types';
+import useAuth from '../../Auth/useAuth';
+import { IRoleAction, IWorkType } from '../../../gql/types';
 
 export interface ImportResult {
   success: number;
@@ -17,6 +18,7 @@ export interface UseImportOptions<T> {
 
 export const useCSVImport = <T>({ validate, process }: UseImportOptions<T>) => {
   const { addWork } = useAddWork();
+  const { hasRole } = useAuth();
   const [isImporting, setIsImporting] = useState(false);
   const intl = useIntl();
   const importItems = async (items: T): Promise<ImportResult> => {
@@ -53,5 +55,8 @@ export const useCSVImport = <T>({ validate, process }: UseImportOptions<T>) => {
     return result;
   };
 
-  return { isImporting, importItems };
+  // imports run as work, which the API only accepts with this permission
+  const canImport = hasRole(IRoleAction.ManageWorker);
+
+  return { canImport, isImporting, importItems };
 };
