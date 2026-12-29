@@ -59,7 +59,7 @@ const AddProduct = () => {
               defaultMessage: 'Product type',
             })}
           </h3>
-          <div className="text-sm divide-y divide-slate-200 dark:divide-slate-800 dark:text-slate-400 lg:mr-10">
+          <div className="text-sm divide-y divide-border-subtle text-text-secondary lg:mr-10">
             <div className="my-2 py-2">
               <FormattedMessage
                 id="simple_product_definition"

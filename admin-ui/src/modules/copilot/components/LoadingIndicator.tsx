@@ -16,7 +16,7 @@ const LoadingIndicator: React.FC = () => {
 
   return (
     <div className="flex items-start gap-3 px-4 py-3">
-      <div className="w-8 h-8 bg-gradient-to-br from-slate-600 to-slate-800 dark:from-slate-500 dark:to-slate-700 rounded-lg flex items-center justify-center shadow-sm">
+      <div className="w-8 h-8 bg-accent rounded-lg flex items-center justify-center shadow-sm">
         <CommandLineIcon className="w-5 h-5 text-white animate-pulse" />
       </div>
       <div className="flex-1">

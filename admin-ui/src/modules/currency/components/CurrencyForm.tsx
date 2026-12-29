@@ -117,7 +117,7 @@ const CurrencyForm = ({
       </div>
       <FormErrors />
       {hasRole(IRoleAction.ManageCurrencies) && (
-        <div className="border-t-slate-100 border-t border-t-border-subtle space-y-6 rounded-b-md bg-surface-subtle p-5 text-right">
+        <div className="border-t border-t-border-subtle space-y-6 rounded-b-md bg-surface-subtle p-5 text-right">
           <SubmitButton
             label={
               isEdit

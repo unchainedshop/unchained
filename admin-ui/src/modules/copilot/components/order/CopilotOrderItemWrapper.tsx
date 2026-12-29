@@ -65,7 +65,7 @@ const CopilotOrderItemWrapper = ({ order, children = null }) => {
               ` — ${order.billingAddress.company}`}
           </div>
 
-          <div className="text-xs text-slate-400 truncate">
+          <div className="text-xs text-text-muted truncate">
             {order?.billingAddress?.city}, {order?.billingAddress?.countryCode}
           </div>
 

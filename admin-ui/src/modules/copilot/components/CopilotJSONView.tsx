@@ -23,7 +23,7 @@ const CopilotJSONView: React.FC<CopilotJSONViewProps> = ({ data }) => {
         </pre>
         {!isExpanded && (
           <>
-            <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-slate-50 dark:from-slate-800 to-transparent pointer-events-none" />
+            <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-surface to-transparent pointer-events-none" />
             <button
               onClick={() => setIsExpanded(true)}
               className="absolute bottom-2 left-1/2 transform -translate-x-1/2 px-4 py-1.5 bg-surface text-sm text-text-secondary border border-border-default rounded-md hover:bg-surface-raised transition-colors shadow-xs"

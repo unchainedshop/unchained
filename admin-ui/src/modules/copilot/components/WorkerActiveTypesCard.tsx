@@ -26,7 +26,7 @@ const CopilotWorkerActiveTypes = ({ activeTypes }) => {
 
   if (!activeTypes?.length) {
     return (
-      <div className="p-4 text-center text-slate-500">
+      <div className="p-4 text-center text-text-muted">
         {formatMessage({
           id: 'no_active_types',
           defaultMessage: 'No active worker types found',

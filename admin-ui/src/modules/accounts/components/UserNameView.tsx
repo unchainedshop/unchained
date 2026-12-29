@@ -40,7 +40,7 @@ const UserNameView = ({ _id: userId, username, canEdit = false }) => {
 
   return (
     <Form form={form}>
-      <dl className="divide-y divide-slate-200">
+      <dl className="divide-y divide-border-subtle">
         <div className="flex flex-wrap justify-between items-center sm:gap-4">
           <div className="flex flex-wrap justify-between items-center sm:gap-4 text-sm text-text-muted">
             {!isEdit &&

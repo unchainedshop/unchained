@@ -122,7 +122,7 @@ const MessageItem = ({
                 defaultMessage: 'Show retries',
               })}
               onClick={onToggleExpanded}
-              className="mr-2 p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded"
+              className="mr-2 p-1 hover:bg-surface-raised rounded"
             >
               {expanded ? (
                 <ChevronDownIcon className="w-4 h-4" />
@@ -136,7 +136,7 @@ const MessageItem = ({
             >
               {messageWork?.input?.template}
             </Link>
-            <span className="ml-2 text-slate-500 text-xs">
+            <span className="ml-2 text-text-muted text-xs">
               ({childWorksDescription})
             </span>
           </div>
@@ -190,7 +190,7 @@ const MessageItem = ({
               <div className="flex items-center text-sm pl-8">
                 <Link
                   href={`/works?workerId=${childWork._id}`}
-                  className="text-slate-700 dark:text-slate-400"
+                  className="text-text-secondary"
                 >
                   {childWork.type}
                 </Link>

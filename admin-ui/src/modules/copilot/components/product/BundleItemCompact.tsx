@@ -105,7 +105,7 @@ const BundleItemCompact = ({ product, quantity }) => {
 
         <Link
           href={`/products?slug=${generateUniqueId(product)}`}
-          className="mt-1 text-sm px-3 py-1 rounded-md border border-border-default hover:bg-surface-raised text-slate-700 dark:text-white transition-colors"
+          className="mt-1 text-sm px-3 py-1 rounded-md border border-border-default hover:bg-surface-raised text-text-primary transition-colors"
         >
           {formatMessage({ id: 'edit', defaultMessage: 'Edit' })}
         </Link>

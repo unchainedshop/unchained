@@ -3,7 +3,7 @@ import clsx from 'clsx';
 
 const NoImage = ({ className = '', containerClassName = '', Icon = null }) => {
   return (
-    <span className={clsx('text-slate-400', containerClassName)}>
+    <span className={clsx('text-text-muted', containerClassName)}>
       {Icon || <PhotoIcon className={clsx(className)} />}
     </span>
   );

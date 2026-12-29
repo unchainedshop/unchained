@@ -93,7 +93,7 @@ const BundleProductsForm = ({
             label={formatMessage({ id: 'product', defaultMessage: 'Product' })}
             data={normalizeProduct(products)}
             isLoading={loading}
-            className="w-full text-sm font-medium text-slate-500"
+            className="w-full text-sm font-medium text-text-muted"
             required
           />
         </div>

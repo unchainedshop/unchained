@@ -118,11 +118,11 @@ const VerifyEmail = () => {
 
               <Link
                 href="/"
-                className="group relative flex w-full justify-center rounded-md border border-slate-300 bg-surface-raised dark:border-slate-600 py-2 px-4 text-sm font-medium text-text-secondary hover:bg-surface-raised focus:outline-hidden focus:ring-2 focus:ring-focus-ring dark:focus:ring-focus-ring focus:ring-offset-2"
+                className="group relative flex w-full justify-center rounded-md border border-border-default bg-surface-raised py-2 px-4 text-sm font-medium text-text-secondary hover:bg-surface-raised focus:outline-hidden focus:ring-2 focus:ring-focus-ring dark:focus:ring-focus-ring focus:ring-offset-2"
               >
                 <span className="absolute inset-y-0 left-0 flex items-center pl-3">
                   <svg
-                    className="h-5 w-5 text-text-muted group-hover:text-slate-600 dark:group-hover:text-slate-300"
+                    className="h-5 w-5 text-text-muted group-hover:text-text-secondary"
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 20 20"
                     fill="currentColor"
@@ -243,11 +243,11 @@ const VerifyEmail = () => {
               {!result.success && (
                 <Link
                   href="/account/forgot-password"
-                  className="group relative flex w-full justify-center rounded-md border border-slate-300 bg-surface-raised dark:border-slate-600 py-2 px-4 text-sm font-medium text-text-secondary hover:bg-surface-raised focus:outline-hidden focus:ring-2 focus:ring-focus-ring dark:focus:ring-focus-ring focus:ring-offset-2"
+                  className="group relative flex w-full justify-center rounded-md border border-border-default bg-surface-raised py-2 px-4 text-sm font-medium text-text-secondary hover:bg-surface-raised focus:outline-hidden focus:ring-2 focus:ring-focus-ring dark:focus:ring-focus-ring focus:ring-offset-2"
                 >
                   <span className="absolute inset-y-0 left-0 flex items-center pl-3">
                     <svg
-                      className="h-5 w-5 text-text-muted group-hover:text-slate-600 dark:group-hover:text-slate-300"
+                      className="h-5 w-5 text-text-muted group-hover:text-text-secondary"
                       xmlns="http://www.w3.org/2000/svg"
                       viewBox="0 0 20 20"
                       fill="currentColor"

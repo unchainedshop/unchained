@@ -12,7 +12,7 @@ const SearchField = ({ inputText = null, onInputChange, defaultValue }) => {
       <div className="relative">
         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
           <svg
-            className="h-5 w-5 text-slate-400 dark:text-slate-200"
+            className="h-5 w-5 text-text-muted"
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 20 20"
             fill="currentColor"
@@ -30,7 +30,7 @@ const SearchField = ({ inputText = null, onInputChange, defaultValue }) => {
           id="search"
           defaultValue={defaultValue}
           name="search"
-          className="block w-full rounded-md border-1 border-border-default bg-surface-input text-text-primary py-3 pl-10 px-4 shadow-xs placeholder:text-slate-400 dark:placeholder:text-slate-400 focus:ring-2 focus:ring-focus-ring focus:outline-hidden sm:text-sm"
+          className="block w-full rounded-md border-1 border-border-default bg-surface-input text-text-primary py-3 pl-10 px-4 shadow-xs placeholder:text-text-muted focus:ring-2 focus:ring-focus-ring focus:outline-hidden sm:text-sm"
           placeholder={formatMessage({
             id: 'search',
             defaultMessage: 'Search',

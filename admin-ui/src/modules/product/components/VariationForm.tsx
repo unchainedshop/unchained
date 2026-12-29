@@ -32,7 +32,7 @@ const VariationForm = ({ variation, onCancel, onSuccess }) => {
   return (
     <Form
       form={form}
-      className="variation-update-form bg-surface px-4 py-3 border-b border-border-subtle w-full overflow-x-hidden overflow-y-visible relative hover:outline hover:outline-2 hover:outline-slate-400 dark:hover:outline-slate-500 transition-all"
+      className="variation-update-form bg-surface px-4 py-3 border-b border-border-subtle w-full overflow-x-hidden overflow-y-visible relative hover:outline hover:outline-2 hover:outline-text-muted transition-all"
       data-variationid={variation._id}
     >
       <div

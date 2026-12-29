@@ -96,7 +96,7 @@ export const ToolGrid: React.FC<ToolGridProps> = ({
 
           {/* Search input */}
           <div className="relative">
-            <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
             <input
               type="text"
               placeholder={formatMessage({
@@ -105,7 +105,7 @@ export const ToolGrid: React.FC<ToolGridProps> = ({
               })}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 pr-4 py-2 text-sm border border-border-subtle rounded-lg bg-surface text-text-primary placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-focus-ring"
+              className="pl-10 pr-4 py-2 text-sm border border-border-subtle rounded-lg bg-surface text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring"
             />
           </div>
         </div>
@@ -153,9 +153,9 @@ export const ToolGrid: React.FC<ToolGridProps> = ({
                       </span>
                     </div>
                     {isExpanded ? (
-                      <ChevronUpIcon className="w-4 h-4 text-slate-400" />
+                      <ChevronUpIcon className="w-4 h-4 text-text-muted" />
                     ) : (
-                      <ChevronDownIcon className="w-4 h-4 text-slate-400" />
+                      <ChevronDownIcon className="w-4 h-4 text-text-muted" />
                     )}
                   </div>
                 </button>

@@ -40,7 +40,7 @@ const CopilotProductListItem: React.FC<ProductListItemProps> = ({
             height={300}
           />
         ) : (
-          <div className="flex items-center justify-center h-full text-slate-400">
+          <div className="flex items-center justify-center h-full text-text-muted">
             <div className="text-center">
               <div className="text-6xl mb-2">📦</div>
               <div className="text-sm">
@@ -66,7 +66,7 @@ const CopilotProductListItem: React.FC<ProductListItemProps> = ({
         {price ? (
           <>{formatPrice(price)}</>
         ) : (
-          <span className="text-slate-400">
+          <span className="text-text-muted">
             {formatMessage({
               id: 'product_no_price',
               defaultMessage: 'No price',
@@ -78,7 +78,7 @@ const CopilotProductListItem: React.FC<ProductListItemProps> = ({
       <div className="border-t border-border-subtle">
         <Link
           href={`/products?slug=${generateUniqueId(product)}`}
-          className="block text-center text-sm text-text-primary hover:text-slate-800 dark:hover:text-slate-300 py-3"
+          className="block text-center text-sm text-text-primary hover:text-text-secondary py-3"
         >
           {formatMessage({ id: 'edit', defaultMessage: 'Edit' })}
         </Link>

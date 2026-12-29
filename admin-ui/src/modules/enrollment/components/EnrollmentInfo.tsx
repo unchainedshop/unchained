@@ -99,7 +99,7 @@ const EnrollmentInfo = ({
           <div className="flex-auto">
             <JSONView
               disabled
-              className="mt-1 block w-full max-w-full resize-none rounded-md border-1 border-border-default bg-surface-input shadow-xs dark:text-slate-200 sm:text-sm"
+              className="mt-1 block w-full max-w-full resize-none rounded-md border-1 border-border-default bg-surface-input shadow-xs text-text-primary sm:text-sm"
               value={JSON.stringify(
                 (plan?.configuration || []).map(
                   ({ __typename, ...rest }: any) => rest,

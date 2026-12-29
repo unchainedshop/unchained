@@ -47,11 +47,7 @@ const ProductReviewsReport = ({ productReviews }) => {
                 <StarIcon
                   key={star}
                   className={`
-                        ${
-                          isFilled
-                            ? 'text-amber-400'
-                            : 'text-slate-300 dark:text-slate-600'
-                        }
+                        ${isFilled ? 'text-amber-400' : 'text-border-default'}
                         h-5 w-5 shrink-0
                       `}
                   aria-hidden="true"
@@ -91,7 +87,7 @@ const ProductReviewsReport = ({ productReviews }) => {
                           ${
                             totalUpVote > 0
                               ? 'text-emerald-500'
-                              : 'text-slate-500'
+                              : 'text-text-muted'
                           }
                           h-5 w-5 shrink-0`}
                   aria-hidden="true"
@@ -132,7 +128,7 @@ const ProductReviewsReport = ({ productReviews }) => {
                           ${
                             totalDownVote > 0
                               ? 'text-rose-500'
-                              : 'text-slate-500'
+                              : 'text-text-muted'
                           }
                           h-5 w-5 shrink-0
                         `}

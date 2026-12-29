@@ -42,7 +42,7 @@ const WorkFilter = ({ workTypes = [] }) => {
 
   return (
     <>
-      <div className="mt-5 text-md text-slate-600 dark:text-slate-200">
+      <div className="mt-5 text-md text-text-secondary">
         {formatMessage({
           id: 'filter_by_creation_date',
           defaultMessage: 'Filter by creation date',

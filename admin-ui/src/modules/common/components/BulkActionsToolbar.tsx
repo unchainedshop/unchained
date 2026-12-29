@@ -83,7 +83,7 @@ const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
   return (
     <div className="sticky top-0 z-30 bg-surface text-text-primary border border-border-default rounded-lg shadow-lg px-4 py-3 mb-3 flex flex-wrap items-center gap-3">
       <div className="flex items-center gap-2 mr-2">
-        <span className="bg-slate-800 dark:bg-white text-white dark:text-slate-800 text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center">
+        <span className="bg-accent text-text-on-accent text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center">
           {selectedCount}
         </span>
         <span className="text-sm font-medium">
@@ -124,7 +124,7 @@ const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
             className={`text-xs font-medium px-3 py-1.5 rounded-md transition-colors disabled:opacity-50 ${
               action.variant === 'danger'
                 ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                : 'bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-white/10 dark:hover:bg-white/20 dark:text-white'
+                : 'bg-surface-raised hover:bg-border-default text-text-primary'
             }`}
           >
             {action.label}

@@ -6,7 +6,7 @@ const CopilotEventStatistics = ({ statistics }) => {
 
   if (!statistics?.length) {
     return (
-      <div className="p-4 text-center text-slate-500">
+      <div className="p-4 text-center text-text-muted">
         {formatMessage({
           id: 'no_statistics_available',
           defaultMessage: 'No statistics available',

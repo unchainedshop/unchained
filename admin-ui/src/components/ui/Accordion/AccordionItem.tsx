@@ -26,7 +26,7 @@ const AccordionItem = ({
           setShow(!show);
         }}
         className={clsx(
-          'relative cursor-pointer border dark:border-slate-800 bg-surface-input text-text-muted hover:bg-surface-raised w-full max-w-full overflow-hidden',
+          'relative cursor-pointer border border-border-subtle bg-surface-input text-text-muted hover:bg-surface-raised w-full max-w-full overflow-hidden',
           headerCSS,
         )}
       >

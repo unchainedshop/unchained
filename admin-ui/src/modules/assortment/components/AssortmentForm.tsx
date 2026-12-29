@@ -86,7 +86,7 @@ const AssortmentForm = ({ onSubmit, onSubmitSuccess }) => {
       </div>
       <FormErrors />
       {hasRole(IRoleAction.ManageAssortments) && (
-        <div className="border-t-slate-100 border-t border-t-border-subtle space-y-6 bg-surface-subtle p-5 text-right">
+        <div className="border-t border-t-border-subtle space-y-6 bg-surface-subtle p-5 text-right">
           <SubmitButton
             label={formatMessage({
               id: 'add_assortment',

@@ -40,7 +40,7 @@ export const TextItemCompact = ({ text }: Props) => {
 
   return (
     <div className="flex items-start gap-4 p-4 bg-surface rounded-lg shadow-sm border border-border-subtle hover:shadow-md transition-shadow duration-200">
-      <div className="w-16 h-16 flex-shrink-0 bg-surface rounded-md flex items-center justify-center text-2xl text-slate-400">
+      <div className="w-16 h-16 flex-shrink-0 bg-surface rounded-md flex items-center justify-center text-2xl text-text-muted">
         <GlobeAltIcon className="w-6 h-6" />
       </div>
 

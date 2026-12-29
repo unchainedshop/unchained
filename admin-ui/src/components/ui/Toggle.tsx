@@ -71,7 +71,7 @@ const Toggle = ({
             aria-hidden="true"
           >
             <svg
-              className="h-3 w-3 text-slate-400"
+              className="h-3 w-3 text-text-muted"
               fill="none"
               viewBox="0 0 12 12"
             >

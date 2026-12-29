@@ -69,7 +69,7 @@ const AssortmentFiltersForm = ({ assortmentId }) => {
                 name="tags"
                 id="tags"
                 label={formatMessage({ id: 'tags', defaultMessage: 'Tags' })}
-                className="mt-1 w-full text-sm font-medium text-slate-500"
+                className="mt-1 w-full text-sm font-medium text-text-muted"
               />
               <FilterableDropdown
                 name="filterId"
@@ -81,13 +81,13 @@ const AssortmentFiltersForm = ({ assortmentId }) => {
                 data={normalizeFilters(filters)}
                 queryString={queryString}
                 onFilter={setQueryString}
-                className="mt-1 w-full py-2 text-sm font-medium text-slate-500"
+                className="mt-1 w-full py-2 text-sm font-medium text-text-muted"
               />
             </div>
           </div>
           <FormErrors />
           {hasRole(IRoleAction.ManageAssortments) && (
-            <div className="border-t-slate-100 border-t border-t-border-subtle bg-surface-subtle px-4 py-5 text-right sm:px-6">
+            <div className="border-t border-t-border-subtle bg-surface-subtle px-4 py-5 text-right sm:px-6">
               <SubmitButton
                 label={formatMessage({
                   id: 'save',

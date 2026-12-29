@@ -166,12 +166,12 @@ Available tokens:
 | `border-subtle` | `#e2e8f0` | `#334155` | Subtle/secondary borders |
 | `text-primary` | `#0f172a` | `#f1f5f9` | Headings, primary text |
 | `text-secondary` | `#475569` | `#94a3b8` | Labels, secondary text |
-| `text-muted` | `#64748b` | `#64748b` | Captions, placeholders |
+| `text-muted` | `#64748b` | `#8392a9` | Captions, placeholders |
 | `accent` | `#1e293b` | `#475569` | Primary buttons, active elements |
 | `accent-hover` | `#020617` | `#64748b` | Hover state for accent |
 | `focus-ring` | `#1e293b` | `#94a3b8` | Focus ring color for interactive elements |
 | `text-on-accent` | `#ffffff` | `#ffffff` | Text on accent-colored backgrounds |
-| `danger` | `#f43f5e` | `#fb7185` | Error states, destructive actions |
+| `danger` | `#e11d48` | `#fb7185` | Error states, destructive actions |
 | `danger-surface` | `#fff1f2` | `oklch(...)` | Danger background |
 | `success` | `#10b981` | `#34d399` | Success states |
 | `warning` | `#f59e0b` | `#fbbf24` | Warning states |

@@ -6,9 +6,9 @@ const PaymentCredentialsView = ({ paymentCredentials }) => {
   const { formatMessage } = useIntl();
 
   return (
-    <div className="flex w-full min-w-full flex-row flex-nowrap divide-y divide-slate-200 overflow-hidden rounded-lg text-text-primary shadow-sm dark:shadow-none">
+    <div className="flex w-full min-w-full flex-row flex-nowrap divide-y divide-border-subtle overflow-hidden rounded-lg text-text-primary shadow-sm dark:shadow-none">
       {paymentCredentials?.length ? (
-        <ul className="-my-5 divide-y divide-slate-200 dark:divide-slate-700">
+        <ul className="-my-5 divide-y divide-border-subtle">
           {(paymentCredentials || []).map(
             ({ _id: paymentCredentialsId, isPreferred, isActive, isValid }) => (
               <li className="py-4" key={paymentCredentialsId}>

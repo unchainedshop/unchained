@@ -143,7 +143,7 @@ const CopilotInput: React.FC = () => {
     <div className="sticky bottom-0 left-0 right-0 bg-surface border-t border-border-subtle">
       <div className="max-w-4xl mx-auto px-4 py-4">
         <form onSubmit={onSubmit} className="relative">
-          <div className="flex items-end bg-surface border border-border-default rounded-2xl shadow-sm hover:shadow-md transition-shadow duration-200 focus-within:border-gray-400 dark:focus-within:border-gray-500">
+          <div className="flex items-end bg-surface border border-border-default rounded-2xl shadow-sm hover:shadow-md transition-shadow duration-200 focus-within:border-text-muted">
             {imageUrls.length > 0 && (
               <div className="p-3 pb-0">
                 <div className="flex gap-2 flex-wrap">
@@ -173,7 +173,7 @@ const CopilotInput: React.FC = () => {
                             prev.filter((_, index) => index !== i),
                           )
                         }
-                        className="absolute -top-1 -right-1 bg-gray-600 hover:bg-gray-700 text-white rounded-full w-4 h-4 flex items-center justify-center text-xs transition-colors"
+                        className="absolute -top-1 -right-1 bg-accent hover:bg-accent-hover text-text-on-accent rounded-full w-4 h-4 flex items-center justify-center text-xs transition-colors"
                       >
                         <XMarkIcon className="h-3 w-3" strokeWidth={2} />
                       </button>
@@ -194,7 +194,7 @@ const CopilotInput: React.FC = () => {
                     id: 'copilot_message_placeholder',
                     defaultMessage: 'Message Copilot...',
                   })}
-                  className="w-full border-0 bg-transparent text-text-primary placeholder-gray-500 dark:placeholder-gray-400 focus:ring-0 focus:outline-none resize-none text-base leading-5 overflow-hidden py-1"
+                  className="w-full border-0 bg-transparent text-text-primary placeholder:text-text-muted focus:ring-0 focus:outline-none resize-none text-base leading-5 overflow-hidden py-1"
                   rows={1}
                   style={{
                     height: '20px',
@@ -258,7 +258,7 @@ const CopilotInput: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleStop}
-                    className="flex items-center justify-center w-8 h-8 bg-gray-600 dark:bg-gray-700 text-white hover:bg-gray-700 dark:hover:bg-gray-600 rounded-full transition-all duration-200"
+                    className="flex items-center justify-center w-8 h-8 bg-accent text-text-on-accent hover:bg-accent-hover rounded-full transition-all duration-200"
                     title={formatMessage({
                       id: 'copilot_stop',
                       defaultMessage: 'Stop generation',
@@ -270,7 +270,7 @@ const CopilotInput: React.FC = () => {
                   <button
                     type="submit"
                     disabled={!input.trim() && imageUrls.length === 0}
-                    className="flex items-center justify-center w-8 h-8 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-200 disabled:bg-gray-300 dark:disabled:bg-gray-600 disabled:text-gray-500 dark:disabled:text-gray-400 disabled:cursor-not-allowed rounded-full transition-all duration-200"
+                    className="flex items-center justify-center w-8 h-8 bg-text-primary text-surface hover:bg-text-secondary disabled:bg-border-default disabled:text-text-muted disabled:cursor-not-allowed rounded-full transition-all duration-200"
                     title={formatMessage({
                       id: 'copilot_send',
                       defaultMessage: 'Send message',

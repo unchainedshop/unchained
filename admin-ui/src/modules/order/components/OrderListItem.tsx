@@ -16,7 +16,7 @@ const OrderListItem = ({ order, showUser }) => {
       <Table.Cell>
         <Link
           href={`/orders?orderId=${order._id}`}
-          className="flex items-center gap-3 text-sm font-medium text-text-secondary group-hover:text-slate-900 dark:group-hover:text-slate-200"
+          className="flex items-center gap-3 text-sm font-medium text-text-secondary group-hover:text-text-primary"
         >
           {order?.orderNumber || (
             <>
@@ -32,7 +32,7 @@ const OrderListItem = ({ order, showUser }) => {
       <Table.Cell>
         <Link
           href={`/orders?orderId=${order._id}`}
-          className="flex items-center text-sm dark:text-slate-300"
+          className="flex items-center text-sm text-text-secondary"
         >
           {formatDateTime(order.ordered, {
             dateStyle: 'short',
@@ -43,7 +43,7 @@ const OrderListItem = ({ order, showUser }) => {
       <Table.Cell>
         <Link
           href={`/orders?orderId=${order._id}`}
-          className="flex items-center text-sm dark:text-slate-300"
+          className="flex items-center text-sm text-text-secondary"
         >
           {formatPrice(order.total)}
         </Link>

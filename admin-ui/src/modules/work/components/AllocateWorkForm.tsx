@@ -182,7 +182,7 @@ const AllocateWorkForm = () => {
         </div>
         <FormErrors />
         {hasRole(IRoleAction.ManageWorker) && (
-          <div className="border-t-slate-100 border-t dark:border-slate-700 space-y-6 bg-surface px-5 py-6 text-right">
+          <div className="border-t border-border-subtle space-y-6 bg-surface px-5 py-6 text-right">
             <SubmitButton
               label={formatMessage({
                 id: 'allocate_work',

@@ -46,7 +46,7 @@ const FilterListItem = ({
       <Table.Cell>
         <Link
           href={`/filters?filterId=${filter._id}`}
-          className="flex items-center text-sm text-text-primary group-hover:text-slate-700 dark:group-hover:text-slate-100"
+          className="flex items-center text-sm text-text-primary group-hover:text-text-secondary"
         >
           {filter?.key &&
             (filter?.key || (

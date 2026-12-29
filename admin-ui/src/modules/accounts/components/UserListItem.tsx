@@ -17,7 +17,7 @@ const UserLastLogin = ({ lastLogin }) => {
   if (lastLogin?.timestamp == null || Number.isNaN(loginDate.getTime()))
     return null;
   return (
-    <div className="text-sm text-slate-500">
+    <div className="text-sm text-text-muted">
       {formatDateTime(lastLogin.timestamp, {
         year: 'numeric',
         month: 'numeric',
@@ -53,7 +53,7 @@ const UserListItem = ({
       <Table.Cell>
         <Link
           href={`/users?userId=${user._id}`}
-          className="flex items-center text-sm text-text-primary group-hover:text-slate-700 dark:group-hover:text-slate-100"
+          className="flex items-center text-sm text-text-primary group-hover:text-text-secondary"
         >
           <MiniUserAvatar
             showName={false}
@@ -127,7 +127,7 @@ const UserListItem = ({
           className="block"
         >
           <div className="flex items-center gap-1">
-            <ShoppingCartIcon className="w-4 h-4 text-slate-500" />
+            <ShoppingCartIcon className="w-4 h-4 text-text-muted" />
             <span className="text-sm">{user?.cart?.items?.length || 0}</span>
           </div>
         </Link>
@@ -136,7 +136,7 @@ const UserListItem = ({
       <Table.Cell>
         <Link href={`/users?userId=${user._id}&tab=orders`} className="block">
           <div className="flex items-center gap-1">
-            <ShoppingBagIcon className="w-4 h-4 text-slate-500" />
+            <ShoppingBagIcon className="w-4 h-4 text-text-muted" />
             <span className="text-sm">{user?.orders?.length || 0}</span>
           </div>
         </Link>

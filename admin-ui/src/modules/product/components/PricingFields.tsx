@@ -46,7 +46,7 @@ const PricingFieldArray = ({
         return (
           <div
             key={field.id}
-            className="relative max-w-full border-b dark:border-slate-700 pt-1 pb-5 mb-3 align-baseline lg:flex"
+            className="relative max-w-full border-b border-border-subtle pt-1 pb-5 mb-3 align-baseline lg:flex"
           >
             <div className="flex w-full gap-x-2">
               <TextField
@@ -89,7 +89,7 @@ const PricingFieldArray = ({
                     id: 'vat_suspect',
                     defaultMessage: 'Taxable',
                   })}
-                  className="mr-2 h-4 w-4 rounded-sm border-border-default bg-white dark:!bg-slate-900 text-slate-950 focus:ring-focus-ring lg:items-center"
+                  className="mr-2 h-4 w-4 rounded-sm border-border-default bg-surface text-accent focus:ring-focus-ring lg:items-center"
                   type="checkbox"
                 />
               </div>
@@ -104,7 +104,7 @@ const PricingFieldArray = ({
                     defaultMessage: 'Net Price',
                   })}
                   hideLabel
-                  className="mr-2 h-4 w-4 justify-between rounded-sm border-border-default bg-white dark:!bg-slate-900 text-slate-950 focus:ring-focus-ring lg:items-center"
+                  className="mr-2 h-4 w-4 justify-between rounded-sm border-border-default bg-surface text-accent focus:ring-focus-ring lg:items-center"
                   type="checkbox"
                 />
               </div>

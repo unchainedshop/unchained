@@ -77,7 +77,7 @@ const OrderDetailPayment = ({ order }) => {
           {order?.payment?.provider && (
             <Link
               href={`/payment-provider?paymentProviderId=${order.payment.provider._id}`}
-              className="text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-600"
+              className="text-text-muted hover:text-text-primary"
             >
               {getInterfaceLabel(order.payment?.provider?.interface)}
             </Link>

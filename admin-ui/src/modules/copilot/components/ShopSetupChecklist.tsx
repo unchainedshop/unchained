@@ -205,9 +205,9 @@ const ShopSetupChecklist: React.FC<ShopSetupChecklistProps> = ({
               </p>
             </div>
             {isExpanded ? (
-              <ChevronUpIcon className="w-5 h-5 text-slate-400" />
+              <ChevronUpIcon className="w-5 h-5 text-text-muted" />
             ) : (
-              <ChevronDownIcon className="w-5 h-5 text-slate-400" />
+              <ChevronDownIcon className="w-5 h-5 text-text-muted" />
             )}
           </div>
         </button>
@@ -230,10 +230,10 @@ const ShopSetupChecklist: React.FC<ShopSetupChecklistProps> = ({
         className,
       )}
     >
-      <div className="p-6 bg-gradient-to-r from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-700 border-b border-slate-200 dark:border-slate-600">
+      <div className="p-6 bg-gradient-to-r from-surface to-surface-raised border-b border-border-default">
         <div className="flex items-start gap-4">
           <div className="flex-shrink-0">
-            <div className="w-12 h-12 bg-gradient-to-br from-slate-600 to-slate-800 dark:from-slate-500 dark:to-slate-700 rounded-xl flex items-center justify-center">
+            <div className="w-12 h-12 bg-accent rounded-xl flex items-center justify-center">
               <RocketLaunchIcon className="w-6 h-6 text-white" />
             </div>
           </div>

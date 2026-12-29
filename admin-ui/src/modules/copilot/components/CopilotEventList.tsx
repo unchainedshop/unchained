@@ -70,7 +70,7 @@ const CopilotEventList = ({ events, toolCallId }) => {
   const { formatMessage } = useIntl();
   if (!events?.length) {
     return (
-      <div className="p-4 text-center text-slate-500">
+      <div className="p-4 text-center text-text-muted">
         {formatMessage({
           id: 'no_event_found',
           defaultMessage: 'No event found',

@@ -61,11 +61,15 @@ const Tab = ({
           onChange={(e) => onTabSelected(e.target.value)}
           id="selected-tab"
           name="selected-tab"
-          className="mt-1 block w-full bg-surface text-text-primary rounded-md border-border-default py-2 pl-3 pr-10 text-base capitalize focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-slate-800 dark:focus:border-slate-400 sm:text-sm"
+          className="mt-1 block w-full bg-surface text-text-primary rounded-md border-border-default py-2 pl-3 pr-10 text-base capitalize focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-focus-ring sm:text-sm"
           value={currentTab}
         >
           {tabItems.filter(Boolean).map((value) => (
-            <option key={value.id} value={value.id} className="dark:text-white">
+            <option
+              key={value.id}
+              value={value.id}
+              className="text-text-primary"
+            >
               {value?.title || value?.id}
             </option>
           ))}
@@ -93,10 +97,10 @@ const Tab = ({
                 }}
                 className={clsx(
                   {
-                    'cursor-pointer rounded-lg border border-border-default bg-surface-input text-text-primary shadow-sm dark:hover:border-slate-500 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 dark:focus:ring-offset-slate-900':
+                    'cursor-pointer rounded-lg border border-border-default bg-surface-input text-text-primary shadow-sm hover:border-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 focus:ring-offset-surface-subtle':
                       currentTab === option.id,
                   },
-                  'cursor-pointer relative whitespace-nowrap border border-border-subtle py-2 px-1 pr-3 pl-2 text-sm dark:text-slate-400 font-medium hover:bg-white dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 dark:focus:ring-offset-slate-900',
+                  'cursor-pointer relative whitespace-nowrap border border-border-subtle py-2 px-1 pr-3 pl-2 text-sm text-text-secondary font-medium hover:bg-surface hover:border-border-default rounded-lg focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 focus:ring-offset-surface-subtle',
                 )}
               >
                 <div className="flex items-center space-x-1">

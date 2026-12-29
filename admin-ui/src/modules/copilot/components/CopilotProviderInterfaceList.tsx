@@ -9,7 +9,7 @@ export const InterfaceItemCompact = ({ iface }) => {
 
   return (
     <div className="relative border rounded-xl p-4 shadow-sm bg-surface-input flex items-start gap-4 w-full">
-      <div className="shrink-0 mt-1 text-slate-500 dark:text-slate-300">
+      <div className="shrink-0 mt-1 text-text-muted">
         <Cog6ToothIcon className="w-7 h-7" />
       </div>
 

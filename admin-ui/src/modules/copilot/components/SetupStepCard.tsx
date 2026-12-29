@@ -50,7 +50,7 @@ const SetupStepCard: React.FC<SetupStepCardProps> = ({ step, onStepClick }) => {
         'relative p-4 rounded-lg border transition-all duration-200',
         step.isComplete
           ? 'bg-emerald-50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-700/50'
-          : 'bg-surface border-border-subtle hover:border-slate-300 dark:hover:border-slate-600 hover:shadow-sm',
+          : 'bg-surface border-border-subtle hover:border-border-default hover:shadow-sm',
         !step.isComplete && 'cursor-pointer',
       )}
       onClick={!step.isComplete ? handleClick : undefined}

@@ -93,7 +93,7 @@ const SetPassword = ({
         />
         <FormErrors />
       </div>
-      <div className="border-t-slate-100 border-t align-baseline flex items-center justify-between dark:border-t-slate-700 space-y-6 bg-surface text-right sm:p-6">
+      <div className="border-t border-border-subtle align-baseline flex items-center justify-between space-y-6 bg-surface text-right sm:p-6">
         {isInitialPassword && canSendEnrollmentEmail && (
           <Button
             text={formatMessage({

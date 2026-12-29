@@ -49,12 +49,12 @@ const ProductVariationOptionItem = ({ option, onDelete, variationId }) => {
       form={form}
       className="last:pb-2 variation-option-update-form relative overflow-visible"
     >
-      <div className="my-2 rounded-sm border dark:border-slate-700 mx-4 ">
-        <div className="p-2 bg-surface-input dark:text-slate-200">
+      <div className="my-2 rounded-sm border border-border-subtle mx-4 ">
+        <div className="p-2 bg-surface-input text-text-primary">
           <div className="flex gap-2 w-full items-center justify-between">
             <Badge text={option?.value} color="slate" className="rounded-md" />
             <div className="flex items-center gap-4 w-full">
-              <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-400">
+              <p className="truncate text-sm font-medium text-text-primary">
                 {isEdit ? (
                   <TextField
                     className="mt-0"
@@ -69,7 +69,7 @@ const ProductVariationOptionItem = ({ option, onDelete, variationId }) => {
                   option?.texts?.title
                 )}
               </p>
-              <p className="truncate text-sm text-slate-500">
+              <p className="truncate text-sm text-text-muted">
                 {isEdit ? (
                   <TextField
                     className="mt-0"

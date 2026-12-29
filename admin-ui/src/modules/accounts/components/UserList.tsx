@@ -212,10 +212,7 @@ const BulkRolesForm = ({
       className="flex flex-wrap items-end gap-3"
     >
       <div className="flex flex-col gap-1">
-        <label
-          htmlFor="bulk-roles"
-          className="text-xs text-slate-500 dark:text-slate-300"
-        >
+        <label htmlFor="bulk-roles" className="text-xs text-text-muted">
           {formatMessage({
             id: 'bulk_roles',
             defaultMessage: 'Roles (comma-separated)',
@@ -228,13 +225,13 @@ const BulkRolesForm = ({
           disabled={loading}
           onChange={(e) => setRoles(e.target.value)}
           placeholder="admin, editor"
-          className="text-sm px-2 py-1 rounded bg-surface-input border border-border-default text-text-primary placeholder:text-slate-400 w-48"
+          className="text-sm px-2 py-1 rounded bg-surface-input border border-border-default text-text-primary placeholder:text-text-muted w-48"
         />
       </div>
       <button
         type="submit"
         disabled={loading || !roles.trim()}
-        className="text-xs font-medium px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-900 text-white dark:bg-white/10 dark:hover:bg-white/20 disabled:opacity-50"
+        className="text-xs font-medium px-3 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-text-on-accent disabled:opacity-50"
       >
         {formatMessage({ id: 'apply', defaultMessage: 'Apply' })}
       </button>
@@ -242,7 +239,7 @@ const BulkRolesForm = ({
         type="button"
         disabled={loading}
         onClick={onCancel}
-        className="text-xs font-medium px-3 py-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-white/10 text-slate-500 dark:text-slate-300"
+        className="text-xs font-medium px-3 py-1.5 rounded-md hover:bg-surface-raised text-text-muted"
       >
         {formatMessage({ id: 'cancel', defaultMessage: 'Cancel' })}
       </button>

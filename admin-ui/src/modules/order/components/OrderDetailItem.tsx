@@ -29,10 +29,10 @@ const OrderDetailItem = ({ item }) => {
             <h3 className="text-base text-text-primary truncate">
               {item?.product?.texts?.title || item?.product?.texts?.subtitle}
             </h3>
-            <div className="mt-1 text-sm dark:text-slate-400">
+            <div className="mt-1 text-sm text-text-secondary">
               {formatPrice(item?.unitPrice)}
             </div>
-            <div className="mt-1 text-sm dark:text-slate-400">
+            <div className="mt-1 text-sm text-text-secondary">
               {formatMessage({
                 id: 'item_quantity',
                 defaultMessage: 'Quantity:',

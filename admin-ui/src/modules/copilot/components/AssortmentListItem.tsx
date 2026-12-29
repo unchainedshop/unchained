@@ -59,7 +59,7 @@ const AssortmentListItem: React.FC<AssortmentListItemProps> = ({
     }
     return (
       <div className="w-full h-32 bg-surface-raised flex items-center justify-center">
-        <FolderIcon className="w-12 h-12 text-slate-400 dark:text-slate-600" />
+        <FolderIcon className="w-12 h-12 text-text-muted" />
       </div>
     );
   };
@@ -160,7 +160,7 @@ const AssortmentListItem: React.FC<AssortmentListItemProps> = ({
       <div className="border-t border-border-subtle flex items-center justify-center">
         <Link
           href={`/assortments?assortmentSlug=${generateUniqueId(assortment)}`}
-          className="text-center text-sm text-text-primary hover:text-slate-800 dark:hover:text-slate-300 py-3"
+          className="text-center text-sm text-text-primary hover:text-text-secondary py-3"
         >
           {formatMessage({ id: 'edit', defaultMessage: 'Edit' })}
         </Link>

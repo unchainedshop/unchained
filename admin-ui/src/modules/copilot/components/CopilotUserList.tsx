@@ -123,7 +123,7 @@ export const CopilotUserListItem = ({ user }) => {
               </p>
             )}
 
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-text-muted mt-1">
               {formatMessage({
                 id: 'registered',
                 defaultMessage: 'Registered',
@@ -200,7 +200,7 @@ const CopilotUserList = ({ users, toolCallId }) => {
 
   if (!users?.length) {
     return (
-      <div className="p-4 text-center text-slate-500">
+      <div className="p-4 text-center text-text-muted">
         {formatMessage({
           id: 'no_users_found',
           defaultMessage: 'No users found',

@@ -119,7 +119,7 @@ const SubscriptionForm = ({ productId, disabled = false }) => {
           <div className="relative max-w-full space-y-6 rounded-md sm:p-6">
             <SelectField
               required
-              className="mt-2.5 w-full py-1.5 text-sm font-medium text-slate-500"
+              className="mt-2.5 w-full py-1.5 text-sm font-medium text-text-muted"
               label={formatMessage({
                 id: 'usage_calculation_type',
                 defaultMessage: 'Usage calculation type',
@@ -133,7 +133,7 @@ const SubscriptionForm = ({ productId, disabled = false }) => {
             />
             <div className="w-full items-end justify-end sm:flex">
               <SelectField
-                className="mt-2.5 w-full text-sm font-medium text-slate-500"
+                className="mt-2.5 w-full text-sm font-medium text-text-muted"
                 required
                 label={formatMessage({
                   id: 'billing_interval_unit',
@@ -159,13 +159,13 @@ const SubscriptionForm = ({ productId, disabled = false }) => {
                   id: 'billing_unit',
                   defaultMessage: 'Billing interval count',
                 })}
-                className="mt-1  w-full text-sm  font-medium text-slate-500 sm:ml-1"
+                className="mt-1  w-full text-sm  font-medium text-text-muted sm:ml-1"
               />
             </div>
 
             <div className="max-w-full items-end  justify-end sm:flex">
               <SelectField
-                className="mt-2.5  w-full text-sm  font-medium text-slate-500"
+                className="mt-2.5  w-full text-sm  font-medium text-text-muted"
                 label={formatMessage({
                   id: 'trial_interval_unit',
                   defaultMessage: 'Trial interval unit',
@@ -190,7 +190,7 @@ const SubscriptionForm = ({ productId, disabled = false }) => {
                   defaultMessage: 'Trial interval count',
                 })}
                 required
-                className="mt-1  w-full text-sm   font-medium text-slate-500 sm:ml-1"
+                className="mt-1  w-full text-sm   font-medium text-text-muted sm:ml-1"
               />
             </div>
 
@@ -206,7 +206,7 @@ const SubscriptionForm = ({ productId, disabled = false }) => {
                 id: 'minimum_commitment_periods_placeholder',
                 defaultMessage: 'e.g. 12 for a 12-period contract',
               })}
-              className="mt-1 w-full text-sm font-medium text-slate-500"
+              className="mt-1 w-full text-sm font-medium text-text-muted"
             />
 
             {hasRole(IRoleAction.CreateEnrollment) && (

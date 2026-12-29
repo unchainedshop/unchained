@@ -24,7 +24,7 @@ const MetricCard: React.FC<MetricCardProps> = ({
     <Link
       href={href}
       className={`bg-surface rounded-lg border-border-subtle p-6
-        cursor-pointer hover:border-slate-500 border-1 dark:hover:bg-slate-750 transition-colors`}
+        cursor-pointer hover:border-text-muted border-1 transition-colors`}
     >
       <div className="flex items-center justify-between">
         <div>
