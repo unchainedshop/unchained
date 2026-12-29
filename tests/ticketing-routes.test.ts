@@ -278,6 +278,31 @@ test.describe('Ticketing: routes', () => {
         after.data.order.items[0].tokens.map(({ _id }) => _id),
         [secondTicket._id],
       );
+      const readAllTickets = (fields: string) =>
+        userFetch({
+          query: /* GraphQL */ `
+            query AllTickets($orderId: ID!) {
+              order(orderId: $orderId) {
+                items {
+                  tokens(includeTransferred: true) {
+                    ${fields}
+                  }
+                }
+              }
+            }
+          `,
+          variables: { orderId },
+        });
+      const all = await readAllTickets('_id');
+      assert.ifError(all.errors?.[0]);
+      assert.deepEqual(
+        all.data.order.items[0].tokens.map(({ _id }) => _id).sort(),
+        [ticket._id, secondTicket._id].sort(),
+      );
+      assert.equal(
+        (await readAllTickets('accessKey')).errors?.[0]?.extensions?.code,
+        'NoPermissionError',
+      );
       await withRenderers(
         {
           [RendererTypes.ORDER_PDF]: async ({ tokens }) =>

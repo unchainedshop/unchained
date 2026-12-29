@@ -7,7 +7,7 @@ const OrderTicketsQuery = gql`
       _id
       items {
         _id
-        tokens {
+        tokens(includeTransferred: true) {
           _id
           tokenSerialNumber
           quantity

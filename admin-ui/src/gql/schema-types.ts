@@ -2575,10 +2575,15 @@ export type IOrderItem = {
   product: IProduct;
   quantity: Scalars['Int']['output'];
   quotation?: Maybe<IQuotation>;
-  /** Tokens of this order position that the buyer still holds */
+  /** Tokens of this order position that the buyer still holds, with includeTransferred all of them */
   tokens: Array<IToken>;
   total?: Maybe<IPrice>;
   unitPrice?: Maybe<IPrice>;
+};
+
+
+export type IOrderItemTokensArgs = {
+  includeTransferred?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 

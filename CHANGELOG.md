@@ -7,6 +7,7 @@
 
 ### Improvements
 - **Holders give tokens to other users with `transferToken(tokenId, userId)` when the issuer allows it** (`@unchainedshop/api`, `@unchainedshop/core`, `@unchainedshop/ticketing`): warehousing adapters decide with `prepareTransfer`, the ticket issuer with its `prepareTransfer` option.
+- **`OrderItem.tokens(includeTransferred: true)` also lists the tickets the buyer gave away** (`@unchainedshop/api`, `@unchainedshop/ticketing`): without their access keys; the ticketing admin plugin's order page shows them again.
 
 ## v5.0.0-alpha.16 (2026-12-28)
 

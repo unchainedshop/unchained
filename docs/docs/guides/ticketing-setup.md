@@ -543,18 +543,24 @@ query OrderTickets {
     ticketsPdfUrl
     receipt: ticketsPdfUrl(variant: "receipt")
     items {
-      tokens {
+      tokens(includeTransferred: true) {
         _id
         tokenSerialNumber
-        accessKey
         ticketStatus
       }
     }
   }
 }
+
+query Ticket {
+  token(tokenId: "ticket-1") {
+    _id
+    accessKey
+  }
+}
 ```
 
-`ticketsPdfUrl` is `null` for carts and without a PDF renderer. `accessKey` is the key of one ticket (the `hash` of the wallet links); it changes when the ticket changes hands.
+`ticketsPdfUrl` is `null` for carts and without a PDF renderer. `OrderItem.tokens` lists the tickets the buyer still holds, with `includeTransferred: true` also those given away. Read `accessKey`, the key of one ticket (the `hash` of the wallet links), where one ticket is shown: it changes when the ticket changes hands, and for a ticket the viewer no longer holds the query fails with `NoPermissionError`.
 
 **Server-side helpers:**
 

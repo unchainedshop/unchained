@@ -30,9 +30,9 @@ export default [
       dispatches: [Dispatch!]
       configuration: [ProductConfigurationParameter!]
       """
-      Tokens of this order position that the buyer still holds
+      Tokens of this order position that the buyer still holds, with includeTransferred all of them
       """
-      tokens: [Token!]!
+      tokens(includeTransferred: Boolean = false): [Token!]!
     }
   `,
 ];

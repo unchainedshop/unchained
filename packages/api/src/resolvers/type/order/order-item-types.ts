@@ -97,9 +97,12 @@ export const OrderItem = {
 
   async tokens(
     orderPosition: OrderPosition,
-    params: never,
+    { includeTransferred }: { includeTransferred?: boolean },
     { modules, loaders }: Context,
   ): Promise<TokenSurrogate[]> {
+    if (includeTransferred) {
+      return modules.warehousing.findTokens({ orderPositionId: orderPosition._id });
+    }
     const order = await loaders.orderLoader.load({ orderId: orderPosition.orderId });
     if (!order?.userId) return [];
     return modules.warehousing.findTokens({
