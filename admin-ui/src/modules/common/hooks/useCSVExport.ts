@@ -1,8 +1,10 @@
 import { useState, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { useIntl } from 'react-intl';
+import useAuth from '../../Auth/useAuth';
 import useAddWork from '../../work/hooks/useAddWork';
 import {
+  IRoleAction,
   IWorkQuery,
   IWorkQueryVariables,
   IWorkStatus,
@@ -23,6 +25,7 @@ export const useCSVExport = () => {
   const client = useApolloClient();
   const router = useRouter();
   const { addWork } = useAddWork();
+  const { hasRole } = useAuth();
   const { formatMessage } = useIntl();
 
   const getWorkStatus = useCallback(
@@ -90,5 +93,12 @@ export const useCSVExport = () => {
     [addWork, getWorkStatus, router, formatMessage],
   );
 
-  return { isExporting, exportCSV };
+  // an export runs as work, is polled until it is done and then opened on /exports
+  const canExport = [
+    IRoleAction.ManageWorker,
+    IRoleAction.ViewWork,
+    IRoleAction.ViewWorkQueue,
+  ].every((action) => hasRole(action));
+
+  return { canExport, isExporting, exportCSV };
 };

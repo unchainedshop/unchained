@@ -78,7 +78,7 @@ export const buildVariationOptionsHeaders = (locales: string[]) => [
 ];
 
 export const useProductExport = () => {
-  const { exportCSV, isExporting } = useCSVExport();
+  const { canExport, exportCSV, isExporting } = useCSVExport();
 
   const exportProducts = useCallback(
     async (data: Record<string, unknown>) => {
@@ -87,5 +87,5 @@ export const useProductExport = () => {
     [exportCSV],
   );
 
-  return { exportProducts, isExporting };
+  return { canExport, exportProducts, isExporting };
 };

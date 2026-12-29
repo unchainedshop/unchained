@@ -94,7 +94,7 @@ export const USER_CSV_SCHEMA = {
   ],
 };
 export const useUserExport = () => {
-  const { exportCSV, isExporting } = useCSVExport();
+  const { canExport, exportCSV, isExporting } = useCSVExport();
 
   const exportUser = useCallback(
     async (data: Record<string, unknown>) => {
@@ -103,5 +103,5 @@ export const useUserExport = () => {
     [exportCSV],
   );
 
-  return { exportUser, isExporting };
+  return { canExport, exportUser, isExporting };
 };

@@ -1,10 +1,14 @@
-import type { ComponentType } from 'react';
+import { useState, type ComponentType } from 'react';
 import { IRoleAction } from '../../src/gql/types';
 import AuthContext from '../../src/modules/Auth/AuthContext';
 import { checkAccess } from '../../src/modules/Auth/permissionConfig';
+import UserExport from '../../src/modules/accounts/components/UserExport';
+import AssortmentExport from '../../src/modules/assortment/components/AssortmentExport';
 import AssortmentImport from '../../src/modules/assortment/components/AssortmentImport';
 import AppContext from '../../src/modules/common/components/AppContext';
+import FilterExport from '../../src/modules/filter/components/FilterExport';
 import FilterImport from '../../src/modules/filter/components/FilterImport';
+import ProductExport from '../../src/modules/product/components/ProductExport';
 import ProductImport from '../../src/modules/product/components/ProductImport';
 import ModalWrapper from '../../src/modules/modal/components/ModalWrapper';
 
@@ -69,5 +73,60 @@ describe('permissions', () => {
     ]);
     cy.contains('p', 'List');
     cy.contains('button', 'Import').should('not.exist');
+  });
+
+  const EXPORT_ACTIONS = [
+    IRoleAction.ManageWorker,
+    IRoleAction.ViewWork,
+    IRoleAction.ViewWorkQueue,
+  ];
+
+  // starts with all permissions, so that the button is known to be loaded
+  // before one of them is taken away
+  const ExportWithRevocation = ({ children, revoked }) => {
+    const [isRevoked, setIsRevoked] = useState(false);
+    const hasRole = (action) =>
+      EXPORT_ACTIONS.includes(action) && !(isRevoked && action === revoked);
+
+    return (
+      <AuthContext.Provider value={{ isAdmin: () => false, hasRole }}>
+        <ModalWrapper>
+          <button type="button" onClick={() => setIsRevoked(true)}>
+            Revoke
+          </button>
+          {children}
+        </ModalWrapper>
+      </AuthContext.Provider>
+    );
+  };
+
+  const exportsByName = {
+    product: <ProductExport />,
+    filter: <FilterExport />,
+    assortment: <AssortmentExport />,
+    user: <UserExport userId="user" />,
+  };
+
+  const expectExportToNeed = (name: string, revoked: IRoleAction) => {
+    cy.mount(
+      <ExportWithRevocation revoked={revoked}>
+        {exportsByName[name]}
+      </ExportWithRevocation>,
+    );
+    cy.contains('button', 'Export').should('be.visible');
+    cy.contains('button', 'Revoke').click();
+    cy.contains('button', 'Export').should('not.exist');
+  };
+
+  Object.keys(exportsByName).forEach((name) => {
+    it(`hides the ${name} export when it could not be started`, () => {
+      expectExportToNeed(name, IRoleAction.ManageWorker);
+    });
+  });
+
+  [IRoleAction.ViewWork, IRoleAction.ViewWorkQueue].forEach((action) => {
+    it(`hides the export when its result could not be opened (${action})`, () => {
+      expectExportToNeed('user', action);
+    });
   });
 });

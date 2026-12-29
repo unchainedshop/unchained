@@ -28,7 +28,7 @@ const AssortmentExport = ({
     includeLeaves,
     tags,
   });
-  const { exportAssortments, isExporting } = useAssortmentExport();
+  const { canExport, exportAssortments, isExporting } = useAssortmentExport();
   const { formatMessage } = useIntl();
 
   const EXPORT_OPTIONS: ExportOption[] = [
@@ -87,7 +87,7 @@ const AssortmentExport = ({
     ],
   );
 
-  if (loading) return null;
+  if (loading || !canExport) return null;
 
   return (
     <Button

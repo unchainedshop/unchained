@@ -14,7 +14,7 @@ interface UserExportProps {
 
 const UserExport = ({ userId, disabled = false }: UserExportProps) => {
   const { setModal } = useModal();
-  const { exportUser, isExporting } = useUserExport();
+  const { canExport, exportUser, isExporting } = useUserExport();
   const { formatMessage } = useIntl();
 
   const EXPORT_OPTIONS: ExportOption[] = [
@@ -78,6 +78,8 @@ const UserExport = ({ userId, disabled = false }: UserExportProps) => {
     },
     [userId, exportUser, setModal],
   );
+
+  if (!canExport) return null;
 
   return (
     <Button
