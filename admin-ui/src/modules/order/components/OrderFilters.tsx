@@ -72,7 +72,7 @@ const OrderFilters = ({ paymentProviders = [], deliveryProviders = [] }) => {
     [deliveryProviders],
   );
   return (
-    <div className="space-y-6 dark:bg-slate-900">
+    <div className="space-y-6 bg-surface-input">
       <div>
         <h3 className="text-sm font-semibold text-text-secondary uppercase tracking-wide mb-3">
           {formatMessage({

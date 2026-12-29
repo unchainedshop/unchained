@@ -79,7 +79,7 @@ const PaymentCredentialsView = ({ paymentCredentials }) => {
         <NoData
           message={formatMessage({
             id: 'payment_credentials',
-            defaultMessage: 'Payment credentials',
+            defaultMessage: 'Payment Credentials',
           })}
         />
       )}

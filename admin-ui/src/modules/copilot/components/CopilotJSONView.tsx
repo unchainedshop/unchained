@@ -26,7 +26,7 @@ const CopilotJSONView: React.FC<CopilotJSONViewProps> = ({ data }) => {
             <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-slate-50 dark:from-slate-800 to-transparent pointer-events-none" />
             <button
               onClick={() => setIsExpanded(true)}
-              className="absolute bottom-2 left-1/2 transform -translate-x-1/2 px-4 py-1.5  dark:bg-slate-700 text-sm text-text-secondary border border-border-default rounded-md hover:bg-white dark:hover:bg-slate-600 transition-colors shadow-xs"
+              className="absolute bottom-2 left-1/2 transform -translate-x-1/2 px-4 py-1.5 bg-surface text-sm text-text-secondary border border-border-default rounded-md hover:bg-surface-raised transition-colors shadow-xs"
             >
               {formatMessage({
                 id: 'show_full_response',

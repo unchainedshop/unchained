@@ -9,6 +9,7 @@ import useScaffoldVariationProduct from '../hooks/useScaffoldVariationProduct';
 import SelectField from '@/components/ui/form/SelectField';
 import { IProductType } from '../../../gql/types';
 import useApp from '../../common/hooks/useApp';
+import ModalTitle from '../../modal/components/ModalTitle';
 
 const ProductAssignmentScaffoldForm = ({
   proxyProduct,
@@ -55,6 +56,12 @@ const ProductAssignmentScaffoldForm = ({
   return (
     <Form className="mt-3 rounded-md" form={form}>
       <div className="p-5 pb-7 sm:max-w-full flex flex-col gap-3">
+        <ModalTitle>
+          {formatMessage({
+            id: 'scaffold_variation_title',
+            defaultMessage: 'Scaffold variation product',
+          })}
+        </ModalTitle>
         <TextField
           name="title"
           id="title"

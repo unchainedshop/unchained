@@ -40,7 +40,7 @@ const CopyableText = ({ text }) => {
     >
       <span aria-live="polite">
         {isCopied
-          ? formatMessage({ id: 'copied', defaultMessage: 'Copied' })
+          ? formatMessage({ id: 'copied', defaultMessage: 'Copied!' })
           : formatMessage({
               id: 'copy_to_clipboard',
               defaultMessage: 'Copy to clipboard',

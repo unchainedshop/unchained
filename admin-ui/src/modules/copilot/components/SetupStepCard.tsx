@@ -131,7 +131,7 @@ const SetupStepCard: React.FC<SetupStepCardProps> = ({ step, onStepClick }) => {
                   className={clsx(
                     'inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md transition-colors',
                     step.isRequired
-                      ? 'bg-slate-900 dark:bg-slate-200 text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-300'
+                      ? 'bg-accent text-text-on-accent hover:bg-accent-hover'
                       : 'bg-surface-raised text-text-secondary hover:bg-surface-raised',
                   )}
                 >

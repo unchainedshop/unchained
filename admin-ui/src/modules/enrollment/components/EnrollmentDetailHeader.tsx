@@ -17,7 +17,7 @@ const EnrollmentDetailHeader = ({ enrollment }) => {
           <dt className="hidden capitalize text-text-muted sm:block">
             {formatMessage({
               id: 'enrollment',
-              defaultMessage: 'enrollment',
+              defaultMessage: 'Enrollment',
             })}
             &#35; &nbsp;
           </dt>

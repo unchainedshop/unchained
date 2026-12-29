@@ -82,7 +82,7 @@ const ForgotPasswordForm = ({
           {'  '}
           <Link
             href="/sign-up"
-            className="font-semibold text-slate-900 dark:text-slate-800 focus:text-slate-950 dark:hover:text-slate-400 focus:underline focus:outline-hidden"
+            className="font-semibold text-text-primary hover:text-text-secondary focus:underline focus:outline-hidden"
           >
             {formatMessage({ id: 'sign_up', defaultMessage: 'Sign up' })}
           </Link>

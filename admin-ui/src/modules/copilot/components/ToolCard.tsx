@@ -72,9 +72,9 @@ export const ToolCard: React.FC<ToolCardProps> = ({ tool }) => {
       </div>
 
       {tool.description.length > 60 && (
-        <div className="absolute bottom-full left-0 right-0 mb-2 p-3 bg-slate-900 dark:bg-slate-950 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+        <div className="absolute bottom-full left-0 right-0 mb-2 p-3 bg-accent text-text-on-accent text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
           {tool.description}
-          <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-4 border-transparent border-t-slate-900 dark:border-t-slate-950"></div>
+          <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-4 border-transparent border-t-accent"></div>
         </div>
       )}
     </div>

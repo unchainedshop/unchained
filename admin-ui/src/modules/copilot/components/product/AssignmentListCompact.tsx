@@ -24,7 +24,10 @@ const AssignmentListCompact = ({ assignments }) => {
           >
             <ImageWithFallback
               src={image}
-              alt="Product image"
+              alt={formatMessage({
+                id: 'product-image',
+                defaultMessage: 'Product image',
+              })}
               width={60}
               height={60}
               className="rounded-md object-cover"

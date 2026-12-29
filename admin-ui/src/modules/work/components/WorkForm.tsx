@@ -136,7 +136,7 @@ const WorkForm = () => {
                 defaultMessage: 'Scheduled',
               })}
               labelClassName="text-sm font-medium text-text-muted mb-1"
-              className="w-full py-2 text-sm text-text-primary dark:bg-slate-900 sm:mt-0 "
+              className="w-full py-2 text-sm text-text-primary bg-surface-input sm:mt-0"
               containerClassName="w-full py-2 text-sm text-text-primary sm:mt-0"
               name="scheduled"
               showTimeInput

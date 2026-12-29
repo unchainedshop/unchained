@@ -127,7 +127,12 @@ export const useChatManager = () => {
       console.error('Error in handleSubmit:', error);
 
       const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error';
+        error instanceof Error
+          ? error.message
+          : intl.formatMessage({
+              id: 'unknown_error',
+              defaultMessage: 'Unknown error',
+            });
 
       const localizedError =
         errorMessage.includes('401') || errorMessage.includes('Unauthorized')

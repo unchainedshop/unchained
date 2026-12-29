@@ -1,11 +1,22 @@
 import Image from 'next/image';
+import { useIntl } from 'react-intl';
 import ImageWithFallback from '@/components/ui/ImageWithFallback';
 
-const renderImage = (data: any) => {
-  const { imageUrl, media, file } = data || {};
+/** An image the Copilot generated or the media files it returned. */
+const CopilotImage = ({ imageUrl, media, file }: any) => {
+  const { formatMessage } = useIntl();
+
   if (imageUrl) {
     return (
-      <Image alt="Generated image" src={imageUrl} width={1200} height={50} />
+      <Image
+        alt={formatMessage({
+          id: 'generated_image',
+          defaultMessage: 'Generated image',
+        })}
+        src={imageUrl}
+        width={1200}
+        height={50}
+      />
     );
   }
   const singleMediaURL = file?.url;
@@ -14,7 +25,13 @@ const renderImage = (data: any) => {
       <div className="space-y-2">
         <ImageWithFallback
           src={singleMediaURL}
-          alt={file?.name || `Media file: ${singleMediaURL}`}
+          alt={
+            file?.name ||
+            formatMessage(
+              { id: 'media_file', defaultMessage: 'Media file: {name}' },
+              { name: singleMediaURL },
+            )
+          }
           width={128}
           height={128}
           className="w-100 object-cover rounded shadow"
@@ -40,7 +57,11 @@ const renderImage = (data: any) => {
             <ImageWithFallback
               src={item?.file?.url}
               alt={
-                item.file?.name || `Media file: ${item.file?._id || 'Unknown'}`
+                item.file?.name ||
+                formatMessage(
+                  { id: 'media_file', defaultMessage: 'Media file: {name}' },
+                  { name: item.file?._id || item._id },
+                )
               }
               width={128}
               height={128}
@@ -57,5 +78,7 @@ const renderImage = (data: any) => {
 
   return null;
 };
+
+const renderImage = (data: any) => <CopilotImage {...data} />;
 
 export default renderImage;

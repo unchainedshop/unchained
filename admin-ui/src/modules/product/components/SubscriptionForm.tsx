@@ -210,7 +210,7 @@ const SubscriptionForm = ({ productId, disabled = false }) => {
             />
 
             {hasRole(IRoleAction.CreateEnrollment) && (
-              <div className="-mx-6 -mb-6 mt-6 border-t-slate-100 border-t space-y-6 bg-slate-50 dark:bg-slate-500 text-right sm:p-6">
+              <div className="-mx-6 -mb-6 mt-6 border-t border-t-border-subtle space-y-6 bg-surface-subtle text-right sm:p-6">
                 <SubmitButton
                   label={formatMessage({
                     id: 'save',

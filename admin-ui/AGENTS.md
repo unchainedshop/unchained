@@ -25,7 +25,7 @@ npm run test:e2e-record   # Run e2e tests in CI with recording
 
 # Internationalization
 npm run extract-translation  # Extract translation strings
-npm run compile-translation  # Compile translations
+npm run compile-translation  # Add new texts to src/i18n (en.json, and de.json as null), existing texts stay
 ```
 
 ## Architecture Overview

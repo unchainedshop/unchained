@@ -31,7 +31,7 @@ const MetricCard: React.FC<MetricCardProps> = ({
           <p className="text-sm font-medium text-text-secondary">{title}</p>
           <p className="text-2xl font-bold text-text-primary mt-1">
             {loading ? (
-              <span className="animate-pulse bg-slate-300 dark:bg-slate-600 rounded h-8 w-16 inline-block"></span>
+              <span className="animate-pulse bg-border-default rounded h-8 w-16 inline-block"></span>
             ) : typeof value === 'number' ? (
               formatNumber(value)
             ) : (

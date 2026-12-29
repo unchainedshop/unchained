@@ -209,6 +209,8 @@ const ToolGridSkeleton: React.FC = () => {
 
 // Error state
 const ToolGridError: React.FC<{ error: string }> = ({ error }) => {
+  const { formatMessage } = useIntl();
+
   return (
     <div className="text-center py-8">
       <div className="inline-flex items-center justify-center w-16 h-16 bg-rose-100 dark:bg-rose-900/20 rounded-full mb-4">
@@ -227,12 +229,18 @@ const ToolGridError: React.FC<{ error: string }> = ({ error }) => {
         </svg>
       </div>
       <h3 className="text-lg font-medium text-text-primary mb-2">
-        Unable to load tools
+        {formatMessage({
+          id: 'copilot_tools_unavailable',
+          defaultMessage: 'Unable to load tools',
+        })}
       </h3>
       <p className="text-sm text-text-secondary max-w-md mx-auto">{error}</p>
       <p className="text-xs text-text-muted mt-4">
-        Using default tool set. Full capabilities will be available when
-        connected to the backend.
+        {formatMessage({
+          id: 'copilot_tools_unavailable_hint',
+          defaultMessage:
+            'Using default tool set. Full capabilities will be available when connected to the backend.',
+        })}
       </p>
     </div>
   );

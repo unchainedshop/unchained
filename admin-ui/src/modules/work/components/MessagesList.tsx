@@ -185,10 +185,7 @@ const MessageItem = ({
 
       {expanded &&
         childWorks?.map((childWork) => (
-          <Table.Row
-            key={childWork._id}
-            className="bg-slate-25 dark:bg-slate-900/30"
-          >
+          <Table.Row key={childWork._id} className="bg-surface-subtle">
             <Table.Cell>
               <div className="flex items-center text-sm pl-8">
                 <Link

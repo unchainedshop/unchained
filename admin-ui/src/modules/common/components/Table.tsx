@@ -31,7 +31,7 @@ const Table = ({ className = '', ...props }) => {
   return header.length || body.length ? (
     <table
       className={clsx(
-        'overflow-hidden my-3 flex w-full flex-row flex-nowrap divide-y divide-slate-200 dark:divide-slate-600  shadow-sm sm:rounded-lg sm:bg-white dark:bg-slate-950',
+        'overflow-hidden my-3 flex w-full flex-row flex-nowrap divide-y divide-border-subtle shadow-sm sm:rounded-lg sm:bg-surface',
         className,
       )}
       {...props}
@@ -41,7 +41,7 @@ const Table = ({ className = '', ...props }) => {
       </thead>
 
       {body.length ? (
-        <tbody className="space-y-4 sm:space-y-0 flex-1 sm:divide-y divide-slate-200 dark:divide-slate-700 sm:bg-white dark:sm:bg-slate-800 sm:flex-none">
+        <tbody className="space-y-4 sm:space-y-0 flex-1 sm:divide-y divide-border-subtle sm:bg-surface sm:flex-none">
           {body}
         </tbody>
       ) : null}

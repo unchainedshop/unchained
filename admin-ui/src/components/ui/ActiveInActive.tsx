@@ -35,7 +35,7 @@ const ActiveInActive = ({
           {inActiveText ||
             formatMessage({
               id: 'inactive',
-              defaultMessage: 'In-Active',
+              defaultMessage: 'Inactive',
             })}
         </span>
       )}

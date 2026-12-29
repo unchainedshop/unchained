@@ -59,10 +59,12 @@ const ToolInvocationRenderer: React.FC<ToolInvocationRendererProps> = ({
           })}{' '}
         </div>
         <details className="mt-2">
-          <summary className="cursor-pointer text-xs">Debug info</summary>
+          <summary className="cursor-pointer text-xs">
+            {formatMessage({ id: 'debug_info', defaultMessage: 'Debug info' })}
+          </summary>
           <pre className="text-xs mt-1 p-2 bg-rose-50 dark:bg-rose-950 rounded overflow-auto">
             {`Tool: ${toolName}
-Error: ${error?.message || 'Unknown error'}
+Error: ${error?.message || formatMessage({ id: 'unknown_error', defaultMessage: 'Unknown error' })}
 Content: ${JSON.stringify(output?.content, null, 2)}`}
           </pre>
         </details>

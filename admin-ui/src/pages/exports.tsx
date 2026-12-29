@@ -49,7 +49,7 @@ const RecentExports = () => {
             {formatMessage({ id: 'exported', defaultMessage: 'Exported' })}
           </span>
         </div>
-        <div className="bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400 px-3 py-1 rounded-full text-xs font-bold">
+        <div className="bg-surface-subtle text-blue-600 dark:text-blue-400 px-3 py-1 rounded-full text-xs font-bold">
           {formatMessage(
             {
               id: 'files',

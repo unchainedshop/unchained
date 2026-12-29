@@ -145,7 +145,7 @@ const UserSettings = ({ user, extendedData }) => {
       id: 'payment_credentials',
       title: formatMessage({
         id: 'payment_credentials',
-        defaultMessage: 'Payment credentials',
+        defaultMessage: 'Payment Credentials',
       }),
       Icon: <CreditCardIcon className="h-5 w-5" />,
     },

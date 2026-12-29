@@ -1,4 +1,5 @@
 import React from 'react';
+import { useIntl } from 'react-intl';
 import { IUser } from '../../../gql/types';
 import MiniUserAvatar from '../../common/components/MiniUserAvatar';
 import MarkdownText from './MarkdownText';
@@ -10,6 +11,7 @@ interface MessageRendererProps {
 }
 
 const MessageRenderer: React.FC<MessageRendererProps> = ({ message, user }) => {
+  const { formatMessage } = useIntl();
   const isUser = message.role === 'user';
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
@@ -57,7 +59,11 @@ const MessageRenderer: React.FC<MessageRendererProps> = ({ message, user }) => {
             default:
               return (
                 <div key={index} className="text-sm text-amber-600">
-                  Unknown part: {JSON.stringify(part)}
+                  {formatMessage({
+                    id: 'copilot_unknown_part',
+                    defaultMessage: 'Unknown content',
+                  })}
+                  : {JSON.stringify(part)}
                 </div>
               );
           }

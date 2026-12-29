@@ -31,12 +31,12 @@ const TopSellingProductListItem = ({ product }) => {
           {text.title ||
             formatMessage({
               id: 'product_untitled',
-              defaultMessage: 'Untitled Product',
+              defaultMessage: 'Untitled product',
             })}
         </h3>
         <div className="flex items-center gap-3 mt-1">
           <ProductStatusBadge status={p?.status} />
-          <span className="text-xs text-text-muted bg-slate-100 dark:bg-slate-600 px-2 py-1 rounded">
+          <span className="text-xs text-text-secondary bg-surface-subtle px-2 py-1 rounded">
             {(p.type || 'SIMPLE_PRODUCT').replace('_PRODUCT', '')}
           </span>
           <span className="text-sm font-medium text-text-primary">

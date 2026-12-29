@@ -18,7 +18,7 @@ const StatusInformation = ({
           defaultMessage: 'SHIPPING',
         });
       case 'OPEN':
-        return formatMessage({ id: 'open', defaultMessage: 'OPEN' });
+        return formatMessage({ id: 'open', defaultMessage: 'Open' });
       case 'DELIVERED':
         return formatMessage({
           id: 'delivered',
@@ -45,9 +45,9 @@ const StatusInformation = ({
         title={label}
         className={`${
           currentType === enumType
-            ? 'border-slate-300 bg-slate-200 text-slate-950 dark:bg-slate-800 dark:text-slate-200'
-            : 'opacity-10 dark:bg-slate-900 '
-        } mr-2 mb-2 inline-flex items-center rounded-md border border-slate-300 bg-white px-2 py-1 text-sm uppercase dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 transition-colors duration-200 ease-in-out hover:bg-surface-raised focus:outline-hidden focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-slate-800`}
+            ? 'bg-surface-raised'
+            : 'bg-surface opacity-10'
+        } mr-2 mb-2 inline-flex items-center rounded-md border border-border-default px-2 py-1 text-sm uppercase text-text-primary transition-colors duration-200 ease-in-out hover:bg-surface-raised focus:outline-hidden focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-slate-800`}
       >
         {getTranslatedType(enumType)}
       </span>

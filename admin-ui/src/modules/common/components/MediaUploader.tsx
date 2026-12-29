@@ -124,7 +124,12 @@ const MediaUploader = ({
                     })}
                   </p>
                 </div>
-                <p className="text-xs">PNG, JPG, GIF up to 10MB</p>
+                <p className="text-xs">
+                  {formatMessage({
+                    id: 'upload_file_hint',
+                    defaultMessage: 'PNG, JPG, GIF up to 10MB',
+                  })}
+                </p>
               </div>
             </div>
             <input

@@ -2,6 +2,7 @@ import { useIntl } from 'react-intl';
 import Form from '../../../modules/forms/components/Form';
 import TagInputField from '../form/TagInputField';
 import useForm from '../../../modules/forms/hooks/useForm';
+import ModalTitle from '../../../modules/modal/components/ModalTitle';
 import SaveAndCancelButtons from '../SaveAndCancelButtons';
 
 const TagListForm = ({ tags, onSubmit, onCancel, selectOptions = [] }) => {
@@ -20,6 +21,9 @@ const TagListForm = ({ tags, onSubmit, onCancel, selectOptions = [] }) => {
   });
   return (
     <Form form={form} id="add_tag_form">
+      <ModalTitle className="mb-4 text-lg text-text-primary">
+        {formatMessage({ id: 'edit_tags', defaultMessage: 'Edit tags' })}
+      </ModalTitle>
       <div>
         <TagInputField
           name="tags"

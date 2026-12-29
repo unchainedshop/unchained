@@ -104,7 +104,7 @@ const TokenDetail = ({ token }) => {
           {token.order ? (
             <Link
               href={`/orders?orderId=${token.order._id}`}
-              className="text-slate-800 dark:text-slate-700 hover:underline"
+              className="text-text-primary hover:underline"
             >
               {token.order.orderNumber || token.order._id}
             </Link>

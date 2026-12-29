@@ -30,7 +30,7 @@ const AssortmentListItem: React.FC<AssortmentListItemProps> = ({
               })
             : formatMessage({
                 id: 'inactive',
-                defaultMessage: 'In-Active',
+                defaultMessage: 'Inactive',
               })
         }
         color={isActive ? 'green' : 'yellow'}
@@ -46,7 +46,13 @@ const AssortmentListItem: React.FC<AssortmentListItemProps> = ({
       return (
         <img
           src={media.file.url}
-          alt={assortment.texts?.title || 'Assortment'}
+          alt={
+            assortment.texts?.title ||
+            formatMessage({
+              id: 'untitled_assortment',
+              defaultMessage: 'Untitled Assortment',
+            })
+          }
           className="w-full h-32 object-cover"
         />
       );
@@ -117,7 +123,7 @@ const AssortmentListItem: React.FC<AssortmentListItemProps> = ({
       {/* 5. Tags */}
       <div className="px-4">
         <span className="text-xs text-text-muted truncate">
-          ID: {assortment._id}
+          {formatMessage({ id: 'id', defaultMessage: 'ID' })}: {assortment._id}
         </span>
         {assortment.tags && assortment.tags.length > 0 ? (
           <div className="flex flex-wrap gap-1">

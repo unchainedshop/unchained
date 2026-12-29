@@ -27,7 +27,7 @@ const CopilotEmptyState = ({ onIntroClick }: { onIntroClick: () => void }) => {
       </div>
       <button
         onClick={onIntroClick}
-        className="inline-flex items-center gap-2 px-6 py-3 bg-slate-800 hover:bg-slate-900 dark:bg-slate-600 dark:hover:bg-slate-500 text-white font-medium rounded-lg transition-colors"
+        className="inline-flex items-center gap-2 px-6 py-3 bg-accent hover:bg-accent-hover text-text-on-accent font-medium rounded-lg transition-colors"
       >
         <ChatBubbleLeftRightIcon className="w-5 h-5" />
         {formatMessage({

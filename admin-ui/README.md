@@ -250,7 +250,7 @@ export default function CustomPage() {
 | `npm run test:e2e` | Run Cypress E2E tests |
 | `npm run test:component` | Run Cypress component tests |
 | `npm run extract-translation` | Extract i18n strings |
-| `npm run compile-translation` | Compile translations |
+| `npm run compile-translation` | Add new texts to `src/i18n`, existing texts stay |
 
 ---
 

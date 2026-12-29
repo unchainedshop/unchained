@@ -43,7 +43,9 @@ const CopilotProductListItem: React.FC<ProductListItemProps> = ({
           <div className="flex items-center justify-center h-full text-slate-400">
             <div className="text-center">
               <div className="text-6xl mb-2">📦</div>
-              <div className="text-sm">No Image</div>
+              <div className="text-sm">
+                {formatMessage({ id: 'no_image', defaultMessage: 'No image' })}
+              </div>
             </div>
           </div>
         )}
@@ -53,7 +55,7 @@ const CopilotProductListItem: React.FC<ProductListItemProps> = ({
       </h3>
       <div className="px-4 flex items-center gap-2">
         <ProductStatusBadge status={product?.status} />
-        <span className="text-xs text-text-muted bg-slate-100 dark:bg-slate-600 px-2 py-1 rounded">
+        <span className="text-xs text-text-secondary bg-surface-subtle px-2 py-1 rounded">
           {(product.__typename || product.type || 'SimpleProduct').replace(
             'Product',
             '',
@@ -64,12 +66,15 @@ const CopilotProductListItem: React.FC<ProductListItemProps> = ({
         {price ? (
           <>{formatPrice(price)}</>
         ) : (
-          <span className="text-slate-400">No price</span>
+          <span className="text-slate-400">
+            {formatMessage({
+              id: 'product_no_price',
+              defaultMessage: 'No price',
+            })}
+          </span>
         )}
       </p>
-      <p className="text-xs text-text-muted px-4">
-        {product._id || 'auf Lager'}
-      </p>
+      <p className="text-xs text-text-muted px-4">{product._id}</p>
       <div className="border-t border-border-subtle">
         <Link
           href={`/products?slug=${generateUniqueId(product)}`}
