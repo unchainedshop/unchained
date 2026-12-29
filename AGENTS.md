@@ -186,7 +186,7 @@ Custom adapters are authored with the typed `registerX()` factories re-exported 
 ### Core Module Pattern
 Each core-* module follows a consistent pattern:
 - **Database collections and schemas**: MongoDB collections with typed interfaces
-- **Business logic services**: Module-specific operations and queries
+- **Business logic**: Module-specific operations and queries
 - **Configuration options**: Customizable settings passed during module initialization
 - **TypeScript compilation**: Each package builds independently with project references
 
@@ -198,6 +198,13 @@ Example modules: core-orders, core-products, core-users, core-payment, core-deli
 - The API layer (`@unchainedshop/api`) should only use types from core packages, never direct MongoDB imports
 - Database queries and MongoDB-specific logic belong exclusively in core-* modules
 - Higher-level packages (api, platform) should use the module APIs exposed by core packages
+
+### Layer Responsibilities
+- **Modules** (`core-*`) implement the reads and writes of their own collections and the business logic that stays within the module. They never get the context.
+- **Services** (`packages/core/src/services` and custom services) hold business logic that spans several modules, or that combines module calls into a business process. They don't depend on the API layer, so GraphQL, MCP, workers and plugins share them.
+- **Loaders** (`packages/api/src/loaders`) batch the reads of one request to avoid N+1 queries.
+- **Resolvers** parse the parameters and the context of their root object, call services or module functions, and map the outcome to GraphQL errors. Business logic belongs in a module or a service, not in a resolver.
+- **Locks** belong to the business process. Only the service that needs one takes it inline (`await using lock = await this.orders.acquireLock(id, kind)`) and reads its data again under the lock. Never wrap a resolver or a permission check in a lock.
 
 ### Permission Checks
 - Resolvers never check permissions in their body and never call `context.roles.userHasPermission`: wrap them with `acl.checkResolver(action)`, fields with `acl.checkTypeResolver(action, …)`
