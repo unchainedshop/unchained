@@ -1,7 +1,8 @@
 import type { Context } from '../../../context.ts';
 import { log } from '@unchainedshop/logger';
 
-import { InvalidIdError, TokenNotFoundError, TokenWrongStatusError } from '../../../errors.ts';
+import { InvalidIdError, TokenWrongStatusError } from '../../../errors.ts';
+import { lockToken } from '../../lockToken.ts';
 
 export default async function exportToken(
   root: never,
@@ -10,16 +11,16 @@ export default async function exportToken(
     quantity,
     recipientWalletAddress,
   }: { tokenId: string; quantity: number; recipientWalletAddress: string },
-  { modules, userId }: Context,
+  context: Context,
 ) {
+  const { modules, userId } = context;
   log(`mutation exportToken ${tokenId}`, {
     userId,
   });
 
   if (!tokenId) throw new InvalidIdError({ tokenId });
 
-  const token = await modules.warehousing.findToken({ tokenId });
-  if (!token) throw new TokenNotFoundError({ tokenId });
+  await using token = await lockToken(context, tokenId);
 
   if (token.walletAddress && !token.userId) {
     throw new TokenWrongStatusError({ tokenId });

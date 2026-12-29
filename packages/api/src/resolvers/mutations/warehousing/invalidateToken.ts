@@ -1,11 +1,7 @@
 import type { Context } from '../../../context.ts';
 import { log } from '@unchainedshop/logger';
-import {
-  InvalidIdError,
-  TokenNotFoundError,
-  ProductNotFoundError,
-  TokenWrongStatusError,
-} from '../../../errors.ts';
+import { InvalidIdError, ProductNotFoundError, TokenWrongStatusError } from '../../../errors.ts';
+import { lockToken } from '../../lockToken.ts';
 
 export default async function invalidateToken(
   root: never,
@@ -19,8 +15,7 @@ export default async function invalidateToken(
 
   if (!tokenId) throw new InvalidIdError({ tokenId });
 
-  const token = await modules.warehousing.findToken({ tokenId });
-  if (!token) throw new TokenNotFoundError({ tokenId });
+  await using token = await lockToken(context, tokenId);
   if (token.invalidatedDate) throw new TokenWrongStatusError({ tokenId });
 
   const product = await modules.products.findProduct({ productId: token.productId });
