@@ -604,8 +604,8 @@ Mounted by `connect()` before the Admin UI:
 | Route | Parameters | Answers |
 |-------|------------|---------|
 | `GET /rest/print_tickets` | `orderId`, `otp` (magic key; not needed for the owner's session or admins), optional `variant` | the PDF; `403` without access, `404` without a PDF renderer or for an unknown order |
-| `GET /rest/google-wallet/download/<tokenId>` | `hash` (the ticket's access key) | `302` to the Google Wallet save link; `403` for a wrong hash, `404` for an unknown ticket, without a renderer or when it returns `null` |
-| `GET /rest/apple-wallet/download/<tokenId>.pkpass` | `hash` | the `.pkpass` file; `403` for a wrong hash, `404` for an unknown ticket or without a renderer |
+| `GET /rest/google-wallet/download/<tokenId>` | `hash` (the ticket's access key; not needed for the holder's session or admins) | `302` to the Google Wallet save link; `403` without access, `404` for an unknown ticket, without a renderer or when it returns `null` |
+| `GET /rest/apple-wallet/download/<tokenId>.pkpass` | `hash` | the `.pkpass` file; `403` without access, `404` for an unknown ticket or without a renderer |
 | `/rest/apple-wallet/v1/…` | Apple's PassKit web service | device registration and unregistration, updated serial numbers, latest pass, log |
 
 The paths follow the [environment variables](#installation). Base paths change the URLs, not the route patterns.

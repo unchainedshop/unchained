@@ -115,8 +115,9 @@ describe('ticketing routes', () => {
       userId: undefined,
       getHeader: (name: string) => headers[name],
       roles: {
-        userHasPermission: async (_context: unknown, action: string, args: unknown[]) => {
+        userHasPermission: async (_context: unknown, action: string, args: any[]) => {
           permissionChecks.push([action, args]);
+          if (action === 'updateToken') return args[1].accessKey === accessKeyOf(buyersTicket);
           return canViewOrder;
         },
       },
@@ -128,7 +129,6 @@ describe('ticketing routes', () => {
         warehousing: {
           findToken: async ({ tokenId }: { tokenId: string }) =>
             tokenId === buyersTicket._id ? buyersTicket : null,
-          buildAccessKeyFromToken: async (token: { _id: string }) => accessKeyOf(token),
         },
         passes: store.passes,
       },
@@ -224,9 +224,9 @@ describe('ticketing routes', () => {
     const url = (hash: string, tokenId = buyersTicket._id) =>
       `/rest/google-wallet/download/${tokenId}?hash=${hash}`;
 
-    test('answers 404 for unknown tokens and 403 for a wrong hash', async () => {
+    test('checks updateToken with the hash: 404 for unknown tokens, 403 when denied', async () => {
       registerRenderer(RendererTypes.GOOGLE_WALLET, async () => 'https://pay.google.com/gp/v/save/jwt');
-      const { context } = createContext();
+      const { context, permissionChecks } = createContext();
       const unknown = await dispatch(routes, url('x', 'unknown'), context);
       assert.equal(unknown.status, 404);
       assert.deepEqual(await unknown.json(), { error: 'Token not found' });
@@ -235,6 +235,10 @@ describe('ticketing routes', () => {
         (await dispatch(routes, `/rest/google-wallet/download/${buyersTicket._id}`, context)).status,
         403,
       );
+      assert.deepEqual(permissionChecks, [
+        ['updateToken', [undefined, { tokenId: buyersTicket._id, accessKey: 'wrong' }]],
+        ['updateToken', [undefined, { tokenId: buyersTicket._id, accessKey: null }]],
+      ]);
     });
 
     test('answers 404 without a renderer or when the renderer returns no pass', async () => {
@@ -287,7 +291,7 @@ describe('ticketing routes', () => {
     });
 
     test('registers a device for a pass: 201 when new, 200 when known, 401 without the access key of its holder', async () => {
-      const { context, calls } = createContext();
+      const { context, calls, permissionChecks } = createContext();
       const register = (headers: Record<string, string>, path = deviceRegistration) =>
         dispatch(routes, path, context, {
           method: 'POST',
@@ -295,6 +299,10 @@ describe('ticketing routes', () => {
           body: JSON.stringify({ pushToken: 'push-1' }),
         });
       assert.equal((await register({ authorization: 'ApplePass other' })).status, 401);
+      assert.deepEqual(permissionChecks[0], [
+        'updateToken',
+        [undefined, { tokenId: buyersTicket._id, accessKey: 'other' }],
+      ]);
       assert.equal((await register({ authorization: `ApplePass ${buyersTicket._id}` })).status, 401);
       assert.equal((await register({})).status, 401);
       const unknownPass = deviceRegistration.replace('serial-1', 'serial-2');

@@ -94,7 +94,6 @@ export async function findOrderTickets(orderId: string, { modules }: TicketDetai
   );
 }
 
-/** The price of one ticket as it was ordered, before order discounts; null without its order. */
 /**
  * Where news about a purchase goes: the contact of its order, also for box-office sales and tickets
  * exported to a wallet, else (tickets without an order) the owner. The locale is the owner's.
@@ -133,6 +132,7 @@ export async function formatCredit(
   });
 }
 
+/** The price of one ticket as it was ordered, before order discounts; null without its order. */
 export async function findTicketPrice(
   token: TokenSurrogate,
   unchainedAPI: TicketDetailsAPI,

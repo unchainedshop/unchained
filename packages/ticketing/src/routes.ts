@@ -1,9 +1,7 @@
 import { Readable } from 'node:stream';
 import { acl, roles, type Context } from '@unchainedshop/api';
 import type { PluginHttpRoute } from '@unchainedshop/core';
-import type { TokenSurrogate } from '@unchainedshop/core-warehousing';
 import { createLogger } from '@unchainedshop/logger';
-import { timingSafeStringEqual } from '@unchainedshop/utils';
 import { RendererTypes, hasRenderer } from './template-registry.ts';
 import type { WalletPass } from './wallet-passes.ts';
 import type { TicketingAPI } from './index.ts';
@@ -41,13 +39,18 @@ type TicketingRouteHandler = (request: Request, context: TicketingRouteContext) 
 
 const json = (status: number, body: unknown) => Response.json(body, { status });
 
-const hasValidAccessKey = async (
-  token: TokenSurrogate,
-  hash: string | null,
-  { modules }: TicketingRouteContext,
-) =>
-  Boolean(hash) &&
-  timingSafeStringEqual(await modules.warehousing.buildAccessKeyFromToken(token), hash!);
+const hasTokenAccess = async (
+  context: TicketingRouteContext,
+  tokenId: string,
+  accessKey: string | null | undefined,
+) => {
+  try {
+    await acl.checkAction(context, roles.actions.updateToken, [undefined, { tokenId, accessKey }]);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 const toWebStream = (stream: NodeJS.ReadableStream) =>
   Readable.toWeb(stream instanceof Readable ? stream : new Readable().wrap(stream)) as ReadableStream;
@@ -64,8 +67,8 @@ const findAuthorizedToken = async (
   context: TicketingRouteContext,
 ) => {
   const token = await context.modules.warehousing.findToken({ tokenId });
-  const accessKey = request.headers.get('authorization')?.match(/^ApplePass (.+)$/)?.[1] ?? null;
-  return token && (await hasValidAccessKey(token, accessKey, context)) ? token : null;
+  const accessKey = request.headers.get('authorization')?.match(/^ApplePass (.+)$/)?.[1];
+  return token && (await hasTokenAccess(context, tokenId, accessKey)) ? token : null;
 };
 
 /** GET {print}?orderId&otp[&variant]: the order's ticket PDF for viewers of the order. */
@@ -112,7 +115,7 @@ export async function googleWalletDownloadHandler(
   if (!token) return json(404, { error: 'Token not found' });
 
   const hash = new URL(request.url).searchParams.get('hash');
-  if (!(await hasValidAccessKey(token, hash, context))) {
+  if (!(await hasTokenAccess(context, token._id, hash))) {
     return json(403, { error: 'Token hash invalid for current owner' });
   }
   if (!hasRenderer(RendererTypes.GOOGLE_WALLET)) {
@@ -142,7 +145,7 @@ export async function appleWalletDownloadHandler(
   if (!token) return json(404, { error: 'Token not found' });
 
   const hash = new URL(request.url).searchParams.get('hash');
-  if (!(await hasValidAccessKey(token, hash, context))) {
+  if (!(await hasTokenAccess(context, token._id, hash))) {
     return json(403, { error: 'Token hash invalid for current owner' });
   }
   if (!hasRenderer(RendererTypes.APPLE_WALLET)) {

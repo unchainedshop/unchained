@@ -85,10 +85,7 @@ export const configureWalletPasses = async (db: mongodb.Db) => {
   /** The tickets whose saved passes still show them as valid. */
   const findTokenIdsOfValidWalletPasses = () => WalletPasses.distinct('tokenId', { voided: false });
 
-  /**
-   * Records a rendered Apple pass and drops the ticket's passes with another serial number, those
-   * of earlier holders. An existing record keeps the version its holders have.
-   */
+  /** Records a rendered Apple pass, keeps an existing one as is and drops those of earlier holders. */
   const addAppleWalletPass = async (
     token: TokenSurrogate,
     {

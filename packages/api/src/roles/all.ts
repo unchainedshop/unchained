@@ -9,7 +9,11 @@ export const all = (role, actions) => {
     return false;
   };
 
-  const isOwnedToken = async (root: any, params: { tokenId: string } | null, context: Context) => {
+  const isOwnedToken = async (
+    root: any,
+    params: { tokenId: string; accessKey?: string | null } | null,
+    context: Context,
+  ) => {
     const { modules, userId, user } = context;
 
     const tokenId = params?.tokenId || (root && 'tokenSerialNumber' in root && root._id) || null;
@@ -26,11 +30,11 @@ export const all = (role, actions) => {
 
     if (isOwnedByUser) return true;
 
-    const accessKeyHeader = context.getHeader('x-token-accesskey');
-    if (!accessKeyHeader) return false;
+    const presentedAccessKey = context.getHeader('x-token-accesskey') || params?.accessKey;
+    if (!presentedAccessKey) return false;
 
     const accessKey = await context.modules.warehousing.buildAccessKeyFromToken(token);
-    return timingSafeStringEqual(accessKeyHeader, accessKey);
+    return timingSafeStringEqual(presentedAccessKey, accessKey);
   };
 
   const isUsersCollectionEmpty = async (_: never, params: never, context: Context) => {
@@ -145,7 +149,7 @@ export const all = (role, actions) => {
   role.allow(actions.viewUserEnrollments, isInLoginMutationResponse);
   role.allow(actions.viewUserProductReviews, isInLoginMutationResponse);
 
-  // special case: access to token sometimes works via a X-Token-AccessKey Header and thus should also be allowed for anonymous users
+  // special case: access to token sometimes works via a X-Token-AccessKey Header or accessKey param and thus should also be allowed for anonymous users
   role.allow(actions.updateToken, isOwnedToken);
   role.allow(actions.viewToken, isOwnedToken);
 
