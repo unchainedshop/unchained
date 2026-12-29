@@ -41,6 +41,9 @@
   "active": {
     "defaultMessage": "Active"
   },
+  "active_cart": {
+    "defaultMessage": "Active cart"
+  },
   "active_types": {
     "defaultMessage": "Active Worker Types ({count})"
   },
@@ -287,6 +290,9 @@
   "assortment_product_list_description": {
     "defaultMessage": "<ul> <li>All products that belong to this assortment</li> <li> Drag and drop list items to sort products order </li> </ul>"
   },
+  "assortment_product_removed": {
+    "defaultMessage": "Product removed from the assortment"
+  },
   "assortment_products": {
     "defaultMessage": "Assortment products"
   },
@@ -326,6 +332,9 @@
   "back_to_home": {
     "defaultMessage": "Back to Home"
   },
+  "back_to_log_in": {
+    "defaultMessage": "Back to log in"
+  },
   "baseUnit": {
     "defaultMessage": "Base Unit"
   },
@@ -347,14 +356,77 @@
   "birthday": {
     "defaultMessage": "Birthday"
   },
+  "bookmark_removed": {
+    "defaultMessage": "Bookmark removed"
+  },
+  "bookmarked_on": {
+    "defaultMessage": "Bookmarked on"
+  },
   "bookmarks": {
     "defaultMessage": "Bookmarks"
   },
   "brand": {
     "defaultMessage": "Brand"
   },
+  "breadcrumb": {
+    "defaultMessage": "Breadcrumb"
+  },
   "browser": {
     "defaultMessage": "Browser"
+  },
+  "bulk_activate": {
+    "defaultMessage": "Activate"
+  },
+  "bulk_add_tags": {
+    "defaultMessage": "Add tags"
+  },
+  "bulk_deactivate": {
+    "defaultMessage": "Deactivate"
+  },
+  "bulk_delete": {
+    "defaultMessage": "Delete"
+  },
+  "bulk_delete_assortments_warning": {
+    "defaultMessage": "This will permanently delete {count} assortments. Are you sure?"
+  },
+  "bulk_delete_filters_warning": {
+    "defaultMessage": "This will permanently delete {count} filters. Are you sure?"
+  },
+  "bulk_delete_products_warning": {
+    "defaultMessage": "This will permanently delete {count} products. Are you sure?"
+  },
+  "bulk_delete_users_warning": {
+    "defaultMessage": "This will permanently delete {count} users. Are you sure?"
+  },
+  "bulk_operation_error": {
+    "defaultMessage": "Operation failed. Please try again."
+  },
+  "bulk_operation_result": {
+    "defaultMessage": "{successCount} succeeded, {failedCount} failed"
+  },
+  "bulk_operation_success": {
+    "defaultMessage": "{successCount} succeeded"
+  },
+  "bulk_remove_tags": {
+    "defaultMessage": "Remove tags"
+  },
+  "bulk_roles": {
+    "defaultMessage": "Roles (comma-separated)"
+  },
+  "bulk_selected": {
+    "defaultMessage": "{count, plural, one {# selected} other {# selected}}"
+  },
+  "bulk_set_active": {
+    "defaultMessage": "Set Active"
+  },
+  "bulk_set_draft": {
+    "defaultMessage": "Set Draft"
+  },
+  "bulk_set_roles": {
+    "defaultMessage": "Set Roles"
+  },
+  "bulk_update_tags": {
+    "defaultMessage": "Update Tags"
   },
   "bundle": {
     "defaultMessage": "Bundle product"
@@ -383,11 +455,23 @@
   "cancel": {
     "defaultMessage": "Cancel"
   },
+  "cancellation_comment": {
+    "defaultMessage": "Comment"
+  },
+  "cancellation_reason": {
+    "defaultMessage": "Cancellation reason"
+  },
   "cart": {
     "defaultMessage": "Cart"
   },
   "cart_created": {
     "defaultMessage": "Warenkorb erstellt"
+  },
+  "cart_empty": {
+    "defaultMessage": "Cart is empty"
+  },
+  "cart_last_updated": {
+    "defaultMessage": "Last updated {date}"
   },
   "categories_count": {
     "defaultMessage": "Assortments"
@@ -409,6 +493,24 @@
   },
   "change_password": {
     "defaultMessage": "Change password"
+  },
+  "change_plan": {
+    "defaultMessage": "Change Plan"
+  },
+  "change_plan_button": {
+    "defaultMessage": "Change Plan"
+  },
+  "change_plan_confirmation": {
+    "defaultMessage": "Change the plan to \"{plan}\"? It applies from the next billing period on."
+  },
+  "change_plan_header": {
+    "defaultMessage": "Change subscription plan"
+  },
+  "change_plan_success": {
+    "defaultMessage": "Plan changed successfully."
+  },
+  "change_sort_order": {
+    "defaultMessage": "Change sort order"
   },
   "chat.error.auth": {
     "defaultMessage": "🔐 **Authentication Error** Your session has expired or the authentication token is invalid. *Please refresh or log in again.*"
@@ -441,7 +543,7 @@
     "defaultMessage": "Sub-Assortment"
   },
   "children": {
-    "defaultMessage": "Children"
+    "defaultMessage": "Children:"
   },
   "children_count": {
     "defaultMessage": "{count} children"
@@ -454,6 +556,9 @@
   },
   "clear_history": {
     "defaultMessage": "Clear History"
+  },
+  "clear_selection": {
+    "defaultMessage": "Clear selection"
   },
   "click_to_copy": {
     "defaultMessage": "Click to copy ID"
@@ -487,9 +592,6 @@
   },
   "complete_system_setup": {
     "defaultMessage": "Complete Setup"
-  },
-  "component_loading_error": {
-    "defaultMessage": "Component loading error. Please refresh the page."
   },
   "configurable_product_definition": {
     "defaultMessage": "<h3>Configurable</h3> <p>Configurable Product is used to organize varieties of a product. A product might have a variation in color, size or other distinct property in that case you can use a configurable product type to organize all the variations under one product and outline their differences. </p>"
@@ -525,7 +627,7 @@
     "defaultMessage": "Confirm password"
   },
   "confirmed": {
-    "defaultMessage": "Confirmed"
+    "defaultMessage": "CONFIRMED"
   },
   "connection_status": {
     "defaultMessage": "No Connection"
@@ -563,6 +665,9 @@
   "contract_address": {
     "defaultMessage": "Contract Address"
   },
+  "contract_start": {
+    "defaultMessage": "Contract start"
+  },
   "copied": {
     "defaultMessage": "Copied!"
   },
@@ -571,6 +676,36 @@
   },
   "copilot-into-message": {
     "defaultMessage": "Hello! Please introduce yourself and explain what you can help me with in managing my Unchained Commerce store. Be friendly and informative about your current capabilities."
+  },
+  "copilot_attach_images": {
+    "defaultMessage": "Attach images"
+  },
+  "copilot_message_placeholder": {
+    "defaultMessage": "Message Copilot..."
+  },
+  "copilot_no_tools_found": {
+    "defaultMessage": "No tools found matching \"{searchTerm}\""
+  },
+  "copilot_regenerate": {
+    "defaultMessage": "Regenerate last response"
+  },
+  "copilot_remove_image": {
+    "defaultMessage": "Remove image"
+  },
+  "copilot_search_tools": {
+    "defaultMessage": "Search tools..."
+  },
+  "copilot_send": {
+    "defaultMessage": "Send message"
+  },
+  "copilot_stop": {
+    "defaultMessage": "Stop generation"
+  },
+  "copilot_tools_available": {
+    "defaultMessage": "{count, plural, one {# tool} other {# tools}} available"
+  },
+  "copilot_uploading_images": {
+    "defaultMessage": "Uploading images..."
   },
   "copilot_welcome_description": {
     "defaultMessage": "Your AI assistant is ready to help you manage your Unchained Commerce store."
@@ -635,6 +770,9 @@
   "created_colon": {
     "defaultMessage": "Created:"
   },
+  "csv_file_selected": {
+    "defaultMessage": "{label} selected"
+  },
   "csv_missing_fields": {
     "defaultMessage": "Missing required columns: {fields}"
   },
@@ -677,9 +815,6 @@
   "customer_reviews": {
     "defaultMessage": "Customer Reviews"
   },
-  "users_count": {
-    "defaultMessage": "Users"
-  },
   "dashboard": {
     "defaultMessage": "Dashboard"
   },
@@ -706,6 +841,9 @@
   },
   "decimals": {
     "defaultMessage": "Decimals"
+  },
+  "decimals_default": {
+    "defaultMessage": "Default"
   },
   "default_country_info_description": {
     "defaultMessage": "If you support multiple countries, please set the base country by adjusting the environment variable UNCHAINED_COUNTRY, for ex. UNCHAINED_COUNTRY=ch. That way, Unchained knows what localization needs to be sent if it can not determine country from user agent set header"
@@ -747,19 +885,22 @@
     "defaultMessage": "This action might cause inconsistencies with other data that relates to it and it is nonreversible. Are you sure you want to delete this assortment?"
   },
   "delete_assortment_filter_confirmation": {
-    "defaultMessage": "This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this language?"
+    "defaultMessage": "This action might cause inconsistencies with other data that relates to it. Are you sure you want to remove this filter from the assortment?"
   },
   "delete_assortment_link": {
-    "defaultMessage": "This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this language?"
+    "defaultMessage": "This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this link?"
   },
   "delete_assortment_media": {
     "defaultMessage": "Delete media"
   },
   "delete_assortment_media_confirmation": {
-    "defaultMessage": "This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this currency?"
+    "defaultMessage": "This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this media?"
   },
   "delete_assortment_warning": {
     "defaultMessage": "This action will permanently delete this assortment and all associated data. Are you sure you want to continue?"
+  },
+  "delete_assortments": {
+    "defaultMessage": "Delete Assortments"
   },
   "delete_bundle_item": {
     "defaultMessage": "Delete item"
@@ -802,6 +943,9 @@
   },
   "delete_filter_option_confirmation": {
     "defaultMessage": "This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this filter option?"
+  },
+  "delete_filters": {
+    "defaultMessage": "Delete Filters"
   },
   "delete_language": {
     "defaultMessage": "Delete language"
@@ -851,14 +995,14 @@
   "delete_product_warning": {
     "defaultMessage": "This action will permanently delete this product and all associated data. Are you sure you want to continue?"
   },
+  "delete_products": {
+    "defaultMessage": "Delete Products"
+  },
   "delete_review": {
     "defaultMessage": "Delete review"
   },
   "delete_review_confirmation": {
     "defaultMessage": "This action might cause inconsistencies with other data that relates to it. Are you sure you want to delete this review?"
-  },
-  "delete_user": {
-    "defaultMessage": "Delete User"
   },
   "delete_user_account": {
     "defaultMessage": "Delete user"
@@ -866,8 +1010,8 @@
   "delete_user_account_confirmation": {
     "defaultMessage": "This action might cause inconsistencies with other data that relates to it"
   },
-  "delete_user_warning": {
-    "defaultMessage": "This action will permanently delete this user and all associated data. Are you sure you want to continue?"
+  "delete_users": {
+    "defaultMessage": "Delete Users"
   },
   "delete_variation_assignment": {
     "defaultMessage": "Delete assignment"
@@ -914,9 +1058,6 @@
   "delivery": {
     "defaultMessage": "Delivery"
   },
-  "deliveryProviders_deleted": {
-    "defaultMessage": "DeliveryProviders deleted successfully"
-  },
   "delivery_details": {
     "defaultMessage": "Delivery details"
   },
@@ -946,6 +1087,9 @@
   },
   "delivery_type": {
     "defaultMessage": "Delivery type"
+  },
+  "descendant": {
+    "defaultMessage": "Descendant"
   },
   "description": {
     "defaultMessage": "Description"
@@ -992,11 +1136,17 @@
   "download_csv_template": {
     "defaultMessage": "Download template"
   },
+  "download_csv_template_hint": {
+    "defaultMessage": "Download a CSV template with required columns"
+  },
   "draft": {
     "defaultMessage": "Draft"
   },
   "draft_product_description": {
     "defaultMessage": "Product will not be discoverable and can not be ordered"
+  },
+  "drag_to_reorder": {
+    "defaultMessage": "Drag to reorder"
   },
   "duration": {
     "defaultMessage": "Duration"
@@ -1062,10 +1212,16 @@
     "defaultMessage": "End"
   },
   "end_date": {
-    "defaultMessage": "End Date"
+    "defaultMessage": "End date"
+  },
+  "end_date_updated": {
+    "defaultMessage": "End date updated"
   },
   "engine_version": {
     "defaultMessage": "Engine version"
+  },
+  "enlarge_image": {
+    "defaultMessage": "Enlarge image"
   },
   "enrollment": {
     "defaultMessage": "enrollment"
@@ -1097,20 +1253,20 @@
   "enrollment_success_message": {
     "defaultMessage": "Subscription activation email sent"
   },
-  "plan_updated_successfully": {
-    "defaultMessage": "Plan saved successfully"
-  },
   "enrollments": {
     "defaultMessage": "Enrollments"
   },
   "enter_tag": {
     "defaultMessage": "Enter tag..."
   },
+  "erc_metadata_properties": {
+    "defaultMessage": "ERC metadata properties"
+  },
   "error": {
     "defaultMessage": "Error"
   },
   "error-something-went-wrong": {
-    "defaultMessage": "Unable to complete the task successfully please try again"
+    "defaultMessage": "Unable to complete the task successfully. Please try again."
   },
   "error_403": {
     "defaultMessage": "403 Unauthorized"
@@ -1123,6 +1279,9 @@
   },
   "error_500": {
     "defaultMessage": "500 Error"
+  },
+  "error_amount": {
+    "defaultMessage": "{label} must be an amount above 0 with at most {decimals} decimals"
   },
   "error_commerce_quantity_null_required": {
     "defaultMessage": "{label}: every country and currency needs one price with min quantity 0 or empty"
@@ -1159,6 +1318,9 @@
   },
   "error_phone_number_invalid": {
     "defaultMessage": "Invalid phone number"
+  },
+  "error_positive_integer": {
+    "defaultMessage": "{label} must be a whole number above 0"
   },
   "error_required": {
     "defaultMessage": "{label} is a required field"
@@ -1337,6 +1499,9 @@
   "filter_option_csv_value_missing": {
     "defaultMessage": "Filter options value is required"
   },
+  "filter_option_deleted": {
+    "defaultMessage": "Filter option deleted successfully"
+  },
   "filter_option_title": {
     "defaultMessage": "Title"
   },
@@ -1373,6 +1538,15 @@
   "first_name": {
     "defaultMessage": "First name"
   },
+  "force_logout": {
+    "defaultMessage": "Force logout"
+  },
+  "force_logout_confirmation": {
+    "defaultMessage": "All active sessions of this user will be invalidated and the user will have to sign in again. Continue?"
+  },
+  "force_logout_success": {
+    "defaultMessage": "All sessions of the user have been terminated"
+  },
   "forget_password": {
     "defaultMessage": "Forgot your password?"
   },
@@ -1383,7 +1557,7 @@
     "defaultMessage": "From"
   },
   "fulfilled": {
-    "defaultMessage": "Fulfilled"
+    "defaultMessage": "FULFILLED"
   },
   "fulfillment": {
     "defaultMessage": "Fulfillment"
@@ -1409,6 +1583,15 @@
   "general_tool_definition": {
     "defaultMessage": "\"Help me with {toolName}\""
   },
+  "global_search_error": {
+    "defaultMessage": "Search failed. Please try again."
+  },
+  "global_search_hint": {
+    "defaultMessage": "Type at least 2 characters to search"
+  },
+  "global_search_placeholder": {
+    "defaultMessage": "Search products, orders, users..."
+  },
   "go_back": {
     "defaultMessage": "Go Back"
   },
@@ -1423,6 +1606,9 @@
   },
   "goodbye_user": {
     "defaultMessage": "See you later, {name}!"
+  },
+  "grid_view": {
+    "defaultMessage": "Grid view"
   },
   "gross_price": {
     "defaultMessage": "Gross"
@@ -1457,6 +1643,12 @@
   "import": {
     "defaultMessage": "Import"
   },
+  "import_more_problems": {
+    "defaultMessage": "{count, plural, one {and # more problem} other {and # more problems}}"
+  },
+  "import_problems": {
+    "defaultMessage": "Not imported, {count, plural, one {# problem} other {# problems}}:"
+  },
   "import_results": {
     "defaultMessage": "Import Results"
   },
@@ -1473,7 +1665,7 @@
     "defaultMessage": "InValid"
   },
   "inactive": {
-    "defaultMessage": "Inactive"
+    "defaultMessage": "In-Active"
   },
   "include_drafts": {
     "defaultMessage": "Include drafts"
@@ -1515,6 +1707,9 @@
   "invalidate-token": {
     "defaultMessage": "Invalidate"
   },
+  "invalidate_token_confirmation": {
+    "defaultMessage": "Are you sure you want to invalidate this token? This marks it as redeemed."
+  },
   "invalidated": {
     "defaultMessage": "Invalidated"
   },
@@ -1536,17 +1731,11 @@
   "items_created": {
     "defaultMessage": "{count} items created"
   },
-  "import_more_problems": {
-    "defaultMessage": "{count, plural, one {and # more problem} other {and # more problems}}"
-  },
-  "import_problems": {
-    "defaultMessage": "Not imported, {count, plural, one {# problem} other {# problems}}:"
+  "items_purchased": {
+    "defaultMessage": "Items purchased"
   },
   "items_queued_for_import": {
     "defaultMessage": "{count, plural, one {# entry} other {# entries}} queued for import, the work queue shows the outcome"
-  },
-  "items_purchased": {
-    "defaultMessage": "Items purchased"
   },
   "key": {
     "defaultMessage": "Key"
@@ -1590,8 +1779,11 @@
   "last_Name": {
     "defaultMessage": "Last name"
   },
+  "last_admin_required": {
+    "defaultMessage": "You can't delete the only active administrator or revoke their admin role. Assign the admin role to another active user first."
+  },
   "last_login": {
-    "defaultMessage": "Last log in"
+    "defaultMessage": "Last Login:"
   },
   "last_order_date": {
     "defaultMessage": "Last order"
@@ -1608,9 +1800,6 @@
   "length_millimeter": {
     "defaultMessage": "Length (Millimeter)"
   },
-  "link_reorder": {
-    "defaultMessage": "Link reorder successfully"
-  },
   "linked_assortment": {
     "defaultMessage": "Linked assortment"
   },
@@ -1619,6 +1808,9 @@
   },
   "list_product_tool_definition": {
     "defaultMessage": "Show me all draft products"
+  },
+  "list_view": {
+    "defaultMessage": "List view"
   },
   "load-more-reviews": {
     "defaultMessage": "Load reviews"
@@ -1638,11 +1830,35 @@
   "log_out": {
     "defaultMessage": "Log out"
   },
+  "login_code_invalid": {
+    "defaultMessage": "The code or the link is wrong, used or expired"
+  },
+  "login_code_link_description": {
+    "defaultMessage": "Log in with the link from your email."
+  },
+  "login_code_sent": {
+    "defaultMessage": "If {email} belongs to an account, we have sent a link and a code to it."
+  },
   "login_date_range": {
     "defaultMessage": "Login Date Range"
   },
   "login_header": {
     "defaultMessage": "Log in to your account"
+  },
+  "login_with_code": {
+    "defaultMessage": "Log in with a code"
+  },
+  "logout_all_sessions_admin_description": {
+    "defaultMessage": "Invalidate all active sessions of this user, for example if the account might be compromised."
+  },
+  "logout_all_sessions_confirmation": {
+    "defaultMessage": "You will be signed out on this and every other device. Continue?"
+  },
+  "logout_all_sessions_own_description": {
+    "defaultMessage": "Sign out of all sessions on every device, including this one."
+  },
+  "logout_everywhere": {
+    "defaultMessage": "Log out everywhere"
   },
   "make-proposal-header": {
     "defaultMessage": "Make quotation proposal"
@@ -1734,11 +1950,23 @@
   "min_quantity": {
     "defaultMessage": "Min Quantity"
   },
+  "minimum_commitment": {
+    "defaultMessage": "Minimum commitment until {date}"
+  },
+  "minimum_commitment_periods": {
+    "defaultMessage": "Minimum commitment periods"
+  },
+  "minimum_commitment_periods_placeholder": {
+    "defaultMessage": "e.g. 12 for a 12-period contract"
+  },
   "mobile_phone": {
     "defaultMessage": "Mobile phone"
   },
   "name": {
     "defaultMessage": "Name"
+  },
+  "navigation": {
+    "defaultMessage": "Navigation"
   },
   "net_price": {
     "defaultMessage": "Net Price"
@@ -1788,6 +2016,9 @@
   "no_assortments_found": {
     "defaultMessage": "No assortments found matching your criteria"
   },
+  "no_bookmarks": {
+    "defaultMessage": "No bookmarks"
+  },
   "no_customers": {
     "defaultMessage": "No top customers found."
   },
@@ -1808,6 +2039,9 @@
   },
   "no_result_found": {
     "defaultMessage": "No result found"
+  },
+  "no_results_found": {
+    "defaultMessage": "No results found"
   },
   "no_retries": {
     "defaultMessage": "No retries"
@@ -1852,7 +2086,7 @@
     "defaultMessage": "Ok"
   },
   "open": {
-    "defaultMessage": "Open"
+    "defaultMessage": "OPEN"
   },
   "open_sidebar": {
     "defaultMessage": "Open sidebar"
@@ -1902,6 +2136,9 @@
   "order_id": {
     "defaultMessage": "Order"
   },
+  "order_locked_error": {
+    "defaultMessage": "Another process is working on this order right now. Please try again in a moment."
+  },
   "order_number": {
     "defaultMessage": "Order #"
   },
@@ -1923,11 +2160,11 @@
   "order_reject_success": {
     "defaultMessage": "Order rejected successfully"
   },
-  "order_title": {
-    "defaultMessage": "Order #{orderNumber}"
-  },
   "order_status": {
     "defaultMessage": "Order status"
+  },
+  "order_title": {
+    "defaultMessage": "Order #{orderNumber}"
   },
   "order_total": {
     "defaultMessage": "Order total"
@@ -1950,8 +2187,14 @@
   "paginated-data": {
     "defaultMessage": "<p> Showing <span>{from}</span> to <span>{to}</span> of <span>{total}</span> results </p>"
   },
+  "pagination": {
+    "defaultMessage": "Pagination"
+  },
   "paid": {
     "defaultMessage": "Paid"
+  },
+  "parent": {
+    "defaultMessage": "Parent"
   },
   "password": {
     "defaultMessage": "Password"
@@ -1984,7 +2227,7 @@
     "defaultMessage": "Payment"
   },
   "payment_credentials": {
-    "defaultMessage": "Payment Credentials"
+    "defaultMessage": "Payment credentials"
   },
   "payment_detail_title": {
     "defaultMessage": "Payment provider {name}"
@@ -2005,7 +2248,7 @@
     "defaultMessage": "Payment providers"
   },
   "pending": {
-    "defaultMessage": "Pending"
+    "defaultMessage": "PENDING"
   },
   "periods": {
     "defaultMessage": "Periods"
@@ -2021,6 +2264,9 @@
   },
   "plan_product_definition": {
     "defaultMessage": "<h3>Plan</h3> <p>Plan product is used when you have a product that is offered on a subscription basis. Since for this type of product the payment is usually recurring, you can adjust the interval of payment calculation. </p>"
+  },
+  "plan_updated_successfully": {
+    "defaultMessage": "Plan saved successfully"
   },
   "postal_code": {
     "defaultMessage": "Postal/ZIP code"
@@ -2194,7 +2440,7 @@
     "defaultMessage": "Failed to unpublish product"
   },
   "product_untitled": {
-    "defaultMessage": "Untitled product"
+    "defaultMessage": "Untitled Product"
   },
   "product_variation_added": {
     "defaultMessage": "Product variation added successfully"
@@ -2274,6 +2520,9 @@
   "profile_updated": {
     "defaultMessage": "Profile updated successfully!"
   },
+  "propose_quotation": {
+    "defaultMessage": "Propose"
+  },
   "provider_configuration_items": {
     "defaultMessage": "Config items"
   },
@@ -2349,9 +2598,6 @@
   "recent_reviews": {
     "defaultMessage": "Recent reviews"
   },
-  "refunded": {
-    "defaultMessage": "Refunded"
-  },
   "region": {
     "defaultMessage": "Region"
   },
@@ -2380,13 +2626,43 @@
     "defaultMessage": "Reject order?"
   },
   "rejected": {
-    "defaultMessage": "Rejected"
+    "defaultMessage": "REJECTED"
+  },
+  "remove_assortment_product": {
+    "defaultMessage": "Remove product"
+  },
+  "remove_assortment_product_confirmation": {
+    "defaultMessage": "Are you sure you want to remove this product from the assortment? The product itself is not deleted."
+  },
+  "remove_bookmark": {
+    "defaultMessage": "Remove bookmark"
+  },
+  "remove_end_date": {
+    "defaultMessage": "Remove end date"
+  },
+  "remove_end_date_message": {
+    "defaultMessage": "The subscription renews again until it is terminated."
+  },
+  "remove_item": {
+    "defaultMessage": "Remove {item}"
+  },
+  "renews_automatically": {
+    "defaultMessage": "Renews automatically"
   },
   "reorder_original": {
     "defaultMessage": "Reorder to original location"
   },
+  "reorder_success": {
+    "defaultMessage": "Sorting updated successfully"
+  },
   "report-submit": {
     "defaultMessage": "Submit"
+  },
+  "report_review": {
+    "defaultMessage": "Report review"
+  },
+  "request_new_login_code": {
+    "defaultMessage": "Request a new code"
   },
   "request_new_reset_link": {
     "defaultMessage": "Request New Reset Link"
@@ -2435,6 +2711,18 @@
   },
   "result": {
     "defaultMessage": "Result"
+  },
+  "results_per_page": {
+    "defaultMessage": "Results per page"
+  },
+  "resume": {
+    "defaultMessage": "Resume"
+  },
+  "resume_at_label": {
+    "defaultMessage": "Resume automatically on (optional)"
+  },
+  "resumes_automatically": {
+    "defaultMessage": "Resumes automatically on {date}"
   },
   "retries": {
     "defaultMessage": "Retries"
@@ -2520,11 +2808,23 @@
   "scheduled": {
     "defaultMessage": "Scheduled"
   },
+  "scheduled_termination": {
+    "defaultMessage": "Termination scheduled for {date}"
+  },
   "search": {
     "defaultMessage": "Search"
   },
+  "search_plan_product": {
+    "defaultMessage": "Search plan product..."
+  },
   "search_product": {
     "defaultMessage": "Search product"
+  },
+  "select_all_rows": {
+    "defaultMessage": "Select all"
+  },
+  "select_csv_file": {
+    "defaultMessage": "Select {label}"
   },
   "select_language": {
     "defaultMessage": "Select Language"
@@ -2534,6 +2834,9 @@
   },
   "select_role": {
     "defaultMessage": "Select role"
+  },
+  "select_row": {
+    "defaultMessage": "Select row"
   },
   "select_tab": {
     "defaultMessage": "Select a tab"
@@ -2559,6 +2862,9 @@
   "send_email_button": {
     "defaultMessage": "Send Email"
   },
+  "send_login_code": {
+    "defaultMessage": "Send login code"
+  },
   "send_reset_link": {
     "defaultMessage": "Send reset link"
   },
@@ -2567,6 +2873,15 @@
   },
   "sequence": {
     "defaultMessage": "Display Order"
+  },
+  "sessions": {
+    "defaultMessage": "Sessions"
+  },
+  "set_end_date_header": {
+    "defaultMessage": "Set end date"
+  },
+  "set_end_date_message": {
+    "defaultMessage": "The subscription ends on this date. Unlike a termination, no notice period or minimum commitment applies."
   },
   "set_password": {
     "defaultMessage": "Set password"
@@ -2619,11 +2934,17 @@
   "show_guests": {
     "defaultMessage": "Show Guests"
   },
+  "show_image": {
+    "defaultMessage": "Show image {position}"
+  },
   "show_inactive": {
     "defaultMessage": "Show Inactive"
   },
   "show_less": {
     "defaultMessage": "Show less"
+  },
+  "show_password": {
+    "defaultMessage": "Show password"
   },
   "show_payload": {
     "defaultMessage": "Show Payload"
@@ -2706,6 +3027,21 @@
   "supply": {
     "defaultMessage": "Supply"
   },
+  "suspend": {
+    "defaultMessage": "Suspend"
+  },
+  "suspend_button": {
+    "defaultMessage": "Suspend"
+  },
+  "suspend_confirmation": {
+    "defaultMessage": "Are you sure you want to suspend this subscription? No new orders will be generated until it is resumed."
+  },
+  "suspend_header": {
+    "defaultMessage": "Suspend subscription."
+  },
+  "suspend_success": {
+    "defaultMessage": "Subscription suspended successfully."
+  },
   "system": {
     "defaultMessage": "System settings"
   },
@@ -2742,6 +3078,21 @@
   "terminate_subscription": {
     "defaultMessage": "Terminate subscription"
   },
+  "termination_reason_admin_action": {
+    "defaultMessage": "Administrative action"
+  },
+  "termination_reason_expired": {
+    "defaultMessage": "Expired"
+  },
+  "termination_reason_other": {
+    "defaultMessage": "Other"
+  },
+  "termination_reason_payment_failed": {
+    "defaultMessage": "Payment failed"
+  },
+  "termination_reason_user_requested": {
+    "defaultMessage": "Requested by the customer"
+  },
   "text": {
     "defaultMessage": "Text"
   },
@@ -2765,6 +3116,12 @@
   },
   "to": {
     "defaultMessage": "To"
+  },
+  "toggle_options": {
+    "defaultMessage": "Show options"
+  },
+  "toggle_retries": {
+    "defaultMessage": "Show retries"
   },
   "toggle_theme": {
     "defaultMessage": "Switch between light and dark mode"
@@ -2792,6 +3149,9 @@
   },
   "token_invalid_expired": {
     "defaultMessage": "Token Invalid/Expired"
+  },
+  "token_invalidated": {
+    "defaultMessage": "Token invalidated successfully"
   },
   "token_invalidation_date": {
     "defaultMessage": "Invalidated"
@@ -2864,6 +3224,9 @@
   },
   "unknown_delivery_provider": {
     "defaultMessage": "Unknown delivery provider"
+  },
+  "unnamed-product": {
+    "defaultMessage": "Unnamed product"
   },
   "untitled_assortment": {
     "defaultMessage": "Untitled Assortment"
@@ -2985,6 +3348,9 @@
   "users": {
     "defaultMessage": "Users"
   },
+  "users_count": {
+    "defaultMessage": "Users"
+  },
   "users_setting_list_header": {
     "defaultMessage": "User settings"
   },
@@ -3071,6 +3437,9 @@
   },
   "view": {
     "defaultMessage": "View"
+  },
+  "view_cart": {
+    "defaultMessage": "View cart"
   },
   "wallet-address": {
     "defaultMessage": "Wallet {walletAddress}"
