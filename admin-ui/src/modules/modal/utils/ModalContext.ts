@@ -2,7 +2,7 @@ import React, { type JSX } from 'react';
 import sharedContext from '../../common/utils/sharedContext';
 
 type SetModal = (
-  children: JSX.Element | string,
+  children: JSX.Element | string | null,
   options?: { closeOnOutsideClick?: boolean },
 ) => Promise<boolean>;
 

@@ -1,7 +1,8 @@
 name: Admin UI E2E
 
-# Cypress e2e for the Admin UI. The backend is fully mocked via cy.intercept,
-# so no engine/MongoDB is needed — only the static export served on :3000.
+# Null checks, Cypress component tests and Cypress e2e for the Admin UI. The
+# backend is fully mocked, so no engine/MongoDB is needed — the e2e tests only
+# need the static export served on :3000.
 # Conventions kept consistent with ci.yml: docker runner, node container,
 # actions/checkout + actions/cache only (no marketplace actions).
 
@@ -55,6 +56,15 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # Only for the folders listed in admin-ui/check-null-safety.mjs.
+      - name: Check null safety
+        run: npm run check:null-safety --workspace admin-ui
+
+      # Cypress bundles the components itself, no build or server is needed.
+      - name: Run Cypress component tests
+        working-directory: admin-ui
+        run: npx cypress run --component
 
       # admin-ui has `dependencies: {}` and no build-time @unchainedshop
       # imports, so it builds standalone without compiling the engine.

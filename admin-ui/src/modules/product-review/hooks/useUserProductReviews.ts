@@ -51,7 +51,7 @@ const ProductReviewQuery = gql`
 `;
 
 const useUserProductReviews = ({
-  userId = null,
+  userId,
   limit = 10,
   offset = 0,
   sort: sortOptions = [{ key: 'created', value: ISortDirection.Desc }],

@@ -6,15 +6,23 @@ import Form from '../../forms/components/Form';
 
 import SubmitButton from '@/components/ui/form/SubmitButton';
 import TextField from '@/components/ui/form/TextField';
-import useForm from '../../forms/hooks/useForm';
+import useForm, {
+  OnSubmitSuccessType,
+  OnSubmitType,
+} from '../../forms/hooks/useForm';
 import TextAreaField from '@/components/ui/form/TextAreaField';
 import SelectField from '@/components/ui/form/SelectField';
 
 const ProductReviewForm = ({
   onSubmit,
-  onSubmitSuccess = null,
+  onSubmitSuccess,
   defaultValue = {},
   isEdit = false,
+}: {
+  onSubmit: OnSubmitType;
+  onSubmitSuccess?: OnSubmitSuccessType;
+  defaultValue?: { title?: string; review?: string; rating?: string };
+  isEdit?: boolean;
 }) => {
   const { formatMessage } = useIntl();
   const { hasRole } = useAuth();

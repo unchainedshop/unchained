@@ -23,7 +23,7 @@ const ProductReviews = ({ productId }) => {
           <div className="mt-16 lg:col-span-7 lg:col-start-6 lg:mt-0">
             {productId && (
               <ProductReviewForm
-                onSubmit={async ({ title, review, rating }) =>
+                onSubmit={async ({ title, review, rating }) => {
                   await createProductReview({
                     productId,
                     productReview: {
@@ -31,8 +31,9 @@ const ProductReviews = ({ productId }) => {
                       review,
                       rating: Number(rating),
                     },
-                  })
-                }
+                  });
+                  return { success: true };
+                }}
               />
             )}
             <h3 className="sr-only">

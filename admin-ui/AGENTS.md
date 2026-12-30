@@ -20,7 +20,8 @@ npm run format
 
 # Testing
 npm run test:e2e          # Run Cypress e2e tests
-npm run test:component    # Open Cypress component tests
+npm run test:component    # Open Cypress component tests (CI runs `npx cypress run --component`)
+npm run check:null-safety # Check the folders that are free of null errors
 npm run test:e2e-record   # Run e2e tests in CI with recording
 
 # Internationalization
@@ -128,7 +129,7 @@ const form = useForm({
 - **Static Export Limitation**: `output: 'export'` in `next.config.js` disables API routes
 - **GraphQL Schema**: Development assumes Unchained Commerce backend on `localhost:4010`
 - **Locale Architecture**: Two separate locale systems for Admin UI vs content translation
-- **TypeScript Configuration**: Relaxed mode (`strict: false`) for compatibility
+- **TypeScript Configuration**: Relaxed mode (`strict: false`) for compatibility. CI checks the folders listed in `check-null-safety.mjs` with `strictNullChecks`; to add the next one, list it there, run `npm run check:null-safety` and fix the types without `any`, `!` or `@ts-ignore`
 - **Build Process**: Runs the Next.js static export, then builds the SDK
 
 ## Environment Variables

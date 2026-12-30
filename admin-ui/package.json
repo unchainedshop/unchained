@@ -126,6 +126,7 @@
     "cy:open": "cypress run",
     "test:e2e": "cypress run",
     "test:component": "cypress open --component",
+    "check:null-safety": "node check-null-safety.mjs",
     "test:e2e-record": "cypress run --browser chrome --record",
     "version:patch": "npm version patch && npm run tag",
     "version:minor": "npm version minor && npm run tag",
